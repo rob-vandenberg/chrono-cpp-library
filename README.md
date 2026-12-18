@@ -19,18 +19,28 @@ Qt 6. Version 1.0.0 (`CMakeLists.txt`).
 | `src/chrono/program_restart/` | Starting the program again | [restart](docs/restart.md) |
 
 `art/` holds the library's own icons, `fonts/` the Noto Sans fonts (SIL Open Font License, `fonts/OFL.txt`),
-`example/` a small program with a Settings window, `tests/` the tests, `workflow/` the delivery-script change a
-program needs to build with the library.
+`example/` a small program with a Settings window, `tests/` the tests.
 
 ## The CMake lines
 
-The library sits beside the program, in `../chrono-cpp-library`:
+A program takes the library from its repository at a tagged version, so one clone of the program is enough to build
+it; CMake downloads the archive itself, without git. Where the library's own folder stands beside the program's
+folder, that folder is used instead:
 
 ```cmake
-set(CHRONO_CPP_LIBRARY "${CMAKE_SOURCE_DIR}/../chrono-cpp-library" CACHE PATH "The Chrono C++ library")
-add_subdirectory("${CHRONO_CPP_LIBRARY}" chrono-cpp-library)
+include(FetchContent)
+FetchContent_Declare(chrono_cpp_library
+    URL https://github.com/rob-vandenberg/chrono-cpp-library/archive/refs/tags/1.0.0.tar.gz
+    URL_HASH SHA256=7a0326601153cd23c46a26a3efedaacb7eeb00e3eb312814483c0bd362d00691
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+if(NOT DEFINED FETCHCONTENT_SOURCE_DIR_CHRONO_CPP_LIBRARY AND EXISTS "${CMAKE_SOURCE_DIR}/../chrono-cpp-library/CMakeLists.txt")
+    set(FETCHCONTENT_SOURCE_DIR_CHRONO_CPP_LIBRARY "${CMAKE_SOURCE_DIR}/../chrono-cpp-library")
+endif()
+FetchContent_MakeAvailable(chrono_cpp_library)
 target_link_libraries(my_program PRIVATE chrono_cpp)
 ```
+
+The hash is that of the tag's archive: `curl -sL <the URL> | sha256sum`. A new tag needs both lines changed.
 
 The target `chrono_cpp` brings its include folder (`#include "chrono/look/theme.h"`), Qt Widgets and Svg, its icons
 and its fonts. The library's own tests and example are built only when the library is built on its own:
@@ -72,4 +82,4 @@ files and options from its original arguments (Qt on Wayland leaves the switch i
    The look is in namespace `chrono`; the C-classes stand in no namespace.
 4. For now only Chrono Text's coding chat changes it.
 5. Its tests run offscreen with `ctest` and pass before every commit.
-6. Git only on this computer: no remote, no push.
+6. Its repository is https://github.com/rob-vandenberg/chrono-cpp-library; a program builds from a tag, never from main.
