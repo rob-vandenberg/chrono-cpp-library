@@ -2,7 +2,7 @@
 
 The code every Chrono program shares: the Settings window and its pages, the keyboard shortcuts, the message box, the
 About box, the look and the UI scaling, the placing of menus and dropdown lists, the regional formats, the restart and
-the update. C++20, Qt 6. Version 2.2.8 (`CMakeLists.txt`).
+the update. C++20, Qt 6. Version 2.2.9 (`CMakeLists.txt`).
 
 **For the coding chat of a Chrono program that has its own copies of this code:** this page and the pages in `docs/`
 are all you need to switch your program to the library. Read them, find your program's own copy of each group (the
@@ -25,6 +25,7 @@ Regional Formats is the new name of what used to be called Localization: how dat
 | `src/chrono/regional_formats/` | Regional Formats: how dates, times, numbers and measurements are written | [regional formats](docs/regional-formats.md) |
 | `src/chrono/program_restart/` | Starting the program again | [restart](docs/restart.md) |
 | `src/chrono/updates/` | The update check, the update window and Check for updates | [updates](docs/updates.md) |
+| `translations/` | The library's texts in 13 languages, for Poedit | [translations](docs/translations.md) |
 
 Every class of the library and what it is built on: [class hierarchy](docs/class-hierarchy.md).
 
@@ -156,10 +157,11 @@ The changelist for the switch has these items, in this order. Each one names the
       itself (`CGeneralProgram`, `CShortcutProgram`, `CSettingsSection::save`), so their keys and files stay as they
       are. Export and Import write and read one settings file of every page (`CSettingsFile`).
 5. **Translations.** The library's texts are in `tr()` of their own classes (`CMessageBox`, `CAboutBox`,
-   `CSettingsWindow`, ...). A program that is translated runs `lupdate` over the library's sources too
-   (`${chrono_cpp_library_SOURCE_DIR}/src`), so its own translation files hold the library's texts. The library also
-   has its own catalog for Poedit, which its example carries: `translations/chrono-cpp-library.pot` and a `.po` per
-   language (`cmake --build build --target update_library_translations` gathers the texts again).
+   `CSettingsWindow`, ...), and the library ships them translated in 13 languages (US English in the code, and da, de,
+   en_GB, es, fr, it, nl, nb, pt_PT, fi, sv and ja in `translations/chrono-cpp-library_<language>.po`), as Qt ships
+   `qtbase_<language>` for its own dialogs ([translations](docs/translations.md)). The program carries the library's
+   catalog, loads it beside its own with a `QTranslator` at the start and at every change of language, and drops the
+   library's texts from its own catalog: its `lupdate` no longer reads `${chrono_cpp_library_SOURCE_DIR}/src`.
    1. **The program's language.** The names of days and months in Regional Formats follow the program's language,
       never the computer's: the program calls `CRegionalFormats::setProgramLanguage(code)` at the start and at every
       change of language, before its texts are translated again ([regional formats](docs/regional-formats.md)).
@@ -185,8 +187,8 @@ The changelist for the switch has these items, in this order. Each one names the
 `example/main.cpp` is a complete program that uses the Settings window with the General, Regional Formats and Keyboard
 shortcuts pages: when a step is unclear, it shows how the parts fit together. Regional Formats shows every group, the
 currency and the long date. Its Language list has the 13 languages of the Chrono programs (da, de, en_GB, en_US, es,
-fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once (the library's
-translation where it has one, else US English, and the names of days and months) and kept for the next start.
+fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
+library's translation, and the names of days and months) and kept for the next start.
 
 ## Windows
 

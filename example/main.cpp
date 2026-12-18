@@ -31,6 +31,7 @@
 #include <QGuiApplication>
 #include <QLabel>
 #include <QLibraryInfo>
+#include <QListWidget>
 #include <QPushButton>
 #include <QSettings>
 #include <QStyleFactory>
@@ -43,9 +44,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// main.cpp 2.2.8
+// main.cpp 2.2.9
 
 // --- Version history ----------------------------------------------------
+// v2.2.9: The check tests that the window shows Dutch texts after choosing Nederlands
 // v2.2.8: Regional Formats shows every group, the currency and the long date; the legend against the right edge;
 //         13 languages, shown at once (the library's catalog where it has the language, else English; the names of
 //         days and months) and kept for the next start; the check tests the long date and a change of language
@@ -200,6 +202,20 @@ private:
 constexpr int checkScale = 150;
 const QString checkLanguage = QStringLiteral("de");
 
+// Every text the window shows: its labels, buttons and lists.
+QStringList shownTexts(const QWidget &window)
+{
+    QStringList texts;
+    for (const QLabel *label : window.findChildren<QLabel *>())
+        texts << label->text();
+    for (const QAbstractButton *button : window.findChildren<QAbstractButton *>())
+        texts << button->text();
+    for (const QListWidget *list : window.findChildren<QListWidget *>())
+        for (int row = 0; row < list->count(); ++row)
+            texts << list->item(row)->text();
+    return texts;
+}
+
 // The texts of Regional Formats' legend.
 QStringList legendTexts(const CRegionalFormatsSection &formats)
 {
@@ -243,14 +259,16 @@ int showSettingsWindow(QSettings &settings, bool isCheck)
         languages->setCurrentIndex(dutch);
         emit languages->activated(dutch);
         QCoreApplication::sendPostedEvents(nullptr, QEvent::LanguageChange);  // Qt hands the change to each window
-        const bool isShown = legendTexts(*formats).contains(QStringLiteral("maandag"));
+        const QStringList shown = shownTexts(window);
+        const bool isShown = legendTexts(*formats).contains(QStringLiteral("maandag")) && shown.contains(QStringLiteral("Toepassen"))
+                             && shown.contains(QStringLiteral("Landinstellingen")) && shown.contains(QStringLiteral("Volgorde"));
         window.applyButton()->click();
         const bool isDutch = isShown && languages->count() == 13
                              && settings.value(QStringLiteral("general/language")).toString() == QLatin1String("nl");
         result = window.isVisible() && window.sectionCount() == 3 && isDark && isScaled && hasLongDate && isGerman && isDutch ? 0 : 1;
         std::printf("%d sections, %s theme, scaling %d%%, %s, %s\n", window.sectionCount(), isDark ? "dark" : "not the dark", chrono::programScale(),
                     hasLongDate ? "long date and currency shown" : "the long date or the currency missing",
-                    isGerman && isDutch ? "German at the start, Dutch at once and kept" : "the language is wrong");
+                    isGerman && isDutch ? "German at the start, Dutch texts and names at once and kept" : "the language is wrong");
         window.close();
         QApplication::quit();
     });

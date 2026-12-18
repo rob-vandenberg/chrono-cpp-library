@@ -14,475 +14,475 @@ msgstr ""
 #, qt-format
 msgctxt "CAboutBox|"
 msgid "About %1"
-msgstr ""
+msgstr "%1 について"
 
 #: ../src/chrono/about_box/c_about_box.cpp:350
 msgctxt "CAboutBox|"
 msgid "Check for Update"
-msgstr ""
+msgstr "更新を確認"
 
 #: ../src/chrono/about_box/c_about_box.cpp:351
 msgctxt "CAboutBox|"
 msgid "Close"
-msgstr ""
+msgstr "閉じる"
 
 #: ../src/chrono/sections_window/pages/c_general_section.cpp:219
 msgctxt "CGeneralSection|"
 msgid "General"
-msgstr ""
+msgstr "全般"
 
 #: ../src/chrono/sections_window/pages/c_general_section.cpp:336
 msgctxt "CGeneralSection|"
 msgid "Language"
-msgstr ""
+msgstr "言語"
 
 #: ../src/chrono/sections_window/pages/c_general_section.cpp:337
 msgctxt "CGeneralSection|"
 msgid "User-interface theme"
-msgstr ""
+msgstr "ユーザーインターフェイスのテーマ"
 
 #: ../src/chrono/sections_window/pages/c_general_section.cpp:338
 msgctxt "CGeneralSection|"
 msgid "User-interface scaling"
-msgstr ""
+msgstr "ユーザーインターフェイスの拡大率"
 
 #: ../src/chrono/sections_window/pages/c_general_section.cpp:339 ../src/chrono/sections_window/pages/c_general_section.cpp:361
 msgctxt "CGeneralSection|"
 msgid "Factory reset"
-msgstr ""
+msgstr "初期化"
 
 #: ../src/chrono/sections_window/pages/c_general_section.cpp:341
 msgctxt "CGeneralSection|"
 msgid "Check for updates"
-msgstr ""
+msgstr "更新の確認"
 
 #: ../src/chrono/sections_window/pages/c_general_section.cpp:342
 msgctxt "CGeneralSection|"
 msgid "Daily"
-msgstr ""
+msgstr "毎日"
 
 #: ../src/chrono/sections_window/pages/c_general_section.cpp:342
 msgctxt "CGeneralSection|"
 msgid "Weekly"
-msgstr ""
+msgstr "毎週"
 
 #: ../src/chrono/sections_window/pages/c_general_section.cpp:342
 msgctxt "CGeneralSection|"
 msgid "Monthly"
-msgstr ""
+msgstr "毎月"
 
 #: ../src/chrono/sections_window/pages/c_general_section.cpp:342
 msgctxt "CGeneralSection|"
 msgid "Quarterly"
-msgstr ""
+msgstr "四半期ごと"
 
 #: ../src/chrono/sections_window/pages/c_general_section.cpp:342
 msgctxt "CGeneralSection|"
 msgid "Never"
-msgstr ""
+msgstr "しない"
 
 #: ../src/chrono/sections_window/pages/c_general_section.cpp:345
 msgctxt "CGeneralSection|"
 msgid "Check Now"
-msgstr ""
+msgstr "今すぐ確認"
 
 #: ../src/chrono/sections_window/pages/c_general_section.cpp:351
 msgctxt "CGeneralSection|"
 msgid "Light"
-msgstr ""
+msgstr "ライト"
 
 #: ../src/chrono/sections_window/pages/c_general_section.cpp:352
 msgctxt "CGeneralSection|"
 msgid "Dark"
-msgstr ""
+msgstr "ダーク"
 
 #: ../src/chrono/sections_window/pages/c_general_section.cpp:353
 msgctxt "CGeneralSection|"
 msgid "Follow the system"
-msgstr ""
+msgstr "システムに従う"
 
 #: ../src/chrono/sections_window/pages/c_general_section.cpp:354
 msgctxt "CGeneralSection|"
 msgid "Delete All Settings"
-msgstr ""
+msgstr "すべての設定を削除"
 
 #: ../src/chrono/sections_window/pages/c_general_section.cpp:363
 msgctxt "CGeneralSection|"
 msgid "Reset"
-msgstr ""
+msgstr "リセット"
 
 #: ../src/chrono/sections_window/pages/c_general_section.cpp:364
 msgctxt "CGeneralSection|"
 msgid "Export First..."
-msgstr ""
+msgstr "先にエクスポート..."
 
 #: ../src/chrono/sections_window/pages/c_key_dialog.cpp:74
 msgctxt "CKeyDialog|"
 msgid "Press the new key"
-msgstr ""
+msgstr "新しいキーを押してください"
 
 #: ../src/chrono/sections_window/pages/c_key_dialog.cpp:86
 msgctxt "CKeyDialog|"
 msgid "OK"
-msgstr ""
+msgstr "OK"
 
 #: ../src/chrono/sections_window/pages/c_key_dialog.cpp:87
 msgctxt "CKeyDialog|"
 msgid "Cancel"
-msgstr ""
+msgstr "キャンセル"
 
 #: ../src/chrono/sections_window/pages/c_key_dialog.cpp:98
 #, qt-format
 msgctxt "CKeyDialog|"
 msgid "Press a key for \"%1\""
-msgstr ""
+msgstr "「%1」のキーを押してください"
 
 #: ../src/chrono/sections_window/pages/c_key_dialog.cpp:100
 msgctxt "CKeyDialog|"
 msgid "You can also press two keys in a row."
-msgstr ""
+msgstr "2 つのキーを続けて押すこともできます。"
 
 #: ../src/chrono/sections_window/pages/c_key_question.cpp:58
 msgctxt "CKeyQuestion|"
 msgid "Keyboard shortcuts"
-msgstr ""
+msgstr "キーボードショートカット"
 
 #: ../src/chrono/sections_window/pages/c_key_question.cpp:102 ../src/chrono/sections_window/pages/c_key_question.cpp:108
 #, qt-format
 msgctxt "CKeyQuestion|"
 msgid "%1 is already used by %2."
-msgstr ""
+msgstr "%1 は既に %2 で使われています。"
 
 #: ../src/chrono/sections_window/pages/c_key_question.cpp:104
 #, qt-format
 msgctxt "CKeyQuestion|"
 msgid "%1 is already a key of this command."
-msgstr ""
+msgstr "%1 は既にこのコマンドのキーです。"
 
 #: ../src/chrono/sections_window/pages/c_key_question.cpp:106
 #, qt-format
 msgctxt "CKeyQuestion|"
 msgid "The %1 key is reserved and cannot be assigned."
-msgstr ""
+msgstr "%1 キーは予約されているため割り当てられません。"
 
 #: ../src/chrono/sections_window/pages/c_key_question.cpp:113
 #, qt-format
 msgctxt "CKeyQuestion|"
 msgid "%1 and %2 more"
-msgstr ""
+msgstr "%1 ほか %2 件"
 
 #: ../src/chrono/sections_window/pages/c_key_question.cpp:114
 #, qt-format
 msgctxt "CKeyQuestion|"
 msgid "%1 is the first key of %2."
-msgstr ""
+msgstr "%1 は %2 の最初のキーです。"
 
 #: ../src/chrono/sections_window/pages/c_keyboard_shortcuts_section.cpp:435
 msgctxt "CKeyboardShortcutsSection|"
 msgid "Keyboard shortcuts"
-msgstr ""
+msgstr "キーボードショートカット"
 
 #: ../src/chrono/sections_window/pages/c_keyboard_shortcuts_section.cpp:527
 msgctxt "CKeyboardShortcutsSection|"
 msgid "Restore Keyboard shortcuts"
-msgstr ""
+msgstr "キーボードショートカットを元に戻す"
 
 #: ../src/chrono/sections_window/pages/c_keyboard_shortcuts_section.cpp:532
 msgctxt "CKeyboardShortcutsSection|"
 msgid "This resets ALL keyboard shortcuts to their defaults, not just those on the current page."
-msgstr ""
+msgstr "現在のページだけでなく、すべてのキーボードショートカットを既定値に戻します。"
 
 #: ../src/chrono/sections_window/pages/c_keyboard_shortcuts_section.cpp:736
 msgctxt "CKeyboardShortcutsSection|"
 msgid "no key"
-msgstr ""
+msgstr "キーなし"
 
 #: ../src/chrono/sections_window/pages/c_reassign_question.cpp:87
 #, qt-format
 msgctxt "CReassignQuestion|"
 msgid "Are you sure you want to re-assign it to %1?"
-msgstr ""
+msgstr "本当に %1 に割り当て直しますか?"
 
 #: ../src/chrono/sections_window/pages/c_reassign_question.cpp:100
 #, qt-format
 msgctxt "CReassignQuestion|"
 msgid "This key has already been assigned to %1!"
-msgstr ""
+msgstr "このキーは既に %1 に割り当てられています!"
 
 #: ../src/chrono/sections_window/pages/c_reassign_question.cpp:100
 #, qt-format
 msgctxt "CReassignQuestion|"
 msgid "%1 has already been assigned to %2!"
-msgstr ""
+msgstr "%1 は既に %2 に割り当てられています!"
 
 #: ../src/chrono/sections_window/pages/c_reassign_question.cpp:103
 #, qt-format
 msgctxt "CReassignQuestion|"
 msgid "Multiple keys that start with %1 have been assigned to"
-msgstr ""
+msgstr "%1 で始まる複数のキーが次に割り当てられています:"
 
 #: ../src/chrono/sections_window/pages/c_reassign_question.cpp:104
 msgctxt "CReassignQuestion|"
 msgid "This key has already been assigned to"
-msgstr ""
+msgstr "このキーは既に次に割り当てられています:"
 
 #: ../src/chrono/sections_window/pages/c_reassign_question.cpp:105
 #, qt-format
 msgctxt "CReassignQuestion|"
 msgid "%1 has already been assigned to"
-msgstr ""
+msgstr "%1 は既に次に割り当てられています:"
 
 #: ../src/chrono/sections_window/pages/c_reassign_question.cpp:107
 #, qt-format
 msgctxt "CReassignQuestion|"
 msgid "Are you sure you want to re-assign %1 to %2?"
-msgstr ""
+msgstr "本当に %1 を %2 に割り当て直しますか?"
 
 #: ../src/chrono/sections_window/pages/c_reassign_question.cpp:122
 msgctxt "CReassignQuestion|"
 msgid "OK"
-msgstr ""
+msgstr "OK"
 
 #: ../src/chrono/sections_window/pages/c_reassign_question.cpp:123
 msgctxt "CReassignQuestion|"
 msgid "Cancel"
-msgstr ""
+msgstr "キャンセル"
 
 #: ../src/chrono/regional_formats/c_regional_formats.cpp:413
 msgctxt "CRegionalFormats|"
 msgid "AM"
-msgstr ""
+msgstr "午前"
 
 #: ../src/chrono/regional_formats/c_regional_formats.cpp:413
 msgctxt "CRegionalFormats|"
 msgid "PM"
-msgstr ""
+msgstr "午後"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:175
 msgctxt "CRegionalFormatsSection|"
 msgid "Regional Formats"
-msgstr ""
+msgstr "地域の書式"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:571
 #, qt-format
 msgctxt "CRegionalFormatsSection|"
 msgid "Example: %1"
-msgstr ""
+msgstr "例: %1"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:585
 msgctxt "CRegionalFormatsSection|"
 msgid "Date"
-msgstr ""
+msgstr "日付"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:586
 msgctxt "CRegionalFormatsSection|"
 msgid "Time"
-msgstr ""
+msgstr "時間"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:587
 msgctxt "CRegionalFormatsSection|"
 msgid "Numbers"
-msgstr ""
+msgstr "数値"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:588
 msgctxt "CRegionalFormatsSection|"
 msgid "First day of the week"
-msgstr ""
+msgstr "週の最初の曜日"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:589
 msgctxt "CRegionalFormatsSection|"
 msgid "Measurement system"
-msgstr ""
+msgstr "単位系"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:590
 msgctxt "CRegionalFormatsSection|"
 msgid "Temperature"
-msgstr ""
+msgstr "温度"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:596
 msgctxt "CRegionalFormatsSection|"
 msgid "Follow the system"
-msgstr ""
+msgstr "システムに従う"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:599
 msgctxt "CRegionalFormatsSection|"
 msgid "Order"
-msgstr ""
+msgstr "順序"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:600
 msgctxt "CRegionalFormatsSection|"
 msgid "Separator"
-msgstr ""
+msgstr "区切り文字"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:601
 msgctxt "CRegionalFormatsSection|"
 msgid "DD-MM-YYYY"
-msgstr ""
+msgstr "DD-MM-YYYY"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:602
 msgctxt "CRegionalFormatsSection|"
 msgid "MM-DD-YYYY"
-msgstr ""
+msgstr "MM-DD-YYYY"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:603
 msgctxt "CRegionalFormatsSection|"
 msgid "YYYY-MM-DD"
-msgstr ""
+msgstr "YYYY-MM-DD"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:604
 msgctxt "CRegionalFormatsSection|"
 msgid "Custom"
-msgstr ""
+msgstr "カスタム"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:605 ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:617
 msgctxt "CRegionalFormatsSection|"
 msgid "Format"
-msgstr ""
+msgstr "書式"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:614
 msgctxt "CRegionalFormatsSection|"
 msgid "Short date"
-msgstr ""
+msgstr "短い日付"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:616
 msgctxt "CRegionalFormatsSection|"
 msgid "Long date"
-msgstr ""
+msgstr "長い日付"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:620
 msgctxt "CRegionalFormatsSection|"
 msgid "12-hour clock"
-msgstr ""
+msgstr "12 時間制"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:621
 msgctxt "CRegionalFormatsSection|"
 msgid "24-hour clock"
-msgstr ""
+msgstr "24 時間制"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:624
 msgctxt "CRegionalFormatsSection|"
 msgid "Thousands separator"
-msgstr ""
+msgstr "桁区切り記号"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:625
 msgctxt "CRegionalFormatsSection|"
 msgid "Decimal separator"
-msgstr ""
+msgstr "小数点記号"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:628
 msgctxt "CRegionalFormatsSection|"
 msgid "Currency"
-msgstr ""
+msgstr "通貨"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:629
 msgctxt "CRegionalFormatsSection|"
 msgid "Currency position"
-msgstr ""
+msgstr "通貨記号の位置"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:630
 msgctxt "CRegionalFormatsSection|"
 msgid "Before"
-msgstr ""
+msgstr "前"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:631
 msgctxt "CRegionalFormatsSection|"
 msgid "After"
-msgstr ""
+msgstr "後"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:632
 msgctxt "CRegionalFormatsSection|"
 msgid "Space between currency and number"
-msgstr ""
+msgstr "通貨と数値の間にスペース"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:635
 msgctxt "CRegionalFormatsSection|"
 msgid "Saturday"
-msgstr ""
+msgstr "土曜日"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:636
 msgctxt "CRegionalFormatsSection|"
 msgid "Sunday"
-msgstr ""
+msgstr "日曜日"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:637
 msgctxt "CRegionalFormatsSection|"
 msgid "Monday"
-msgstr ""
+msgstr "月曜日"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:640
 msgctxt "CRegionalFormatsSection|"
 msgid "Metric system"
-msgstr ""
+msgstr "メートル法"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:641
 msgctxt "CRegionalFormatsSection|"
 msgid "Imperial system"
-msgstr ""
+msgstr "ヤード・ポンド法"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:644
 msgctxt "CRegionalFormatsSection|"
 msgid "Celsius"
-msgstr ""
+msgstr "摂氏"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:645
 msgctxt "CRegionalFormatsSection|"
 msgid "Fahrenheit"
-msgstr ""
+msgstr "華氏"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:646
 msgctxt "CRegionalFormatsSection|"
 msgid "Kelvin"
-msgstr ""
+msgstr "ケルビン"
 
 #: ../src/chrono/sections_window/c_search_field.cpp:48 ../src/chrono/sections_window/c_search_field.cpp:83
 msgctxt "CSearchField|"
 msgid "Search"
-msgstr ""
+msgstr "検索"
 
 #: ../src/chrono/sections_window/c_search_field.cpp:76
 msgctxt "CSearchField|"
 msgid "Search..."
-msgstr ""
+msgstr "検索..."
 
 #: ../src/chrono/sections_window/c_sections_window.cpp:726
 msgctxt "CSectionsWindow|"
 msgid "Nothing found"
-msgstr ""
+msgstr "見つかりませんでした"
 
 #: ../src/chrono/sections_window/c_settings_buttons.cpp:74
 msgctxt "CSettingsButtons|"
 msgid "OK"
-msgstr ""
+msgstr "OK"
 
 #: ../src/chrono/sections_window/c_settings_buttons.cpp:75
 msgctxt "CSettingsButtons|"
 msgid "Apply"
-msgstr ""
+msgstr "適用"
 
 #: ../src/chrono/sections_window/c_settings_buttons.cpp:76
 msgctxt "CSettingsButtons|"
 msgid "Cancel"
-msgstr ""
+msgstr "キャンセル"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:74
 msgctxt "CSettingsWindow|"
 msgid "All files (*)"
-msgstr ""
+msgstr "すべてのファイル(*)"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:220
 msgctxt "CSettingsWindow|"
 msgid "Restore defaults"
-msgstr ""
+msgstr "既定値に戻す"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:220
 msgctxt "CSettingsWindow|"
 msgid "Restore the default values on this page?"
-msgstr ""
+msgstr "このページの値を既定値に戻しますか?"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:222 ../src/chrono/sections_window/c_settings_window.cpp:474
 msgctxt "CSettingsWindow|"
 msgid "Restore Defaults"
-msgstr ""
+msgstr "既定値に戻す"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:278
 #, qt-format
@@ -491,7 +491,7 @@ msgid ""
 "The file can't be written.\n"
 "\n"
 "%1"
-msgstr ""
+msgstr "ファイルに書き込めません。\n\n%1"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:333
 #, qt-format
@@ -500,7 +500,7 @@ msgid ""
 "This file has no settings of %1, or it is damaged. Nothing was changed.\n"
 "\n"
 "%2"
-msgstr ""
+msgstr "このファイルには %1 の設定がないか、ファイルが壊れています。何も変更されていません。\n\n%2"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:336
 #, qt-format
@@ -509,7 +509,7 @@ msgid ""
 "The file can't be read. Nothing was changed.\n"
 "\n"
 "%1"
-msgstr ""
+msgstr "ファイルを読み込めません。何も変更されていません。\n\n%1"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:339
 #, qt-format
@@ -518,338 +518,338 @@ msgid ""
 "This file has the settings of %1, not those of %2. Nothing was changed.\n"
 "\n"
 "%3"
-msgstr ""
+msgstr "このファイルは %2 ではなく %1 の設定です。何も変更されていません。\n\n%3"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:403
 msgctxt "CSettingsWindow|"
 msgid "Unsaved changes"
-msgstr ""
+msgstr "保存されていない変更"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:404
 msgctxt "CSettingsWindow|"
 msgid "Discard"
-msgstr ""
+msgstr "変更を破棄"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:405
 msgctxt "CSettingsWindow|"
 msgid "Save"
-msgstr ""
+msgstr "保存"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:445
 #, qt-format
 msgctxt "CSettingsWindow|"
 msgid "%1 - Settings"
-msgstr ""
+msgstr "%1 - 設定"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:450
 msgctxt "CSettingsWindow|"
 msgid "Save the changes you made in Settings?"
-msgstr ""
+msgstr "設定で行った変更を保存しますか?"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:455
 msgctxt "CSettingsWindow|"
 msgid "Settings (*.json)"
-msgstr ""
+msgstr "設定 (*.json)"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:456
 msgctxt "CSettingsWindow|"
 msgid "Import Settings"
-msgstr ""
+msgstr "設定のインポート"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:457
 msgctxt "CSettingsWindow|"
 msgid "Export Settings"
-msgstr ""
+msgstr "設定のエクスポート"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:458
 msgctxt "CSettingsWindow|"
 msgid "Import all settings from a file"
-msgstr ""
+msgstr "すべての設定をファイルからインポート"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:459
 msgctxt "CSettingsWindow|"
 msgid "Export all settings to a file"
-msgstr ""
+msgstr "すべての設定をファイルにエクスポート"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:460
 #, qt-format
 msgctxt "CSettingsWindow|the name of a file: program and date"
 msgid "%1 settings %2"
-msgstr ""
+msgstr "%1 設定 %2"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:463
 #, qt-format
 msgctxt "CSettingsWindow|"
 msgid "Skipped settings: %1. This version of %2 doesn't know them, or their value isn't allowed."
-msgstr ""
+msgstr "スキップした設定: %1。このバージョンの %2 はこれらを認識しないか、値が許可されていません。"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:475
 msgctxt "CSettingsWindow|"
 msgid "Import..."
-msgstr ""
+msgstr "インポート..."
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:476
 msgctxt "CSettingsWindow|"
 msgid "Export..."
-msgstr ""
+msgstr "エクスポート..."
 
 #: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:79
 msgctxt "CShortcutsWindow|"
 msgid "Keyboard Shortcuts"
-msgstr ""
+msgstr "キーボードショートカット"
 
 #: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:84
 msgctxt "CShortcutsWindow|"
 msgid "Save the changes you made in Keyboard Shortcuts?"
-msgstr ""
+msgstr "キーボードショートカットで行った変更を保存しますか?"
 
 #: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:89
 msgctxt "CShortcutsWindow|"
 msgid "Import Keyboard Shortcuts"
-msgstr ""
+msgstr "キーボードショートカットのインポート"
 
 #: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:90
 msgctxt "CShortcutsWindow|"
 msgid "Export Keyboard Shortcuts"
-msgstr ""
+msgstr "キーボードショートカットのエクスポート"
 
 #: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:91
 msgctxt "CShortcutsWindow|"
 msgid "Import keyboard shortcuts"
-msgstr ""
+msgstr "キーボードショートカットをインポート"
 
 #: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:92
 msgctxt "CShortcutsWindow|"
 msgid "Export all keyboard shortcuts to a file"
-msgstr ""
+msgstr "すべてのキーボードショートカットをファイルにエクスポート"
 
 #: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:93
 #, qt-format
 msgctxt "CShortcutsWindow|the name of a file: program and date"
 msgid "%1 shortcuts %2"
-msgstr ""
+msgstr "%1 ショートカット %2"
 
 #: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:94
 msgctxt "CShortcutsWindow|"
 msgid "Keyboard shortcuts (*.json *.xml)"
-msgstr ""
+msgstr "キーボードショートカット (*.json *.xml)"
 
 #: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:95
 msgctxt "CShortcutsWindow|"
 msgid "Keyboard shortcuts (*.json)"
-msgstr ""
+msgstr "キーボードショートカット (*.json)"
 
 #: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:96
 #, qt-format
 msgctxt "CShortcutsWindow|"
 msgid "Skipped shortcuts: %1. This version of %2 doesn't know them, or their key isn't allowed."
-msgstr ""
+msgstr "スキップしたショートカット: %1。このバージョンの %2 はこれらを認識しないか、キーが許可されていません。"
 
 #: ../src/chrono/updates/c_update_dialog.cpp:208
 msgctxt "CUpdateDialog|"
 msgid "Skip This Update"
-msgstr ""
+msgstr "このアップデートをスキップ"
 
 #: ../src/chrono/updates/c_update_dialog.cpp:209
 msgctxt "CUpdateDialog|"
 msgid "Update"
-msgstr ""
+msgstr "アップデート"
 
 #: ../src/chrono/updates/c_update_dialog.cpp:210
 msgctxt "CUpdateDialog|"
 msgid "Stop"
-msgstr ""
+msgstr "停止"
 
 #: ../src/chrono/updates/c_update_dialog.cpp:211
 msgctxt "CUpdateDialog|"
 msgid "Install"
-msgstr ""
+msgstr "インストール"
 
 #: ../src/chrono/updates/c_update_dialog.cpp:212
 msgctxt "CUpdateDialog|"
 msgid "Restart"
-msgstr ""
+msgstr "再起動"
 
 #: ../src/chrono/updates/c_update_dialog.cpp:213
 msgctxt "CUpdateDialog|"
 msgid "Cancel"
-msgstr ""
+msgstr "キャンセル"
 
 #: ../src/chrono/updates/c_update_dialog.cpp:237
 msgctxt "CUpdateDialog|"
 msgid "Update complete"
-msgstr ""
+msgstr "アップデートが完了しました"
 
 #: ../src/chrono/updates/c_update_dialog.cpp:238
 msgctxt "CUpdateDialog|"
 msgid "Installing update"
-msgstr ""
+msgstr "アップデートをインストール中"
 
 #: ../src/chrono/updates/c_update_dialog.cpp:239
 msgctxt "CUpdateDialog|"
 msgid "Update downloaded"
-msgstr ""
+msgstr "更新をダウンロードしました"
 
 #: ../src/chrono/updates/c_update_dialog.cpp:240
 msgctxt "CUpdateDialog|"
 msgid "Update available"
-msgstr ""
+msgstr "更新があります"
 
 #: ../src/chrono/updates/c_update_dialog.cpp:243
 #, qt-format
 msgctxt "CUpdateDialog|"
 msgid "What is new in version %1 (on GitHub)"
-msgstr ""
+msgstr "バージョン %1 の新機能 (GitHub)"
 
 #: ../src/chrono/updates/c_update_dialog.cpp:246
 #, qt-format
 msgctxt "CUpdateDialog|"
 msgid "Saved in %1"
-msgstr ""
+msgstr "%1 に保存しました"
 
 #: ../src/chrono/updates/c_update_dialog.cpp:262
 msgctxt "CUpdateDialog|"
 msgid "Later"
-msgstr ""
+msgstr "後で"
 
 #: ../src/chrono/updates/c_update_dialog.cpp:262
 msgctxt "CUpdateDialog|"
 msgid "Close"
-msgstr ""
+msgstr "閉じる"
 
 #: ../src/chrono/updates/c_update_dialog.cpp:355
 msgctxt "CUpdateDialog|"
 msgid "Download stopped"
-msgstr ""
+msgstr "ダウンロードを停止しました"
 
 #: ../src/chrono/updates/c_update_dialog.cpp:356
 msgctxt "CUpdateDialog|"
 msgid ""
 "The download has been stopped.\n"
 "The partially downloaded file has been removed."
-msgstr ""
+msgstr "ダウンロードを停止しました。\n途中までダウンロードしたファイルは削除されました。"
 
 #: ../src/chrono/updates/c_update_dialog.cpp:368
 msgctxt "CUpdateDialog|"
 msgid "Installation cancelled"
-msgstr ""
+msgstr "インストールをキャンセルしました"
 
 #: ../src/chrono/updates/c_update_dialog.cpp:369
 msgctxt "CUpdateDialog|"
 msgid ""
 "The installation has been cancelled.\n"
 "The update has not been installed."
-msgstr ""
+msgstr "インストールをキャンセルしました。\nアップデートはインストールされていません。"
 
 #: ../src/chrono/updates/c_updater.cpp:183
 #, qt-format
 msgctxt "CUpdater|"
 msgid "Version %1 is available. You have version %2."
-msgstr ""
+msgstr "バージョン %1 が利用できます。現在のバージョンは %2 です。"
 
 #: ../src/chrono/updates/c_updater.cpp:189
 #, qt-format
 msgctxt "CUpdater|"
 msgid "Version %1 was downloaded and verified."
-msgstr ""
+msgstr "バージョン %1 をダウンロードして検証しました。"
 
 #: ../src/chrono/updates/c_updater.cpp:209 ../src/chrono/updates/c_updater.cpp:231 ../src/chrono/updates/c_updater.cpp:245
 msgctxt "CUpdater|"
 msgid "Looking for a newer version…"
-msgstr ""
+msgstr "新しいバージョンを確認しています…"
 
 #: ../src/chrono/updates/c_updater.cpp:260
 #, qt-format
 msgctxt "CUpdater|"
 msgid "GitHub did not answer the question (error %1). Try again later."
-msgstr ""
+msgstr "GitHub が問い合わせに応答しませんでした (エラー %1)。後でもう一度お試しください。"
 
 #: ../src/chrono/updates/c_updater.cpp:261
 msgctxt "CUpdater|"
 msgid "GitHub could not be reached: the answer was not GitHub's. Try again later."
-msgstr ""
+msgstr "GitHub に接続できませんでした。GitHub 以外からの応答でした。後でもう一度お試しください。"
 
 #: ../src/chrono/updates/c_updater.cpp:262
 msgctxt "CUpdater|"
 msgid "GitHub could not be reached. Is this computer connected to the internet?"
-msgstr ""
+msgstr "GitHub に接続できませんでした。このコンピューターはインターネットに接続されていますか？"
 
 #: ../src/chrono/updates/c_updater.cpp:304
 #, qt-format
 msgctxt "CUpdater|"
 msgid "You have the newest version, %1."
-msgstr ""
+msgstr "最新のバージョン %1 を使用しています。"
 
 #: ../src/chrono/updates/c_updater.cpp:344
 #, qt-format
 msgctxt "CUpdater|"
 msgid "The update could not be saved in %1. Choose Update to try again."
-msgstr ""
+msgstr "アップデートを %1 に保存できませんでした。もう一度試すには「アップデート」を選んでください。"
 
 #: ../src/chrono/updates/c_updater.cpp:351
 #, qt-format
 msgctxt "CUpdater|"
 msgid "Downloading version %1"
-msgstr ""
+msgstr "バージョン %1 をダウンロード中"
 
 #: ../src/chrono/updates/c_updater.cpp:398
 msgctxt "CUpdater|"
 msgid "The download did not complete: the update could not be written, so check the free space in your Downloads folder. Nothing was installed. Choose Update to try again."
-msgstr ""
+msgstr "ダウンロードが完了しませんでした: アップデートを書き込めなかったため、ダウンロードフォルダーの空き容量を確認してください。何もインストールされていません。もう一度試すには「アップデート」を選んでください。"
 
 #: ../src/chrono/updates/c_updater.cpp:400
 msgctxt "CUpdater|"
 msgid "The download did not complete. Nothing was installed. Choose Update to try again."
-msgstr ""
+msgstr "ダウンロードが完了しませんでした。何もインストールされていません。もう一度試すには「アップデート」を選んでください。"
 
 #: ../src/chrono/updates/c_updater.cpp:409
 msgctxt "CUpdater|"
 msgid "The downloaded file does not match GitHub's fingerprint, so it was not kept and nothing was installed."
-msgstr ""
+msgstr "ダウンロードしたファイルが GitHub のフィンガープリントと一致しないため、保存せず、何もインストールしていません。"
 
 #: ../src/chrono/updates/c_updater.cpp:418
 msgctxt "CUpdater|"
 msgid "The update could not be saved. Nothing was installed. Choose Update to try again."
-msgstr ""
+msgstr "アップデートを保存できませんでした。何もインストールされていません。もう一度試すには「アップデート」を選んでください。"
 
 #: ../src/chrono/updates/c_updater.cpp:447
 msgctxt "CUpdater|"
 msgid "The update has changed since it was checked, so it was not installed. Choose Update to download it again."
-msgstr ""
+msgstr "確認後にアップデートが変更されたため、インストールしていません。もう一度ダウンロードするには「アップデート」を選んでください。"
 
 #: ../src/chrono/updates/c_updater.cpp:459
 msgctxt "CUpdater|"
 msgid "The setup could not be started. It is still in its folder; choose Install to try again."
-msgstr ""
+msgstr "セットアップを起動できませんでした。更新はフォルダーに残っています。もう一度試すには「インストール」を選択してください。"
 
 #: ../src/chrono/updates/c_updater.cpp:464
 #, qt-format
 msgctxt "CUpdater|"
 msgid "The program closes so that the setup of version %1 can install it…"
-msgstr ""
+msgstr "バージョン %1 のセットアップがインストールできるよう、プログラムを終了します…"
 
 #: ../src/chrono/updates/c_updater.cpp:474
 #, qt-format
 msgctxt "CUpdater|"
 msgid "This system's software installer could not be reached: %1. Choose Install to try again."
-msgstr ""
+msgstr "このシステムのソフトウェアインストーラーに接続できませんでした：%1。もう一度試すには「インストール」を選択してください。"
 
 #: ../src/chrono/updates/c_updater.cpp:486
 #, qt-format
 msgctxt "CUpdater|"
 msgid "Installing version %1."
-msgstr ""
+msgstr "バージョン %1 をインストール中です。"
 
 #: ../src/chrono/updates/c_updater.cpp:544
 msgctxt "CUpdater|"
 msgid "The update was not installed. Choose Install to try again."
-msgstr ""
+msgstr "アップデートはインストールされませんでした。もう一度試すには「インストール」を選んでください。"
 
 #: ../src/chrono/updates/c_updater.cpp:545
 #, qt-format
 msgctxt "CUpdater|"
 msgid "The update was not installed: %1. Choose Install to try again."
-msgstr ""
+msgstr "アップデートはインストールされませんでした: %1。もう一度試すには「インストール」を選んでください。"
 
 #: ../src/chrono/updates/c_updater.cpp:550
 #, qt-format
@@ -857,37 +857,37 @@ msgctxt "CUpdater|"
 msgid ""
 "Version %1 has been installed.\n"
 "Restart to use the new version."
-msgstr ""
+msgstr "バージョン %1 をインストールしました。\n新しいバージョンを使うには再起動してください。"
 
 #: ../src/chrono/updates/c_updater.cpp:599
 #, qt-format
 msgctxt "CUpdater|"
 msgid "This copy was not installed from a package, so it cannot update itself. It is version %1."
-msgstr ""
+msgstr "このコピーはパッケージからインストールされていないため、自動でアップデートできません。バージョン %1 です。"
 
 #: ../src/chrono/message_box/c_message_box.cpp:92
 msgctxt "QMessageBox|"
 msgid "Show Details..."
-msgstr ""
+msgstr "詳細を表示..."
 
 #: ../src/chrono/message_box/c_message_box.cpp:97
 msgctxt "QMessageBox|"
 msgid "Hide Details..."
-msgstr ""
+msgstr "詳細を隠す..."
 
 #: ../src/chrono/message_box/c_message_box.cpp:990
 #, qt-format
 msgctxt "QMessageBox|"
 msgid "<h3>About Qt</h3><p>This program uses Qt version %1.</p>"
-msgstr ""
+msgstr "<h3>Qt について</h3><p>このプログラムは Qt バージョン %1 を使用しています。</p>"
 
 #: ../src/chrono/message_box/c_message_box.cpp:992
 #, qt-format
 msgctxt "QMessageBox|"
 msgid "<p>Qt is a C++ toolkit for cross-platform application development.</p><p>Qt provides single-source portability across all major desktop operating systems. It is also available for embedded Linux and other embedded and mobile operating systems.</p><p>Qt is available under multiple licensing options designed to accommodate the needs of our various users.</p><p>Qt licensed under our commercial license agreement is appropriate for development of proprietary/commercial software where you do not want to share any source code with third parties or otherwise cannot comply with the terms of GNU (L)GPL.</p><p>Qt licensed under GNU (L)GPL is appropriate for the development of Qt&nbsp;applications provided you can comply with the terms and conditions of the respective licenses.</p><p>Please see <a href=\"https://%2/\">%2</a> for an overview of Qt licensing.</p><p>Copyright (C) The Qt Company Ltd. and other contributors.</p><p>Qt and the Qt logo are trademarks of The Qt Company Ltd.</p><p>Qt is The Qt Company Ltd. product developed as an open source project. See <a href=\"https://%3/\">%3</a> for more information.</p>"
-msgstr ""
+msgstr "<p>Qt はクロスプラットフォームアプリケーション開発用の C++ ツールキットです。</p><p>Qt はすべての主なデスクトップオペレーティングシステムにまたがってシングルソースポータビリティを提供します。また、組込み Linux やその他の組込み・モバイルオペレーティングシステムにも対応しています。</p><p>Qt はさまざまなユーザの需要に応えるために、3つの異なるライセンスで提供されています。</p><p>いかなるソースも第三者と共有したくない場合や GNU LGPL v3 や GNU LGPL v2.1 の条件に従うことができないようなプロプライエタリ/商用ソフトウェアの開発には商用ライセンス版の Qt の利用が適切です。</p><p>GNU LGPL v3 の条件に応じることができるのであれば GNU LGPL v3 版の Qt の利用が適切です。</p><p>GNU LGPL v2.1 の条件に応じることができるのであれば GNU LGPL v2.1 版の Qt の利用が適切です。</p><p>Qt のライセンスについての概要は <a href=\"https://%2/\">%2</a> をご覧ください。</p><p>Copyright (C) The Qt Company Ltd. and other contributors.</p><p>Qt および Qt のロゴは The Qt Company Ltd. の商標です。</p><p>Qt はオープンソースプロジェクトとして開発されている The Qt Company Ltd. の製品です。詳細は <a href=\"https://%3/\">%3</a> をご覧ください。</p>"
 
 #: ../src/chrono/message_box/c_message_box.cpp:1011
 msgctxt "QMessageBox|"
 msgid "About Qt"
-msgstr ""
+msgstr "Qt について"

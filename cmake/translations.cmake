@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# translations.cmake 2.2.8
+# translations.cmake 2.2.9
 
 # --- Version history ----------------------------------------------------
+# v2.2.9: The catalog is the library's translations, carried by every program (docs/translations.md)
 # v2.2.8: Initial release
 
 # The library's own translation catalog, made in Poedit. US English is written in the code; every other language is a
@@ -11,7 +12,7 @@
 #       gathers every text of the library into translations/chrono-cpp-library.ts (Qt's own format) and from that
 #       writes translations/chrono-cpp-library.pot, the template Poedit opens.
 #
-# A program may carry these files or gather the library's texts into its own catalog. The example program carries them.
+# Every program carries these files and loads them beside its own catalog (docs/translations.md); so does the example.
 
 find_package(Qt6 REQUIRED COMPONENTS LinguistTools)
 
