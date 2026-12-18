@@ -26,20 +26,29 @@
 #include "chrono/sections_window/pages/c_regional_formats_section.h"
 
 #include <QApplication>
+#include <QComboBox>
 #include <QDir>
 #include <QGuiApplication>
+#include <QLabel>
+#include <QLibraryInfo>
+#include <QPushButton>
 #include <QSettings>
 #include <QStyleFactory>
 #include <QStyleHints>
 #include <QTimer>
+#include <QTranslator>
 
+#include <algorithm>
 #include <cstdio>
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// main.cpp 2.1.7
+// main.cpp 2.2.8
 
 // --- Version history ----------------------------------------------------
+// v2.2.8: Regional Formats shows every group, the currency and the long date; the legend against the right edge;
+//         13 languages, shown at once (the library's catalog where it has the language, else English; the names of
+//         days and months) and kept for the next start; the check tests the long date and a change of language
 // v2.1.7: The saved scaling is shown at the start and when it changes on the General page; the check tests it
 // v2.1.6: The saved theme is shown at the start; with System the theme follows the desktop; the check tests it and
 //         leaves no settings file behind (the settings are written before the file is removed)
@@ -75,16 +84,54 @@ public:
             m_theme = static_cast<Theme>(kept);
         chrono::useTheme(lookOf(m_theme));
         setScale(m_settings.value(QStringLiteral("general/scale"), m_scale).toInt());
+        const QString keptLanguage = m_settings.value(QStringLiteral("general/language")).toString();
+        setLanguage(isKnown(keptLanguage) ? keptLanguage : defaultLanguage());
         // With System the colours follow the desktop when it switches between light and dark.
         QObject::connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, &m_receiver, [this] {
             if (m_theme == Theme::System)
                 chrono::useTheme(chrono::Theme::System);
         });
     }
-    QList<Language> languages() const override { return {{QStringLiteral("en_US"), QStringLiteral("English (United States)")}}; }
-    QString language() const override { return QStringLiteral("en_US"); }
+    // The languages of the Chrono programs, each named in its own language; every one is shown, with or without a
+    // translation of the library's texts.
+    QList<Language> languages() const override
+    {
+        return {{QStringLiteral("da"), QStringLiteral("Dansk")},
+                {QStringLiteral("de"), QStringLiteral("Deutsch")},
+                {QStringLiteral("en_GB"), QStringLiteral("English (United Kingdom)")},
+                {QStringLiteral("en_US"), QStringLiteral("English (United States)")},
+                {QStringLiteral("es"), QStringLiteral("Español")},
+                {QStringLiteral("fr"), QStringLiteral("Français")},
+                {QStringLiteral("it"), QStringLiteral("Italiano")},
+                {QStringLiteral("nl"), QStringLiteral("Nederlands")},
+                {QStringLiteral("nb"), QStringLiteral("Norsk bokmål")},
+                {QStringLiteral("pt_PT"), QStringLiteral("Português (Portugal)")},
+                {QStringLiteral("fi"), QStringLiteral("Suomi")},
+                {QStringLiteral("sv"), QStringLiteral("Svenska")},
+                {QStringLiteral("ja"), QStringLiteral("日本語")}};
+    }
+    QString language() const override { return m_language; }
     QString defaultLanguage() const override { return QStringLiteral("en_US"); }
-    void setLanguage(const QString &) override {}
+    // Shown at once: the names of days and months first, then the texts, whose change tells every window to show
+    // them again (with Regional Formats' legend and examples).
+    void setLanguage(const QString &code) override
+    {
+        m_language = code;
+        CRegionalFormats::setProgramLanguage(code);
+        QApplication::removeTranslator(&m_qtTexts);
+        QApplication::removeTranslator(&m_libraryTexts);
+        // US English is written in the code. Another language shows the library's translation where it has one, and
+        // Qt's own texts in it (the buttons of a message box).
+        if (code != QLatin1String("en_US")) {
+            if (m_libraryTexts.load(QStringLiteral(":/i18n/chrono-cpp-library_%1").arg(code)))
+                QApplication::installTranslator(&m_libraryTexts);
+            if (m_qtTexts.load(QStringLiteral("qtbase_%1").arg(code), QLibraryInfo::path(QLibraryInfo::TranslationsPath)))
+                QApplication::installTranslator(&m_qtTexts);
+        }
+        // A language without any translation changes no translator, yet its names of days and months are shown.
+        QEvent changed(QEvent::LanguageChange);
+        QApplication::sendEvent(qApp, &changed);
+    }
     Theme theme() const override { return m_theme; }
     void setTheme(Theme theme) override
     {
@@ -102,13 +149,23 @@ public:
     {
         m_settings.setValue(QStringLiteral("general/scale"), m_scale);
         m_settings.setValue(QStringLiteral("general/theme"), static_cast<int>(m_theme));
+        m_settings.setValue(QStringLiteral("general/language"), m_language);
     }
     QString factoryResetText() const override { return QStringLiteral("Every setting of the example is deleted."); }
     void factoryReset() override { m_settings.clear(); }
 
 private:
+    bool isKnown(const QString &code) const
+    {
+        const QList<Language> known = languages();
+        return std::any_of(known.cbegin(), known.cend(), [&code](const Language &language) { return language.code == code; });
+    }
+
     QSettings &m_settings;
     QObject m_receiver;  // ends the following of the desktop with this object
+    QTranslator m_libraryTexts;
+    QTranslator m_qtTexts;
+    QString m_language = QStringLiteral("en_US");
     Theme m_theme = Theme::System;
     int m_scale = 100;
 };
@@ -139,19 +196,37 @@ private:
     Keys m_keys;
 };
 
-// The scaling a check starts from: not the 100% of a first start.
+// The scaling and the language a check starts from: not the 100% and US English of a first start.
 constexpr int checkScale = 150;
+const QString checkLanguage = QStringLiteral("de");
+
+// The texts of Regional Formats' legend.
+QStringList legendTexts(const CRegionalFormatsSection &formats)
+{
+    QStringList texts;
+    for (const QLabel *label : formats.legend()->findChildren<QLabel *>())
+        texts << label->text();
+    return texts;
+}
 
 // Shows the Settings window with its three pages until it is closed. A check opens it, checks it and closes it:
-// it gives 0 when the window opened with its three pages in the saved dark theme and scaling.
+// it gives 0 when the window opened with its three pages in the saved dark theme, scaling and language, and shows and
+// keeps another language at once.
 int showSettingsWindow(QSettings &settings, bool isCheck)
 {
     ExampleGeneral general(settings);
     ExampleShortcuts shortcuts;
     CSettingsWindow window(QStringLiteral("Example"), &settings, QSize(760, 600), QSize(760, 600));
-    window.addSection(new CGeneralSection(general));
-    window.addSection(new CRegionalFormatsSection({.groups = {CRegionalFormats::Group::Date, CRegionalFormats::Group::Numbers}}, settings,
-                                                  [](const CRegionalFormats &) {}));
+    auto *generalPage = new CGeneralSection(general);
+    window.addSection(generalPage);
+    // Every group and every option of the library, so each can be tried here.
+    auto *formats = new CRegionalFormatsSection({.groups = {CRegionalFormats::Group::Date, CRegionalFormats::Group::Time, CRegionalFormats::Group::Numbers,
+                                                            CRegionalFormats::Group::FirstDay, CRegionalFormats::Group::Measurement,
+                                                            CRegionalFormats::Group::Temperature},
+                                                 .hasCurrency = true,
+                                                 .hasLongDate = true},
+                                                settings, [](const CRegionalFormats &) {});
+    window.addSection(formats);
     window.addSection(new CKeyboardShortcutsSection(shortcuts));
     window.show();
     if (!isCheck)
@@ -160,8 +235,22 @@ int showSettingsWindow(QSettings &settings, bool isCheck)
     QTimer::singleShot(0, &window, [&] {
         const bool isDark = chrono::usesDarkColours() && QApplication::palette().color(QPalette::Window).lightness() < 128;
         const bool isScaled = chrono::programScale() == checkScale;
-        result = window.isVisible() && window.sectionCount() == 3 && isDark && isScaled ? 0 : 1;
-        std::printf("%d sections, %s theme, scaling %d%%\n", window.sectionCount(), isDark ? "dark" : "not the dark", chrono::programScale());
+        const bool hasLongDate = formats->longDateFormat() != nullptr && formats->currency() != nullptr;
+        // Started in the saved German; Dutch, chosen on the General page, is shown at once and kept with Apply.
+        const bool isGerman = general.language() == checkLanguage && legendTexts(*formats).contains(QStringLiteral("Montag"));
+        QComboBox *languages = generalPage->languageList();
+        const int dutch = languages->findData(QStringLiteral("nl"));
+        languages->setCurrentIndex(dutch);
+        emit languages->activated(dutch);
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::LanguageChange);  // Qt hands the change to each window
+        const bool isShown = legendTexts(*formats).contains(QStringLiteral("maandag"));
+        window.applyButton()->click();
+        const bool isDutch = isShown && languages->count() == 13
+                             && settings.value(QStringLiteral("general/language")).toString() == QLatin1String("nl");
+        result = window.isVisible() && window.sectionCount() == 3 && isDark && isScaled && hasLongDate && isGerman && isDutch ? 0 : 1;
+        std::printf("%d sections, %s theme, scaling %d%%, %s, %s\n", window.sectionCount(), isDark ? "dark" : "not the dark", chrono::programScale(),
+                    hasLongDate ? "long date and currency shown" : "the long date or the currency missing",
+                    isGerman && isDutch ? "German at the start, Dutch at once and kept" : "the language is wrong");
         window.close();
         QApplication::quit();
     });
@@ -191,6 +280,7 @@ int main(int argc, char *argv[])
         if (isCheck) {  // the check starts from a saved dark theme and a saved scaling
             settings.setValue(QStringLiteral("general/theme"), static_cast<int>(CGeneralProgram::Theme::Dark));
             settings.setValue(QStringLiteral("general/scale"), checkScale);
+            settings.setValue(QStringLiteral("general/language"), checkLanguage);
         }
         result = showSettingsWindow(settings, isCheck);
     }  // the settings are written here, so the file of a check is removed only after its last write

@@ -30,14 +30,17 @@
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTime>
+#include <QScopeGuard>
 #include <QtTest>
 
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_regional_formats.cpp 2.1.4
+// test_regional_formats.cpp 2.2.8
 
 // --- Version history ----------------------------------------------------
+// v2.2.8: The names in the program's language on a computer in another language, in Dutch, German and Japanese,
+//         and again at once when the language changes; the date stays together at the top
 // v2.1.4: The custom short date, the long date, the letters m and M, the legend and the examples
 // v2.0.3: An Import of an older file counts its old keys as taken over, not skipped
 // v2.0.2: Renamed from test_localization.cpp; the old settings keys are taken over once
@@ -76,6 +79,10 @@ private slots:
     void aShortDateInAFormatOfTheUsersOwn();
     void theLongDateShowsOnlyWhenAskedFor();
     void theLongDateInAFormatOfTheUsersOwn();
+    void theNamesAreInTheProgramsLanguage();
+    void theNamesInDutchGermanAndJapanese();
+    void aChangeOfLanguageIsShownAtOnce();
+    void theDateStaysTogetherBesideTheLegend();
 
 private:
     // What an older version kept: its own date separator and 24-hour clock, under the old name of the group.
@@ -558,6 +565,84 @@ void TestRegionalFormats::theLongDateInAFormatOfTheUsersOwn()
     // Following again, the computer's.
     m_section->followSystem(Group::LongDate)->click();
     QVERIFY(!m_section->legend()->isVisibleTo(m_section.get()));
+}
+
+void TestRegionalFormats::theNamesAreInTheProgramsLanguage()
+{
+    // A Dutch computer, a program in English.
+    const QLocale before;
+    const auto back = qScopeGuard([&before] {
+        QLocale::setDefault(before);
+        CRegionalFormats::setProgramLanguage(QString());
+    });
+    QLocale::setDefault(QLocale(QLocale::Dutch, QLocale::Netherlands));
+    CRegionalFormats::setProgramLanguage(QStringLiteral("en_US"));
+    open({Group::Date}, true, true);
+    m_section->followSystem(Group::LongDate)->click();
+    type(m_section->longDateFormat(), "dddd d mmmm yyyy");
+    QCOMPARE(example(Group::LongDate), QString("Example: Saturday 25 April 2026"));
+    QCOMPARE(m_used->longDate(QDate(2026, 1, 5)), QString("Monday 5 January 2026"));
+    QStringList legend;
+    for (const QLabel *label : m_section->legend()->findChildren<QLabel *>())
+        legend << label->text();
+    for (const QString shown : {"Mon", "Monday", "Jan", "January"})
+        QVERIFY2(legend.contains(shown), qPrintable(shown));
+    QVERIFY(!legend.contains("maandag"));
+}
+
+void TestRegionalFormats::theNamesInDutchGermanAndJapanese()
+{
+    const auto back = qScopeGuard([] { CRegionalFormats::setProgramLanguage(QString()); });
+    CRegionalFormats formats;
+    CRegionalFormats::Values values = formats.values();
+    values.longDateFormat = QStringLiteral("dddd d mmmm yyyy");
+    formats.setFollowsSystem(Group::LongDate, false);
+    formats.setValues(values);
+    const QDate saturday(2026, 4, 25);
+    CRegionalFormats::setProgramLanguage(QStringLiteral("nl"));
+    QCOMPARE(formats.longDate(saturday), QString("zaterdag 25 april 2026"));
+    CRegionalFormats::setProgramLanguage(QStringLiteral("de"));
+    QCOMPARE(formats.longDate(saturday), QString("Samstag 25 April 2026"));
+    CRegionalFormats::setProgramLanguage(QStringLiteral("ja"));
+    QCOMPARE(formats.longDate(saturday), QString("土曜日 25 4月 2026"));
+}
+
+void TestRegionalFormats::aChangeOfLanguageIsShownAtOnce()
+{
+    const auto back = qScopeGuard([] { CRegionalFormats::setProgramLanguage(QString()); });
+    CRegionalFormats::setProgramLanguage(QStringLiteral("en_US"));
+    open({Group::Date}, true, true);
+    m_section->followSystem(Group::LongDate)->click();
+    type(m_section->longDateFormat(), "dddd d mmmm yyyy");
+    QCOMPARE(example(Group::LongDate), QString("Example: Saturday 25 April 2026"));
+    // What a program does when the user chooses German: the names first, then the texts shown again.
+    CRegionalFormats::setProgramLanguage(QStringLiteral("de"));
+    QEvent changed(QEvent::LanguageChange);
+    QApplication::sendEvent(m_section.get(), &changed);
+    QCOMPARE(example(Group::LongDate), QString("Example: Samstag 25 April 2026"));
+    QStringList legend;
+    for (const QLabel *label : m_section->legend()->findChildren<QLabel *>())
+        legend << label->text();
+    QVERIFY(legend.contains("Montag"));
+    QVERIFY(legend.contains("Januar"));
+    QVERIFY(!legend.contains("Monday"));
+}
+
+void TestRegionalFormats::theDateStaysTogetherBesideTheLegend()
+{
+    unfollow(Group::Date);
+    m_section->dateOrder()->setCurrentIndex(3);
+    emit m_section->dateOrder()->activated(3);
+    m_section->resize(800, 900);
+    m_section->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_section.get()));
+    QVERIFY(m_section->legend()->isVisible());
+    // The Order comes right under Follow the system, though the legend beside them is taller.
+    const QWidget *follow = m_section->followSystem(Group::Date);
+    const int followBottom = follow->mapTo(m_section.get(), QPoint(0, follow->height())).y();
+    const int orderTop = m_section->dateOrder()->mapTo(m_section.get(), QPoint(0, 0)).y();
+    QVERIFY2(orderTop - followBottom < follow->height(), qPrintable(QString::number(orderTop - followBottom)));
+    QVERIFY(m_section->legend()->height() > orderTop - follow->mapTo(m_section.get(), QPoint(0, 0)).y());
 }
 
 QTEST_MAIN(TestRegionalFormats)

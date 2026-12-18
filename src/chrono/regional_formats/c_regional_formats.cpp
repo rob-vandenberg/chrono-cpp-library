@@ -27,9 +27,10 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats.cpp 2.1.4
+// c_regional_formats.cpp 2.2.8
 
 // --- Version history ----------------------------------------------------
+// v2.2.8: The names of days and months in the program's language (setProgramLanguage)
 // v2.1.4: A short date in a format of the user's own (Custom), and the long date
 // v2.0.3: oldKeysTakenOver: the old keys of an imported file that were taken over
 // v2.0.2: Renamed from CLocalization (c_localization.cpp); the settings group "regional-formats", taken over once
@@ -98,6 +99,13 @@ QString withoutQuotes(const QString &format)
             left += each;
     }
     return left;
+}
+
+// The language of the names: empty until the program sets it.
+QString &programLanguageCode()
+{
+    static QString code;
+    return code;
 }
 
 // Qt's date format in the user's letters: its month M is written m. Qt's date formats have no minutes (m).
@@ -383,7 +391,17 @@ QString CRegionalFormats::orderFormat(DateOrder order, const QString &separator)
 
 QString CRegionalFormats::written(const QDate &date, const QString &format)
 {
-    return QLocale().toString(date, toQtFormat(format));
+    return programLanguage().toString(date, toQtFormat(format));
+}
+
+void CRegionalFormats::setProgramLanguage(const QString &code)
+{
+    programLanguageCode() = code;
+}
+
+QLocale CRegionalFormats::programLanguage()
+{
+    return programLanguageCode().isEmpty() ? QLocale() : QLocale(programLanguageCode());
 }
 
 QString CRegionalFormats::time(const QTime &time) const

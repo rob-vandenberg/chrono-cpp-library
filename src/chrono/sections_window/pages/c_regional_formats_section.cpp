@@ -41,9 +41,11 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats_section.cpp 2.1.4
+// c_regional_formats_section.cpp 2.2.8
 
 // --- Version history ----------------------------------------------------
+// v2.2.8: The legend's names in the program's language; the date stays together at the top, the legend against the
+//         right edge; the heading Short date always
 // v2.1.4: Custom short date, the long date when a program asks for it, the legend of the letters
 // v2.0.3: An Import of an older file doesn't count its old keys as skipped
 // v2.0.2: Renamed from CLocalizationSection (c_localization_section); the title is "Regional Formats"
@@ -99,13 +101,11 @@ CRegionalFormatsSection::CRegionalFormatsSection(const Shown &shown, QSettings &
             parts.frame = new QVBoxLayout;
             CWindowLook::whenScaled(this, [column = parts.frame] { column->setSpacing(CWindowLook::scaledSize(betweenControls)); });
             beside->addLayout(parts.frame);
+            beside->setAlignment(parts.frame, Qt::AlignTop);  // the legend beside it never stretches the date
             beside->addSpacing(CWindowLook::scaledSize(betweenChoices));
+            beside->addStretch();  // the legend stands against the right edge of the group
             beside->addWidget(addLegend(), 0, Qt::AlignTop);
-            beside->addStretch();
-            if (m_shown.hasLongDate) {
-                m_shortDateHeading = new QLabel;
-                parts.frame->addWidget(m_shortDateHeading);
-            }
+            m_shortDateHeading = addPartHeading(parts.frame);
         }
         if (CRegionalFormats::isSupplied(group)) {
             parts.follow = new QCheckBox;
@@ -371,8 +371,7 @@ void CRegionalFormatsSection::addLongDate(QVBoxLayout *column)
 {
     Parts parts;
     parts.frame = column;
-    m_longDateHeading = new QLabel;
-    column->addWidget(m_longDateHeading);
+    m_longDateHeading = addPartHeading(column);
     parts.follow = new QCheckBox;
     addChoice(column, parts.follow);
     connect(parts.follow, &QCheckBox::clicked, this, [this](bool follows) {
@@ -394,6 +393,16 @@ void CRegionalFormatsSection::addLongDate(QVBoxLayout *column)
     CPageSearch::leaveOut(parts.example);
     column->addWidget(parts.example);
     m_parts.insert(static_cast<int>(Kind::LongDate), parts);
+}
+
+QLabel *CRegionalFormatsSection::addPartHeading(QVBoxLayout *column)
+{
+    auto *heading = new QLabel;
+    QFont bold = heading->font();
+    bold.setBold(true);
+    heading->setFont(bold);
+    column->addWidget(heading);
+    return heading;
 }
 
 QWidget *CRegionalFormatsSection::addLegend()
@@ -595,7 +604,7 @@ void CRegionalFormatsSection::showTexts()
         m_dateOrder->setItemText(3, tr("Custom"));
         m_dateLabels[2]->setText(tr("Format"));
         // The names as a date format writes them: Monday, January.
-        const QLocale names;
+        const QLocale names = CRegionalFormats::programLanguage();
         m_legendNames[0]->setText(names.dayName(Qt::Monday, QLocale::ShortFormat));
         m_legendNames[1]->setText(names.dayName(Qt::Monday, QLocale::LongFormat));
         m_legendNames[2]->setText(names.monthName(1, QLocale::ShortFormat));

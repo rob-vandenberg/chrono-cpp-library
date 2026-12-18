@@ -15,10 +15,13 @@ Dates (2.1.4). A program writes a date with `shortDate(QDate)` and `longDate(QDa
 The short date is written in an order with a separator, or, with the order `Custom`, in a format of the user's own
 (`Values.dateFormat`). The long date (`Group::LongDate`) follows the computer's long date (`QLocale::LongFormat`) or
 has a format of the user's own (`Values.longDateFormat`). A format uses Qt's date letters, with the month written m:
-d dd ddd dddd, m mm mmm mmmm, yy yyyy; a capital M is taken too. `toQtFormat()` turns such a format into Qt's, and Qt
-writes the names of the days and months in the language of the program.
+d dd ddd dddd, m mm mmm mmmm, yy yyyy; a capital M is taken too. `toQtFormat()` turns such a format into Qt's. The names of the days and months are written in the language of the
+program, never in the computer's: a program calls `CRegionalFormats::setProgramLanguage(code)` (for example `en_US`) at
+the start and at every change of language, before its texts are translated again: the change of the texts makes the
+page show its legend and examples again. The example program offers the 13 languages of the Chrono programs.
 
-The page shows the long date only when the program asks for it (`Shown.hasLongDate`). While a date has a format of the
+The page shows the long date only when the program asks for it (`Shown.hasLongDate`). The Date group carries the
+headings Short date and Long date over their parts; Short date shows also when the long date doesn't. While a date has a format of the
 user's own, a legend right of the Date group shows the letters with what they give. The examples use the fixed date
 25 April 2026, never today's date.
 

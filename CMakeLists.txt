@@ -1,10 +1,12 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 2.1.7 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 2.2.8 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 2.1.7
+# CMakeLists.txt 2.2.8
 
 # --- Version history ----------------------------------------------------
+# v2.2.8: Regional Formats: names in the program's language, the date together at the top, the legend at the right edge,
+#         headings Short date and Long date; the library's translation catalog; the example shows every group in 13 languages
 # v2.1.7: The example shows its saved scaling
 # v2.1.6: useTheme in the README and docs/look-and-scaling.md; the example shows its saved theme and follows the desktop
 # v2.1.5: useTheme shows a theme's named colours and palette together; the example shows its theme
@@ -121,6 +123,7 @@ qt_add_resources(chrono_cpp chrono_cpp_fonts PREFIX "/"
 # The tests and the example program, only when the library is built on its own
 if(PROJECT_IS_TOP_LEVEL)
     enable_testing()
+    include(cmake/translations.cmake)
     add_subdirectory(tests)
     add_subdirectory(example)
 endif()

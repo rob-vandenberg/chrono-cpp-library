@@ -26,9 +26,10 @@ class QSettings;
 class QTime;
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats.h 2.1.4
+// c_regional_formats.h 2.2.8
 
 // --- Version history ----------------------------------------------------
+// v2.2.8: The names of days and months in the program's language (setProgramLanguage)
 // v2.1.4: A short date in a format of the user's own (Custom), and the long date
 // v2.0.3: oldKeysTakenOver: the old keys of an imported file that were taken over
 // v2.0.2: Renamed from CLocalization (c_localization.h); the settings group "regional-formats", taken over once from
@@ -104,8 +105,13 @@ public:
     QString longDate(const QDate &date) const;
     // A date format in the user's letters as Qt reads it: the month is written m (a capital M is taken too), and Qt's
     // own M is the month; what stands between single quotes is left as it is. Qt writes the names in the language of
-    // the program (QLocale()).
+    // the program (setProgramLanguage).
     static QString toQtFormat(const QString &format);
+    // The language the program shows, as its code (en_US): the days and months of a date are written in it, never in
+    // the computer's language. A program sets it at the start and at every change of language, before its texts are
+    // translated again. Until it is set, the names follow QLocale().
+    static void setProgramLanguage(const QString &code);
+    static QLocale programLanguage();
     // An order with its separator as a format of the user's own: where Custom starts.
     static QString orderFormat(DateOrder order, const QString &separator);
     QString time(const QTime &time) const;

@@ -1,0 +1,893 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Qt-Contexts: true\n"
+"Project-Id-Version: chrono-cpp-library\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: nb\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: ../src/chrono/about_box/c_about_box.cpp:348
+#, qt-format
+msgctxt "CAboutBox|"
+msgid "About %1"
+msgstr ""
+
+#: ../src/chrono/about_box/c_about_box.cpp:350
+msgctxt "CAboutBox|"
+msgid "Check for Update"
+msgstr ""
+
+#: ../src/chrono/about_box/c_about_box.cpp:351
+msgctxt "CAboutBox|"
+msgid "Close"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:219
+msgctxt "CGeneralSection|"
+msgid "General"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:336
+msgctxt "CGeneralSection|"
+msgid "Language"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:337
+msgctxt "CGeneralSection|"
+msgid "User-interface theme"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:338
+msgctxt "CGeneralSection|"
+msgid "User-interface scaling"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:339 ../src/chrono/sections_window/pages/c_general_section.cpp:361
+msgctxt "CGeneralSection|"
+msgid "Factory reset"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:341
+msgctxt "CGeneralSection|"
+msgid "Check for updates"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:342
+msgctxt "CGeneralSection|"
+msgid "Daily"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:342
+msgctxt "CGeneralSection|"
+msgid "Weekly"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:342
+msgctxt "CGeneralSection|"
+msgid "Monthly"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:342
+msgctxt "CGeneralSection|"
+msgid "Quarterly"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:342
+msgctxt "CGeneralSection|"
+msgid "Never"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:345
+msgctxt "CGeneralSection|"
+msgid "Check Now"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:351
+msgctxt "CGeneralSection|"
+msgid "Light"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:352
+msgctxt "CGeneralSection|"
+msgid "Dark"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:353
+msgctxt "CGeneralSection|"
+msgid "Follow the system"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:354
+msgctxt "CGeneralSection|"
+msgid "Delete All Settings"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:363
+msgctxt "CGeneralSection|"
+msgid "Reset"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:364
+msgctxt "CGeneralSection|"
+msgid "Export First..."
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_key_dialog.cpp:74
+msgctxt "CKeyDialog|"
+msgid "Press the new key"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_key_dialog.cpp:86
+msgctxt "CKeyDialog|"
+msgid "OK"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_key_dialog.cpp:87
+msgctxt "CKeyDialog|"
+msgid "Cancel"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_key_dialog.cpp:98
+#, qt-format
+msgctxt "CKeyDialog|"
+msgid "Press a key for \"%1\""
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_key_dialog.cpp:100
+msgctxt "CKeyDialog|"
+msgid "You can also press two keys in a row."
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_key_question.cpp:58
+msgctxt "CKeyQuestion|"
+msgid "Keyboard shortcuts"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_key_question.cpp:102 ../src/chrono/sections_window/pages/c_key_question.cpp:108
+#, qt-format
+msgctxt "CKeyQuestion|"
+msgid "%1 is already used by %2."
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_key_question.cpp:104
+#, qt-format
+msgctxt "CKeyQuestion|"
+msgid "%1 is already a key of this command."
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_key_question.cpp:106
+#, qt-format
+msgctxt "CKeyQuestion|"
+msgid "The %1 key is reserved and cannot be assigned."
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_key_question.cpp:113
+#, qt-format
+msgctxt "CKeyQuestion|"
+msgid "%1 and %2 more"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_key_question.cpp:114
+#, qt-format
+msgctxt "CKeyQuestion|"
+msgid "%1 is the first key of %2."
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_keyboard_shortcuts_section.cpp:435
+msgctxt "CKeyboardShortcutsSection|"
+msgid "Keyboard shortcuts"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_keyboard_shortcuts_section.cpp:527
+msgctxt "CKeyboardShortcutsSection|"
+msgid "Restore Keyboard shortcuts"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_keyboard_shortcuts_section.cpp:532
+msgctxt "CKeyboardShortcutsSection|"
+msgid "This resets ALL keyboard shortcuts to their defaults, not just those on the current page."
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_keyboard_shortcuts_section.cpp:736
+msgctxt "CKeyboardShortcutsSection|"
+msgid "no key"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_reassign_question.cpp:87
+#, qt-format
+msgctxt "CReassignQuestion|"
+msgid "Are you sure you want to re-assign it to %1?"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_reassign_question.cpp:100
+#, qt-format
+msgctxt "CReassignQuestion|"
+msgid "This key has already been assigned to %1!"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_reassign_question.cpp:100
+#, qt-format
+msgctxt "CReassignQuestion|"
+msgid "%1 has already been assigned to %2!"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_reassign_question.cpp:103
+#, qt-format
+msgctxt "CReassignQuestion|"
+msgid "Multiple keys that start with %1 have been assigned to"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_reassign_question.cpp:104
+msgctxt "CReassignQuestion|"
+msgid "This key has already been assigned to"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_reassign_question.cpp:105
+#, qt-format
+msgctxt "CReassignQuestion|"
+msgid "%1 has already been assigned to"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_reassign_question.cpp:107
+#, qt-format
+msgctxt "CReassignQuestion|"
+msgid "Are you sure you want to re-assign %1 to %2?"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_reassign_question.cpp:122
+msgctxt "CReassignQuestion|"
+msgid "OK"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_reassign_question.cpp:123
+msgctxt "CReassignQuestion|"
+msgid "Cancel"
+msgstr ""
+
+#: ../src/chrono/regional_formats/c_regional_formats.cpp:413
+msgctxt "CRegionalFormats|"
+msgid "AM"
+msgstr ""
+
+#: ../src/chrono/regional_formats/c_regional_formats.cpp:413
+msgctxt "CRegionalFormats|"
+msgid "PM"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:175
+msgctxt "CRegionalFormatsSection|"
+msgid "Regional Formats"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:571
+#, qt-format
+msgctxt "CRegionalFormatsSection|"
+msgid "Example: %1"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:585
+msgctxt "CRegionalFormatsSection|"
+msgid "Date"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:586
+msgctxt "CRegionalFormatsSection|"
+msgid "Time"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:587
+msgctxt "CRegionalFormatsSection|"
+msgid "Numbers"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:588
+msgctxt "CRegionalFormatsSection|"
+msgid "First day of the week"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:589
+msgctxt "CRegionalFormatsSection|"
+msgid "Measurement system"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:590
+msgctxt "CRegionalFormatsSection|"
+msgid "Temperature"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:596
+msgctxt "CRegionalFormatsSection|"
+msgid "Follow the system"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:599
+msgctxt "CRegionalFormatsSection|"
+msgid "Order"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:600
+msgctxt "CRegionalFormatsSection|"
+msgid "Separator"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:601
+msgctxt "CRegionalFormatsSection|"
+msgid "DD-MM-YYYY"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:602
+msgctxt "CRegionalFormatsSection|"
+msgid "MM-DD-YYYY"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:603
+msgctxt "CRegionalFormatsSection|"
+msgid "YYYY-MM-DD"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:604
+msgctxt "CRegionalFormatsSection|"
+msgid "Custom"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:605 ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:617
+msgctxt "CRegionalFormatsSection|"
+msgid "Format"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:614
+msgctxt "CRegionalFormatsSection|"
+msgid "Short date"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:616
+msgctxt "CRegionalFormatsSection|"
+msgid "Long date"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:620
+msgctxt "CRegionalFormatsSection|"
+msgid "12-hour clock"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:621
+msgctxt "CRegionalFormatsSection|"
+msgid "24-hour clock"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:624
+msgctxt "CRegionalFormatsSection|"
+msgid "Thousands separator"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:625
+msgctxt "CRegionalFormatsSection|"
+msgid "Decimal separator"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:628
+msgctxt "CRegionalFormatsSection|"
+msgid "Currency"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:629
+msgctxt "CRegionalFormatsSection|"
+msgid "Currency position"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:630
+msgctxt "CRegionalFormatsSection|"
+msgid "Before"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:631
+msgctxt "CRegionalFormatsSection|"
+msgid "After"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:632
+msgctxt "CRegionalFormatsSection|"
+msgid "Space between currency and number"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:635
+msgctxt "CRegionalFormatsSection|"
+msgid "Saturday"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:636
+msgctxt "CRegionalFormatsSection|"
+msgid "Sunday"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:637
+msgctxt "CRegionalFormatsSection|"
+msgid "Monday"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:640
+msgctxt "CRegionalFormatsSection|"
+msgid "Metric system"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:641
+msgctxt "CRegionalFormatsSection|"
+msgid "Imperial system"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:644
+msgctxt "CRegionalFormatsSection|"
+msgid "Celsius"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:645
+msgctxt "CRegionalFormatsSection|"
+msgid "Fahrenheit"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:646
+msgctxt "CRegionalFormatsSection|"
+msgid "Kelvin"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_search_field.cpp:48 ../src/chrono/sections_window/c_search_field.cpp:83
+msgctxt "CSearchField|"
+msgid "Search"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_search_field.cpp:76
+msgctxt "CSearchField|"
+msgid "Search..."
+msgstr ""
+
+#: ../src/chrono/sections_window/c_sections_window.cpp:726
+msgctxt "CSectionsWindow|"
+msgid "Nothing found"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_buttons.cpp:74
+msgctxt "CSettingsButtons|"
+msgid "OK"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_buttons.cpp:75
+msgctxt "CSettingsButtons|"
+msgid "Apply"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_buttons.cpp:76
+msgctxt "CSettingsButtons|"
+msgid "Cancel"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_window.cpp:74
+msgctxt "CSettingsWindow|"
+msgid "All files (*)"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_window.cpp:220
+msgctxt "CSettingsWindow|"
+msgid "Restore defaults"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_window.cpp:220
+msgctxt "CSettingsWindow|"
+msgid "Restore the default values on this page?"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_window.cpp:222 ../src/chrono/sections_window/c_settings_window.cpp:474
+msgctxt "CSettingsWindow|"
+msgid "Restore Defaults"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_window.cpp:278
+#, qt-format
+msgctxt "CSettingsWindow|"
+msgid ""
+"The file can't be written.\n"
+"\n"
+"%1"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_window.cpp:333
+#, qt-format
+msgctxt "CSettingsWindow|"
+msgid ""
+"This file has no settings of %1, or it is damaged. Nothing was changed.\n"
+"\n"
+"%2"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_window.cpp:336
+#, qt-format
+msgctxt "CSettingsWindow|"
+msgid ""
+"The file can't be read. Nothing was changed.\n"
+"\n"
+"%1"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_window.cpp:339
+#, qt-format
+msgctxt "CSettingsWindow|"
+msgid ""
+"This file has the settings of %1, not those of %2. Nothing was changed.\n"
+"\n"
+"%3"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_window.cpp:403
+msgctxt "CSettingsWindow|"
+msgid "Unsaved changes"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_window.cpp:404
+msgctxt "CSettingsWindow|"
+msgid "Discard"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_window.cpp:405
+msgctxt "CSettingsWindow|"
+msgid "Save"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_window.cpp:445
+#, qt-format
+msgctxt "CSettingsWindow|"
+msgid "%1 - Settings"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_window.cpp:450
+msgctxt "CSettingsWindow|"
+msgid "Save the changes you made in Settings?"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_window.cpp:455
+msgctxt "CSettingsWindow|"
+msgid "Settings (*.json)"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_window.cpp:456
+msgctxt "CSettingsWindow|"
+msgid "Import Settings"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_window.cpp:457
+msgctxt "CSettingsWindow|"
+msgid "Export Settings"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_window.cpp:458
+msgctxt "CSettingsWindow|"
+msgid "Import all settings from a file"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_window.cpp:459
+msgctxt "CSettingsWindow|"
+msgid "Export all settings to a file"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_window.cpp:460
+#, qt-format
+msgctxt "CSettingsWindow|the name of a file: program and date"
+msgid "%1 settings %2"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_window.cpp:463
+#, qt-format
+msgctxt "CSettingsWindow|"
+msgid "Skipped settings: %1. This version of %2 doesn't know them, or their value isn't allowed."
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_window.cpp:475
+msgctxt "CSettingsWindow|"
+msgid "Import..."
+msgstr ""
+
+#: ../src/chrono/sections_window/c_settings_window.cpp:476
+msgctxt "CSettingsWindow|"
+msgid "Export..."
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:79
+msgctxt "CShortcutsWindow|"
+msgid "Keyboard Shortcuts"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:84
+msgctxt "CShortcutsWindow|"
+msgid "Save the changes you made in Keyboard Shortcuts?"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:89
+msgctxt "CShortcutsWindow|"
+msgid "Import Keyboard Shortcuts"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:90
+msgctxt "CShortcutsWindow|"
+msgid "Export Keyboard Shortcuts"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:91
+msgctxt "CShortcutsWindow|"
+msgid "Import keyboard shortcuts"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:92
+msgctxt "CShortcutsWindow|"
+msgid "Export all keyboard shortcuts to a file"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:93
+#, qt-format
+msgctxt "CShortcutsWindow|the name of a file: program and date"
+msgid "%1 shortcuts %2"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:94
+msgctxt "CShortcutsWindow|"
+msgid "Keyboard shortcuts (*.json *.xml)"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:95
+msgctxt "CShortcutsWindow|"
+msgid "Keyboard shortcuts (*.json)"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:96
+#, qt-format
+msgctxt "CShortcutsWindow|"
+msgid "Skipped shortcuts: %1. This version of %2 doesn't know them, or their key isn't allowed."
+msgstr ""
+
+#: ../src/chrono/updates/c_update_dialog.cpp:208
+msgctxt "CUpdateDialog|"
+msgid "Skip This Update"
+msgstr ""
+
+#: ../src/chrono/updates/c_update_dialog.cpp:209
+msgctxt "CUpdateDialog|"
+msgid "Update"
+msgstr ""
+
+#: ../src/chrono/updates/c_update_dialog.cpp:210
+msgctxt "CUpdateDialog|"
+msgid "Stop"
+msgstr ""
+
+#: ../src/chrono/updates/c_update_dialog.cpp:211
+msgctxt "CUpdateDialog|"
+msgid "Install"
+msgstr ""
+
+#: ../src/chrono/updates/c_update_dialog.cpp:212
+msgctxt "CUpdateDialog|"
+msgid "Restart"
+msgstr ""
+
+#: ../src/chrono/updates/c_update_dialog.cpp:213
+msgctxt "CUpdateDialog|"
+msgid "Cancel"
+msgstr ""
+
+#: ../src/chrono/updates/c_update_dialog.cpp:237
+msgctxt "CUpdateDialog|"
+msgid "Update complete"
+msgstr ""
+
+#: ../src/chrono/updates/c_update_dialog.cpp:238
+msgctxt "CUpdateDialog|"
+msgid "Installing update"
+msgstr ""
+
+#: ../src/chrono/updates/c_update_dialog.cpp:239
+msgctxt "CUpdateDialog|"
+msgid "Update downloaded"
+msgstr ""
+
+#: ../src/chrono/updates/c_update_dialog.cpp:240
+msgctxt "CUpdateDialog|"
+msgid "Update available"
+msgstr ""
+
+#: ../src/chrono/updates/c_update_dialog.cpp:243
+#, qt-format
+msgctxt "CUpdateDialog|"
+msgid "What is new in version %1 (on GitHub)"
+msgstr ""
+
+#: ../src/chrono/updates/c_update_dialog.cpp:246
+#, qt-format
+msgctxt "CUpdateDialog|"
+msgid "Saved in %1"
+msgstr ""
+
+#: ../src/chrono/updates/c_update_dialog.cpp:262
+msgctxt "CUpdateDialog|"
+msgid "Later"
+msgstr ""
+
+#: ../src/chrono/updates/c_update_dialog.cpp:262
+msgctxt "CUpdateDialog|"
+msgid "Close"
+msgstr ""
+
+#: ../src/chrono/updates/c_update_dialog.cpp:355
+msgctxt "CUpdateDialog|"
+msgid "Download stopped"
+msgstr ""
+
+#: ../src/chrono/updates/c_update_dialog.cpp:356
+msgctxt "CUpdateDialog|"
+msgid ""
+"The download has been stopped.\n"
+"The partially downloaded file has been removed."
+msgstr ""
+
+#: ../src/chrono/updates/c_update_dialog.cpp:368
+msgctxt "CUpdateDialog|"
+msgid "Installation cancelled"
+msgstr ""
+
+#: ../src/chrono/updates/c_update_dialog.cpp:369
+msgctxt "CUpdateDialog|"
+msgid ""
+"The installation has been cancelled.\n"
+"The update has not been installed."
+msgstr ""
+
+#: ../src/chrono/updates/c_updater.cpp:183
+#, qt-format
+msgctxt "CUpdater|"
+msgid "Version %1 is available. You have version %2."
+msgstr ""
+
+#: ../src/chrono/updates/c_updater.cpp:189
+#, qt-format
+msgctxt "CUpdater|"
+msgid "Version %1 was downloaded and verified."
+msgstr ""
+
+#: ../src/chrono/updates/c_updater.cpp:209 ../src/chrono/updates/c_updater.cpp:231 ../src/chrono/updates/c_updater.cpp:245
+msgctxt "CUpdater|"
+msgid "Looking for a newer version…"
+msgstr ""
+
+#: ../src/chrono/updates/c_updater.cpp:260
+#, qt-format
+msgctxt "CUpdater|"
+msgid "GitHub did not answer the question (error %1). Try again later."
+msgstr ""
+
+#: ../src/chrono/updates/c_updater.cpp:261
+msgctxt "CUpdater|"
+msgid "GitHub could not be reached: the answer was not GitHub's. Try again later."
+msgstr ""
+
+#: ../src/chrono/updates/c_updater.cpp:262
+msgctxt "CUpdater|"
+msgid "GitHub could not be reached. Is this computer connected to the internet?"
+msgstr ""
+
+#: ../src/chrono/updates/c_updater.cpp:304
+#, qt-format
+msgctxt "CUpdater|"
+msgid "You have the newest version, %1."
+msgstr ""
+
+#: ../src/chrono/updates/c_updater.cpp:344
+#, qt-format
+msgctxt "CUpdater|"
+msgid "The update could not be saved in %1. Choose Update to try again."
+msgstr ""
+
+#: ../src/chrono/updates/c_updater.cpp:351
+#, qt-format
+msgctxt "CUpdater|"
+msgid "Downloading version %1"
+msgstr ""
+
+#: ../src/chrono/updates/c_updater.cpp:398
+msgctxt "CUpdater|"
+msgid "The download did not complete: the update could not be written, so check the free space in your Downloads folder. Nothing was installed. Choose Update to try again."
+msgstr ""
+
+#: ../src/chrono/updates/c_updater.cpp:400
+msgctxt "CUpdater|"
+msgid "The download did not complete. Nothing was installed. Choose Update to try again."
+msgstr ""
+
+#: ../src/chrono/updates/c_updater.cpp:409
+msgctxt "CUpdater|"
+msgid "The downloaded file does not match GitHub's fingerprint, so it was not kept and nothing was installed."
+msgstr ""
+
+#: ../src/chrono/updates/c_updater.cpp:418
+msgctxt "CUpdater|"
+msgid "The update could not be saved. Nothing was installed. Choose Update to try again."
+msgstr ""
+
+#: ../src/chrono/updates/c_updater.cpp:447
+msgctxt "CUpdater|"
+msgid "The update has changed since it was checked, so it was not installed. Choose Update to download it again."
+msgstr ""
+
+#: ../src/chrono/updates/c_updater.cpp:459
+msgctxt "CUpdater|"
+msgid "The setup could not be started. It is still in its folder; choose Install to try again."
+msgstr ""
+
+#: ../src/chrono/updates/c_updater.cpp:464
+#, qt-format
+msgctxt "CUpdater|"
+msgid "The program closes so that the setup of version %1 can install it…"
+msgstr ""
+
+#: ../src/chrono/updates/c_updater.cpp:474
+#, qt-format
+msgctxt "CUpdater|"
+msgid "This system's software installer could not be reached: %1. Choose Install to try again."
+msgstr ""
+
+#: ../src/chrono/updates/c_updater.cpp:486
+#, qt-format
+msgctxt "CUpdater|"
+msgid "Installing version %1."
+msgstr ""
+
+#: ../src/chrono/updates/c_updater.cpp:544
+msgctxt "CUpdater|"
+msgid "The update was not installed. Choose Install to try again."
+msgstr ""
+
+#: ../src/chrono/updates/c_updater.cpp:545
+#, qt-format
+msgctxt "CUpdater|"
+msgid "The update was not installed: %1. Choose Install to try again."
+msgstr ""
+
+#: ../src/chrono/updates/c_updater.cpp:550
+#, qt-format
+msgctxt "CUpdater|"
+msgid ""
+"Version %1 has been installed.\n"
+"Restart to use the new version."
+msgstr ""
+
+#: ../src/chrono/updates/c_updater.cpp:599
+#, qt-format
+msgctxt "CUpdater|"
+msgid "This copy was not installed from a package, so it cannot update itself. It is version %1."
+msgstr ""
+
+#: ../src/chrono/message_box/c_message_box.cpp:92
+msgctxt "QMessageBox|"
+msgid "Show Details..."
+msgstr ""
+
+#: ../src/chrono/message_box/c_message_box.cpp:97
+msgctxt "QMessageBox|"
+msgid "Hide Details..."
+msgstr ""
+
+#: ../src/chrono/message_box/c_message_box.cpp:990
+#, qt-format
+msgctxt "QMessageBox|"
+msgid "<h3>About Qt</h3><p>This program uses Qt version %1.</p>"
+msgstr ""
+
+#: ../src/chrono/message_box/c_message_box.cpp:992
+#, qt-format
+msgctxt "QMessageBox|"
+msgid "<p>Qt is a C++ toolkit for cross-platform application development.</p><p>Qt provides single-source portability across all major desktop operating systems. It is also available for embedded Linux and other embedded and mobile operating systems.</p><p>Qt is available under multiple licensing options designed to accommodate the needs of our various users.</p><p>Qt licensed under our commercial license agreement is appropriate for development of proprietary/commercial software where you do not want to share any source code with third parties or otherwise cannot comply with the terms of GNU (L)GPL.</p><p>Qt licensed under GNU (L)GPL is appropriate for the development of Qt&nbsp;applications provided you can comply with the terms and conditions of the respective licenses.</p><p>Please see <a href=\"https://%2/\">%2</a> for an overview of Qt licensing.</p><p>Copyright (C) The Qt Company Ltd. and other contributors.</p><p>Qt and the Qt logo are trademarks of The Qt Company Ltd.</p><p>Qt is The Qt Company Ltd. product developed as an open source project. See <a href=\"https://%3/\">%3</a> for more information.</p>"
+msgstr ""
+
+#: ../src/chrono/message_box/c_message_box.cpp:1011
+msgctxt "QMessageBox|"
+msgid "About Qt"
+msgstr ""

@@ -33,9 +33,10 @@ class QLineEdit;
 class QSettings;
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats_section.h 2.1.4
+// c_regional_formats_section.h 2.2.8
 
 // --- Version history ----------------------------------------------------
+// v2.2.8: The headings Short date and Long date over their parts
 // v2.1.4: Custom short date, the long date when a program asks for it, the legend of the letters
 // v2.0.3: An Import of an older file doesn't count its old keys as skipped
 // v2.0.2: Renamed from CLocalizationSection (c_localization_section); the title is "Regional Formats"
@@ -108,6 +109,7 @@ private:
     void addDate(QVBoxLayout *inside);
     void addLongDate(QVBoxLayout *column);
     QWidget *addLegend();
+    static QLabel *addPartHeading(QVBoxLayout *column);
     void showDateParts();
     void addNumbers(QVBoxLayout *inside);
     QButtonGroup *addChoices(QBoxLayout *inside, const QList<int> &ids);

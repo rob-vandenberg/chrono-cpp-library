@@ -2,7 +2,7 @@
 
 The code every Chrono program shares: the Settings window and its pages, the keyboard shortcuts, the message box, the
 About box, the look and the UI scaling, the placing of menus and dropdown lists, the regional formats, the restart and
-the update. C++20, Qt 6. Version 2.1.7 (`CMakeLists.txt`).
+the update. C++20, Qt 6. Version 2.2.8 (`CMakeLists.txt`).
 
 **For the coding chat of a Chrono program that has its own copies of this code:** this page and the pages in `docs/`
 are all you need to switch your program to the library. Read them, find your program's own copy of each group (the
@@ -156,9 +156,13 @@ The changelist for the switch has these items, in this order. Each one names the
       itself (`CGeneralProgram`, `CShortcutProgram`, `CSettingsSection::save`), so their keys and files stay as they
       are. Export and Import write and read one settings file of every page (`CSettingsFile`).
 5. **Translations.** The library's texts are in `tr()` of their own classes (`CMessageBox`, `CAboutBox`,
-   `CSettingsWindow`, ...). The library has no translation files of its own: a program that is translated runs
-   `lupdate` over the library's sources too (`${chrono_cpp_library_SOURCE_DIR}/src`), so its own translation files
-   hold the library's texts.
+   `CSettingsWindow`, ...). A program that is translated runs `lupdate` over the library's sources too
+   (`${chrono_cpp_library_SOURCE_DIR}/src`), so its own translation files hold the library's texts. The library also
+   has its own catalog for Poedit, which its example carries: `translations/chrono-cpp-library.pot` and a `.po` per
+   language (`cmake --build build --target update_library_translations` gathers the texts again).
+   1. **The program's language.** The names of days and months in Regional Formats follow the program's language,
+      never the computer's: the program calls `CRegionalFormats::setProgramLanguage(code)` at the start and at every
+      change of language, before its texts are translated again ([regional formats](docs/regional-formats.md)).
 6. **Packaging.** The update reaches GitHub over HTTPS, so the package carries Qt's TLS plugins and requires the
    certificates and OpenSSL ([updates](docs/updates.md) has the same lines):
    1. `packaging/builder/build_in_container.sh`, beside the other `copy_plugins` lines:
@@ -179,7 +183,10 @@ The changelist for the switch has these items, in this order. Each one names the
    2.4.42), in the program's own `project()` line, with a history line in every file that changed.
 
 `example/main.cpp` is a complete program that uses the Settings window with the General, Regional Formats and Keyboard
-shortcuts pages: when a step is unclear, it shows how the parts fit together.
+shortcuts pages: when a step is unclear, it shows how the parts fit together. Regional Formats shows every group, the
+currency and the long date. Its Language list has the 13 languages of the Chrono programs (da, de, en_GB, en_US, es,
+fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once (the library's
+translation where it has one, else US English, and the names of days and months) and kept for the next start.
 
 ## Windows
 
