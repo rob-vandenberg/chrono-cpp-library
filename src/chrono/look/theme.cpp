@@ -18,6 +18,7 @@
 
 #include "chrono/look/theme.h"
 
+#include <QApplication>
 #include <QGuiApplication>
 #include <QStyleHints>
 
@@ -25,9 +26,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// theme.cpp 1.0.0
+// theme.cpp 2.1.5
 
 // --- Version history ----------------------------------------------------
+// v2.1.5: useTheme: the named colours and the palette of a theme, always together
 // v1.0.0: Moved into the Chrono C++ library
 // v0.0.6: Copied from Chrono IP Scanner 1.5.156
 
@@ -235,6 +237,20 @@ QPalette lightPalette()
 QPalette darkPalette()
 {
     return makePalette(true);
+}
+
+void useTheme(Theme theme)
+{
+    const bool dark = isDark(theme);
+    useDarkColours(dark);
+    const QPalette palette = makePalette(dark);
+    QApplication::setPalette(palette);
+    // Every menu and every dropdown list has menu_base, in both themes.
+    QPalette menus = palette;
+    for (const QPalette::ColorRole role : {QPalette::Window, QPalette::Base, QPalette::Button})
+        menus.setColor(role, themeColour(ThemeColour::MenuBase));
+    for (const char *kind : {"QMenu", "QComboBoxPrivateContainer", "QComboBoxListView"})
+        QApplication::setPalette(menus, kind);
 }
 
 } // namespace chrono

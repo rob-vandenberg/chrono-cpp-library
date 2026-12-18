@@ -25,6 +25,9 @@
 #include "chrono/look/window_place.h"
 
 #include <QApplication>
+#include <QAbstractItemView>
+#include <QComboBox>
+#include <QScopeGuard>
 #include <QPushButton>
 #include <QSettings>
 #include <QStyleFactory>
@@ -36,9 +39,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_look.cpp 1.1.1
+// test_look.cpp 2.1.5
 
 // --- Version history ----------------------------------------------------
+// v2.1.5: An enabled dropdown in the dark look is dark
 // v1.1.1: Initial release: the look and the UI scaling of the library, in windows of its own
 
 using namespace chrono;
@@ -56,6 +60,7 @@ private slots:
     void whenScaledRunsNowAndAtEveryChangeWhileItsOwnerLives();
     void theStyleScalesWhatItDraws();
     void darkAndLightGiveTheirOwnColours();
+    void anEnabledDropdownInTheDarkLookIsDark();
     void aThemeIsKeptByItsName();
     void theLibraryHasItsOwnIcons();
     void aWindowOpensWhereItWasLeftAtItsSize();
@@ -134,6 +139,34 @@ void TestLook::darkAndLightGiveTheirOwnColours()
     QVERIFY(usesDarkColours());
     QCOMPARE(themeColour(ThemeColour::Frame), themeColour(ThemeColour::Frame, true));
     QVERIFY(darkPalette().color(QPalette::Window).lightness() < lightPalette().color(QPalette::Window).lightness());
+}
+
+void TestLook::anEnabledDropdownInTheDarkLookIsDark()
+{
+    const QPalette before = QApplication::palette();
+    const auto restore = [&before] {
+        useDarkColours(false);
+        QApplication::setPalette(before);
+        // The menus and dropdown lists that useTheme gave their own palette take the window's again.
+        for (const char *kind : {"QMenu", "QComboBoxPrivateContainer", "QComboBoxListView"})
+            QApplication::setPalette(QPalette(), kind);
+    };
+    auto back = qScopeGuard(restore);
+    useTheme(Theme::Dark);
+    QComboBox dropdown;
+    dropdown.addItem(QStringLiteral("DD-MM-YYYY"));
+    dropdown.resize(200, dropdown.sizeHint().height());
+    const QImage drawn = dropdown.grab().toImage();
+    // Right of its text and left of its arrow: the face of the box, and its text light on it.
+    const QColor face = drawn.pixelColor(drawn.width() / 2, drawn.height() / 2);
+    QVERIFY2(face.lightness() < 100, qPrintable(face.name()));
+    QVERIFY(dropdown.palette().color(QPalette::ButtonText).lightness() - face.lightness() > 100);
+    QCOMPARE(usesDarkColours(), true);
+    // Afterwards nothing of the dark look is left for the next test.
+    back.dismiss();
+    restore();
+    QComboBox after;
+    QCOMPARE(after.view()->palette().color(QPalette::Base), before.color(QPalette::Base));
 }
 
 void TestLook::aThemeIsKeptByItsName()

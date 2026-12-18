@@ -2,7 +2,7 @@
 
 The code every Chrono program shares: the Settings window and its pages, the keyboard shortcuts, the message box, the
 About box, the look and the UI scaling, the placing of menus and dropdown lists, the regional formats, the restart and
-the update. C++20, Qt 6. Version 2.1.4 (`CMakeLists.txt`).
+the update. C++20, Qt 6. Version 2.1.5 (`CMakeLists.txt`).
 
 **For the coding chat of a Chrono program that has its own copies of this code:** this page and the pages in `docs/`
 are all you need to switch your program to the library. Read them, find your program's own copy of each group (the

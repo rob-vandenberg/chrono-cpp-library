@@ -22,9 +22,10 @@
 #include <QPalette>
 
 // --- Version ------------------------------------------------------------
-// theme.h 1.0.0
+// theme.h 2.1.5
 
 // --- Version history ----------------------------------------------------
+// v2.1.5: useTheme: the named colours and the palette of a theme, always together
 // v1.0.0: Moved into the Chrono C++ library
 // v0.0.6: Copied from Chrono IP Scanner 1.5.133
 
@@ -105,5 +106,10 @@ bool usesDarkColours();
 // The colors of every window, built from the named colours.
 QPalette lightPalette();
 QPalette darkPalette();
+
+// Shows the theme: the named colours (useDarkColours), the palette of every window, and menu_base for every menu and
+// dropdown list. The two always go together: what the library paints itself (theme_painter) takes the named colours,
+// the rest of a widget its palette.
+void useTheme(Theme theme);
 
 } // namespace chrono

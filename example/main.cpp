@@ -18,6 +18,7 @@
 #include "chrono/regional_formats/c_regional_formats.h"
 #include "chrono/look/library_look.h"
 #include "chrono/look/scaled_style.h"
+#include "chrono/look/theme.h"
 #include "chrono/sections_window/c_settings_window.h"
 #include "chrono/sections_window/pages/c_general_section.h"
 #include "chrono/sections_window/pages/c_keyboard_shortcuts_section.h"
@@ -33,13 +34,28 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// main.cpp 2.0.2
+// main.cpp 2.1.5
 
 // --- Version history ----------------------------------------------------
+// v2.1.5: The theme is shown (useTheme), at the start and when it changes on the General page
 // v2.0.2: CRegionalFormatsSection in place of CLocalizationSection
 // v1.0.0: Initial release
 
 namespace {
+
+// The page's choice of theme as the look knows it.
+chrono::Theme lookOf(CGeneralProgram::Theme theme)
+{
+    switch (theme) {
+    case CGeneralProgram::Theme::Light:
+        return chrono::Theme::Light;
+    case CGeneralProgram::Theme::Dark:
+        return chrono::Theme::Dark;
+    case CGeneralProgram::Theme::System:
+        break;
+    }
+    return chrono::Theme::System;
+}
 
 // What the General page asks of a program: here only kept in its settings.
 class ExampleGeneral : public CGeneralProgram
@@ -51,7 +67,11 @@ public:
     QString defaultLanguage() const override { return QStringLiteral("en_US"); }
     void setLanguage(const QString &) override {}
     Theme theme() const override { return m_theme; }
-    void setTheme(Theme theme) override { m_theme = theme; }
+    void setTheme(Theme theme) override
+    {
+        m_theme = theme;
+        chrono::useTheme(lookOf(theme));
+    }
     int scale() const override { return m_scale; }
     void setScale(int percent) override { m_scale = percent; }
     void save() override
@@ -107,6 +127,7 @@ int main(int argc, char *argv[])
     const bool isCheck = argc > 1 && QString::fromLocal8Bit(argv[1]) == QLatin1String("--check");
     QApplication::setStyle(new chrono::ScaledStyle(QStyleFactory::create(QStringLiteral("Fusion"))));
     chrono::useLibraryLook();
+    chrono::useTheme(chrono::Theme::System);
 
     // A check keeps its settings in a file of its own, which it deletes at the end.
     const QString file = QDir::temp().filePath(QStringLiteral("chrono-cpp-library-example-%1.ini").arg(QApplication::applicationPid()));
