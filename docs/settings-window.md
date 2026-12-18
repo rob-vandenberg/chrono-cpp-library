@@ -1,7 +1,7 @@
 # The Settings window
 
 `CSettingsWindow` (`src/chrono/sections_window/c_settings_window.h`) is a sections window whose pages are
-`CSettingsSection`s, with Restore Defaults, Export, Import, Save and Cancel. Every control takes effect at once; the
+`CSettingsSection`s, with Restore Defaults, Import..., Export..., OK, Apply and Cancel. Every control takes effect at once; the
 window saves, puts back or restores the defaults of every page. A page keeps what was last saved; closing with changes
 asks whether to save them.
 

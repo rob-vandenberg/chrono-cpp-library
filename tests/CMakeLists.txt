@@ -1,7 +1,9 @@
 # --- Version ------------------------------------------------------------
-# tests/CMakeLists.txt 1.1.0
+# tests/CMakeLists.txt 1.1.1
 
 # --- Version history ----------------------------------------------------
+# v1.1.1: The tests of the message box, About box, restart, pop-up placement, look and scaling, sections window and
+#         keyboard shortcuts
 # v1.1.0: The tests of the update check, the update window and Check for updates in General
 # v1.0.0: Initial release: test_settings_window and test_localization, and the example program
 
@@ -21,3 +23,10 @@ chrono_cpp_test(test_localization)
 chrono_cpp_test(test_update_check)
 chrono_cpp_test(test_update_dialog)
 chrono_cpp_test(test_general_updates)
+chrono_cpp_test(test_message_box)
+chrono_cpp_test(test_about_box)
+chrono_cpp_test(test_program_restart)
+chrono_cpp_test(test_popup_placement)
+chrono_cpp_test(test_look)
+chrono_cpp_test(test_sections_window)
+chrono_cpp_test(test_keyboard_shortcuts)

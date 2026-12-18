@@ -2,7 +2,12 @@
 
 The code every Chrono program shares: the Settings window and its pages, the keyboard shortcuts, the message box, the
 About box, the look and the UI scaling, the placing of menus and dropdown lists, localization, the restart and the
-update. C++20, Qt 6. Version 1.1.0 (`CMakeLists.txt`).
+update. C++20, Qt 6. Version 1.1.1 (`CMakeLists.txt`).
+
+**For the coding chat of a Chrono program that has its own copies of this code:** this page and the pages in `docs/`
+are all you need to switch your program to the library. Read them, find your program's own copy of each group (the
+table below says what to look for), and then offer the owner a changelist for the switch, in the order of
+[Switching a program to the library](#switching-a-program-to-the-library).
 
 ## What it holds
 
@@ -13,14 +18,34 @@ update. C++20, Qt 6. Version 1.1.0 (`CMakeLists.txt`).
 | `src/chrono/sections_window/pages/` | Keyboard shortcuts, with key pairs | [keyboard shortcuts](docs/keyboard-shortcuts.md) |
 | `src/chrono/message_box/` | CMessageBox | [message box](docs/message-box.md) |
 | `src/chrono/about_box/` | CAboutBox | [about box](docs/about-box.md) |
-| `src/chrono/look/` | The 51 window colours, their painting, UI scaling, exact font sizes | [look and scaling](docs/look-and-scaling.md) |
+| `src/chrono/look/` | The 51 window colours, their painting, UI scaling, exact font sizes, window places, Alt underlines | [look and scaling](docs/look-and-scaling.md) |
 | `src/chrono/popup_placement/` | Menus and lists open inside their window | [pop-up placement](docs/popup-placement.md) |
 | `src/chrono/localization/` | How dates, times, numbers and measurements are written | [localization](docs/localization.md) |
 | `src/chrono/program_restart/` | Starting the program again | [restart](docs/restart.md) |
 | `src/chrono/updates/` | The update check, the update window and Check for updates | [updates](docs/updates.md) |
 
+Every class of the library and what it is built on: [class hierarchy](docs/class-hierarchy.md).
+
 `art/` holds the library's own icons, `fonts/` the Noto Sans fonts (SIL Open Font License, `fonts/OFL.txt`),
-`example/` a small program with a Settings window, `tests/` the tests.
+`example/` a small program with a Settings window, `tests/` the tests: each group has its own.
+
+## What each group replaces, and what the program gives it
+
+Look in your program for the code in the second column: the class and file names are the usual ones in Chrono
+programs, and what the user sees tells you where it is when the names differ.
+
+| Group | Your own copy: what to look for | What your program gives it |
+|---|---|---|
+| Settings window | A preferences or settings dialog with a list of sections on the left and pages on the right, OK, Apply, Cancel, Restore Defaults, Import and Export (`settings_window`, `preferences_dialog`, `SettingsDialog`, `settings_pages/`) | A `QSettings`, the window's title, its first and smallest size at 100%; each own page as a `CSettingsSection` |
+| General page | The page with language, theme, UI scaling and factory reset | A `CGeneralProgram`: its languages, theme, scaling, `save`, the factory reset text and action; `updater()` for Check for updates |
+| Localization page | Date, time, number, first day, measurement and temperature formats | The groups it shows (`CLocalizationSection::Shown`), the `QSettings`, a `use` function |
+| Keyboard shortcuts | A shortcuts page or window with Add and Remove per command, a "key in use" question, key pairs (Ctrl+K, Ctrl+C) | A `CShortcutProgram`: its commands (id, group, name), their keys and default keys, `setKeys`, `saveKeys`; optional reserved keys |
+| Message box | Uses of `QMessageBox`, or an own message window with icon, text and buttons | Nothing: `useLibraryLook()` gives it the scaling and icons |
+| About box | An About dialog with icon, name, version, copyright, link, license and Check for Update | `CAboutBox::Program`: display name, version, first release year, repository URL, icon, license file |
+| Look and scaling | A theme or palette file with the window colours, a scaling setting (50 to 200%), a proxy style, font-size code, window size and place kept in settings, Alt underlines | The scaling in percent (`setProgramScale`) and dark or light (`useDarkColours`); its own icons in `:/art/icons-dark/` and `:/art/icons-light/` |
+| Pop-up placement | An event filter that moves menus and dropdown lists inside the window | Nothing: `useLibraryLook()` installs it |
+| Restart | Code that starts the program again after a language change, a factory reset or an update | The files to delete first; `CProgramRestart::run()` last in `main()` |
+| Updates | An update check against GitHub's releases, an update window, a download and install through PackageKit | `CUpdater::Program`: display name, GitHub repository (`owner/name`), version; a `QSettings` |
 
 ## The CMake lines
 
@@ -43,7 +68,17 @@ FetchContent_MakeAvailable(chrono_cpp_library)
 target_link_libraries(my_program PRIVATE chrono_cpp)
 ```
 
-The hash is that of the tag's archive: `curl -sL <the URL> | sha256sum`. A new tag needs both lines changed.
+Use the newest tag (https://github.com/rob-vandenberg/chrono-cpp-library/tags). The lines above name 1.1.0, the
+newest tag whose hash was known when this page was written: a version's own README cannot hold the hash of its own
+archive, because the hash covers the README. The hash is that of the tag's archive, for example for 1.1.1:
+
+```bash
+curl -sL https://github.com/rob-vandenberg/chrono-cpp-library/archive/refs/tags/1.1.1.tar.gz | sha256sum
+```
+
+A new tag needs both the `URL` and the `URL_HASH` line changed. The second part, the local-folder override, makes a
+build on the owner's computer use the library folder beside the program's folder, so a change of the library can be
+tried in the program before it is tagged; the program's `build.sh` needs no change for any of this.
 
 The target `chrono_cpp` brings its include folder (`#include "chrono/look/theme.h"`), Qt Widgets, Svg, Network and
 Concurrent (DBus on Linux), its icons and its fonts. The library's own tests and example are built only when the
@@ -77,13 +112,108 @@ other program and no desktop shortcut gets a key. The library's pop-ups are no e
 the switch `-nograb` at every start: `main()` adds it to the arguments it passes to `QApplication`, and reads its own
 files and options from its original arguments (Qt on Wayland leaves the switch in). `example/main.cpp` shows it.
 
+## Switching a program to the library
+
+The changelist for the switch has these items, in this order. Each one names the files of your program it touches.
+
+1. **CMake.** Add the FetchContent lines of [The CMake lines](#the-cmake-lines) to the program's top-level
+   `CMakeLists.txt`, with the newest tag and its hash, the local-folder override included, and link the program's
+   target (and its test targets) to `chrono_cpp`. Remove from the program's CMake lists the source files of every
+   own copy that the library replaces (item 3).
+2. **`main()`.** After the `QApplication` is made, in this order: `QApplication::setStyle(new
+   chrono::ScaledStyle(QStyleFactory::create("Fusion")))`, `chrono::useLibraryLook()`, and
+   `chrono::UnderlinedLetters::follow()` if the program shows Alt underlines; then the scaling and theme the user
+   chose (`chrono::setProgramScale`, `chrono::useDarkColours`). Qt gets `-nograb` ([-nograb](#-nograb-every-qt-program)).
+   Last in `main()`, after `QApplication::exec()`, `CProgramRestart::run()` ([restart](docs/restart.md)).
+3. **Each own copy, group by group**, in this order, because the later groups build on the earlier ones: look and
+   scaling, message box, pop-up placement, restart, About box, localization, the Settings window with its General
+   page, keyboard shortcuts, updates. For each group: include the library's header (`#include
+   "chrono/<folder>/<file>.h"`), make the program's calls the library's (the group's page in `docs/` shows them),
+   give the group what the table above says, and delete the program's own files of that group. The program's own
+   Settings pages become `CSettingsSection`s ([settings window](docs/settings-window.md)); its commands become a
+   `CShortcutProgram` ([keyboard shortcuts](docs/keyboard-shortcuts.md)).
+4. **The users' settings keep working.** A user who updates keeps every setting. The library writes only these keys
+   in the `QSettings` the program hands in; everything else stays where the program keeps it:
+   1. A window's size and place: `<key>-size` (at 100%), `<key>-position` and `<key>-maximized`, where `<key>` is
+      the key the program gives the window. Where the program kept a window as Qt's geometry under another key,
+      `chrono::takeOverGeometry(window, settings, oldKey, key)` takes it over once and removes the old one.
+   2. Localization: the keys under `localization/` (`date-order`, `date-separator`, `decimal-separator`,
+      `thousands-separator`, `first-day`, `metric`, `temperature`, `currency`, `currency-before`, `currency-space`).
+      Where the program kept them under other names, it copies them to these names once, at the first start after
+      the switch, and removes the old ones.
+   3. Updates: `update/how_often_to_check`, `update/when_the_last_check_was_answered` and `update/the_skipped_version`;
+      the same copy once where the program had its own names.
+   4. The General values, the keyboard shortcuts and the program's own pages are read and written by the program
+      itself (`CGeneralProgram`, `CShortcutProgram`, `CSettingsSection::save`), so their keys and files stay as they
+      are. Export and Import write and read one settings file of every page (`CSettingsFile`).
+5. **Translations.** The library's texts are in `tr()` of their own classes (`CMessageBox`, `CAboutBox`,
+   `CSettingsWindow`, ...). The library has no translation files of its own: a program that is translated runs
+   `lupdate` over the library's sources too (`${chrono_cpp_library_SOURCE_DIR}/src`), so its own translation files
+   hold the library's texts.
+6. **Packaging.** The update reaches GitHub over HTTPS, so the package carries Qt's TLS plugins and requires the
+   certificates and OpenSSL ([updates](docs/updates.md) has the same lines):
+   1. `packaging/builder/build_in_container.sh`, beside the other `copy_plugins` lines:
+      `copy_plugins tls '*.so'`
+   2. `packaging/nfpm.yaml`, the `.deb`'s `depends`: `- ca-certificates` and `- libssl3 | libssl3t64`
+   3. `packaging/nfpm.yaml`, the `.rpm`'s `depends`: `- ca-certificates` and `- libssl.so.3()(64bit)`
+   4. The library builds the Noto Sans fonts into the program, under the SIL Open Font License, so the package
+      carries that licence. In `packaging/builder/build_in_container.sh`, beside the other `licence` lines, for a
+      builder that builds into `/work/build` (CMake puts the library's files in `_deps/chrono_cpp_library-src` of the
+      build folder): `licence noto-fonts /work/build/_deps/chrono_cpp_library-src/fonts/OFL.txt`
+7. **Tests.** The library tests every group itself. Remove the program's tests of its own copies where they test
+   only what the library now does; keep, and point at the library's classes, the tests of the program's own use:
+   its pages, its commands and their keys, its menus and its settings keys. Every Qt program keeps its test that Qt
+   gets `-nograb`.
+8. **Documents.** The program's documents that describe a replaced copy (its `README.md`, requirements, design
+   notes, `HANDOVER.md`) say that the group now comes from the Chrono C++ library, with the library's version.
+9. **Version.** A switch is a step of the program's roadmap: y goes up, and z keeps counting (from 2.3.41 to
+   2.4.42), in the program's own `project()` line, with a history line in every file that changed.
+
+`example/main.cpp` is a complete program that uses the Settings window with the General, Localization and Keyboard
+shortcuts pages: when a step is unclear, it shows how the parts fit together.
+
+## Windows
+
+The library is built and tested only on Linux, by Chrono Text. It has never been built or tested on Windows. Its code
+has these Windows parts, all of them untested:
+
+1. Look and scaling, message box, About box, pop-up placement, localization, sections and Settings windows, keyboard
+   shortcuts: the same code as on Linux. On Windows the OK, Apply and Cancel buttons of the Settings window have no
+   icons.
+2. Restart (`CProgramRestart`): the program is started again by a hidden PowerShell helper, which waits until the old
+   process is gone (at most 30 seconds), and then starts it.
+3. Updates (`CUpdater`): no PackageKit and no DBus (CMake leaves out Qt's DBus on Windows). A copy counts as installed
+   by the setup when `unins000.exe` stands beside the program file. The offer is the release's file that ends in
+   `-x64-setup.exe`, checked against GitHub's SHA-256 fingerprint like the Linux packages. Install starts that setup
+   through Windows itself, and `CUpdater` emits `quitRequested()`: the program then closes, so that the setup can
+   replace it. Starting the new version afterwards is the setup's work, not the library's. A program connects
+   `quitRequested()` to its own closing, as it connects `restartRequested()` on Linux ([updates](docs/updates.md)).
+4. What a Windows package needs for the update: Qt's TLS plugins beside the program, in `tls/` of its plugins folder,
+   with the Schannel backend (`qschannelbackend.dll`); and a release on GitHub with the setup as a file whose name
+   ends in `-x64-setup.exe`. The package also carries `fonts/OFL.txt`, as on Linux.
+
+The first Windows build of a program with the library is also the library's first on Windows: what fails there is a
+fault of the library, and goes to the owner (rule 5).
+
+## License
+
+The Chrono C++ library is free software under the GNU Affero General Public License, version 3 only
+(AGPL-3.0-only), like every Chrono program: `LICENSE` holds the text. The Noto Sans fonts in `fonts/` are under the
+SIL Open Font License (`fonts/OFL.txt`).
+
 ## Rules of the library
 
-1. It has a version of its own, in one place: the `project(chrono-cpp-library VERSION x.y.z)` line of `CMakeLists.txt`.
+1. Its version numbering follows the same rules as every Chrono program. The version lives in one place: the
+   `project(chrono-cpp-library VERSION x.y.z)` line of `CMakeLists.txt`. z only goes up: it never goes down and is
+   never reset. A new step raises y, and z keeps counting (1.1.1, 1.1.2, ..., then 1.2.3).
 2. Every C++ and CMake file shows its own version and version history right after its `#include` lines (or its
    `project()` line), newest entry first.
-3. Nothing in it names a program that uses it, stands in that program's namespace, or includes that program's headers.
+3. A class that is added, renamed or removed changes [docs/class-hierarchy.md](docs/class-hierarchy.md) in the same
+   version.
+4. Nothing in it names a program that uses it, stands in that program's namespace, or includes that program's headers.
    The look is in namespace `chrono`; the C-classes stand in no namespace.
-4. For now only Chrono Text's coding chat changes it.
-5. Its tests run offscreen with `ctest` and pass before every commit.
-6. Its repository is https://github.com/rob-vandenberg/chrono-cpp-library; a program builds from a tag, never from main.
+5. For now only Chrono Text's coding chat changes it. When another program's chat finds that the library lacks
+   something it needs, or has a fault, it never changes the library and never keeps or writes its own copy to get
+   around it: it tells the owner what is missing or wrong, and the owner has it added to or fixed in the library.
+6. Every group has its own tests. They run offscreen with `ctest` and pass before every commit.
+7. Its repository is https://github.com/rob-vandenberg/chrono-cpp-library; a program builds from a tag, never from main.

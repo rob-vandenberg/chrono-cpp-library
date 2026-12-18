@@ -1,15 +1,16 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 1.1.0 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 1.1.1 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.1.0
+# CMakeLists.txt 1.1.1
 
 # --- Version history ----------------------------------------------------
+# v1.1.1: Every group has its own tests; README.md is the guide for switching a program to the library
 # v1.1.0: The update: CUpdateCheck, CUpdater and CUpdateDialog; Network and Concurrent, DBus on Linux
 # v1.0.0: Initial release: the windows with sections, the message box, the About box, the look and scaling,
 #         pop-up placement, localization and restart
 
-# A program adds the library with add_subdirectory() and links the target chrono_cpp (README.md).
+# A program adds the library with FetchContent and links the target chrono_cpp (README.md).
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)

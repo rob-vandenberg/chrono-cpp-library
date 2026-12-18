@@ -38,4 +38,34 @@ updater->startAutomaticChecks();
 
 The restart starts the installed program file, because the install has replaced the file this copy runs from.
 The tests never reach the network or install anything: `answerForTests`, `setInstallKindForTests`,
-`downloadedForTests`, `installAnsweredForTests` and `installCancelledForTests` stand in for GitHub and the installer.
+`installKindAskedForTests`, `installKindAnsweredForTests`, `checkAutomaticallyForTests`, `downloadedForTests`,
+`installAnsweredForTests` and `installCancelledForTests` stand in for GitHub, the package records, the timer and the
+installer.
+
+## What the package needs
+
+The update reaches GitHub over HTTPS. Qt does that with its TLS plugin, which loads OpenSSL when the program runs, and
+checks GitHub's certificate against the system's certificates. So a program's package carries the TLS plugins and
+requires the certificates and OpenSSL:
+
+1. `packaging/builder/build_in_container.sh`, beside the other `copy_plugins` lines:
+
+   ```bash
+   copy_plugins tls '*.so'
+   ```
+
+2. `packaging/nfpm.yaml`, in the `depends` of the `.deb`:
+
+   ```yaml
+         - ca-certificates
+         - libssl3 | libssl3t64
+   ```
+
+3. `packaging/nfpm.yaml`, in the `depends` of the `.rpm`:
+
+   ```yaml
+         - ca-certificates
+         - libssl.so.3()(64bit)
+   ```
+
+Without them the check answers that GitHub cannot be reached, on every computer.

@@ -10,5 +10,6 @@ box.exec();
 ```
 
 An empty `repositoryUrl` leaves out the link line and Check for Update. It takes from the program, if it sets them:
-`setScaling()` (without it, it draws at 100%), `setFrameColour()` and `setFrameRadius()`. `setUpdateAnswer()` shows the
-answer beside Check for Update; `rescale()` follows a change of the UI scaling.
+`setScaling()` (without it, it draws at 100%), `setFrameColour()` and `setFrameRadius()`. Check for Update emits
+`checkForUpdateRequested()`; `setUpdateAnswer()` shows the answer beside it. `rescale()` follows a change of the UI
+scaling; `retranslate()` a change of language (it also runs by itself on `QEvent::LanguageChange`).

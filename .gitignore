@@ -5,5 +5,3 @@ scratchpad/
 build/
 build-*/
 
-# The workflow scripts for the rules chat: private like every delivery script (G-30)
-workflow/

@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// The Chrono C++ library, shared by every Chrono program.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#include "chrono/about_box/c_about_box.h"
+#include "chrono/look/library_look.h"
+
+#include <QApplication>
+#include <QFile>
+#include <QLabel>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QtTest>
+
+// --- Version ------------------------------------------------------------
+// test_about_box.cpp 1.1.1
+
+// --- Version history ----------------------------------------------------
+// v1.1.1: Initial release: the About box of the library, without a program around it
+
+namespace {
+
+QPushButton *buttonNamed(const CAboutBox &box, const QString &text)
+{
+    for (QPushButton *button : box.findChildren<QPushButton *>())
+        if (button->text() == text)
+            return button;
+    return nullptr;
+}
+
+bool showsText(const CAboutBox &box, const QString &text)
+{
+    const QList<QLabel *> labels = box.findChildren<QLabel *>();
+    return std::any_of(labels.begin(), labels.end(), [&text](const QLabel *label) { return label->isVisible() && label->text().contains(text); });
+}
+
+} // namespace
+
+class TestAboutBox : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void itShowsTheNameVersionCopyrightLinkAndLicense();
+    void withoutARepositoryThereIsNoLinkAndNoCheckForUpdate();
+    void checkForUpdateAsksTheProgramAndShowsTheAnswer();
+    void closeClosesIt();
+    void aMissingLicenseFileGivesAnEmptyField();
+
+private:
+    QTemporaryDir m_folder;
+    QString m_license;
+};
+
+void TestAboutBox::initTestCase()
+{
+    chrono::useLibraryLook();
+    QVERIFY(m_folder.isValid());
+    m_license = m_folder.filePath(QStringLiteral("LICENSE"));
+    QFile file(m_license);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write("\n\nThe license of the example program.\n\n");
+}
+
+void TestAboutBox::itShowsTheNameVersionCopyrightLinkAndLicense()
+{
+    CAboutBox box({.displayName = QStringLiteral("Example"), .version = QStringLiteral("2.3.4"), .firstReleaseYear = 2026,
+                   .repositoryUrl = QStringLiteral("https://example.org/example"), .icon = {}, .licenseFile = m_license});
+    box.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&box));
+    QCOMPARE(box.windowTitle(), QStringLiteral("About Example"));
+    QVERIFY(showsText(box, QStringLiteral("Example 2.3.4")));
+    QVERIFY(showsText(box, QStringLiteral("Copyright © 2026")));
+    QVERIFY(showsText(box, QStringLiteral("https://example.org/example")));
+    QCOMPARE(box.findChild<QPlainTextEdit *>()->toPlainText(), QStringLiteral("The license of the example program."));
+    QVERIFY(buttonNamed(box, QStringLiteral("Check for Update"))->isVisible());
+}
+
+void TestAboutBox::withoutARepositoryThereIsNoLinkAndNoCheckForUpdate()
+{
+    CAboutBox box({.displayName = QStringLiteral("Example"), .version = QStringLiteral("2.3.4"), .firstReleaseYear = 2026, .repositoryUrl = {},
+                   .icon = {}, .licenseFile = m_license});
+    box.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&box));
+    QVERIFY(!showsText(box, QStringLiteral("href")));
+    const QPushButton *check = buttonNamed(box, QStringLiteral("Check for Update"));
+    QVERIFY(check == nullptr || !check->isVisible());
+}
+
+void TestAboutBox::checkForUpdateAsksTheProgramAndShowsTheAnswer()
+{
+    CAboutBox box({.displayName = QStringLiteral("Example"), .version = QStringLiteral("2.3.4"), .firstReleaseYear = 2026,
+                   .repositoryUrl = QStringLiteral("https://example.org/example"), .icon = {}, .licenseFile = m_license});
+    box.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&box));
+    QSignalSpy asked(&box, &CAboutBox::checkForUpdateRequested);
+    buttonNamed(box, QStringLiteral("Check for Update"))->click();
+    QCOMPARE(asked.count(), 1);
+    box.setUpdateAnswer(QStringLiteral("You have the newest version."));
+    QVERIFY(showsText(box, QStringLiteral("You have the newest version.")));
+}
+
+void TestAboutBox::closeClosesIt()
+{
+    CAboutBox box({.displayName = QStringLiteral("Example"), .version = QStringLiteral("2.3.4"), .firstReleaseYear = 2026, .repositoryUrl = {},
+                   .icon = {}, .licenseFile = m_license});
+    box.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&box));
+    buttonNamed(box, QStringLiteral("Close"))->click();
+    QVERIFY(!box.isVisible());
+}
+
+void TestAboutBox::aMissingLicenseFileGivesAnEmptyField()
+{
+    CAboutBox box({.displayName = QStringLiteral("Example"), .version = QStringLiteral("2.3.4"), .firstReleaseYear = 2026, .repositoryUrl = {},
+                   .icon = {}, .licenseFile = m_folder.filePath(QStringLiteral("missing"))});
+    box.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&box));
+    QVERIFY(box.findChild<QPlainTextEdit *>()->toPlainText().isEmpty());
+}
+
+QTEST_MAIN(TestAboutBox)
+
+#include "test_about_box.moc"

@@ -1,0 +1,64 @@
+# Class hierarchy
+
+Every class of the library, by what it is built on: an indented class inherits from the class above it. A class
+that is added, renamed or removed changes this page in the same version.
+
+```
+QWidget
+├── CSectionsWindow                    the window with sections on the left
+│   └── CSettingsWindow                with OK / Cancel / Apply
+│       └── CShortcutsWindow           Keyboard Shortcuts
+├── CSettingsSection  (+ CSettingsPart)  one page of a Settings window
+│   ├── CGeneralSection                General (with Check for updates)
+│   ├── CLocalizationSection           Localization
+│   └── CKeyboardShortcutsSection      the shortcuts page
+└── CScaleSlider                       the UI scaling slider
+
+QDialog
+├── CAboutBox
+├── CMessageBox
+├── CUpdateDialog
+├── CKeyDialog                         enter a shortcut
+├── CReassignQuestion                  "already used, reassign?"
+└── FixedDialog                        a dialog of fixed size
+
+QObject
+├── CUpdater                           check, download, install, restart
+├── CPopupPlacement
+├── CKeyPairs
+├── CSectionKeys
+├── UnderlinedLetters                  Alt+letter underlines
+├── WindowPlace                        a window's size and place
+└── ProgramScaleNotifier
+
+QProxyStyle          └── ScaledStyle         the look and the scaling
+QLineEdit            └── CSearchField
+QDialogButtonBox     └── CSettingsButtons
+QStyledItemDelegate  └── CRowEnds
+QSlider              └── CArrowSlider
+QEvent               └── CKeyPairEvent
+
+Stand-alone (no base class)
+├── CLocalization
+├── CProgramRestart
+├── CWindowLook
+├── CPageSearch
+├── CKeyQuestion
+├── CPassingSettings
+├── CSettingsPart                      settings saved, put back, exported and imported as one
+├── CGeneralProgram                    what a program tells General
+└── CShortcutProgram                   what a program tells Keyboard Shortcuts
+
+Functions only (no class)
+├── CUpdateCheck                       when to check, versions, package names
+├── CSettingsFile                      Export and Import of the settings file
+└── chrono:: look functions            exact fonts, theme painting, useLibraryLook()
+
+Plain data (struct)
+├── CImportedSettings                  what an Import read
+├── CSettingsFileDialogs               the titles and filter of Export and Import
+├── CRowEnd                            what stands at the right of a row
+└── CUpdateCheck::Release, ReleaseFile, Offer
+```
+
+The folder of each group is under `src/chrono/`; its page in `docs/` describes it.
