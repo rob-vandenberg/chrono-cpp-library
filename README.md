@@ -29,10 +29,12 @@ folder, that folder is used instead:
 
 ```cmake
 include(FetchContent)
+if(POLICY CMP0135)
+    cmake_policy(SET CMP0135 NEW)  # the files of the archive get the time of the download
+endif()
 FetchContent_Declare(chrono_cpp_library
     URL https://github.com/rob-vandenberg/chrono-cpp-library/archive/refs/tags/1.0.0.tar.gz
-    URL_HASH SHA256=7a0326601153cd23c46a26a3efedaacb7eeb00e3eb312814483c0bd362d00691
-    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+    URL_HASH SHA256=7a0326601153cd23c46a26a3efedaacb7eeb00e3eb312814483c0bd362d00691)
 if(NOT DEFINED FETCHCONTENT_SOURCE_DIR_CHRONO_CPP_LIBRARY AND EXISTS "${CMAKE_SOURCE_DIR}/../chrono-cpp-library/CMakeLists.txt")
     set(FETCHCONTENT_SOURCE_DIR_CHRONO_CPP_LIBRARY "${CMAKE_SOURCE_DIR}/../chrono-cpp-library")
 endif()
