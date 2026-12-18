@@ -17,6 +17,7 @@
 
 #include "chrono/regional_formats/c_regional_formats.h"
 #include "chrono/look/library_look.h"
+#include "chrono/look/program_scale.h"
 #include "chrono/look/scaled_style.h"
 #include "chrono/look/theme.h"
 #include "chrono/sections_window/c_settings_window.h"
@@ -36,9 +37,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// main.cpp 2.1.6
+// main.cpp 2.1.7
 
 // --- Version history ----------------------------------------------------
+// v2.1.7: The saved scaling is shown at the start and when it changes on the General page; the check tests it
 // v2.1.6: The saved theme is shown at the start; with System the theme follows the desktop; the check tests it and
 //         leaves no settings file behind (the settings are written before the file is removed)
 // v2.1.5: The theme is shown (useTheme), at the start and when it changes on the General page
@@ -72,6 +74,7 @@ public:
         if (kept == static_cast<int>(Theme::Light) || kept == static_cast<int>(Theme::Dark))
             m_theme = static_cast<Theme>(kept);
         chrono::useTheme(lookOf(m_theme));
+        setScale(m_settings.value(QStringLiteral("general/scale"), m_scale).toInt());
         // With System the colours follow the desktop when it switches between light and dark.
         QObject::connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, &m_receiver, [this] {
             if (m_theme == Theme::System)
@@ -89,7 +92,12 @@ public:
         chrono::useTheme(lookOf(theme));
     }
     int scale() const override { return m_scale; }
-    void setScale(int percent) override { m_scale = percent; }
+    void setScale(int percent) override
+    {
+        // The look keeps the scaling within its limits and steps.
+        chrono::setProgramScale(percent);
+        m_scale = chrono::programScale();
+    }
     void save() override
     {
         m_settings.setValue(QStringLiteral("general/scale"), m_scale);
@@ -131,8 +139,11 @@ private:
     Keys m_keys;
 };
 
+// The scaling a check starts from: not the 100% of a first start.
+constexpr int checkScale = 150;
+
 // Shows the Settings window with its three pages until it is closed. A check opens it, checks it and closes it:
-// it gives 0 when the window opened with its three pages in the saved dark theme.
+// it gives 0 when the window opened with its three pages in the saved dark theme and scaling.
 int showSettingsWindow(QSettings &settings, bool isCheck)
 {
     ExampleGeneral general(settings);
@@ -148,8 +159,9 @@ int showSettingsWindow(QSettings &settings, bool isCheck)
     int result = 1;
     QTimer::singleShot(0, &window, [&] {
         const bool isDark = chrono::usesDarkColours() && QApplication::palette().color(QPalette::Window).lightness() < 128;
-        result = window.isVisible() && window.sectionCount() == 3 && isDark ? 0 : 1;
-        std::printf("%d sections, %s theme\n", window.sectionCount(), isDark ? "dark" : "not the dark");
+        const bool isScaled = chrono::programScale() == checkScale;
+        result = window.isVisible() && window.sectionCount() == 3 && isDark && isScaled ? 0 : 1;
+        std::printf("%d sections, %s theme, scaling %d%%\n", window.sectionCount(), isDark ? "dark" : "not the dark", chrono::programScale());
         window.close();
         QApplication::quit();
     });
@@ -176,8 +188,10 @@ int main(int argc, char *argv[])
     int result = 0;
     {
         QSettings settings(isCheck ? file : QDir::home().filePath(QStringLiteral(".config/chrono-cpp-library-example.ini")), QSettings::IniFormat);
-        if (isCheck)  // the check starts from a saved dark theme
+        if (isCheck) {  // the check starts from a saved dark theme and a saved scaling
             settings.setValue(QStringLiteral("general/theme"), static_cast<int>(CGeneralProgram::Theme::Dark));
+            settings.setValue(QStringLiteral("general/scale"), checkScale);
+        }
         result = showSettingsWindow(settings, isCheck);
     }  // the settings are written here, so the file of a check is removed only after its last write
     if (!isCheck)
