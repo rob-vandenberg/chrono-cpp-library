@@ -27,8 +27,10 @@
 #include <QDate>
 #include <QEvent>
 #include <QGridLayout>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLocale>
 #include <QRadioButton>
 #include <QSettings>
 #include <QSignalBlocker>
@@ -39,9 +41,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats_section.cpp 2.0.3
+// c_regional_formats_section.cpp 2.1.4
 
 // --- Version history ----------------------------------------------------
+// v2.1.4: Custom short date, the long date when a program asks for it, the legend of the letters
 // v2.0.3: An Import of an older file doesn't count its old keys as skipped
 // v2.0.2: Renamed from CLocalizationSection (c_localization_section); the title is "Regional Formats"
 // v1.0.0: Moved into the Chrono C++ library
@@ -59,6 +62,9 @@ constexpr int betweenChoices = 18;  // between two round buttons in one row
 constexpr int betweenControls = 6;
 constexpr int separatorWidth = 48;
 constexpr int currencyWidth = 72;
+constexpr int formatWidth = 160;
+// The date of the examples (section 13.3): a Saturday.
+const QDate exampleDate(2026, 4, 25);
 constexpr std::array<Kind, 6> everyGroup{Kind::Date, Kind::Time, Kind::Numbers, Kind::FirstDay, Kind::Measurement, Kind::Temperature};
 
 constexpr int twelveHours = 12;
@@ -86,6 +92,21 @@ CRegionalFormatsSection::CRegionalFormatsSection(const Shown &shown, QSettings &
             continue;
         Parts parts;
         parts.frame = addGroup(QString());
+        if (group == Kind::Date) {
+            // The date stands left, the legend of the letters right of it.
+            auto *beside = new QHBoxLayout;
+            parts.frame->addLayout(beside);
+            parts.frame = new QVBoxLayout;
+            CWindowLook::whenScaled(this, [column = parts.frame] { column->setSpacing(CWindowLook::scaledSize(betweenControls)); });
+            beside->addLayout(parts.frame);
+            beside->addSpacing(CWindowLook::scaledSize(betweenChoices));
+            beside->addWidget(addLegend(), 0, Qt::AlignTop);
+            beside->addStretch();
+            if (m_shown.hasLongDate) {
+                m_shortDateHeading = new QLabel;
+                parts.frame->addWidget(m_shortDateHeading);
+            }
+        }
         if (CRegionalFormats::isSupplied(group)) {
             parts.follow = new QCheckBox;
             addChoice(parts.frame, parts.follow);
@@ -132,6 +153,8 @@ CRegionalFormatsSection::CRegionalFormatsSection(const Shown &shown, QSettings &
                 change([id](CRegionalFormats::Values &values) { values.temperature = static_cast<CRegionalFormats::TemperatureUnit>(id); });
             });
             break;
+        case Kind::LongDate:
+            break;  // a part of Date (addLongDate)
         }
         if (group != Kind::FirstDay) {
             parts.example = new QLabel;
@@ -140,6 +163,8 @@ CRegionalFormatsSection::CRegionalFormatsSection(const Shown &shown, QSettings &
             parts.frame->addWidget(parts.example);
         }
         m_parts.insert(static_cast<int>(group), parts);
+        if (group == Kind::Date && m_shown.hasLongDate)
+            addLongDate(parts.frame);
     }
     showTexts();
     showValues();
@@ -177,6 +202,8 @@ void CRegionalFormatsSection::restoreDefaults()
         if (!m_shown.groups.contains(group) && !m_regionalFormats.followsSystem(group))
             defaults.setFollowsSystem(group, false);
     }
+    if (m_longDateFormat == nullptr && !m_regionalFormats.followsSystem(Kind::LongDate))
+        defaults.setFollowsSystem(Kind::LongDate, false);
     defaults.setValues(values);
     put(defaults);
 }
@@ -234,6 +261,21 @@ QComboBox *CRegionalFormatsSection::dateOrder() const
 QLineEdit *CRegionalFormatsSection::dateSeparator() const
 {
     return m_dateSeparator;
+}
+
+QLineEdit *CRegionalFormatsSection::dateFormat() const
+{
+    return m_dateFormat;
+}
+
+QLineEdit *CRegionalFormatsSection::longDateFormat() const
+{
+    return m_longDateFormat;
+}
+
+QWidget *CRegionalFormatsSection::legend() const
+{
+    return m_legend;
 }
 
 QButtonGroup *CRegionalFormatsSection::clock() const
@@ -302,18 +344,98 @@ void CRegionalFormatsSection::addDate(QVBoxLayout *inside)
     inside->addLayout(grid);
     CWindowLook::whenScaled(this, [grid] { grid->setSpacing(CWindowLook::scaledSize(betweenControls)); });
     grid->setColumnStretch(2, 1);
-    m_dateLabels = {addLabel(grid, 0), addLabel(grid, 1)};
+    m_dateLabels = {addLabel(grid, 0), addLabel(grid, 1), addLabel(grid, 2)};
     m_dateOrder = new QComboBox;
     m_dateOrder->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     m_dateOrder->addItem(QString(), static_cast<int>(CRegionalFormats::DateOrder::DayMonthYear));
     m_dateOrder->addItem(QString(), static_cast<int>(CRegionalFormats::DateOrder::MonthDayYear));
     m_dateOrder->addItem(QString(), static_cast<int>(CRegionalFormats::DateOrder::YearMonthDay));
+    m_dateOrder->addItem(QString(), static_cast<int>(CRegionalFormats::DateOrder::Custom));
     grid->addWidget(m_dateOrder, 0, 1, Qt::AlignLeft);
     connect(m_dateOrder, &QComboBox::activated, this, [this](int index) {
         const auto order = static_cast<CRegionalFormats::DateOrder>(m_dateOrder->itemData(index).toInt());
-        change([order](CRegionalFormats::Values &values) { values.dateOrder = order; });
+        change([order](CRegionalFormats::Values &values) {
+            // Custom starts from the order and the separator on the screen, so the date stays as it was.
+            if (order == CRegionalFormats::DateOrder::Custom && values.dateOrder != order)
+                values.dateFormat = CRegionalFormats::orderFormat(values.dateOrder, values.dateSeparator);
+            values.dateOrder = order;
+        });
+        m_dateFormat->setText(m_regionalFormats.values().dateFormat);
     });
     m_dateSeparator = addField(grid, 1, separatorWidth, &CRegionalFormats::Values::dateSeparator, false);
+    // With Custom the format takes the place of the separator.
+    m_dateFormat = addField(grid, 2, formatWidth, &CRegionalFormats::Values::dateFormat, false);
+}
+
+void CRegionalFormatsSection::addLongDate(QVBoxLayout *column)
+{
+    Parts parts;
+    parts.frame = column;
+    m_longDateHeading = new QLabel;
+    column->addWidget(m_longDateHeading);
+    parts.follow = new QCheckBox;
+    addChoice(column, parts.follow);
+    connect(parts.follow, &QCheckBox::clicked, this, [this](bool follows) {
+        CRegionalFormats formats = m_regionalFormats;
+        formats.setFollowsSystem(Kind::LongDate, follows);
+        put(formats);
+        emit changed();
+    });
+    parts.controls = new QWidget;
+    auto *grid = new QGridLayout(parts.controls);
+    grid->setContentsMargins(0, 0, 0, 0);
+    CWindowLook::whenScaled(parts.controls, [grid] { grid->setSpacing(CWindowLook::scaledSize(betweenControls)); });
+    grid->setColumnStretch(2, 1);
+    m_longDateLabel = addLabel(grid, 0);
+    m_longDateFormat = addField(grid, 0, formatWidth, &CRegionalFormats::Values::longDateFormat, false);
+    column->addWidget(parts.controls);
+    parts.example = new QLabel;
+    parts.example->setTextFormat(Qt::PlainText);
+    CPageSearch::leaveOut(parts.example);
+    column->addWidget(parts.example);
+    m_parts.insert(static_cast<int>(Kind::LongDate), parts);
+}
+
+QWidget *CRegionalFormatsSection::addLegend()
+{
+    m_legend = new QWidget;
+    auto *grid = new QGridLayout(m_legend);
+    grid->setContentsMargins(0, 0, 0, 0);
+    CWindowLook::whenScaled(m_legend, [grid] { grid->setHorizontalSpacing(CWindowLook::scaledSize(betweenChoices)); });
+    // Fixed values, never those of today. The names are written in showTexts(), in the language of the program.
+    const QList<std::pair<QString, QString>> rows{
+        {QStringLiteral("d"), QStringLiteral("1 \u2026 31")},   {QStringLiteral("dd"), QStringLiteral("01 \u2026 31")},
+        {QStringLiteral("ddd"), QString()},                     {QStringLiteral("dddd"), QString()},
+        {QStringLiteral("m"), QStringLiteral("1 \u2026 12")},   {QStringLiteral("mm"), QStringLiteral("01 \u2026 12")},
+        {QStringLiteral("mmm"), QString()},                     {QStringLiteral("mmmm"), QString()},
+        {QStringLiteral("yy"), QStringLiteral("26")},           {QStringLiteral("yyyy"), QStringLiteral("2026")}};
+    for (int row = 0; row < rows.size(); ++row) {
+        auto *letters = new QLabel(rows[row].first);
+        auto *value = new QLabel(rows[row].second);
+        for (QLabel *label : {letters, value}) {
+            label->setTextFormat(Qt::PlainText);
+            CPageSearch::leaveOut(label);
+        }
+        grid->addWidget(letters, row, 0);
+        grid->addWidget(value, row, 1);
+        if (rows[row].second.isEmpty())
+            m_legendNames.append(value);
+    }
+    return m_legend;
+}
+
+void CRegionalFormatsSection::showDateParts()
+{
+    if (m_dateOrder == nullptr)
+        return;
+    const CRegionalFormats::Values &values = m_regionalFormats.values();
+    const bool isCustom = values.dateOrder == CRegionalFormats::DateOrder::Custom;
+    m_dateLabels[1]->setVisible(!isCustom);
+    m_dateSeparator->setVisible(!isCustom);
+    m_dateLabels[2]->setVisible(isCustom);
+    m_dateFormat->setVisible(isCustom);
+    const bool hasOwnLongDate = m_longDateFormat != nullptr && !m_regionalFormats.followsSystem(Kind::LongDate);
+    m_legend->setVisible(isCustom || hasOwnLongDate);
 }
 
 void CRegionalFormatsSection::addNumbers(QVBoxLayout *inside)
@@ -383,6 +505,7 @@ void CRegionalFormatsSection::change(const std::function<void(CRegionalFormats::
     how(values);
     m_regionalFormats.setValues(values);
     m_use(m_regionalFormats);
+    showDateParts();
     showExamples();
     emit changed();
 }
@@ -411,7 +534,11 @@ void CRegionalFormatsSection::showValues()
         const QSignalBlocker quiet(m_dateOrder);
         m_dateOrder->setCurrentIndex(m_dateOrder->findData(static_cast<int>(values.dateOrder)));
         m_dateSeparator->setText(values.dateSeparator);
+        m_dateFormat->setText(values.dateFormat);
     }
+    if (m_longDateFormat != nullptr)
+        m_longDateFormat->setText(values.longDateFormat);
+    showDateParts();
     check(m_clock, values.is24Hour ? twentyFourHours : twelveHours);
     if (m_thousands != nullptr) {
         m_thousands->setText(values.thousands);
@@ -434,7 +561,8 @@ void CRegionalFormatsSection::showExamples()
         if (QLabel *label = example(group); label != nullptr)
             label->setText(tr("Example: %1").arg(text));
     };
-    show(Kind::Date, m_regionalFormats.date(QDate(2026, 4, 25)));
+    show(Kind::Date, m_regionalFormats.shortDate(exampleDate));
+    show(Kind::LongDate, m_regionalFormats.longDate(exampleDate));
     show(Kind::Time, m_regionalFormats.time(QTime(14, 30)));
     const QString number = m_regionalFormats.number(exampleNumber, exampleDecimals);
     show(Kind::Numbers, m_shown.hasCurrency ? number + QStringLiteral("   ") + m_regionalFormats.money(exampleNumber) : number);
@@ -453,7 +581,8 @@ void CRegionalFormatsSection::showTexts()
         {static_cast<int>(Kind::Temperature), tr("Temperature")},
     };
     for (auto part = m_parts.cbegin(); part != m_parts.cend(); ++part) {
-        setGroupHeading(part->controls, headings.value(part.key()));
+        if (headings.contains(part.key()))  // the long date is a part of Date
+            setGroupHeading(part->controls, headings.value(part.key()));
         if (part->follow != nullptr)
             part->follow->setText(tr("Follow the system"));
     }
@@ -463,6 +592,20 @@ void CRegionalFormatsSection::showTexts()
         m_dateOrder->setItemText(0, tr("DD-MM-YYYY"));
         m_dateOrder->setItemText(1, tr("MM-DD-YYYY"));
         m_dateOrder->setItemText(2, tr("YYYY-MM-DD"));
+        m_dateOrder->setItemText(3, tr("Custom"));
+        m_dateLabels[2]->setText(tr("Format"));
+        // The names as a date format writes them: Monday, January.
+        const QLocale names;
+        m_legendNames[0]->setText(names.dayName(Qt::Monday, QLocale::ShortFormat));
+        m_legendNames[1]->setText(names.dayName(Qt::Monday, QLocale::LongFormat));
+        m_legendNames[2]->setText(names.monthName(1, QLocale::ShortFormat));
+        m_legendNames[3]->setText(names.monthName(1, QLocale::LongFormat));
+    }
+    if (m_shortDateHeading != nullptr)
+        m_shortDateHeading->setText(tr("Short date"));
+    if (m_longDateHeading != nullptr) {
+        m_longDateHeading->setText(tr("Long date"));
+        m_longDateLabel->setText(tr("Format"));
     }
     if (m_clock != nullptr) {
         m_clock->button(twelveHours)->setText(tr("12-hour clock"));

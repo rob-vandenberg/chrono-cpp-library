@@ -27,9 +27,10 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats.cpp 2.0.3
+// c_regional_formats.cpp 2.1.4
 
 // --- Version history ----------------------------------------------------
+// v2.1.4: A short date in a format of the user's own (Custom), and the long date
 // v2.0.3: oldKeysTakenOver: the old keys of an imported file that were taken over
 // v2.0.2: Renamed from CLocalization (c_localization.cpp); the settings group "regional-formats", taken over once
 //         from "localization"
@@ -46,7 +47,8 @@ constexpr double poundsInAKilogram = 2.204623;
 
 const CRegionalFormats::Group allGroups[] = {CRegionalFormats::Group::Date,     CRegionalFormats::Group::Time,
                                           CRegionalFormats::Group::Numbers,  CRegionalFormats::Group::FirstDay,
-                                          CRegionalFormats::Group::Measurement, CRegionalFormats::Group::Temperature};
+                                          CRegionalFormats::Group::Measurement, CRegionalFormats::Group::Temperature,
+                                          CRegionalFormats::Group::LongDate};
 
 // The group of the settings, and its name before 2.0.2.
 const QString settingsGroup = QStringLiteral("regional-formats");
@@ -76,6 +78,8 @@ const char *followKey(CRegionalFormats::Group group)
         return "first-day-follows-system";
     case CRegionalFormats::Group::Measurement:
         return "measurement-follows-system";
+    case CRegionalFormats::Group::LongDate:
+        return "long-date-follows-system";
     case CRegionalFormats::Group::Temperature:
         break;
     }
@@ -94,6 +98,19 @@ QString withoutQuotes(const QString &format)
             left += each;
     }
     return left;
+}
+
+// Qt's date format in the user's letters: its month M is written m. Qt's date formats have no minutes (m).
+QString userFormat(const QString &qtFormat)
+{
+    QString user;
+    bool quoted = false;
+    for (const QChar each : qtFormat) {
+        if (each == QLatin1Char('\''))
+            quoted = !quoted;
+        user += !quoted && each == QLatin1Char('M') ? QChar(QLatin1Char('m')) : each;
+    }
+    return user;
 }
 
 } // namespace
@@ -124,6 +141,10 @@ CRegionalFormats::Values CRegionalFormats::valuesOf(const QLocale &computer)
     const auto to = std::find_if(from, date.cend(), isPart);
     if (from != to)
         values.dateSeparator = QString(from, to - from);
+    // A format of the user's own starts as the order and the separator.
+    values.dateFormat = orderFormat(values.dateOrder, values.dateSeparator);
+    if (const QString longDate = computer.dateFormat(QLocale::LongFormat); !longDate.isEmpty())
+        values.longDateFormat = userFormat(longDate);
     values.is24Hour = !withoutQuotes(computer.timeFormat(QLocale::ShortFormat)).contains(QLatin1Char('a'), Qt::CaseInsensitive);
     values.thousands = computer.groupSeparator();
     values.decimal = computer.decimalPoint();
@@ -235,7 +256,11 @@ void CRegionalFormats::read(const QSettings &settings)
         own.dateOrder = DateOrder::MonthDayYear;
     else if (order == QLatin1String("YMD"))
         own.dateOrder = DateOrder::YearMonthDay;
+    else if (order == QLatin1String("custom"))
+        own.dateOrder = DateOrder::Custom;
     text("date-separator", own.dateSeparator, false);
+    text("date-format", own.dateFormat, false);
+    text("long-date-format", own.longDateFormat, false);
     yesNo("24-hour-clock", own.is24Hour);
     text("thousands-separator", own.thousands, true);
     text("decimal-separator", own.decimal, false);
@@ -268,11 +293,19 @@ void CRegionalFormats::write(QSettings &settings) const
             settings.setValue(key(followKey(group)), false);
         switch (group) {
         case Group::Date: {
-            const char *order = m_values.dateOrder == DateOrder::DayMonthYear ? "DMY" : m_values.dateOrder == DateOrder::MonthDayYear ? "MDY" : "YMD";
+            const char *order = m_values.dateOrder == DateOrder::DayMonthYear   ? "DMY"
+                                : m_values.dateOrder == DateOrder::MonthDayYear ? "MDY"
+                                : m_values.dateOrder == DateOrder::Custom       ? "custom"
+                                                                                : "YMD";
             settings.setValue(key("date-order"), QString::fromLatin1(order));
             settings.setValue(key("date-separator"), m_values.dateSeparator);
+            if (m_values.dateOrder == DateOrder::Custom)
+                settings.setValue(key("date-format"), m_values.dateFormat);
             break;
         }
+        case Group::LongDate:
+            settings.setValue(key("long-date-format"), m_values.longDateFormat);
+            break;
         case Group::Time:
             settings.setValue(key("24-hour-clock"), m_values.is24Hour);
             break;
@@ -308,10 +341,49 @@ QString CRegionalFormats::date(const QDate &date) const
         return day + m_values.dateSeparator + month + m_values.dateSeparator + year;
     case DateOrder::MonthDayYear:
         return month + m_values.dateSeparator + day + m_values.dateSeparator + year;
+    case DateOrder::Custom:
+        return written(date, m_values.dateFormat);
     case DateOrder::YearMonthDay:
         break;
     }
     return year + m_values.dateSeparator + month + m_values.dateSeparator + day;
+}
+
+QString CRegionalFormats::longDate(const QDate &date) const
+{
+    return written(date, m_values.longDateFormat);
+}
+
+QString CRegionalFormats::toQtFormat(const QString &format)
+{
+    QString qt;
+    bool quoted = false;
+    for (const QChar each : format) {
+        if (each == QLatin1Char('\''))
+            quoted = !quoted;
+        qt += !quoted && each == QLatin1Char('m') ? QChar(QLatin1Char('M')) : each;
+    }
+    return qt;
+}
+
+QString CRegionalFormats::orderFormat(DateOrder order, const QString &separator)
+{
+    const QString day = QStringLiteral("dd"), month = QStringLiteral("mm"), year = QStringLiteral("yyyy");
+    switch (order) {
+    case DateOrder::MonthDayYear:
+        return month + separator + day + separator + year;
+    case DateOrder::YearMonthDay:
+        return year + separator + month + separator + day;
+    case DateOrder::DayMonthYear:
+    case DateOrder::Custom:
+        break;
+    }
+    return day + separator + month + separator + year;
+}
+
+QString CRegionalFormats::written(const QDate &date, const QString &format)
+{
+    return QLocale().toString(date, toQtFormat(format));
 }
 
 QString CRegionalFormats::time(const QTime &time) const
@@ -378,6 +450,10 @@ void CRegionalFormats::copy(Group group, const Values &from, Values &to)
     case Group::Date:
         to.dateOrder = from.dateOrder;
         to.dateSeparator = from.dateSeparator;
+        to.dateFormat = from.dateFormat;
+        break;
+    case Group::LongDate:
+        to.longDateFormat = from.longDateFormat;
         break;
     case Group::Time:
         to.is24Hour = from.is24Hour;

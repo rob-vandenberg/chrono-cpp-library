@@ -2,7 +2,7 @@
 
 The code every Chrono program shares: the Settings window and its pages, the keyboard shortcuts, the message box, the
 About box, the look and the UI scaling, the placing of menus and dropdown lists, the regional formats, the restart and
-the update. C++20, Qt 6. Version 2.0.3 (`CMakeLists.txt`).
+the update. C++20, Qt 6. Version 2.1.4 (`CMakeLists.txt`).
 
 **For the coding chat of a Chrono program that has its own copies of this code:** this page and the pages in `docs/`
 are all you need to switch your program to the library. Read them, find your program's own copy of each group (the
@@ -40,7 +40,7 @@ programs, and what the user sees tells you where it is when the names differ.
 |---|---|---|
 | Settings window | A preferences or settings dialog with a list of sections on the left and pages on the right, OK, Apply, Cancel, Restore Defaults, Import and Export (`settings_window`, `preferences_dialog`, `SettingsDialog`, `settings_pages/`) | A `QSettings`, the window's title, its first and smallest size at 100%; each own page as a `CSettingsSection` |
 | General page | The page with language, theme, UI scaling and factory reset | A `CGeneralProgram`: its languages, theme, scaling, `save`, the factory reset text and action; `updater()` for Check for updates |
-| Regional Formats page | A Localization (or Regional Formats) page: date, time, number, first day, measurement and temperature formats | The groups it shows (`CRegionalFormatsSection::Shown`), the `QSettings`, a `use` function |
+| Regional Formats page | A Localization (or Regional Formats) page: short and long date, time, number, first day, measurement and temperature formats | The groups it shows (`CRegionalFormatsSection::Shown`), the `QSettings`, a `use` function |
 | Keyboard shortcuts | A shortcuts page or window with Add and Remove per command, a "key in use" question, key pairs (Ctrl+K, Ctrl+C) | A `CShortcutProgram`: its commands (id, group, name), their keys and default keys, `setKeys`, `saveKeys`; optional reserved keys |
 | Message box | Uses of `QMessageBox`, or an own message window with icon, text and buttons | Nothing: `useLibraryLook()` gives it the scaling and icons |
 | About box | An About dialog with icon, name, version, copyright, link, license and Check for Update | `CAboutBox::Program`: display name, version, first release year, repository URL, icon, license file |

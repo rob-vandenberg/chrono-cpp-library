@@ -33,9 +33,10 @@ class QLineEdit;
 class QSettings;
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats_section.h 2.0.3
+// c_regional_formats_section.h 2.1.4
 
 // --- Version history ----------------------------------------------------
+// v2.1.4: Custom short date, the long date when a program asks for it, the legend of the letters
 // v2.0.3: An Import of an older file doesn't count its old keys as skipped
 // v2.0.2: Renamed from CLocalizationSection (c_localization_section); the title is "Regional Formats"
 // v1.0.0: Moved into the Chrono C++ library
@@ -51,10 +52,11 @@ class CRegionalFormatsSection : public CSettingsSection
     Q_OBJECT
 
 public:
-    // What a program shows here: the groups it uses, and whether Numbers has the currency.
+    // What a program shows here: the groups it uses, whether Numbers has the currency, and whether Date has the long date.
     struct Shown {
         QList<CRegionalFormats::Group> groups;
         bool hasCurrency = true;
+        bool hasLongDate = false;
     };
 
     // `use` puts the settings in use in the whole program, at every change.
@@ -78,6 +80,10 @@ public:
     QLabel *example(CRegionalFormats::Group group) const;
     QComboBox *dateOrder() const;
     QLineEdit *dateSeparator() const;
+    QLineEdit *dateFormat() const;      // the short date with Custom
+    QLineEdit *longDateFormat() const;  // null when the long date isn't shown
+    // The letters of a date format with what they give; shown while a date has a format of the user's own.
+    QWidget *legend() const;
     QButtonGroup *clock() const;             // 12 and 24
     QLineEdit *thousandsSeparator() const;
     QLineEdit *decimalSeparator() const;
@@ -100,6 +106,9 @@ private:
     };
 
     void addDate(QVBoxLayout *inside);
+    void addLongDate(QVBoxLayout *column);
+    QWidget *addLegend();
+    void showDateParts();
     void addNumbers(QVBoxLayout *inside);
     QButtonGroup *addChoices(QBoxLayout *inside, const QList<int> &ids);
     QLineEdit *addField(QGridLayout *grid, int row, int width, QString CRegionalFormats::Values::*value, bool mayBeEmpty);
@@ -119,6 +128,13 @@ private:
     QHash<int, Parts> m_parts;
     QComboBox *m_dateOrder = nullptr;
     QLineEdit *m_dateSeparator = nullptr;
+    QLineEdit *m_dateFormat = nullptr;
+    QLineEdit *m_longDateFormat = nullptr;
+    QWidget *m_legend = nullptr;
+    QList<QLabel *> m_legendNames;  // ddd, dddd, mmm, mmmm: in the language of the program
+    QLabel *m_shortDateHeading = nullptr;
+    QLabel *m_longDateHeading = nullptr;
+    QLabel *m_longDateLabel = nullptr;
     QButtonGroup *m_clock = nullptr;
     QLineEdit *m_thousands = nullptr;
     QLineEdit *m_decimal = nullptr;

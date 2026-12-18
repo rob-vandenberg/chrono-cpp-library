@@ -26,9 +26,10 @@ class QSettings;
 class QTime;
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats.h 2.0.3
+// c_regional_formats.h 2.1.4
 
 // --- Version history ----------------------------------------------------
+// v2.1.4: A short date in a format of the user's own (Custom), and the long date
 // v2.0.3: oldKeysTakenOver: the old keys of an imported file that were taken over
 // v2.0.2: Renamed from CLocalization (c_localization.h); the settings group "regional-formats", taken over once from
 //         "localization"
@@ -40,14 +41,19 @@ class QTime;
 class CRegionalFormats
 {
 public:
-    // In the order of the Regional Formats page.
-    enum class Group { Date, Time, Numbers, FirstDay, Measurement, Temperature };
-    enum class DateOrder { DayMonthYear, MonthDayYear, YearMonthDay };
+    // In the order of the Regional Formats page. LongDate is a part of Date, which a program shows when it asks for it
+    // (CRegionalFormatsSection::Shown::hasLongDate); it follows the computer, or has a format of the user's own.
+    enum class Group { Date, Time, Numbers, FirstDay, Measurement, Temperature, LongDate };
+    // Custom: the short date in the format of the user's own (Values::dateFormat).
+    enum class DateOrder { DayMonthYear, MonthDayYear, YearMonthDay, Custom };
     enum class TemperatureUnit { Celsius, Fahrenheit, Kelvin };
 
     struct Values {
         DateOrder dateOrder = DateOrder::DayMonthYear;
         QString dateSeparator = QStringLiteral("-");
+        // Date formats in the letters the user writes (toQtFormat): d dd ddd dddd, m mm mmm mmmm, yy yyyy.
+        QString dateFormat = QStringLiteral("dd-mm-yyyy");          // the short date with Custom
+        QString longDateFormat = QStringLiteral("dddd d mmmm yyyy");  // the long date
         bool is24Hour = true;
         QString thousands = QStringLiteral(",");
         QString decimal = QStringLiteral(".");
@@ -92,7 +98,16 @@ public:
     // are in use now under "regional-formats" with the same value. Those were taken over, not skipped.
     static int oldKeysTakenOver(const QSettings &given, const QSettings &taken);
 
+    // The short date: in the order with the separator, or with Custom in the format of the user's own.
     QString date(const QDate &date) const;
+    QString shortDate(const QDate &date) const { return this->date(date); }
+    QString longDate(const QDate &date) const;
+    // A date format in the user's letters as Qt reads it: the month is written m (a capital M is taken too), and Qt's
+    // own M is the month; what stands between single quotes is left as it is. Qt writes the names in the language of
+    // the program (QLocale()).
+    static QString toQtFormat(const QString &format);
+    // An order with its separator as a format of the user's own: where Custom starts.
+    static QString orderFormat(DateOrder order, const QString &separator);
     QString time(const QTime &time) const;
     QString number(double number, int decimals) const;
     QString money(double amount) const;
@@ -104,6 +119,7 @@ public:
 
 private:
     static void copy(Group group, const Values &from, Values &to);
+    static QString written(const QDate &date, const QString &format);
     QString measure(double amount) const;
 
     Values m_values;
