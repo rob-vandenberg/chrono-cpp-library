@@ -1,0 +1,109 @@
+cmake_minimum_required(VERSION 3.16)
+project(chrono-cpp-library VERSION 1.0.0 LANGUAGES CXX)
+
+# --- Version ------------------------------------------------------------
+# CMakeLists.txt 1.0.0
+
+# --- Version history ----------------------------------------------------
+# v1.0.0: Initial release: the windows with sections, the message box, the About box, the look and scaling,
+#         pop-up placement, localization and restart
+
+# A program adds the library with add_subdirectory() and links the target chrono_cpp (README.md).
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Svg)
+
+add_library(chrono_cpp STATIC
+    src/chrono/about_box/c_about_box.cpp
+    src/chrono/localization/c_localization.cpp
+    src/chrono/look/exact_font.cpp
+    src/chrono/look/fixed_dialog.cpp
+    src/chrono/look/indented_menu_style.cpp
+    src/chrono/look/library_look.cpp
+    src/chrono/look/program_scale.cpp
+    src/chrono/look/scaled_sizes.cpp
+    src/chrono/look/scaled_style.cpp
+    src/chrono/look/theme.cpp
+    src/chrono/look/theme_painter.cpp
+    src/chrono/look/toolbar_icon.cpp
+    src/chrono/look/underlined_letters.cpp
+    src/chrono/look/window_place.cpp
+    src/chrono/message_box/c_message_box.cpp
+    src/chrono/popup_placement/c_popup_placement.cpp
+    src/chrono/program_restart/c_program_restart.cpp
+    src/chrono/sections_window/c_key_pairs.cpp
+    src/chrono/sections_window/c_page_search.cpp
+    src/chrono/sections_window/c_row_ends.cpp
+    src/chrono/sections_window/c_scale_slider.cpp
+    src/chrono/sections_window/c_search_field.cpp
+    src/chrono/sections_window/c_section_keys.cpp
+    src/chrono/sections_window/c_sections_window.cpp
+    src/chrono/sections_window/c_settings_buttons.cpp
+    src/chrono/sections_window/c_settings_file.cpp
+    src/chrono/sections_window/c_settings_section.cpp
+    src/chrono/sections_window/c_settings_window.cpp
+    src/chrono/sections_window/c_window_look.cpp
+    src/chrono/sections_window/pages/c_general_section.cpp
+    src/chrono/sections_window/pages/c_keyboard_shortcuts_section.cpp
+    src/chrono/sections_window/pages/c_key_dialog.cpp
+    src/chrono/sections_window/pages/c_key_question.cpp
+    src/chrono/sections_window/pages/c_localization_section.cpp
+    src/chrono/sections_window/pages/c_reassign_question.cpp
+    src/chrono/sections_window/pages/c_shortcuts_window.cpp
+)
+target_include_directories(chrono_cpp PUBLIC src)
+target_link_libraries(chrono_cpp PUBLIC Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Svg)
+target_compile_options(chrono_cpp PRIVATE -Wall -Wextra -Wpedantic)
+
+# Its own icons, which a program's own icons of the same name replace, and the fonts of the exact font sizes
+qt_add_resources(chrono_cpp chrono_cpp_icons PREFIX "/chrono" BASE art
+    FILES
+    art/icons-dark/cancel.svg
+    art/icons-dark/close.svg
+    art/icons-dark/delete.svg
+    art/icons-dark/drive.svg
+    art/icons-dark/file.svg
+    art/icons-dark/folder-new.svg
+    art/icons-dark/folder-up.svg
+    art/icons-dark/folder.svg
+    art/icons-dark/go-back.svg
+    art/icons-dark/go-forward.svg
+    art/icons-dark/message-critical.svg
+    art/icons-dark/message-information.svg
+    art/icons-dark/message-question.svg
+    art/icons-dark/message-warning.svg
+    art/icons-dark/ok.svg
+    art/icons-dark/search.svg
+    art/icons-dark/toolbar-more.svg
+    art/icons-dark/view-detail.svg
+    art/icons-dark/view-list.svg
+    art/icons-light/cancel.svg
+    art/icons-light/close.svg
+    art/icons-light/delete.svg
+    art/icons-light/drive.svg
+    art/icons-light/file.svg
+    art/icons-light/folder-new.svg
+    art/icons-light/folder-up.svg
+    art/icons-light/folder.svg
+    art/icons-light/go-back.svg
+    art/icons-light/go-forward.svg
+    art/icons-light/message-critical.svg
+    art/icons-light/message-information.svg
+    art/icons-light/message-question.svg
+    art/icons-light/message-warning.svg
+    art/icons-light/ok.svg
+    art/icons-light/search.svg
+    art/icons-light/toolbar-more.svg
+    art/icons-light/view-detail.svg
+    art/icons-light/view-list.svg)
+qt_add_resources(chrono_cpp chrono_cpp_fonts PREFIX "/"
+    FILES fonts/NotoSans-Regular.ttf fonts/NotoSans-Bold.ttf fonts/NotoSansMono-Regular.ttf)
+
+# The tests and the example program, only when the library is built on its own
+if(PROJECT_IS_TOP_LEVEL)
+    enable_testing()
+    add_subdirectory(tests)
+    add_subdirectory(example)
+endif()

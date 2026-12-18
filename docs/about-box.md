@@ -1,0 +1,14 @@
+# The About box
+
+`CAboutBox` (`src/chrono/about_box/c_about_box.h`): the program's icon, name and version, the copyright, the link to its
+repository, the license in a field of its own, Check for Update and Close. It is a resizable window.
+
+```cpp
+CAboutBox box({.displayName = "My Program", .version = "1.0.0", .firstReleaseYear = 2026,
+               .repositoryUrl = "https://github.com/...", .licenseFile = "/usr/share/my-program/LICENSE"}, parent);
+box.exec();
+```
+
+An empty `repositoryUrl` leaves out the link line and Check for Update. It takes from the program, if it sets them:
+`setScaling()` (without it, it draws at 100%), `setFrameColour()` and `setFrameRadius()`. `setUpdateAnswer()` shows the
+answer beside Check for Update; `rescale()` follows a change of the UI scaling.

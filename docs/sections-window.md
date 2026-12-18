@@ -1,0 +1,19 @@
+# The sections window
+
+`CSectionsWindow` (`src/chrono/sections_window/c_sections_window.h`): a window with a list of sections on the left, the
+page of the chosen section on the right, a search field above the list, and a row of buttons below. It knows nothing
+of what its pages hold. It is resizable, scales with the UI scaling, and keeps its size and place in a `QSettings`.
+
+```cpp
+CSectionsWindow window(&settings, "myWindow", QSize(760, 600), QSize(760, 600));  // first and smallest, at 100%
+int general = window.addSection(tr("General"), page);
+window.addSection(tr("Colours"), otherPage, general);  // a sub-section
+```
+
+Every size is given at 100%; the window scales it. The search finds a page by its name and by the words on it
+(`CPageSearch`). `CSectionKeys` gives the keyboard keys that move between sections; `CKeyPairs` (see
+[keyboard shortcuts](keyboard-shortcuts.md)) lets a window have shortcuts of two keys in a row.
+
+What the window takes from the look comes through `CWindowLook` (`c_window_look.h`): the scaling, the frame colour,
+the icons and the keeping of its place. `chrono::useLibraryLook()` fills it in; a program may set its own parts with
+`CWindowLook::setParts()`.

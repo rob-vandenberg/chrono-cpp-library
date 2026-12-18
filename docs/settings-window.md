@@ -1,0 +1,21 @@
+# The Settings window
+
+`CSettingsWindow` (`src/chrono/sections_window/c_settings_window.h`) is a sections window whose pages are
+`CSettingsSection`s, with Restore Defaults, Export, Import, Save and Cancel. Every control takes effect at once; the
+window saves, puts back or restores the defaults of every page. A page keeps what was last saved; closing with changes
+asks whether to save them.
+
+```cpp
+CSettingsWindow window("My Program", &settings, QSize(760, 600), QSize(760, 600));
+window.addSection(new CGeneralSection(general));          // CGeneralProgram: languages, theme, scaling, factory reset
+window.addSection(new CLocalizationSection({.groups = {CLocalization::Group::Date}}, settings, use));
+CKeyboardShortcutsSection::addTo(window, shortcuts);      // CShortcutProgram: the program's commands
+window.show();
+```
+
+A page of a program's own derives from `CSettingsSection`: it adds its groups with `addGroup` (a heading over a rounded
+frame), and implements `title`, `hasChanges`, `save`, `revert`, `restoreDefaults`, and for Export and Import `write`
+and `load`. `CGeneralSection` takes a program's own General settings with `insertGroup`.
+
+Export and Import write and read one settings file of every page (`CSettingsFile`). `example/main.cpp` is a complete
+program with the General, Localization and Keyboard shortcuts pages.
