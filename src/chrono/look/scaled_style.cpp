@@ -32,6 +32,7 @@
 #include <QApplication>
 #include <QHash>
 #include <QKeySequence>
+#include <QListView>
 #include <QPainter>
 #include <QStyleHints>
 #include <QStyleOption>
@@ -41,9 +42,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 1.0.0
+// scaled_style.cpp 2.2.10
 
 // --- Version history ----------------------------------------------------
+// v2.2.10: List and tree rows are their height at 100% scaled; list rows end at their exact place, rounded down
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.120: A menu names a key of the number pad as everywhere else
 // v0.2.112: The underlined letters show only while Alt is held
@@ -501,6 +503,43 @@ QSize ScaledStyle::roomForTheHandle(const QStyleOptionSlider& slider, QSize size
     return size;
 }
 
+QSize ScaledStyle::rowSize(const QStyleOption* option, const QSize& contents, const QWidget* widget) const
+{
+    // A row is as wide as its words in the real font, which it is drawn in. Its height is not the line height of
+    // that font: the real font is the nearest size there is, often taller than the exact one, and every row rounded
+    // up on its own made a list of 26 rows 29 pixels too tall at 105%. The height is that of the row at 100%, scaled.
+    QSize size = QProxyStyle::sizeFromContents(CT_ItemViewItem, option, contents, widget);
+    const auto* item = qstyleoption_cast<const QStyleOptionViewItem*>(option);
+    if (item == nullptr || !size.isValid()) {
+        return size;
+    }
+    QStyleOptionViewItem atFullSize(*item);
+    atFullSize.font = atFullSizeFont(item->font, scaleFactor());
+    atFullSize.decorationSize = (QSizeF(item->decorationSize) / scaleFactor()).toSize();
+    int full = 0;
+    {
+        const AsAtFullSize asked(&atFullSize, scaleFactor(), widget);
+        atFullSize.fontMetrics = QFontMetrics(atFullSize.font);
+        full = QProxyStyle::sizeFromContents(CT_ItemViewItem, &atFullSize, contents, widget).height();
+    }
+    // In a list each row ends where it ends exactly, rounded down, so the list is never taller than exactly its rows
+    // at 100% scaled: at 105% rows of 18 become 18, 19, 19, ... The place counts the rows above as high as this one, so
+    // this holds exactly for rows of one height; where they differ, a row is still its height scaled, within a pixel.
+    // In a tree a row does not know its place from the top,
+    // and in a list of one row size only the first row is asked: there a row is its height at 100% scaled once.
+    const auto* list = qobject_cast<const QListView*>(widget);
+    const bool isPlaced = list != nullptr && !list->uniformItemSizes() && list->viewMode() == QListView::ListMode
+        && !list->isWrapping() && item->index.isValid();
+    if (isPlaced) {
+        const qint64 row = item->index.row();
+        const qint64 scale = programScale();
+        size.setHeight(static_cast<int>(((row + 1) * full * scale) / 100 - (row * full * scale) / 100));
+    } else {
+        size.setHeight(scaledSize(full));
+    }
+    return size;
+}
+
 QSize ScaledStyle::scaledSizeFromContents(ContentsType type, const QStyleOption* option, const QSize& contents,
                                           const QWidget* widget) const
 {
@@ -508,6 +547,9 @@ QSize ScaledStyle::scaledSizeFromContents(ContentsType type, const QStyleOption*
     // - plus the room the style puts around them, part of it fixed in the
     // style itself. That room is measured at 100% and scaled as a whole, in
     // both directions.
+    if (type == CT_ItemViewItem && programScale() != 100 && !measuringAtFullSize) {
+        return rowSize(option, contents, widget);
+    }
     if (programScale() == 100 || measuringAtFullSize || isMeasuredDirectly(type)) {
         return QProxyStyle::sizeFromContents(type, option, contents, widget);
     }

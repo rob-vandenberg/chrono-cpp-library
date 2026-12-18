@@ -24,9 +24,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.h 1.0.0
+// scaled_style.h 2.2.10
 
 // --- Version history ----------------------------------------------------
+// v2.2.10: rowSize
 // v1.0.0: Moved into the Chrono C++ library
 // v0.1.56: A menu can scroll instead of breaking into columns
 // v0.0.37: setStyleHintAnswer and setTabColour
@@ -86,6 +87,8 @@ private:
     // Where the style puts a part of a complex control, asked at 100% and scaled.
     QRect styledPart(ComplexControl control, const QStyleOptionComplex* option, SubControl part,
                      const QWidget* widget) const;
+    // The size of a row of a list or a tree (application-requirements.md, 10.5.7): its height is that at 100%, scaled.
+    QSize rowSize(const QStyleOption* option, const QSize& contents, const QWidget* widget) const;
     QSize scaledSizeFromContents(ContentsType type, const QStyleOption* option, const QSize& contents,
                                  const QWidget* widget) const;
 };

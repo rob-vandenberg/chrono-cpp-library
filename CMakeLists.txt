@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 2.2.9 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 2.2.10 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 2.2.9
+# CMakeLists.txt 2.2.10
 
 # --- Version history ----------------------------------------------------
+# v2.2.10: List and tree rows scale exactly with the program; test_row_heights
 # v2.2.9: The library's texts translated in 12 languages; test_translations
 # v2.2.8: Regional Formats: names in the program's language, the date together at the top, the legend at the right edge,
 #         headings Short date and Long date; the library's translation catalog; the example shows every group in 13 languages

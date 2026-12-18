@@ -1,0 +1,190 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// The Chrono C++ library, shared by every Chrono program.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+
+#include "chrono/look/library_look.h"
+#include "chrono/look/program_scale.h"
+#include "chrono/look/scaled_style.h"
+#include "chrono/sections_window/c_settings_section.h"
+#include "chrono/sections_window/c_settings_window.h"
+
+#include <QApplication>
+#include <QLabel>
+#include <QImage>
+#include <QListWidget>
+#include <QPainter>
+#include <QScrollBar>
+#include <QSettings>
+#include <QStyleFactory>
+#include <QTemporaryDir>
+#include <QVBoxLayout>
+#include <QtTest>
+
+#include <algorithm>
+#include <memory>
+
+// --- Version ------------------------------------------------------------
+// test_row_heights.cpp 2.2.10
+
+// --- Version history ----------------------------------------------------
+// v2.2.10: Initial release: the rows of the Settings list scale exactly with the window at all 31 scales
+
+namespace {
+
+class PlainSection : public CSettingsSection
+{
+public:
+    explicit PlainSection(const QString &name)
+        : m_name(name)
+    {
+        addGroup(QStringLiteral("Group"))->addWidget(new QLabel(QStringLiteral("Text")));
+    }
+    QString title() const override { return m_name; }
+    bool hasChanges() const override { return false; }
+    void save() override {}
+    void revert() override {}
+    void restoreDefaults() override {}
+
+private:
+    QString m_name;
+};
+
+constexpr int rows = 18;
+
+} // namespace
+
+class TestRowHeights : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void cleanupTestCase();
+    void theListScalesExactlyWithTheWindow();
+
+private:
+    // The height of all rows together, as the list lays them out.
+    int rowsHeight() const;
+    // Whether the words of every row are inside their row, as the style draws them; the first row that is not is told.
+    bool wordsFit() const;
+
+    QTemporaryDir m_folder;
+    std::unique_ptr<QSettings> m_settings;
+    std::unique_ptr<CSettingsWindow> m_window;
+};
+
+void TestRowHeights::initTestCase()
+{
+    chrono::useLibraryLook();
+    QApplication::setStyle(new chrono::ScaledStyle(QStyleFactory::create("Fusion")));  // as the program does
+    m_settings = std::make_unique<QSettings>(m_folder.filePath("settings.ini"), QSettings::IniFormat);
+    // Small enough at 100% that it is not bounded by the screen at 200%.
+    m_window = std::make_unique<CSettingsWindow>("Program", m_settings.get(), QSize(700, 460), QSize(600, 0));
+    for (int section = 0; section < rows; ++section)
+        m_window->addSection(new PlainSection(QStringLiteral("Section with a long name %1").arg(section + 1)));
+    m_window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
+}
+
+void TestRowHeights::cleanupTestCase()
+{
+    chrono::setProgramScale(100);
+    m_window.reset();
+}
+
+int TestRowHeights::rowsHeight() const
+{
+    const QListWidget *list = m_window->sectionList();
+    int height = 0;
+    for (int row = 0; row < list->count(); ++row)
+        height += list->visualItemRect(list->item(row)).height();
+    return height;
+}
+
+bool TestRowHeights::wordsFit() const
+{
+    const QListWidget *list = m_window->sectionList();
+    const QFontMetrics metrics(list->font());
+    for (int row = 0; row < list->count(); ++row) {
+        const QListWidgetItem *item = list->item(row);
+        QStyleOptionViewItem option;
+        option.initFrom(list->viewport());
+        option.rect = list->visualItemRect(item);
+        option.font = list->font();
+        option.fontMetrics = metrics;
+        option.text = item->text();
+        option.features = QStyleOptionViewItem::HasDisplay;
+        option.displayAlignment = Qt::AlignLeft | Qt::AlignVCenter;
+        option.index = list->model()->index(row, 0);
+        option.widget = list;
+        option.state = QStyle::State_Enabled;
+        option.palette.setColor(QPalette::Text, Qt::black);
+        // Drawn by the style with room above and below, the same amount, so the words stand where they stand in the
+        // row: a letter outside the row is a letter the row cuts off.
+        constexpr int room = 20;
+        const QRect real = option.rect;
+        option.rect = QRect(0, room, real.width(), real.height()).adjusted(0, -room, 0, room);
+        QImage drawn(option.rect.size(), QImage::Format_ARGB32);
+        drawn.fill(Qt::white);
+        {
+            QPainter painter(&drawn);
+            list->style()->drawControl(QStyle::CE_ItemViewItem, &option, &painter, list);
+        }
+        int highest = drawn.height();
+        int lowest = -1;
+        for (int y = 0; y < drawn.height(); ++y) {
+            for (int x = 0; x < drawn.width(); ++x) {
+                if (qGray(drawn.pixel(x, y)) < 160) {
+                    highest = std::min(highest, y);
+                    lowest = std::max(lowest, y);
+                }
+            }
+        }
+        if (highest < room || lowest >= room + real.height()) {
+            qInfo("row %d: letters from %d to %d, row from %d to %d", row, highest - room, lowest - room, 0, real.height() - 1);
+            return false;
+        }
+    }
+    return true;
+}
+
+void TestRowHeights::theListScalesExactlyWithTheWindow()
+{
+    chrono::setProgramScale(100);
+    QTRY_COMPARE(m_window->sectionList()->count(), rows);
+    const QSize window = m_window->size();
+    const int full = rowsHeight();
+    QCOMPARE(full % rows, 0);  // every row as high as the next at 100%
+    QVERIFY(!m_window->sectionList()->verticalScrollBar()->isVisible());
+    QStringList cut;
+    for (int percent = 50; percent <= 200; percent += 5) {
+        chrono::setProgramScale(percent);
+        QTRY_VERIFY2(std::abs(m_window->height() - window.height() * percent / 100) <= 1, qPrintable(QStringLiteral("%1%: window %2 x %3, at 100%% %4 x %5, smallest %6, screen %7").arg(percent).arg(m_window->width()).arg(m_window->height()).arg(window.width()).arg(window.height()).arg(m_window->minimumSizeHint().height()).arg(m_window->screen()->availableGeometry().height())));
+        QCoreApplication::processEvents();
+        // Every row ends where it ends exactly, rounded down: together exactly the rows at 100% scaled, never more.
+        QTRY_COMPARE(rowsHeight(), full * percent / 100);
+        QVERIFY2(!m_window->sectionList()->verticalScrollBar()->isVisible(), qPrintable(QString::number(percent)));
+        if (!wordsFit())
+            cut << QString::number(percent);
+    }
+    // The owner looks at these himself: they are told, not checked (Q129, 18 December 2026).
+    if (!cut.isEmpty())
+        qInfo("Letters reach outside their row at %s%%", qPrintable(cut.join(QStringLiteral("%, "))));
+}
+
+QTEST_MAIN(TestRowHeights)
+#include "test_row_heights.moc"

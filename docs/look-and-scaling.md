@@ -27,3 +27,25 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
 8. **Alt underlines** (`underlined_letters.h`): `UnderlinedLetters::follow()`, once, shows the underlined letters of
    buttons, boxes and labels in the window in use while Alt is held, and hides them otherwise.
 9. **Indented menu items** (`indented_menu_style.h`): `indentMenuItem(action, level)` indents a menu item by levels.
+10. **The rule of scaling: a photocopier.** The program at a scale is the program at 100%, copied larger or smaller
+    as a whole. What fits at 100% fits at every scale. Every window except the main window keeps its size at 100% and
+    is shown at that size times the scale; its content scales with it, in proportion, so it never needs more room.
+11. **Rows of lists and trees** (`ScaledStyle::rowSize`). A row is as wide as its words in the real font, which it is
+    drawn in. Its height is not the line height of that font: the real font is the nearest size there is, often
+    taller than the exact one, so rows that take its line height grow faster than the window around them.
+    1. In a list (`QListView` in list mode, rows of their own size) every row ends where it ends exactly, rounded
+       down: row r (from 0) is `floor((r + 1) × h × s) − floor(r × h × s)`, with h the row's height at 100% and s the
+       scale. At 105% rows of 18 become 18, 19, 19, ... Together they are the rows at 100% scaled, rounded down, so a
+       list is never taller than exactly in proportion, and has no scroll bar at any scale where it has none at 100%.
+       The place counts the rows above as high as this one, so this is exact for rows of one height, as in the
+       Settings window; where rows differ in height, each is still its height scaled, within one pixel.
+    2. In a tree, and in a list whose rows all have one size, a row is its height at 100% scaled once,
+       `scaledSize(h)`, like every other control. A row of a tree does not know its place from the top (Qt gives no
+       such number, and counting the rows above every row costs the square of the rows), and a list of one row size
+       asks only its first row. These live in the main window's panels, which scroll and do not scale their size.
+    3. `test_row_heights` opens the Settings window at all 31 scales and checks this; it also tells whether the
+       letters of a row reach outside it as the style draws them.
+12. **A known trap for every program that copies the scaling code.** A row that takes the line height of the font it
+    is drawn in, rounded on its own, makes a list taller than in proportion: in a Settings window of 26 rows the list
+    was 29 pixels too tall at 105% (520 against 491.4), so a scroll bar appeared at every scale above 100% while the
+    window itself scaled exactly. A short list hides it. The fix is item 11, in `ScaledStyle`, never a larger window.

@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# tests/CMakeLists.txt 2.2.9
+# tests/CMakeLists.txt 2.2.10
 
 # --- Version history ----------------------------------------------------
+# v2.2.10: test_row_heights: the rows of the Settings list at all 31 scales
 # v2.2.9: test_translations: every text translated in each language
 # v2.0.2: test_localization is test_regional_formats
 # v1.1.1: The tests of the message box, About box, restart, pop-up placement, look and scaling, sections window and
@@ -34,3 +35,7 @@ chrono_cpp_test(test_popup_placement)
 chrono_cpp_test(test_look)
 chrono_cpp_test(test_sections_window)
 chrono_cpp_test(test_keyboard_shortcuts)
+# An offscreen screen of 1920 x 1080, so large scales are not clamped (application-requirements.md, 10.8 trap 19)
+chrono_cpp_test(test_row_heights)
+set_tests_properties(test_row_heights PROPERTIES ENVIRONMENT
+    "QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/test_row_heights.json")
