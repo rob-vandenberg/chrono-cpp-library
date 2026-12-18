@@ -26,9 +26,10 @@ class QSettings;
 class QTime;
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats.h 2.0.2
+// c_regional_formats.h 2.0.3
 
 // --- Version history ----------------------------------------------------
+// v2.0.3: oldKeysTakenOver: the old keys of an imported file that were taken over
 // v2.0.2: Renamed from CLocalization (c_localization.h); the settings group "regional-formats", taken over once from
 //         "localization"
 // v1.0.0: Moved into the Chrono C++ library
@@ -87,6 +88,9 @@ public:
     // Moves the values an older version kept under "localization" to "regional-formats", once, and removes the old
     // keys. Where "regional-formats" has values already, those stay and the old keys are only removed.
     static void takeOverOldKeys(QSettings &settings);
+    // For an Import of a file of an older version, which has only the old keys: how many of its "localization" keys
+    // are in use now under "regional-formats" with the same value. Those were taken over, not skipped.
+    static int oldKeysTakenOver(const QSettings &given, const QSettings &taken);
 
     QString date(const QDate &date) const;
     QString time(const QTime &time) const;

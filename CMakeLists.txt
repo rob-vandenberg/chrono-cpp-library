@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 2.0.2 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 2.0.3 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
 # CMakeLists.txt 2.0.2
 
 # --- Version history ----------------------------------------------------
+# v2.0.3: An Import of a file with the old localization keys no longer counts them as skipped
 # v2.0.2: Localization is renamed Regional Formats: regional_formats/, CRegionalFormats, CRegionalFormatsSection
 # v1.1.1: Every group has its own tests; README.md is the guide for switching a program to the library
 # v1.1.0: The update: CUpdateCheck, CUpdater and CUpdateDialog; Network and Concurrent, DBus on Linux

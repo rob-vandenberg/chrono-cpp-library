@@ -33,9 +33,10 @@ class QLineEdit;
 class QSettings;
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats_section.h 2.0.2
+// c_regional_formats_section.h 2.0.3
 
 // --- Version history ----------------------------------------------------
+// v2.0.3: An Import of an older file doesn't count its old keys as skipped
 // v2.0.2: Renamed from CLocalizationSection (c_localization_section); the title is "Regional Formats"
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.98: A program says whether it shows the currency; what is not shown keeps its values
@@ -67,6 +68,8 @@ public:
     void restoreDefaults() override;
     void write(QSettings &settings) const override;
     void load(const QSettings &settings) override;
+    // The old keys of an imported file of an older version that were taken over: not skipped.
+    int importNoteSettings() const override;
 
     const CRegionalFormats &regionalFormats() const;
 
@@ -112,6 +115,7 @@ private:
     std::function<void(const CRegionalFormats &)> m_use;
     CRegionalFormats m_regionalFormats;
     CRegionalFormats m_saved;
+    int m_oldKeysTakenOver = 0;
     QHash<int, Parts> m_parts;
     QComboBox *m_dateOrder = nullptr;
     QLineEdit *m_dateSeparator = nullptr;

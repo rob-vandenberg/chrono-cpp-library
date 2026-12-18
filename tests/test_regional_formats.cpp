@@ -17,6 +17,7 @@
 
 #include "chrono/look/library_look.h"
 #include "chrono/regional_formats/c_regional_formats.h"
+#include "chrono/sections_window/c_settings_file.h"
 #include "chrono/sections_window/pages/c_regional_formats_section.h"
 
 #include <QButtonGroup>
@@ -34,9 +35,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_regional_formats.cpp 2.0.2
+// test_regional_formats.cpp 2.0.3
 
 // --- Version history ----------------------------------------------------
+// v2.0.3: An Import of an older file counts its old keys as taken over, not skipped
 // v2.0.2: Renamed from test_localization.cpp; the old settings keys are taken over once
 // v1.0.0: Moved into the Chrono C++ library; it uses the library's own look
 // v0.2.98: A program without the currency, and what is not shown keeps its values
@@ -68,6 +70,7 @@ private slots:
     void newKeysStayAndTheOldOnesGo();
     void theSectionTakesThemOverWhenItOpens();
     void anExportOfAnOlderVersionIsReadAsItIs();
+    void theOldKeysOfAnImportAreNotSkipped();
 
 private:
     // What an older version kept: its own date separator and 24-hour clock, under the old name of the group.
@@ -416,6 +419,26 @@ void TestRegionalFormats::anExportOfAnOlderVersionIsReadAsItIs()
     m_section->save();
     QCOMPARE(m_settings->value("regional-formats/date-separator").toString(), QString("#"));
     QVERIFY(keysIn("localization").isEmpty());
+}
+
+// The settings window counts as skipped what is not in use after an Import, less what a section says it took
+// (CSettingsWindow::use): the old keys of an older file are taken, a key that isn't known still counts.
+void TestRegionalFormats::theOldKeysOfAnImportAreNotSkipped()
+{
+    QSettings exported(m_folder->filePath("export.conf"), QSettings::IniFormat);
+    writeOldKeys(exported);
+    exported.remove("other");  // the key of another section, which this one doesn't take
+    exported.sync();
+    const auto skipped = [this](const QSettings &given) {
+        m_section->load(given);
+        CPassingSettings taken;
+        m_section->write(taken.settings());
+        return CSettingsFile::countMissing(given, taken.settings()) - m_section->importNoteSettings();
+    };
+    QCOMPARE(skipped(exported), 0);
+    exported.setValue("localization/no-such-setting", "1");
+    exported.sync();
+    QCOMPARE(skipped(exported), 1);
 }
 
 QTEST_MAIN(TestRegionalFormats)

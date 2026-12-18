@@ -18,6 +18,7 @@
 #include "chrono/sections_window/pages/c_regional_formats_section.h"
 
 #include "chrono/sections_window/c_page_search.h"
+#include "chrono/sections_window/c_settings_file.h"
 #include "chrono/sections_window/c_window_look.h"
 
 #include <QButtonGroup>
@@ -38,9 +39,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats_section.cpp 2.0.2
+// c_regional_formats_section.cpp 2.0.3
 
 // --- Version history ----------------------------------------------------
+// v2.0.3: An Import of an older file doesn't count its old keys as skipped
 // v2.0.2: Renamed from CLocalizationSection (c_localization_section); the title is "Regional Formats"
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.98: A program says whether it shows the currency; what is not shown keeps its values
@@ -199,6 +201,14 @@ void CRegionalFormatsSection::load(const QSettings &settings)
     CRegionalFormats formats;
     formats.read(settings);
     put(formats);
+    CPassingSettings taken;
+    write(taken.settings());
+    m_oldKeysTakenOver = CRegionalFormats::oldKeysTakenOver(settings, taken.settings());
+}
+
+int CRegionalFormatsSection::importNoteSettings() const
+{
+    return m_oldKeysTakenOver;
 }
 
 const CRegionalFormats &CRegionalFormatsSection::regionalFormats() const

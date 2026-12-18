@@ -27,9 +27,10 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats.cpp 2.0.2
+// c_regional_formats.cpp 2.0.3
 
 // --- Version history ----------------------------------------------------
+// v2.0.3: oldKeysTakenOver: the old keys of an imported file that were taken over
 // v2.0.2: Renamed from CLocalization (c_localization.cpp); the settings group "regional-formats", taken over once
 //         from "localization"
 // v1.0.0: Moved into the Chrono C++ library
@@ -191,6 +192,19 @@ void CRegionalFormats::takeOverOldKeys(QSettings &settings)
         }
     }
     settings.remove(oldSettingsGroup);
+}
+
+int CRegionalFormats::oldKeysTakenOver(const QSettings &given, const QSettings &taken)
+{
+    // read() takes the old keys only from a file without new ones.
+    if (hasKeysIn(given, settingsGroup))
+        return 0;
+    const QString old = oldSettingsGroup + QLatin1Char('/');
+    const QStringList keys = given.allKeys();
+    return static_cast<int>(std::count_if(keys.cbegin(), keys.cend(), [&](const QString &each) {
+        const QString now = settingsGroup + QLatin1Char('/') + each.mid(old.size());
+        return each.startsWith(old) && taken.contains(now) && taken.value(now).toString() == given.value(each).toString();
+    }));
 }
 
 void CRegionalFormats::read(QSettings &settings)
