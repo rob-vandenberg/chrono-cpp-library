@@ -1,8 +1,8 @@
 # The Chrono C++ library
 
 The code every Chrono program shares: the Settings window and its pages, the keyboard shortcuts, the message box, the
-About box, the look and the UI scaling, the placing of menus and dropdown lists, localization and the restart. C++20,
-Qt 6. Version 1.0.0 (`CMakeLists.txt`).
+About box, the look and the UI scaling, the placing of menus and dropdown lists, localization, the restart and the
+update. C++20, Qt 6. Version 1.1.0 (`CMakeLists.txt`).
 
 ## What it holds
 
@@ -17,6 +17,7 @@ Qt 6. Version 1.0.0 (`CMakeLists.txt`).
 | `src/chrono/popup_placement/` | Menus and lists open inside their window | [pop-up placement](docs/popup-placement.md) |
 | `src/chrono/localization/` | How dates, times, numbers and measurements are written | [localization](docs/localization.md) |
 | `src/chrono/program_restart/` | Starting the program again | [restart](docs/restart.md) |
+| `src/chrono/updates/` | The update check, the update window and Check for updates | [updates](docs/updates.md) |
 
 `art/` holds the library's own icons, `fonts/` the Noto Sans fonts (SIL Open Font License, `fonts/OFL.txt`),
 `example/` a small program with a Settings window, `tests/` the tests.
@@ -44,8 +45,9 @@ target_link_libraries(my_program PRIVATE chrono_cpp)
 
 The hash is that of the tag's archive: `curl -sL <the URL> | sha256sum`. A new tag needs both lines changed.
 
-The target `chrono_cpp` brings its include folder (`#include "chrono/look/theme.h"`), Qt Widgets and Svg, its icons
-and its fonts. The library's own tests and example are built only when the library is built on its own:
+The target `chrono_cpp` brings its include folder (`#include "chrono/look/theme.h"`), Qt Widgets, Svg, Network and
+Concurrent (DBus on Linux), its icons and its fonts. The library's own tests and example are built only when the
+library is built on its own:
 
 ```bash
 cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build

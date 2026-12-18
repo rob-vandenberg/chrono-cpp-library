@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# tests/CMakeLists.txt 1.0.0
+# tests/CMakeLists.txt 1.1.0
 
 # --- Version history ----------------------------------------------------
+# v1.1.0: The tests of the update check, the update window and Check for updates in General
 # v1.0.0: Initial release: test_settings_window and test_localization, and the example program
 
 find_package(Qt6 REQUIRED COMPONENTS Test)
@@ -17,3 +18,6 @@ endfunction()
 
 chrono_cpp_test(test_settings_window)
 chrono_cpp_test(test_localization)
+chrono_cpp_test(test_update_check)
+chrono_cpp_test(test_update_dialog)
+chrono_cpp_test(test_general_updates)

@@ -24,9 +24,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_program_restart.cpp 1.0.0
+// c_program_restart.cpp 1.1.0
 
 // --- Version history ----------------------------------------------------
+// v1.1.0: The restart of an update starts the installed program file
 // v1.0.0: Moved into the Chrono C++ library
 // v0.0.29: Initial release
 
@@ -51,9 +52,9 @@ std::function<bool(const QString &)> &starterInUse()
 
 } // namespace
 
-void CProgramRestart::ask(const QStringList &files)
+void CProgramRestart::ask(const QStringList &files, const QString &program)
 {
-    asked() = {QCoreApplication::applicationFilePath(), files};
+    asked() = {program.isEmpty() ? QCoreApplication::applicationFilePath() : program, files};
 }
 
 bool CProgramRestart::isAsked()

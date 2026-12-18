@@ -23,9 +23,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// c_program_restart.h 1.0.0
+// c_program_restart.h 1.1.0
 
 // --- Version history ----------------------------------------------------
+// v1.1.0: The restart of an update starts the installed program file
 // v1.0.0: Moved into the Chrono C++ library
 // v0.0.29: Initial release
 
@@ -35,8 +36,9 @@
 class CProgramRestart
 {
 public:
-    // Asks for a restart that first deletes `files`. Called while the QApplication lives.
-    static void ask(const QStringList &files = {});
+    // Asks for a restart that first deletes `files` and then starts `program`: the program file that runs when it is
+    // empty, the installed one after an update (CUpdater::installedProgramFile). Called while the QApplication lives.
+    static void ask(const QStringList &files = {}, const QString &program = {});
     static bool isAsked();
     // When asked for: deletes the files, skipping one that cannot be deleted, and starts the program again.
     // Returns whether it was started.

@@ -18,6 +18,7 @@
 #pragma once
 
 #include "chrono/sections_window/c_settings_section.h"
+#include "chrono/updates/c_update_check.h"
 
 #include <QList>
 #include <QString>
@@ -28,11 +29,13 @@ class QLabel;
 class QPushButton;
 class QSlider;
 class CScaleSlider;
+class CUpdater;
 
 // --- Version ------------------------------------------------------------
-// c_general_section.h 1.0.0
+// c_general_section.h 1.1.0
 
 // --- Version history ----------------------------------------------------
+// v1.1.0: Check for updates: how often, Check Now and its answer, when the program has an updater
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.122: The slider of User-interface scaling is a CScaleSlider
 // v0.2.97: A program can have its own window for Export First...
@@ -73,18 +76,21 @@ public:
         QString language;
         Theme theme;
         int scale;
+        CUpdateCheck::HowOften howOften = CUpdateCheck::HowOften::Daily;  // with an updater only
         bool operator==(const Values &) const = default;
     };
     virtual void write(QSettings &) const {}
-    virtual Values read(const QSettings &) const { return {language(), theme(), scale()}; }
+    virtual Values read(const QSettings &) const;
     // Lets the user export before a reset, with a window of the program's own; false when it has none, and the Settings window exports.
     virtual bool exportFirst(QWidget *) { return false; }
     // The user chose Reset: deletes the settings and starts the program again.
     virtual void factoryReset() = 0;
+    // The program's update (CUpdater): with one, the section shows Check for updates before Factory reset.
+    virtual CUpdater *updater() const { return nullptr; }
 };
 
-// The General section (application-requirements.md, section 7): Language, Theme, UI scaling and, always last, Factory
-// reset. A program with General settings of its own derives from it, puts them in with insertGroup, and adds them to
+// The General section (application-requirements.md, section 7): Language, Theme, UI scaling, Check for updates when the
+// program has an updater and, always last, Factory reset. A program with General settings of its own derives from it, puts them in with insertGroup, and adds them to
 // hasChanges, save, revert and restoreDefaults.
 class CGeneralSection : public CSettingsSection
 {
@@ -106,6 +112,10 @@ public:
     QSlider *scaleSlider() const;        // in steps of 5%: 10 is 50%, 40 is 200%
     QLabel *scaleText() const;
     QPushButton *factoryResetButton() const;
+    // Check for updates; null without an updater.
+    QComboBox *howOftenList() const { return m_howOften; }  // the data are CUpdateCheck::HowOften
+    QPushButton *checkNowButton() const { return m_checkNow; }
+    QLabel *updateAnswer() const { return m_updateAnswer; }
 
     // For a program with keys for the UI scaling: what the slider does, one step down (-1) or up (1), or back to 100% (0).
     void stepScale(int direction);
@@ -121,6 +131,9 @@ private:
     void showValues();
     void showTexts();
     void askFactoryReset();
+    void addTheUpdates();
+    void fitTheUpdates();
+    void showTheUpdateAnswer();
 
     CGeneralProgram &m_program;
     Values m_saved;
@@ -130,5 +143,8 @@ private:
     QSlider *m_scale;
     QLabel *m_percentage;
     QPushButton *m_reset;
+    QComboBox *m_howOften = nullptr;
+    QPushButton *m_checkNow = nullptr;
+    QLabel *m_updateAnswer = nullptr;
     bool m_scaling = false;  // this section is setting the scale
 };

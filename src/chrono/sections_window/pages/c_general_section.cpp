@@ -20,6 +20,7 @@
 #include "chrono/message_box/c_message_box.h"
 #include "chrono/sections_window/c_scale_slider.h"
 #include "chrono/sections_window/c_window_look.h"
+#include "chrono/updates/c_updater.h"
 
 #include <QButtonGroup>
 #include <QComboBox>
@@ -29,6 +30,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QResizeEvent>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QVBoxLayout>
@@ -36,9 +38,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_general_section.cpp 1.0.0
+// c_general_section.cpp 1.1.0
 
 // --- Version history ----------------------------------------------------
+// v1.1.0: Check for updates: how often, Check Now and its answer, when the program has an updater
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.122: The slider of User-interface scaling is a CScaleSlider, shared with Text area scaling
 // v0.2.97: A program can have its own window for Export First...
@@ -58,18 +61,45 @@ constexpr int largestScale = 200;
 constexpr int standardScale = 100;
 constexpr int betweenTicks = 25;
 constexpr int languagesShown = 20;
+// The list of how often is 30% wider than its longest item needs (section 11.1).
+constexpr double updatesWider = 1.3;
 
 QString percentage(int percent)
 {
     return QStringLiteral("%1%").arg(percent);
 }
 
+// **The answer of Check Now asks for the height it needs at the width it really has.** Qt measures a wrapping text
+// at a guessed, narrower width, and its smallest height at its narrowest, one word to a line: the section asked for
+// more height than it shows, and the window grew at the answer.
+class AnswerAtItsWidth : public QLabel
+{
+public:
+    bool hasHeightForWidth() const override { return false; }
+    QSize sizeHint() const override { return atItsWidth(QLabel::sizeHint()); }
+    QSize minimumSizeHint() const override { return atItsWidth(QLabel::minimumSizeHint()); }
+
+protected:
+    void resizeEvent(QResizeEvent *event) override
+    {
+        QLabel::resizeEvent(event);
+        if (event->size().width() != event->oldSize().width())
+            updateGeometry();
+    }
+
+private:
+    QSize atItsWidth(QSize size) const
+    {
+        if (!text().isEmpty())
+            size.setHeight(QLabel::heightForWidth(width()));
+        return size;
+    }
+};
 } // namespace
 
 CGeneralSection::CGeneralSection(CGeneralProgram &program, QWidget *parent)
     : CSettingsSection(parent)
     , m_program(program)
-    , m_saved(inUse())
     , m_language(new QComboBox)
     , m_theme(new QButtonGroup(this))
     , m_scaleRow(new CScaleSlider(smallestScale / step, largestScale / step, betweenTicks / step, [](int value) { return percentage(value * step); }))
@@ -91,7 +121,8 @@ CGeneralSection::CGeneralSection(CGeneralProgram &program, QWidget *parent)
     // Nothing is scaled while the slider is dragged: the value changes when it is released.
     m_scale->setTracking(false);
     addGroup(QString())->addWidget(m_scaleRow);
-
+    if (m_program.updater() != nullptr)
+        addTheUpdates();
     m_reset->setAutoDefault(false);
     addGroup(QString())->addWidget(m_reset, 0, Qt::AlignLeft);
 
@@ -120,8 +151,69 @@ CGeneralSection::CGeneralSection(CGeneralProgram &program, QWidget *parent)
     });
     showTexts();
     showValues();
+    m_saved = inUse();
 }
 
+CGeneralProgram::Values CGeneralProgram::read(const QSettings &) const
+{
+    const CUpdater *update = updater();
+    return {language(), theme(), scale(), update != nullptr ? update->howOften() : CUpdateCheck::HowOften::Daily};
+}
+
+void CGeneralSection::addTheUpdates()
+{
+    // The list of how often, Check Now to its right, and Check Now's answer to the right of that, wrapping when long
+    // (section 11.1).
+    CUpdater *updater = m_program.updater();
+    m_howOften = new QComboBox;
+    m_howOften->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    for (const auto how : {CUpdateCheck::HowOften::Daily, CUpdateCheck::HowOften::Weekly, CUpdateCheck::HowOften::Monthly,
+                           CUpdateCheck::HowOften::Quarterly, CUpdateCheck::HowOften::Never})
+        m_howOften->addItem(QString(), static_cast<int>(how));
+    m_howOften->setCurrentIndex(qMax(0, m_howOften->findData(static_cast<int>(updater->howOften()))));
+    m_checkNow = new QPushButton;
+    m_checkNow->setAutoDefault(false);
+    m_updateAnswer = new AnswerAtItsWidth;
+    m_updateAnswer->setTextFormat(Qt::PlainText);
+    m_updateAnswer->setWordWrap(true);
+    auto *row = new QHBoxLayout;
+    row->setContentsMargins(0, 0, 0, 0);
+    row->addWidget(m_howOften);
+    row->addWidget(m_checkNow);
+    row->addWidget(m_updateAnswer, 1);
+    addGroup(QString())->addLayout(row);
+    connect(m_howOften, &QComboBox::activated, this, [this] { emit changed(); });
+    connect(m_checkNow, &QPushButton::clicked, updater, &CUpdater::checkNow);
+    connect(updater, &CUpdater::stateChanged, this, &CGeneralSection::showTheUpdateAnswer);
+    CWindowLook::whenScaled(this, [this] { QMetaObject::invokeMethod(this, &CGeneralSection::fitTheUpdates, Qt::QueuedConnection); });
+    // **The answer belongs to one opening of the window**: a new window starts without the answer an earlier one
+    // showed. Only a copy that cannot update itself says so at once, which is a fact and no answer.
+    if (!updater->canUpdateItself())
+        showTheUpdateAnswer();
+    else
+        m_checkNow->setEnabled(updater->state() != CUpdater::State::Checking);
+}
+
+void CGeneralSection::fitTheUpdates()
+{
+    m_howOften->setMinimumWidth(0);
+    m_howOften->setMaximumWidth(QWIDGETSIZE_MAX);
+    m_howOften->setFixedWidth(qRound(m_howOften->QComboBox::sizeHint().width() * updatesWider));
+}
+
+void CGeneralSection::showTheUpdateAnswer()
+{
+    const CUpdater *updater = m_program.updater();
+    // A copy not installed from a package has no Check Now: it says so where the answer stands.
+    if (!updater->canUpdateItself()) {
+        m_checkNow->setEnabled(false);
+        m_updateAnswer->setText(updater->notInstalledText());
+        return;
+    }
+    m_checkNow->setEnabled(updater->state() != CUpdater::State::Checking);
+    // A found update is offered in its own window; the other answers stand here (section 11.1 item 5).
+    m_updateAnswer->setText(updater->hasCheckAnswer() ? updater->message() : QString());
+}
 QString CGeneralSection::title() const
 {
     return tr("General");
@@ -134,6 +226,8 @@ bool CGeneralSection::hasChanges() const
 
 void CGeneralSection::save()
 {
+    if (m_howOften != nullptr)
+        m_program.updater()->setHowOften(inUse().howOften);
     m_program.save();
     m_saved = inUse();
 }
@@ -145,7 +239,7 @@ void CGeneralSection::revert()
 
 void CGeneralSection::restoreDefaults()
 {
-    use({m_program.defaultLanguage(), CGeneralProgram::Theme::System, standardScale});
+    use({m_program.defaultLanguage(), CGeneralProgram::Theme::System, standardScale, CUpdateCheck::HowOften::Daily});
 }
 
 QComboBox *CGeneralSection::languageList() const
@@ -192,7 +286,9 @@ void CGeneralSection::changeEvent(QEvent *event)
 
 CGeneralSection::Values CGeneralSection::inUse() const
 {
-    return {m_program.language(), m_program.theme(), m_program.scale()};
+    const auto howOften = m_howOften != nullptr ? static_cast<CUpdateCheck::HowOften>(m_howOften->currentData().toInt())
+                                                : CUpdateCheck::HowOften::Daily;
+    return {m_program.language(), m_program.theme(), m_program.scale(), howOften};
 }
 
 void CGeneralSection::use(const Values &values)
@@ -205,6 +301,10 @@ void CGeneralSection::use(const Values &values)
         m_scaling = true;
         m_program.setScale(values.scale);
         m_scaling = false;
+    }
+    if (m_howOften != nullptr) {
+        const QSignalBlocker quiet(m_howOften);
+        m_howOften->setCurrentIndex(qMax(0, m_howOften->findData(static_cast<int>(values.howOften))));
     }
     showValues();
 }
@@ -237,6 +337,17 @@ void CGeneralSection::showTexts()
     setGroupHeading(m_theme->button(0), tr("User-interface theme"));
     setGroupHeading(m_scale, tr("User-interface scaling"));
     setGroupHeading(m_reset, tr("Factory reset"));
+    if (m_howOften != nullptr) {
+        setGroupHeading(m_howOften, tr("Check for updates"));
+        const QStringList names{tr("Daily"), tr("Weekly"), tr("Monthly"), tr("Quarterly"), tr("Never")};
+        for (int index = 0; index < names.size(); ++index)
+            m_howOften->setItemText(index, names.at(index));
+        m_checkNow->setText(tr("Check Now"));
+        // An answer on the screen is told again in the new language; an opening window starts without one.
+        if (!m_updateAnswer->text().isEmpty())
+            showTheUpdateAnswer();
+        QMetaObject::invokeMethod(this, &CGeneralSection::fitTheUpdates, Qt::QueuedConnection);
+    }
     m_theme->button(static_cast<int>(CGeneralProgram::Theme::Light))->setText(tr("Light"));
     m_theme->button(static_cast<int>(CGeneralProgram::Theme::Dark))->setText(tr("Dark"));
     m_theme->button(static_cast<int>(CGeneralProgram::Theme::System))->setText(tr("Follow the system"));

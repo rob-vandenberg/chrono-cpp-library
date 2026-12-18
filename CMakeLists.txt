@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 1.0.0 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 1.1.0 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.0.0
+# CMakeLists.txt 1.1.0
 
 # --- Version history ----------------------------------------------------
+# v1.1.0: The update: CUpdateCheck, CUpdater and CUpdateDialog; Network and Concurrent, DBus on Linux
 # v1.0.0: Initial release: the windows with sections, the message box, the About box, the look and scaling,
 #         pop-up placement, localization and restart
 
@@ -13,7 +14,10 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Svg)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Svg Network Concurrent)
+if(NOT WIN32)
+    find_package(Qt6 REQUIRED COMPONENTS DBus)
+endif()
 
 add_library(chrono_cpp STATIC
     src/chrono/about_box/c_about_box.cpp
@@ -52,9 +56,15 @@ add_library(chrono_cpp STATIC
     src/chrono/sections_window/pages/c_localization_section.cpp
     src/chrono/sections_window/pages/c_reassign_question.cpp
     src/chrono/sections_window/pages/c_shortcuts_window.cpp
+    src/chrono/updates/c_update_check.cpp
+    src/chrono/updates/c_update_dialog.cpp
+    src/chrono/updates/c_updater.cpp
 )
 target_include_directories(chrono_cpp PUBLIC src)
-target_link_libraries(chrono_cpp PUBLIC Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Svg)
+target_link_libraries(chrono_cpp PUBLIC Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Svg Qt6::Network Qt6::Concurrent)
+if(NOT WIN32)
+    target_link_libraries(chrono_cpp PUBLIC Qt6::DBus)
+endif()
 target_compile_options(chrono_cpp PRIVATE -Wall -Wextra -Wpedantic)
 
 # Its own icons, which a program's own icons of the same name replace, and the fonts of the exact font sizes
