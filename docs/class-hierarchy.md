@@ -10,7 +10,7 @@ QWidget
 │       └── CShortcutsWindow           Keyboard Shortcuts
 ├── CSettingsSection  (+ CSettingsPart)  one page of a Settings window
 │   ├── CGeneralSection                General (with Check for updates)
-│   ├── CLocalizationSection           Localization
+│   ├── CRegionalFormatsSection        Regional Formats
 │   └── CKeyboardShortcutsSection      the shortcuts page
 └── CScaleSlider                       the UI scaling slider
 
@@ -39,7 +39,7 @@ QSlider              └── CArrowSlider
 QEvent               └── CKeyPairEvent
 
 Stand-alone (no base class)
-├── CLocalization
+├── CRegionalFormats
 ├── CProgramRestart
 ├── CWindowLook
 ├── CPageSearch

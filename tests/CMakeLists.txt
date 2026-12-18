@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# tests/CMakeLists.txt 1.1.1
+# tests/CMakeLists.txt 2.0.2
 
 # --- Version history ----------------------------------------------------
+# v2.0.2: test_localization is test_regional_formats
 # v1.1.1: The tests of the message box, About box, restart, pop-up placement, look and scaling, sections window and
 #         keyboard shortcuts
 # v1.1.0: The tests of the update check, the update window and Check for updates in General
@@ -19,7 +20,7 @@ function(chrono_cpp_test name)
 endfunction()
 
 chrono_cpp_test(test_settings_window)
-chrono_cpp_test(test_localization)
+chrono_cpp_test(test_regional_formats)
 chrono_cpp_test(test_update_check)
 chrono_cpp_test(test_update_dialog)
 chrono_cpp_test(test_general_updates)

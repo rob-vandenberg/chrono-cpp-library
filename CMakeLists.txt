@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 1.1.1 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 2.0.2 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.1.1
+# CMakeLists.txt 2.0.2
 
 # --- Version history ----------------------------------------------------
+# v2.0.2: Localization is renamed Regional Formats: regional_formats/, CRegionalFormats, CRegionalFormatsSection
 # v1.1.1: Every group has its own tests; README.md is the guide for switching a program to the library
 # v1.1.0: The update: CUpdateCheck, CUpdater and CUpdateDialog; Network and Concurrent, DBus on Linux
 # v1.0.0: Initial release: the windows with sections, the message box, the About box, the look and scaling,
@@ -22,7 +23,7 @@ endif()
 
 add_library(chrono_cpp STATIC
     src/chrono/about_box/c_about_box.cpp
-    src/chrono/localization/c_localization.cpp
+    src/chrono/regional_formats/c_regional_formats.cpp
     src/chrono/look/exact_font.cpp
     src/chrono/look/fixed_dialog.cpp
     src/chrono/look/indented_menu_style.cpp
@@ -54,7 +55,7 @@ add_library(chrono_cpp STATIC
     src/chrono/sections_window/pages/c_keyboard_shortcuts_section.cpp
     src/chrono/sections_window/pages/c_key_dialog.cpp
     src/chrono/sections_window/pages/c_key_question.cpp
-    src/chrono/sections_window/pages/c_localization_section.cpp
+    src/chrono/sections_window/pages/c_regional_formats_section.cpp
     src/chrono/sections_window/pages/c_reassign_question.cpp
     src/chrono/sections_window/pages/c_shortcuts_window.cpp
     src/chrono/updates/c_update_check.cpp

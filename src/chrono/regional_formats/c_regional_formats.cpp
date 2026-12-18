@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// CLocalization, how every Chrono program writes dates, times, numbers and measurements.
+// CRegionalFormats, how every Chrono program writes dates, times, numbers and measurements.
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // This program is free software: you can redistribute it and/or modify it
@@ -15,7 +15,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-#include "chrono/localization/c_localization.h"
+#include "chrono/regional_formats/c_regional_formats.h"
 
 #include <QCoreApplication>
 #include <QDate>
@@ -23,12 +23,15 @@
 #include <QTime>
 
 #include <algorithm>
+#include <utility>
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// c_localization.cpp 1.0.0
+// c_regional_formats.cpp 2.0.2
 
 // --- Version history ----------------------------------------------------
+// v2.0.2: Renamed from CLocalization (c_localization.cpp); the settings group "regional-formats", taken over once
+//         from "localization"
 // v1.0.0: Moved into the Chrono C++ library
 // v0.0.33: Initial release
 
@@ -40,29 +43,39 @@ constexpr int digitsInAGroup = 3;
 constexpr double milesInAKilometre = 0.621371;
 constexpr double poundsInAKilogram = 2.204623;
 
-const CLocalization::Group allGroups[] = {CLocalization::Group::Date,     CLocalization::Group::Time,
-                                          CLocalization::Group::Numbers,  CLocalization::Group::FirstDay,
-                                          CLocalization::Group::Measurement, CLocalization::Group::Temperature};
+const CRegionalFormats::Group allGroups[] = {CRegionalFormats::Group::Date,     CRegionalFormats::Group::Time,
+                                          CRegionalFormats::Group::Numbers,  CRegionalFormats::Group::FirstDay,
+                                          CRegionalFormats::Group::Measurement, CRegionalFormats::Group::Temperature};
 
-QString key(const char *name)
+// The group of the settings, and its name before 2.0.2.
+const QString settingsGroup = QStringLiteral("regional-formats");
+const QString oldSettingsGroup = QStringLiteral("localization");
+
+QString key(const char *name, const QString &group = settingsGroup)
 {
-    return QStringLiteral("localization/") + QLatin1String(name);
+    return group + QLatin1Char('/') + QLatin1String(name);
 }
 
-const char *followKey(CLocalization::Group group)
+bool hasKeysIn(const QSettings &settings, const QString &group)
+{
+    const QStringList keys = settings.allKeys();
+    return std::any_of(keys.cbegin(), keys.cend(), [&group](const QString &each) { return each.startsWith(group + QLatin1Char('/')); });
+}
+
+const char *followKey(CRegionalFormats::Group group)
 {
     switch (group) {
-    case CLocalization::Group::Date:
+    case CRegionalFormats::Group::Date:
         return "date-follows-system";
-    case CLocalization::Group::Time:
+    case CRegionalFormats::Group::Time:
         return "time-follows-system";
-    case CLocalization::Group::Numbers:
+    case CRegionalFormats::Group::Numbers:
         return "numbers-follow-system";
-    case CLocalization::Group::FirstDay:
+    case CRegionalFormats::Group::FirstDay:
         return "first-day-follows-system";
-    case CLocalization::Group::Measurement:
+    case CRegionalFormats::Group::Measurement:
         return "measurement-follows-system";
-    case CLocalization::Group::Temperature:
+    case CRegionalFormats::Group::Temperature:
         break;
     }
     return "temperature-follows-system";
@@ -84,7 +97,7 @@ QString withoutQuotes(const QString &format)
 
 } // namespace
 
-CLocalization::CLocalization(const QLocale &computer)
+CRegionalFormats::CRegionalFormats(const QLocale &computer)
     : m_values(valuesOf(computer))
 {
     for (const Group group : allGroups) {
@@ -93,7 +106,7 @@ CLocalization::CLocalization(const QLocale &computer)
     }
 }
 
-CLocalization::Values CLocalization::valuesOf(const QLocale &computer)
+CRegionalFormats::Values CRegionalFormats::valuesOf(const QLocale &computer)
 {
     Values values;
     const QString date = withoutQuotes(computer.dateFormat(QLocale::ShortFormat));
@@ -129,17 +142,17 @@ CLocalization::Values CLocalization::valuesOf(const QLocale &computer)
     return values;
 }
 
-bool CLocalization::isSupplied(Group group)
+bool CRegionalFormats::isSupplied(Group group)
 {
     return group != Group::Temperature;
 }
 
-bool CLocalization::followsSystem(Group group) const
+bool CRegionalFormats::followsSystem(Group group) const
 {
     return m_following.contains(static_cast<int>(group));
 }
 
-void CLocalization::setFollowsSystem(Group group, bool follows, const QLocale &computer)
+void CRegionalFormats::setFollowsSystem(Group group, bool follows, const QLocale &computer)
 {
     if (!follows || !isSupplied(group)) {
         m_following.remove(static_cast<int>(group));
@@ -149,7 +162,7 @@ void CLocalization::setFollowsSystem(Group group, bool follows, const QLocale &c
     copy(group, valuesOf(computer), m_values);
 }
 
-void CLocalization::setValues(const Values &values)
+void CRegionalFormats::setValues(const Values &values)
 {
     for (const Group group : allGroups) {
         if (!followsSystem(group))
@@ -157,7 +170,7 @@ void CLocalization::setValues(const Values &values)
     }
 }
 
-void CLocalization::takeSystem(const QLocale &computer)
+void CRegionalFormats::takeSystem(const QLocale &computer)
 {
     const Values values = valuesOf(computer);
     for (const Group group : allGroups) {
@@ -166,17 +179,39 @@ void CLocalization::takeSystem(const QLocale &computer)
     }
 }
 
-void CLocalization::read(const QSettings &settings)
+void CRegionalFormats::takeOverOldKeys(QSettings &settings)
 {
-    const auto text = [&settings](const char *name, QString &into, bool mayBeEmpty) {
+    if (!hasKeysIn(settings, oldSettingsGroup))
+        return;
+    if (!hasKeysIn(settings, settingsGroup)) {
+        const QString old = oldSettingsGroup + QLatin1Char('/');
+        for (const QString &each : settings.allKeys()) {
+            if (each.startsWith(old))
+                settings.setValue(settingsGroup + QLatin1Char('/') + each.mid(old.size()), settings.value(each));
+        }
+    }
+    settings.remove(oldSettingsGroup);
+}
+
+void CRegionalFormats::read(QSettings &settings)
+{
+    takeOverOldKeys(settings);
+    read(std::as_const(settings));
+}
+
+void CRegionalFormats::read(const QSettings &settings)
+{
+    const QString group = !hasKeysIn(settings, settingsGroup) && hasKeysIn(settings, oldSettingsGroup) ? oldSettingsGroup : settingsGroup;
+    const auto key = [&group](const char *name) { return ::key(name, group); };
+    const auto text = [&settings, &key](const char *name, QString &into, bool mayBeEmpty) {
         const QString kept = settings.value(key(name), into).toString();
         if (mayBeEmpty || !kept.isEmpty())
             into = kept;
     };
-    const auto yesNo = [&settings](const char *name, bool &into) { into = settings.value(key(name), into).toBool(); };
-    for (const Group group : allGroups) {
-        if (isSupplied(group) && !settings.value(key(followKey(group)), true).toBool())
-            m_following.remove(static_cast<int>(group));
+    const auto yesNo = [&settings, &key](const char *name, bool &into) { into = settings.value(key(name), into).toBool(); };
+    for (const Group each : allGroups) {
+        if (isSupplied(each) && !settings.value(key(followKey(each)), true).toBool())
+            m_following.remove(static_cast<int>(each));
     }
     Values own = m_values;
     const QString order = settings.value(key("date-order")).toString();
@@ -207,10 +242,11 @@ void CLocalization::read(const QSettings &settings)
     setValues(own);
 }
 
-void CLocalization::write(QSettings &settings) const
+void CRegionalFormats::write(QSettings &settings) const
 {
-    // Nothing is kept of a group that follows the computer.
-    settings.remove(QStringLiteral("localization"));
+    // Nothing is kept of a group that follows the computer; nothing under the old name either.
+    settings.remove(settingsGroup);
+    settings.remove(oldSettingsGroup);
     for (const Group group : allGroups) {
         if (followsSystem(group))
             continue;
@@ -248,7 +284,7 @@ void CLocalization::write(QSettings &settings) const
     }
 }
 
-QString CLocalization::date(const QDate &date) const
+QString CRegionalFormats::date(const QDate &date) const
 {
     const QString day = date.toString(QStringLiteral("dd"));
     const QString month = date.toString(QStringLiteral("MM"));
@@ -264,17 +300,17 @@ QString CLocalization::date(const QDate &date) const
     return year + m_values.dateSeparator + month + m_values.dateSeparator + day;
 }
 
-QString CLocalization::time(const QTime &time) const
+QString CRegionalFormats::time(const QTime &time) const
 {
     const QString minutes = QStringLiteral("%1").arg(time.minute(), 2, 10, QLatin1Char('0'));
     if (m_values.is24Hour)
         return QStringLiteral("%1:%2").arg(time.hour(), 2, 10, QLatin1Char('0')).arg(minutes);
     const int hour = time.hour() % halfDay == 0 ? halfDay : time.hour() % halfDay;
-    const QString half = time.hour() < halfDay ? QCoreApplication::translate("CLocalization", "AM") : QCoreApplication::translate("CLocalization", "PM");
+    const QString half = time.hour() < halfDay ? QCoreApplication::translate("CRegionalFormats", "AM") : QCoreApplication::translate("CRegionalFormats", "PM");
     return QStringLiteral("%1:%2 %3").arg(hour).arg(minutes, half);
 }
 
-QString CLocalization::number(double number, int decimals) const
+QString CRegionalFormats::number(double number, int decimals) const
 {
     const QString plain = QString::number(std::abs(number), 'f', decimals);
     const qsizetype point = plain.indexOf(QLatin1Char('.'));
@@ -291,24 +327,24 @@ QString CLocalization::number(double number, int decimals) const
     return number < 0 && !isZero ? QLatin1Char('-') + grouped : grouped;
 }
 
-QString CLocalization::money(double amount) const
+QString CRegionalFormats::money(double amount) const
 {
     const QString space = m_values.currencySpace ? QStringLiteral(" ") : QString();
     const QString written = number(amount, moneyDecimals);
     return m_values.currencyBefore ? m_values.currency + space + written : written + space + m_values.currency;
 }
 
-QString CLocalization::distance(double kilometres) const
+QString CRegionalFormats::distance(double kilometres) const
 {
     return m_values.isMetric ? measure(kilometres) + QStringLiteral(" km") : measure(kilometres * milesInAKilometre) + QStringLiteral(" mi");
 }
 
-QString CLocalization::weight(double kilograms) const
+QString CRegionalFormats::weight(double kilograms) const
 {
     return m_values.isMetric ? measure(kilograms) + QStringLiteral(" kg") : measure(kilograms * poundsInAKilogram) + QStringLiteral(" lb");
 }
 
-QString CLocalization::temperature(double celsius) const
+QString CRegionalFormats::temperature(double celsius) const
 {
     constexpr double zeroInKelvin = 273.15;
     switch (m_values.temperature) {
@@ -322,7 +358,7 @@ QString CLocalization::temperature(double celsius) const
     return number(celsius + zeroInKelvin, 0) + QStringLiteral(" K");
 }
 
-void CLocalization::copy(Group group, const Values &from, Values &to)
+void CRegionalFormats::copy(Group group, const Values &from, Values &to)
 {
     switch (group) {
     case Group::Date:
@@ -352,7 +388,7 @@ void CLocalization::copy(Group group, const Values &from, Values &to)
 }
 
 // One decimal, left out when it is zero: 10 km, 6.2 mi, 11 lb.
-QString CLocalization::measure(double amount) const
+QString CRegionalFormats::measure(double amount) const
 {
     const double rounded = std::round(amount * 10) / 10;
     return number(rounded, rounded == std::round(rounded) ? 0 : 1);

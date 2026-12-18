@@ -15,13 +15,13 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-#include "chrono/localization/c_localization.h"
+#include "chrono/regional_formats/c_regional_formats.h"
 #include "chrono/look/library_look.h"
 #include "chrono/look/scaled_style.h"
 #include "chrono/sections_window/c_settings_window.h"
 #include "chrono/sections_window/pages/c_general_section.h"
 #include "chrono/sections_window/pages/c_keyboard_shortcuts_section.h"
-#include "chrono/sections_window/pages/c_localization_section.h"
+#include "chrono/sections_window/pages/c_regional_formats_section.h"
 
 #include <QApplication>
 #include <QDir>
@@ -33,9 +33,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// main.cpp 1.0.0
+// main.cpp 2.0.2
 
 // --- Version history ----------------------------------------------------
+// v2.0.2: CRegionalFormatsSection in place of CLocalizationSection
 // v1.0.0: Initial release
 
 namespace {
@@ -114,8 +115,8 @@ int main(int argc, char *argv[])
     ExampleShortcuts shortcuts;
     CSettingsWindow window(QStringLiteral("Example"), &settings, QSize(760, 600), QSize(760, 600));
     window.addSection(new CGeneralSection(general));
-    window.addSection(new CLocalizationSection({.groups = {CLocalization::Group::Date, CLocalization::Group::Numbers}}, settings,
-                                               [](const CLocalization &) {}));
+    window.addSection(new CRegionalFormatsSection({.groups = {CRegionalFormats::Group::Date, CRegionalFormats::Group::Numbers}}, settings,
+                                                  [](const CRegionalFormats &) {}));
     window.addSection(new CKeyboardShortcutsSection(shortcuts));
     window.show();
     if (!isCheck)

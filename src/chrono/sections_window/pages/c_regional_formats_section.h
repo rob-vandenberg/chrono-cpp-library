@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// CLocalizationSection, the Localization section of the Settings window of every Chrono program.
+// CRegionalFormatsSection, the Regional Formats section of the Settings window of every Chrono program.
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // This program is free software: you can redistribute it and/or modify it
@@ -17,7 +17,7 @@
 
 #pragma once
 
-#include "chrono/localization/c_localization.h"
+#include "chrono/regional_formats/c_regional_formats.h"
 #include "chrono/sections_window/c_settings_section.h"
 
 #include <QHash>
@@ -33,30 +33,31 @@ class QLineEdit;
 class QSettings;
 
 // --- Version ------------------------------------------------------------
-// c_localization_section.h 1.0.0
+// c_regional_formats_section.h 2.0.2
 
 // --- Version history ----------------------------------------------------
+// v2.0.2: Renamed from CLocalizationSection (c_localization_section); the title is "Regional Formats"
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.98: A program says whether it shows the currency; what is not shown keeps its values
 // v0.1.66: Import and Export
 // v0.0.35: addChoices fills any row or column
 // v0.0.33: Initial release
 
-// The Localization section (application-requirements.md, section 13): how the program writes dates, times, numbers
+// The Regional Formats section (application-requirements.md, section 13): how the program writes dates, times, numbers
 // and measurements. It shows only the groups the program uses, and keeps them in the program's settings.
-class CLocalizationSection : public CSettingsSection
+class CRegionalFormatsSection : public CSettingsSection
 {
     Q_OBJECT
 
 public:
     // What a program shows here: the groups it uses, and whether Numbers has the currency.
     struct Shown {
-        QList<CLocalization::Group> groups;
+        QList<CRegionalFormats::Group> groups;
         bool hasCurrency = true;
     };
 
     // `use` puts the settings in use in the whole program, at every change.
-    CLocalizationSection(const Shown &shown, QSettings &settings, std::function<void(const CLocalization &)> use,
+    CRegionalFormatsSection(const Shown &shown, QSettings &settings, std::function<void(const CRegionalFormats &)> use,
                          QWidget *parent = nullptr);
 
     QString title() const override;
@@ -67,11 +68,11 @@ public:
     void write(QSettings &settings) const override;
     void load(const QSettings &settings) override;
 
-    const CLocalization &localization() const;
+    const CRegionalFormats &regionalFormats() const;
 
     // The controls; null for a group the program does not use, and those of the currency when it isn't shown.
-    QCheckBox *followSystem(CLocalization::Group group) const;  // null too when the computer does not supply it
-    QLabel *example(CLocalization::Group group) const;
+    QCheckBox *followSystem(CRegionalFormats::Group group) const;  // null too when the computer does not supply it
+    QLabel *example(CRegionalFormats::Group group) const;
     QComboBox *dateOrder() const;
     QLineEdit *dateSeparator() const;
     QButtonGroup *clock() const;             // 12 and 24
@@ -82,7 +83,7 @@ public:
     QCheckBox *currencySpace() const;
     QButtonGroup *firstDay() const;          // Qt::DayOfWeek
     QButtonGroup *measurement() const;       // 0 metric, 1 imperial
-    QButtonGroup *temperature() const;       // CLocalization::TemperatureUnit
+    QButtonGroup *temperature() const;       // CRegionalFormats::TemperatureUnit
 
 protected:
     void changeEvent(QEvent *event) override;
@@ -98,19 +99,19 @@ private:
     void addDate(QVBoxLayout *inside);
     void addNumbers(QVBoxLayout *inside);
     QButtonGroup *addChoices(QBoxLayout *inside, const QList<int> &ids);
-    QLineEdit *addField(QGridLayout *grid, int row, int width, QString CLocalization::Values::*value, bool mayBeEmpty);
+    QLineEdit *addField(QGridLayout *grid, int row, int width, QString CRegionalFormats::Values::*value, bool mayBeEmpty);
     QLabel *addLabel(QGridLayout *grid, int row);
-    void change(const std::function<void(CLocalization::Values &)> &how);
-    void put(const CLocalization &localization);
+    void change(const std::function<void(CRegionalFormats::Values &)> &how);
+    void put(const CRegionalFormats &formats);
     void showValues();
     void showExamples();
     void showTexts();
 
     Shown m_shown;
     QSettings &m_settings;
-    std::function<void(const CLocalization &)> m_use;
-    CLocalization m_localization;
-    CLocalization m_saved;
+    std::function<void(const CRegionalFormats &)> m_use;
+    CRegionalFormats m_regionalFormats;
+    CRegionalFormats m_saved;
     QHash<int, Parts> m_parts;
     QComboBox *m_dateOrder = nullptr;
     QLineEdit *m_dateSeparator = nullptr;

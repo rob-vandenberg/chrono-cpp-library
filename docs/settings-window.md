@@ -8,7 +8,7 @@ asks whether to save them.
 ```cpp
 CSettingsWindow window("My Program", &settings, QSize(760, 600), QSize(760, 600));
 window.addSection(new CGeneralSection(general));          // CGeneralProgram: languages, theme, scaling, factory reset
-window.addSection(new CLocalizationSection({.groups = {CLocalization::Group::Date}}, settings, use));
+window.addSection(new CRegionalFormatsSection({.groups = {CRegionalFormats::Group::Date}}, settings, use));
 CKeyboardShortcutsSection::addTo(window, shortcuts);      // CShortcutProgram: the program's commands
 window.show();
 ```
@@ -18,4 +18,4 @@ frame), and implements `title`, `hasChanges`, `save`, `revert`, `restoreDefaults
 and `load`. `CGeneralSection` takes a program's own General settings with `insertGroup`.
 
 Export and Import write and read one settings file of every page (`CSettingsFile`). `example/main.cpp` is a complete
-program with the General, Localization and Keyboard shortcuts pages.
+program with the General, Regional Formats and Keyboard shortcuts pages.

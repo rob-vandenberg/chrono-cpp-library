@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// CLocalizationSection, the Localization section of the Settings window of every Chrono program.
+// CRegionalFormatsSection, the Regional Formats section of the Settings window of every Chrono program.
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // This program is free software: you can redistribute it and/or modify it
@@ -15,7 +15,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-#include "chrono/sections_window/pages/c_localization_section.h"
+#include "chrono/sections_window/pages/c_regional_formats_section.h"
 
 #include "chrono/sections_window/c_page_search.h"
 #include "chrono/sections_window/c_window_look.h"
@@ -38,9 +38,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_localization_section.cpp 1.0.0
+// c_regional_formats_section.cpp 2.0.2
 
 // --- Version history ----------------------------------------------------
+// v2.0.2: Renamed from CLocalizationSection (c_localization_section); the title is "Regional Formats"
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.98: A program says whether it shows the currency; what is not shown keeps its values
 // v0.1.66: Import and Export
@@ -50,7 +51,7 @@
 
 namespace {
 
-using Kind = CLocalization::Group;
+using Kind = CRegionalFormats::Group;
 
 constexpr int betweenChoices = 18;  // between two round buttons in one row
 constexpr int betweenControls = 6;
@@ -69,27 +70,27 @@ constexpr double exampleTemperature = 21.0;
 
 } // namespace
 
-CLocalizationSection::CLocalizationSection(const Shown &shown, QSettings &settings, std::function<void(const CLocalization &)> use,
-                                           QWidget *parent)
+CRegionalFormatsSection::CRegionalFormatsSection(const Shown &shown, QSettings &settings, std::function<void(const CRegionalFormats &)> use,
+                                                 QWidget *parent)
     : CSettingsSection(parent)
     , m_shown(shown)
     , m_settings(settings)
     , m_use(std::move(use))
 {
-    m_localization.read(m_settings);
-    m_saved = m_localization;
+    m_regionalFormats.read(m_settings);
+    m_saved = m_regionalFormats;
     for (const Kind group : everyGroup) {
         if (!m_shown.groups.contains(group))
             continue;
         Parts parts;
         parts.frame = addGroup(QString());
-        if (CLocalization::isSupplied(group)) {
+        if (CRegionalFormats::isSupplied(group)) {
             parts.follow = new QCheckBox;
             addChoice(parts.frame, parts.follow);
             connect(parts.follow, &QCheckBox::clicked, this, [this, group](bool follows) {
-                CLocalization localization = m_localization;
-                localization.setFollowsSystem(group, follows);
-                put(localization);
+                CRegionalFormats formats = m_regionalFormats;
+                formats.setFollowsSystem(group, follows);
+                put(formats);
                 emit changed();
             });
         }
@@ -106,7 +107,7 @@ CLocalizationSection::CLocalizationSection(const Shown &shown, QSettings &settin
         case Kind::Time:
             m_clock = addChoices(inside, {twelveHours, twentyFourHours});
             connect(m_clock, &QButtonGroup::idClicked, this,
-                    [this](int id) { change([id](CLocalization::Values &values) { values.is24Hour = id == twentyFourHours; }); });
+                    [this](int id) { change([id](CRegionalFormats::Values &values) { values.is24Hour = id == twentyFourHours; }); });
             break;
         case Kind::Numbers:
             addNumbers(inside);
@@ -114,19 +115,19 @@ CLocalizationSection::CLocalizationSection(const Shown &shown, QSettings &settin
         case Kind::FirstDay:
             m_firstDay = addChoices(inside, {Qt::Saturday, Qt::Sunday, Qt::Monday});
             connect(m_firstDay, &QButtonGroup::idClicked, this,
-                    [this](int id) { change([id](CLocalization::Values &values) { values.firstDay = static_cast<Qt::DayOfWeek>(id); }); });
+                    [this](int id) { change([id](CRegionalFormats::Values &values) { values.firstDay = static_cast<Qt::DayOfWeek>(id); }); });
             break;
         case Kind::Measurement:
             m_measurement = addChoices(inside, {0, 1});
             connect(m_measurement, &QButtonGroup::idClicked, this,
-                    [this](int id) { change([id](CLocalization::Values &values) { values.isMetric = id == 0; }); });
+                    [this](int id) { change([id](CRegionalFormats::Values &values) { values.isMetric = id == 0; }); });
             break;
         case Kind::Temperature:
-            m_temperature = addChoices(inside, {static_cast<int>(CLocalization::TemperatureUnit::Celsius),
-                                                static_cast<int>(CLocalization::TemperatureUnit::Fahrenheit),
-                                                static_cast<int>(CLocalization::TemperatureUnit::Kelvin)});
+            m_temperature = addChoices(inside, {static_cast<int>(CRegionalFormats::TemperatureUnit::Celsius),
+                                                static_cast<int>(CRegionalFormats::TemperatureUnit::Fahrenheit),
+                                                static_cast<int>(CRegionalFormats::TemperatureUnit::Kelvin)});
             connect(m_temperature, &QButtonGroup::idClicked, this, [this](int id) {
-                change([id](CLocalization::Values &values) { values.temperature = static_cast<CLocalization::TemperatureUnit>(id); });
+                change([id](CRegionalFormats::Values &values) { values.temperature = static_cast<CRegionalFormats::TemperatureUnit>(id); });
             });
             break;
         }
@@ -142,135 +143,135 @@ CLocalizationSection::CLocalizationSection(const Shown &shown, QSettings &settin
     showValues();
 }
 
-QString CLocalizationSection::title() const
+QString CRegionalFormatsSection::title() const
 {
-    return tr("Localization");
+    return tr("Regional Formats");
 }
 
-bool CLocalizationSection::hasChanges() const
+bool CRegionalFormatsSection::hasChanges() const
 {
-    return m_localization != m_saved;
+    return m_regionalFormats != m_saved;
 }
 
-void CLocalizationSection::save()
+void CRegionalFormatsSection::save()
 {
     write(m_settings);
-    m_saved = m_localization;
+    m_saved = m_regionalFormats;
 }
 
-void CLocalizationSection::revert()
+void CRegionalFormatsSection::revert()
 {
     put(m_saved);
 }
 
-void CLocalizationSection::restoreDefaults()
+void CRegionalFormatsSection::restoreDefaults()
 {
-    CLocalization defaults;
+    CRegionalFormats defaults;
     // A group that isn't shown keeps its values.
-    CLocalization::Values values = m_localization.values();
+    CRegionalFormats::Values values = m_regionalFormats.values();
     if (m_shown.groups.contains(Kind::Temperature))
         values.temperature = defaults.values().temperature;
     for (const Kind group : everyGroup) {
-        if (!m_shown.groups.contains(group) && !m_localization.followsSystem(group))
+        if (!m_shown.groups.contains(group) && !m_regionalFormats.followsSystem(group))
             defaults.setFollowsSystem(group, false);
     }
     defaults.setValues(values);
     put(defaults);
 }
 
-void CLocalizationSection::write(QSettings &settings) const
+void CRegionalFormatsSection::write(QSettings &settings) const
 {
     // Numbers that follow the computer are not kept, but the user can't see here that the currency goes with them.
     QList<std::pair<QString, QVariant>> currency;
-    if (!m_shown.hasCurrency && m_localization.followsSystem(Kind::Numbers)) {
-        for (const QString &key : {QStringLiteral("localization/currency"), QStringLiteral("localization/currency-before"), QStringLiteral("localization/currency-space")}) {
+    if (!m_shown.hasCurrency && m_regionalFormats.followsSystem(Kind::Numbers)) {
+        for (const QString &key : {QStringLiteral("regional-formats/currency"), QStringLiteral("regional-formats/currency-before"), QStringLiteral("regional-formats/currency-space")}) {
             if (m_settings.contains(key))
                 currency.append({key, m_settings.value(key)});
         }
     }
-    m_localization.write(settings);
+    m_regionalFormats.write(settings);
     for (const auto &[key, value] : currency)
         settings.setValue(key, value);
 }
 
-void CLocalizationSection::load(const QSettings &settings)
+void CRegionalFormatsSection::load(const QSettings &settings)
 {
-    CLocalization localization;
-    localization.read(settings);
-    put(localization);
+    CRegionalFormats formats;
+    formats.read(settings);
+    put(formats);
 }
 
-const CLocalization &CLocalizationSection::localization() const
+const CRegionalFormats &CRegionalFormatsSection::regionalFormats() const
 {
-    return m_localization;
+    return m_regionalFormats;
 }
 
-QCheckBox *CLocalizationSection::followSystem(Kind group) const
+QCheckBox *CRegionalFormatsSection::followSystem(Kind group) const
 {
     return m_parts.value(static_cast<int>(group)).follow;
 }
 
-QLabel *CLocalizationSection::example(Kind group) const
+QLabel *CRegionalFormatsSection::example(Kind group) const
 {
     return m_parts.value(static_cast<int>(group)).example;
 }
 
-QComboBox *CLocalizationSection::dateOrder() const
+QComboBox *CRegionalFormatsSection::dateOrder() const
 {
     return m_dateOrder;
 }
 
-QLineEdit *CLocalizationSection::dateSeparator() const
+QLineEdit *CRegionalFormatsSection::dateSeparator() const
 {
     return m_dateSeparator;
 }
 
-QButtonGroup *CLocalizationSection::clock() const
+QButtonGroup *CRegionalFormatsSection::clock() const
 {
     return m_clock;
 }
 
-QLineEdit *CLocalizationSection::thousandsSeparator() const
+QLineEdit *CRegionalFormatsSection::thousandsSeparator() const
 {
     return m_thousands;
 }
 
-QLineEdit *CLocalizationSection::decimalSeparator() const
+QLineEdit *CRegionalFormatsSection::decimalSeparator() const
 {
     return m_decimal;
 }
 
-QLineEdit *CLocalizationSection::currency() const
+QLineEdit *CRegionalFormatsSection::currency() const
 {
     return m_currency;
 }
 
-QButtonGroup *CLocalizationSection::currencyPosition() const
+QButtonGroup *CRegionalFormatsSection::currencyPosition() const
 {
     return m_currencyPosition;
 }
 
-QCheckBox *CLocalizationSection::currencySpace() const
+QCheckBox *CRegionalFormatsSection::currencySpace() const
 {
     return m_currencySpace;
 }
 
-QButtonGroup *CLocalizationSection::firstDay() const
+QButtonGroup *CRegionalFormatsSection::firstDay() const
 {
     return m_firstDay;
 }
 
-QButtonGroup *CLocalizationSection::measurement() const
+QButtonGroup *CRegionalFormatsSection::measurement() const
 {
     return m_measurement;
 }
 
-QButtonGroup *CLocalizationSection::temperature() const
+QButtonGroup *CRegionalFormatsSection::temperature() const
 {
     return m_temperature;
 }
 
-void CLocalizationSection::changeEvent(QEvent *event)
+void CRegionalFormatsSection::changeEvent(QEvent *event)
 {
     CSettingsSection::changeEvent(event);
     if (event->type() == QEvent::LanguageChange) {
@@ -279,13 +280,13 @@ void CLocalizationSection::changeEvent(QEvent *event)
     } else if (event->type() == QEvent::LocaleChange) {
         // The computer's own settings have changed: nothing the user has to save.
         m_saved.takeSystem();
-        CLocalization localization = m_localization;
-        localization.takeSystem();
-        put(localization);
+        CRegionalFormats formats = m_regionalFormats;
+        formats.takeSystem();
+        put(formats);
     }
 }
 
-void CLocalizationSection::addDate(QVBoxLayout *inside)
+void CRegionalFormatsSection::addDate(QVBoxLayout *inside)
 {
     auto *grid = new QGridLayout;
     inside->addLayout(grid);
@@ -294,44 +295,44 @@ void CLocalizationSection::addDate(QVBoxLayout *inside)
     m_dateLabels = {addLabel(grid, 0), addLabel(grid, 1)};
     m_dateOrder = new QComboBox;
     m_dateOrder->setSizeAdjustPolicy(QComboBox::AdjustToContents);
-    m_dateOrder->addItem(QString(), static_cast<int>(CLocalization::DateOrder::DayMonthYear));
-    m_dateOrder->addItem(QString(), static_cast<int>(CLocalization::DateOrder::MonthDayYear));
-    m_dateOrder->addItem(QString(), static_cast<int>(CLocalization::DateOrder::YearMonthDay));
+    m_dateOrder->addItem(QString(), static_cast<int>(CRegionalFormats::DateOrder::DayMonthYear));
+    m_dateOrder->addItem(QString(), static_cast<int>(CRegionalFormats::DateOrder::MonthDayYear));
+    m_dateOrder->addItem(QString(), static_cast<int>(CRegionalFormats::DateOrder::YearMonthDay));
     grid->addWidget(m_dateOrder, 0, 1, Qt::AlignLeft);
     connect(m_dateOrder, &QComboBox::activated, this, [this](int index) {
-        const auto order = static_cast<CLocalization::DateOrder>(m_dateOrder->itemData(index).toInt());
-        change([order](CLocalization::Values &values) { values.dateOrder = order; });
+        const auto order = static_cast<CRegionalFormats::DateOrder>(m_dateOrder->itemData(index).toInt());
+        change([order](CRegionalFormats::Values &values) { values.dateOrder = order; });
     });
-    m_dateSeparator = addField(grid, 1, separatorWidth, &CLocalization::Values::dateSeparator, false);
+    m_dateSeparator = addField(grid, 1, separatorWidth, &CRegionalFormats::Values::dateSeparator, false);
 }
 
-void CLocalizationSection::addNumbers(QVBoxLayout *inside)
+void CRegionalFormatsSection::addNumbers(QVBoxLayout *inside)
 {
     auto *grid = new QGridLayout;
     inside->addLayout(grid);
     CWindowLook::whenScaled(this, [grid] { grid->setSpacing(CWindowLook::scaledSize(betweenControls)); });
     grid->setColumnStretch(2, 1);
     m_numberLabels = {addLabel(grid, 0), addLabel(grid, 1)};
-    m_thousands = addField(grid, 0, separatorWidth, &CLocalization::Values::thousands, true);
-    m_decimal = addField(grid, 1, separatorWidth, &CLocalization::Values::decimal, false);
+    m_thousands = addField(grid, 0, separatorWidth, &CRegionalFormats::Values::thousands, true);
+    m_decimal = addField(grid, 1, separatorWidth, &CRegionalFormats::Values::decimal, false);
     if (!m_shown.hasCurrency)
         return;
     m_numberLabels << addLabel(grid, 2) << addLabel(grid, 3);
-    m_currency = addField(grid, 2, currencyWidth, &CLocalization::Values::currency, false);
+    m_currency = addField(grid, 2, currencyWidth, &CRegionalFormats::Values::currency, false);
     // Two short choices behind a label stand in one row.
     auto *positions = new QHBoxLayout;
     CWindowLook::whenScaled(this, [positions] { positions->setSpacing(CWindowLook::scaledSize(betweenChoices)); });
     grid->addLayout(positions, 3, 1);
     m_currencyPosition = addChoices(positions, {0, 1});
     connect(m_currencyPosition, &QButtonGroup::idClicked, this,
-            [this](int id) { change([id](CLocalization::Values &values) { values.currencyBefore = id == 0; }); });
+            [this](int id) { change([id](CRegionalFormats::Values &values) { values.currencyBefore = id == 0; }); });
     m_currencySpace = new QCheckBox;
     addChoice(inside, m_currencySpace);
     connect(m_currencySpace, &QCheckBox::clicked, this,
-            [this](bool checked) { change([checked](CLocalization::Values &values) { values.currencySpace = checked; }); });
+            [this](bool checked) { change([checked](CRegionalFormats::Values &values) { values.currencySpace = checked; }); });
 }
 
-QButtonGroup *CLocalizationSection::addChoices(QBoxLayout *inside, const QList<int> &ids)
+QButtonGroup *CRegionalFormatsSection::addChoices(QBoxLayout *inside, const QList<int> &ids)
 {
     auto *group = new QButtonGroup(this);
     for (const int id : ids) {
@@ -342,7 +343,7 @@ QButtonGroup *CLocalizationSection::addChoices(QBoxLayout *inside, const QList<i
     return group;
 }
 
-QLineEdit *CLocalizationSection::addField(QGridLayout *grid, int row, int width, QString CLocalization::Values::*value, bool mayBeEmpty)
+QLineEdit *CRegionalFormatsSection::addField(QGridLayout *grid, int row, int width, QString CRegionalFormats::Values::*value, bool mayBeEmpty)
 {
     auto *field = new QLineEdit;
     CWindowLook::whenScaled(field, [field, width] { field->setFixedWidth(CWindowLook::scaledSize(width)); });
@@ -350,44 +351,44 @@ QLineEdit *CLocalizationSection::addField(QGridLayout *grid, int row, int width,
     // While a field that must hold something is empty, the last value stays in use; it is back when the field is left.
     connect(field, &QLineEdit::textEdited, this, [this, value, mayBeEmpty](const QString &text) {
         if (mayBeEmpty || !text.isEmpty())
-            change([value, &text](CLocalization::Values &values) { values.*value = text; });
+            change([value, &text](CRegionalFormats::Values &values) { values.*value = text; });
     });
     connect(field, &QLineEdit::editingFinished, this, [this, field, value] {
-        if (field->text() != m_localization.values().*value)
-            field->setText(m_localization.values().*value);
+        if (field->text() != m_regionalFormats.values().*value)
+            field->setText(m_regionalFormats.values().*value);
     });
     return field;
 }
 
-QLabel *CLocalizationSection::addLabel(QGridLayout *grid, int row)
+QLabel *CRegionalFormatsSection::addLabel(QGridLayout *grid, int row)
 {
     auto *label = new QLabel;
     grid->addWidget(label, row, 0);
     return label;
 }
 
-void CLocalizationSection::change(const std::function<void(CLocalization::Values &)> &how)
+void CRegionalFormatsSection::change(const std::function<void(CRegionalFormats::Values &)> &how)
 {
-    CLocalization::Values values = m_localization.values();
+    CRegionalFormats::Values values = m_regionalFormats.values();
     how(values);
-    m_localization.setValues(values);
-    m_use(m_localization);
+    m_regionalFormats.setValues(values);
+    m_use(m_regionalFormats);
     showExamples();
     emit changed();
 }
 
-void CLocalizationSection::put(const CLocalization &localization)
+void CRegionalFormatsSection::put(const CRegionalFormats &formats)
 {
-    m_localization = localization;
-    m_use(m_localization);
+    m_regionalFormats = formats;
+    m_use(m_regionalFormats);
     showValues();
 }
 
-void CLocalizationSection::showValues()
+void CRegionalFormatsSection::showValues()
 {
-    const CLocalization::Values &values = m_localization.values();
+    const CRegionalFormats::Values &values = m_regionalFormats.values();
     for (auto part = m_parts.cbegin(); part != m_parts.cend(); ++part) {
-        const bool follows = m_localization.followsSystem(static_cast<Kind>(part.key()));
+        const bool follows = m_regionalFormats.followsSystem(static_cast<Kind>(part.key()));
         if (part->follow != nullptr)
             part->follow->setChecked(follows);
         part->controls->setEnabled(!follows);
@@ -417,21 +418,21 @@ void CLocalizationSection::showValues()
     showExamples();
 }
 
-void CLocalizationSection::showExamples()
+void CRegionalFormatsSection::showExamples()
 {
     const auto show = [this](Kind group, const QString &text) {
         if (QLabel *label = example(group); label != nullptr)
             label->setText(tr("Example: %1").arg(text));
     };
-    show(Kind::Date, m_localization.date(QDate(2026, 4, 25)));
-    show(Kind::Time, m_localization.time(QTime(14, 30)));
-    const QString number = m_localization.number(exampleNumber, exampleDecimals);
-    show(Kind::Numbers, m_shown.hasCurrency ? number + QStringLiteral("   ") + m_localization.money(exampleNumber) : number);
-    show(Kind::Measurement, m_localization.distance(exampleDistance) + QStringLiteral(", ") + m_localization.weight(exampleWeight));
-    show(Kind::Temperature, m_localization.temperature(exampleTemperature));
+    show(Kind::Date, m_regionalFormats.date(QDate(2026, 4, 25)));
+    show(Kind::Time, m_regionalFormats.time(QTime(14, 30)));
+    const QString number = m_regionalFormats.number(exampleNumber, exampleDecimals);
+    show(Kind::Numbers, m_shown.hasCurrency ? number + QStringLiteral("   ") + m_regionalFormats.money(exampleNumber) : number);
+    show(Kind::Measurement, m_regionalFormats.distance(exampleDistance) + QStringLiteral(", ") + m_regionalFormats.weight(exampleWeight));
+    show(Kind::Temperature, m_regionalFormats.temperature(exampleTemperature));
 }
 
-void CLocalizationSection::showTexts()
+void CRegionalFormatsSection::showTexts()
 {
     const QHash<int, QString> headings{
         {static_cast<int>(Kind::Date), tr("Date")},
@@ -478,8 +479,8 @@ void CLocalizationSection::showTexts()
         m_measurement->button(1)->setText(tr("Imperial system"));
     }
     if (m_temperature != nullptr) {
-        m_temperature->button(static_cast<int>(CLocalization::TemperatureUnit::Celsius))->setText(tr("Celsius"));
-        m_temperature->button(static_cast<int>(CLocalization::TemperatureUnit::Fahrenheit))->setText(tr("Fahrenheit"));
-        m_temperature->button(static_cast<int>(CLocalization::TemperatureUnit::Kelvin))->setText(tr("Kelvin"));
+        m_temperature->button(static_cast<int>(CRegionalFormats::TemperatureUnit::Celsius))->setText(tr("Celsius"));
+        m_temperature->button(static_cast<int>(CRegionalFormats::TemperatureUnit::Fahrenheit))->setText(tr("Fahrenheit"));
+        m_temperature->button(static_cast<int>(CRegionalFormats::TemperatureUnit::Kelvin))->setText(tr("Kelvin"));
     }
 }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// CLocalization, how every Chrono program writes dates, times, numbers and measurements.
+// CRegionalFormats, how every Chrono program writes dates, times, numbers and measurements.
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // This program is free software: you can redistribute it and/or modify it
@@ -26,18 +26,20 @@ class QSettings;
 class QTime;
 
 // --- Version ------------------------------------------------------------
-// c_localization.h 1.0.0
+// c_regional_formats.h 2.0.2
 
 // --- Version history ----------------------------------------------------
+// v2.0.2: Renamed from CLocalization (c_localization.h); the settings group "regional-formats", taken over once from
+//         "localization"
 // v1.0.0: Moved into the Chrono C++ library
 // v0.0.33: Initial release
 
 // How dates, times, numbers, amounts of money, measurements and temperatures are written (application-requirements.md,
 // section 13). Each group of values follows the computer's own settings, or is the user's.
-class CLocalization
+class CRegionalFormats
 {
 public:
-    // In the order of the Localization page.
+    // In the order of the Regional Formats page.
     enum class Group { Date, Time, Numbers, FirstDay, Measurement, Temperature };
     enum class DateOrder { DayMonthYear, MonthDayYear, YearMonthDay };
     enum class TemperatureUnit { Celsius, Fahrenheit, Kelvin };
@@ -58,7 +60,7 @@ public:
     };
 
     // Every group as right after the installation: following the computer, where it supplies the values.
-    explicit CLocalization(const QLocale &computer = QLocale::system());
+    explicit CRegionalFormats(const QLocale &computer = QLocale::system());
 
     // The values a computer's settings give. It has none for temperature: that is guessed from its measurements.
     static Values valuesOf(const QLocale &computer);
@@ -74,9 +76,17 @@ public:
     // The computer's settings have changed: the groups that follow it take the new values.
     void takeSystem(const QLocale &computer = QLocale::system());
 
-    // The group "localization" of the settings: which groups follow the computer, and the user's own values.
+    // The group "regional-formats" of the settings: which groups follow the computer, and the user's own values.
+    // With the program's own settings it first takes over what an older version kept under "localization", the old
+    // name of the group (takeOverOldKeys).
+    void read(QSettings &settings);
+    // Without taking anything over: a settings file of an older version, which has only the old keys, is read from
+    // those (an Import of an old export).
     void read(const QSettings &settings);
     void write(QSettings &settings) const;
+    // Moves the values an older version kept under "localization" to "regional-formats", once, and removes the old
+    // keys. Where "regional-formats" has values already, those stay and the old keys are only removed.
+    static void takeOverOldKeys(QSettings &settings);
 
     QString date(const QDate &date) const;
     QString time(const QTime &time) const;
@@ -86,7 +96,7 @@ public:
     QString weight(double kilograms) const;
     QString temperature(double celsius) const;
 
-    bool operator==(const CLocalization &) const = default;
+    bool operator==(const CRegionalFormats &) const = default;
 
 private:
     static void copy(Group group, const Values &from, Values &to);

@@ -1,10 +1,11 @@
 # --- Version ------------------------------------------------------------
-# example/CMakeLists.txt 1.0.0
+# example/CMakeLists.txt 2.0.2
 
 # --- Version history ----------------------------------------------------
+# v2.0.2: Regional Formats in place of Localization
 # v1.0.0: Initial release
 
-# The example program: a Settings window with the General, Localization and Keyboard shortcuts pages.
+# The example program: a Settings window with the General, Regional Formats and Keyboard shortcuts pages.
 add_executable(chrono-cpp-library-example main.cpp)
 target_compile_options(chrono-cpp-library-example PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(chrono-cpp-library-example PRIVATE chrono_cpp)

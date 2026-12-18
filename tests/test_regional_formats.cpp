@@ -16,8 +16,8 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "chrono/look/library_look.h"
-#include "chrono/localization/c_localization.h"
-#include "chrono/sections_window/pages/c_localization_section.h"
+#include "chrono/regional_formats/c_regional_formats.h"
+#include "chrono/sections_window/pages/c_regional_formats_section.h"
 
 #include <QButtonGroup>
 #include <QCheckBox>
@@ -34,17 +34,18 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_localization.cpp 1.0.0
+// test_regional_formats.cpp 2.0.2
 
 // --- Version history ----------------------------------------------------
+// v2.0.2: Renamed from test_localization.cpp; the old settings keys are taken over once
 // v1.0.0: Moved into the Chrono C++ library; it uses the library's own look
 // v0.2.98: A program without the currency, and what is not shown keeps its values
 // v0.0.35: Before and After stand in one row
 // v0.0.33: Initial release
 
-using Group = CLocalization::Group;
+using Group = CRegionalFormats::Group;
 
-class TestLocalization : public QObject
+class TestRegionalFormats : public QObject
 {
     Q_OBJECT
 
@@ -63,19 +64,26 @@ private slots:
     void aChangeOfTheComputersSettingsIsNoChangeOfTheUser();
     void theCurrencyIsAChoiceOfTheProgram();
     void whatIsNotShownKeepsItsValues();
+    void theOldKeysAreTakenOverOnceAtTheStart();
+    void newKeysStayAndTheOldOnesGo();
+    void theSectionTakesThemOverWhenItOpens();
+    void anExportOfAnOlderVersionIsReadAsItIs();
 
 private:
+    // What an older version kept: its own date separator and 24-hour clock, under the old name of the group.
+    void writeOldKeys(QSettings &settings) const;
+    QStringList keysIn(const QString &group) const;
     void open(const QList<Group> &groups = {Group::Temperature, Group::Date, Group::Time, Group::Numbers, Group::FirstDay, Group::Measurement}, bool hasCurrency = true);
     void unfollow(Group group) const { m_section->followSystem(group)->click(); }
     QString example(Group group) const { return m_section->example(group)->text(); }
 
     std::unique_ptr<QTemporaryDir> m_folder;
     std::unique_ptr<QSettings> m_settings;
-    std::unique_ptr<CLocalizationSection> m_section;
-    std::unique_ptr<CLocalization> m_used;
+    std::unique_ptr<CRegionalFormatsSection> m_section;
+    std::unique_ptr<CRegionalFormats> m_used;
 };
 
-void TestLocalization::init()
+void TestRegionalFormats::init()
 {
     m_section.reset();
     m_folder = std::make_unique<QTemporaryDir>();
@@ -83,16 +91,16 @@ void TestLocalization::init()
     open();
 }
 
-void TestLocalization::open(const QList<Group> &groups, bool hasCurrency)
+void TestRegionalFormats::open(const QList<Group> &groups, bool hasCurrency)
 {
     m_used.reset();
-    m_section = std::make_unique<CLocalizationSection>(CLocalizationSection::Shown{groups, hasCurrency}, *m_settings, [this](const CLocalization &used) { m_used = std::make_unique<CLocalization>(used); });
+    m_section = std::make_unique<CRegionalFormatsSection>(CRegionalFormatsSection::Shown{groups, hasCurrency}, *m_settings, [this](const CRegionalFormats &used) { m_used = std::make_unique<CRegionalFormats>(used); });
 }
 
-void TestLocalization::theComputersSettingsAreRead()
+void TestRegionalFormats::theComputersSettingsAreRead()
 {
-    const auto us = CLocalization::valuesOf(QLocale("en_US"));
-    QCOMPARE(us.dateOrder, CLocalization::DateOrder::MonthDayYear);
+    const auto us = CRegionalFormats::valuesOf(QLocale("en_US"));
+    QCOMPARE(us.dateOrder, CRegionalFormats::DateOrder::MonthDayYear);
     QCOMPARE(us.dateSeparator, QString("/"));
     QVERIFY(!us.is24Hour);
     QCOMPARE(us.thousands, QString(","));
@@ -101,9 +109,9 @@ void TestLocalization::theComputersSettingsAreRead()
     QVERIFY(us.currencyBefore && !us.currencySpace);
     QCOMPARE(us.firstDay, Qt::Sunday);
     QVERIFY(!us.isMetric);
-    QCOMPARE(us.temperature, CLocalization::TemperatureUnit::Fahrenheit);
-    const auto german = CLocalization::valuesOf(QLocale("de_DE"));
-    QCOMPARE(german.dateOrder, CLocalization::DateOrder::DayMonthYear);
+    QCOMPARE(us.temperature, CRegionalFormats::TemperatureUnit::Fahrenheit);
+    const auto german = CRegionalFormats::valuesOf(QLocale("de_DE"));
+    QCOMPARE(german.dateOrder, CRegionalFormats::DateOrder::DayMonthYear);
     QCOMPARE(german.dateSeparator, QString("."));
     QVERIFY(german.is24Hour);
     QCOMPARE(german.decimal, QString(","));
@@ -111,12 +119,12 @@ void TestLocalization::theComputersSettingsAreRead()
     QVERIFY(!german.currencyBefore && german.currencySpace);
     QCOMPARE(german.firstDay, Qt::Monday);
     QVERIFY(german.isMetric);
-    QCOMPARE(CLocalization::valuesOf(QLocale("sv_SE")).dateOrder, CLocalization::DateOrder::YearMonthDay);
+    QCOMPARE(CRegionalFormats::valuesOf(QLocale("sv_SE")).dateOrder, CRegionalFormats::DateOrder::YearMonthDay);
 }
 
-void TestLocalization::theFormatsAreTheOnesOfTheRequirements()
+void TestRegionalFormats::theFormatsAreTheOnesOfTheRequirements()
 {
-    CLocalization local(QLocale("en_US"));
+    CRegionalFormats local(QLocale("en_US"));
     QCOMPARE(local.time(QTime(14, 30)), QString("2:30 PM"));
     QCOMPARE(local.time(QTime(0, 5)), QString("12:05 AM"));
     QCOMPARE(local.distance(10), QString("6.2 mi"));
@@ -126,9 +134,9 @@ void TestLocalization::theFormatsAreTheOnesOfTheRequirements()
     QCOMPARE(local.number(999, 0), QString("999"));
     for (const Group group : {Group::Date, Group::Time, Group::Numbers, Group::Measurement})
         local.setFollowsSystem(group, false);
-    local.setValues({.dateOrder = CLocalization::DateOrder::DayMonthYear, .dateSeparator = "-", .is24Hour = true, .thousands = ".", .decimal = ",",
+    local.setValues({.dateOrder = CRegionalFormats::DateOrder::DayMonthYear, .dateSeparator = "-", .is24Hour = true, .thousands = ".", .decimal = ",",
                      .currency = "$", .currencyBefore = true, .currencySpace = true, .firstDay = Qt::Monday, .isMetric = true,
-                     .temperature = CLocalization::TemperatureUnit::Kelvin});
+                     .temperature = CRegionalFormats::TemperatureUnit::Kelvin});
     QCOMPARE(local.date(QDate(2026, 4, 25)), QString("25-04-2026"));
     QCOMPARE(local.time(QTime(14, 30)), QString("14:30"));
     QCOMPARE(local.money(1000000), QString("$ 1.000.000,00"));
@@ -137,9 +145,9 @@ void TestLocalization::theFormatsAreTheOnesOfTheRequirements()
     QCOMPARE(local.values().firstDay, Qt::Sunday);  // still follows the computer
 }
 
-void TestLocalization::theGroupsStandInTheirOrder()
+void TestRegionalFormats::theGroupsStandInTheirOrder()
 {
-    QCOMPARE(m_section->title(), QString("Localization"));
+    QCOMPARE(m_section->title(), QString("Regional Formats"));
     QStringList headings;
     for (int group = 0; group < m_section->groupCount(); ++group)
         headings << m_section->groupHeading(group)->text();
@@ -155,9 +163,9 @@ void TestLocalization::theGroupsStandInTheirOrder()
     QVERIFY(m_section->clock() == nullptr);
 }
 
-void TestLocalization::aGroupThatFollowsIsGreyedAndStartsFromTheComputersValues()
+void TestRegionalFormats::aGroupThatFollowsIsGreyedAndStartsFromTheComputersValues()
 {
-    const auto computer = CLocalization::valuesOf(QLocale::system());
+    const auto computer = CRegionalFormats::valuesOf(QLocale::system());
     QVERIFY(!m_section->dateSeparator()->isEnabled());
     QCOMPARE(m_section->dateSeparator()->text(), computer.dateSeparator);
     unfollow(Group::Date);
@@ -166,13 +174,13 @@ void TestLocalization::aGroupThatFollowsIsGreyedAndStartsFromTheComputersValues(
     QVERIFY(m_section->hasChanges());
     m_section->dateSeparator()->selectAll();
     QTest::keyClicks(m_section->dateSeparator(), "#");
-    QCOMPARE(m_section->localization().values().dateSeparator, QString("#"));
+    QCOMPARE(m_section->regionalFormats().values().dateSeparator, QString("#"));
     m_section->followSystem(Group::Date)->click();
     QCOMPARE(m_section->dateSeparator()->text(), computer.dateSeparator);
     QVERIFY(!m_section->hasChanges());
 }
 
-void TestLocalization::everyChangeShowsInTheExampleAndIsUsedAtOnce()
+void TestRegionalFormats::everyChangeShowsInTheExampleAndIsUsedAtOnce()
 {
     for (const Group group : {Group::Date, Group::Time, Group::Numbers, Group::FirstDay, Group::Measurement})
         unfollow(group);
@@ -212,11 +220,11 @@ void TestLocalization::everyChangeShowsInTheExampleAndIsUsedAtOnce()
     QCOMPARE(example(Group::Measurement), QString("Example: 6,2 mi, 11 lb"));
     m_section->temperature()->button(2)->click();
     QCOMPARE(example(Group::Temperature), QString("Example: 294 K"));
-    QVERIFY(m_used != nullptr && *m_used == m_section->localization());
+    QVERIFY(m_used != nullptr && *m_used == m_section->regionalFormats());
     QCOMPARE(m_used->values().firstDay, Qt::Saturday);
 }
 
-void TestLocalization::onlyTheThousandsSeparatorMayBeEmpty()
+void TestRegionalFormats::onlyTheThousandsSeparatorMayBeEmpty()
 {
     unfollow(Group::Numbers);
     const auto empty = [](QLineEdit *field) {
@@ -232,7 +240,7 @@ void TestLocalization::onlyTheThousandsSeparatorMayBeEmpty()
     QVERIFY(example(Group::Numbers).startsWith("Example: 1000000"));
 }
 
-void TestLocalization::revertAndRestoreDefaults()
+void TestRegionalFormats::revertAndRestoreDefaults()
 {
     const int unit = m_section->temperature()->checkedId();
     unfollow(Group::Time);
@@ -251,7 +259,7 @@ void TestLocalization::revertAndRestoreDefaults()
     QVERIFY(m_section->hasChanges());
 }
 
-void TestLocalization::theSettingsAreKeptForTheNextStart()
+void TestRegionalFormats::theSettingsAreKeptForTheNextStart()
 {
     unfollow(Group::Numbers);
     m_section->thousandsSeparator()->clear();
@@ -267,12 +275,12 @@ void TestLocalization::theSettingsAreKeptForTheNextStart()
     QCOMPARE(m_section->thousandsSeparator()->text(), QString());
     QCOMPARE(m_section->currency()->text(), QString("kr"));
     QCOMPARE(m_section->temperature()->checkedId(), 2);
-    QVERIFY(!m_settings->contains("localization/date-separator"));
+    QVERIFY(!m_settings->contains("regional-formats/date-separator"));
 }
 
-void TestLocalization::aChangeOfTheComputersSettingsIsNoChangeOfTheUser()
+void TestRegionalFormats::aChangeOfTheComputersSettingsIsNoChangeOfTheUser()
 {
-    CLocalization local(QLocale("en_US"));
+    CRegionalFormats local(QLocale("en_US"));
     local.setFollowsSystem(Group::Time, false);
     local.takeSystem(QLocale("de_DE"));
     QCOMPARE(local.date(QDate(2026, 4, 25)), QString("25.04.2026"));
@@ -282,7 +290,7 @@ void TestLocalization::aChangeOfTheComputersSettingsIsNoChangeOfTheUser()
     QVERIFY(!m_section->hasChanges());
 }
 
-void TestLocalization::theCurrencyIsAChoiceOfTheProgram()
+void TestRegionalFormats::theCurrencyIsAChoiceOfTheProgram()
 {
     open({Group::Date, Group::Time, Group::Numbers}, false);
     QCOMPARE(m_section->groupCount(), 3);
@@ -300,7 +308,7 @@ void TestLocalization::theCurrencyIsAChoiceOfTheProgram()
     QVERIFY(words.filter("Currency").isEmpty());
 }
 
-void TestLocalization::whatIsNotShownKeepsItsValues()
+void TestRegionalFormats::whatIsNotShownKeepsItsValues()
 {
     // All of it was the user's own in a version that showed everything.
     for (const Group group : {Group::Numbers, Group::FirstDay, Group::Measurement})
@@ -316,17 +324,99 @@ void TestLocalization::whatIsNotShownKeepsItsValues()
     unfollow(Group::Time);
     m_section->save();
     const auto isKept = [this] {
-        return m_settings->value("localization/currency").toString() == "kr" && m_settings->value("localization/first-day").toInt() == Qt::Saturday
-               && !m_settings->value("localization/metric").toBool() && m_settings->value("localization/temperature").toString() == "K";
+        return m_settings->value("regional-formats/currency").toString() == "kr" && m_settings->value("regional-formats/first-day").toInt() == Qt::Saturday
+               && !m_settings->value("regional-formats/metric").toBool() && m_settings->value("regional-formats/temperature").toString() == "K";
     };
     QVERIFY(isKept());
     m_section->restoreDefaults();
     QVERIFY(m_section->followSystem(Group::Time)->isChecked() && m_section->followSystem(Group::Numbers)->isChecked());
     m_section->save();
     QVERIFY(isKept());
-    QVERIFY(!m_settings->contains("localization/24-hour-clock"));
-    QVERIFY(!m_settings->contains("localization/thousands-separator"));
+    QVERIFY(!m_settings->contains("regional-formats/24-hour-clock"));
+    QVERIFY(!m_settings->contains("regional-formats/thousands-separator"));
 }
 
-QTEST_MAIN(TestLocalization)
-#include "test_localization.moc"
+void TestRegionalFormats::writeOldKeys(QSettings &settings) const
+{
+    settings.setValue("localization/date-follows-system", false);
+    settings.setValue("localization/date-order", "YMD");
+    settings.setValue("localization/date-separator", "#");
+    settings.setValue("localization/time-follows-system", false);
+    settings.setValue("localization/24-hour-clock", true);
+    settings.setValue("other/kept", 7);
+}
+
+QStringList TestRegionalFormats::keysIn(const QString &group) const
+{
+    QStringList keys;
+    for (const QString &key : m_settings->allKeys())
+        if (key.startsWith(group + "/"))
+            keys.append(key.mid(group.size() + 1));
+    keys.sort();
+    return keys;
+}
+
+void TestRegionalFormats::theOldKeysAreTakenOverOnceAtTheStart()
+{
+    m_section.reset();
+    m_settings->clear();
+    writeOldKeys(*m_settings);
+    CRegionalFormats formats;
+    formats.read(*m_settings);
+    QVERIFY(!formats.followsSystem(Group::Date));
+    QCOMPARE(formats.values().dateSeparator, QString("#"));
+    QCOMPARE(formats.values().dateOrder, CRegionalFormats::DateOrder::YearMonthDay);
+    QVERIFY(formats.values().is24Hour);
+    QVERIFY(keysIn("localization").isEmpty());
+    QCOMPARE(keysIn("regional-formats"), (QStringList{"24-hour-clock", "date-follows-system", "date-order", "date-separator", "time-follows-system"}));
+    QCOMPARE(m_settings->value("other/kept").toInt(), 7);
+    // A second start finds nothing to take over, and reads the same.
+    CRegionalFormats again;
+    again.read(*m_settings);
+    QVERIFY(again == formats);
+    QCOMPARE(keysIn("regional-formats").size(), 5);
+}
+
+void TestRegionalFormats::newKeysStayAndTheOldOnesGo()
+{
+    m_section.reset();
+    m_settings->clear();
+    writeOldKeys(*m_settings);
+    m_settings->setValue("regional-formats/date-follows-system", false);
+    m_settings->setValue("regional-formats/date-separator", "-");
+    CRegionalFormats formats;
+    formats.read(*m_settings);
+    QCOMPARE(formats.values().dateSeparator, QString("-"));
+    QVERIFY(keysIn("localization").isEmpty());
+    QCOMPARE(keysIn("regional-formats"), (QStringList{"date-follows-system", "date-separator"}));
+}
+
+void TestRegionalFormats::theSectionTakesThemOverWhenItOpens()
+{
+    m_section.reset();
+    m_settings->clear();
+    writeOldKeys(*m_settings);
+    open();
+    QCOMPARE(m_section->regionalFormats().values().dateSeparator, QString("#"));
+    QVERIFY(!m_section->hasChanges());
+    QVERIFY(keysIn("localization").isEmpty());
+    QCOMPARE(m_settings->value("regional-formats/date-separator").toString(), QString("#"));
+}
+
+void TestRegionalFormats::anExportOfAnOlderVersionIsReadAsItIs()
+{
+    QSettings exported(m_folder->filePath("export.conf"), QSettings::IniFormat);
+    writeOldKeys(exported);
+    exported.sync();
+    const QSettings &asRead = exported;
+    m_section->load(asRead);
+    QCOMPARE(m_section->regionalFormats().values().dateSeparator, QString("#"));
+    QVERIFY(m_section->hasChanges());
+    QCOMPARE(exported.value("localization/date-separator").toString(), QString("#"));
+    m_section->save();
+    QCOMPARE(m_settings->value("regional-formats/date-separator").toString(), QString("#"));
+    QVERIFY(keysIn("localization").isEmpty());
+}
+
+QTEST_MAIN(TestRegionalFormats)
+#include "test_regional_formats.moc"

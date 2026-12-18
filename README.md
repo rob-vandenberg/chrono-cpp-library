@@ -1,8 +1,8 @@
 # The Chrono C++ library
 
 The code every Chrono program shares: the Settings window and its pages, the keyboard shortcuts, the message box, the
-About box, the look and the UI scaling, the placing of menus and dropdown lists, localization, the restart and the
-update. C++20, Qt 6. Version 1.1.1 (`CMakeLists.txt`).
+About box, the look and the UI scaling, the placing of menus and dropdown lists, the regional formats, the restart and
+the update. C++20, Qt 6. Version 2.0.2 (`CMakeLists.txt`).
 
 **For the coding chat of a Chrono program that has its own copies of this code:** this page and the pages in `docs/`
 are all you need to switch your program to the library. Read them, find your program's own copy of each group (the
@@ -11,16 +11,18 @@ table below says what to look for), and then offer the owner a changelist for th
 
 ## What it holds
 
+Regional Formats is the new name of what used to be called Localization: how dates, times, numbers, currency, measurements and temperatures are written. A program's own Localization section is this group.
+
 | Folder | What it is | Page |
 |---|---|---|
 | `src/chrono/sections_window/` | A window with a list of sections and their pages | [sections window](docs/sections-window.md) |
-| `src/chrono/sections_window/` + `pages/` | The Settings window, General and Localization pages | [settings window](docs/settings-window.md) |
+| `src/chrono/sections_window/` + `pages/` | The Settings window, General and Regional Formats pages | [settings window](docs/settings-window.md) |
 | `src/chrono/sections_window/pages/` | Keyboard shortcuts, with key pairs | [keyboard shortcuts](docs/keyboard-shortcuts.md) |
 | `src/chrono/message_box/` | CMessageBox | [message box](docs/message-box.md) |
 | `src/chrono/about_box/` | CAboutBox | [about box](docs/about-box.md) |
 | `src/chrono/look/` | The 51 window colours, their painting, UI scaling, exact font sizes, window places, Alt underlines | [look and scaling](docs/look-and-scaling.md) |
 | `src/chrono/popup_placement/` | Menus and lists open inside their window | [pop-up placement](docs/popup-placement.md) |
-| `src/chrono/localization/` | How dates, times, numbers and measurements are written | [localization](docs/localization.md) |
+| `src/chrono/regional_formats/` | Regional Formats: how dates, times, numbers and measurements are written | [regional formats](docs/regional-formats.md) |
 | `src/chrono/program_restart/` | Starting the program again | [restart](docs/restart.md) |
 | `src/chrono/updates/` | The update check, the update window and Check for updates | [updates](docs/updates.md) |
 
@@ -38,7 +40,7 @@ programs, and what the user sees tells you where it is when the names differ.
 |---|---|---|
 | Settings window | A preferences or settings dialog with a list of sections on the left and pages on the right, OK, Apply, Cancel, Restore Defaults, Import and Export (`settings_window`, `preferences_dialog`, `SettingsDialog`, `settings_pages/`) | A `QSettings`, the window's title, its first and smallest size at 100%; each own page as a `CSettingsSection` |
 | General page | The page with language, theme, UI scaling and factory reset | A `CGeneralProgram`: its languages, theme, scaling, `save`, the factory reset text and action; `updater()` for Check for updates |
-| Localization page | Date, time, number, first day, measurement and temperature formats | The groups it shows (`CLocalizationSection::Shown`), the `QSettings`, a `use` function |
+| Regional Formats page | A Localization (or Regional Formats) page: date, time, number, first day, measurement and temperature formats | The groups it shows (`CRegionalFormatsSection::Shown`), the `QSettings`, a `use` function |
 | Keyboard shortcuts | A shortcuts page or window with Add and Remove per command, a "key in use" question, key pairs (Ctrl+K, Ctrl+C) | A `CShortcutProgram`: its commands (id, group, name), their keys and default keys, `setKeys`, `saveKeys`; optional reserved keys |
 | Message box | Uses of `QMessageBox`, or an own message window with icon, text and buttons | Nothing: `useLibraryLook()` gives it the scaling and icons |
 | About box | An About dialog with icon, name, version, copyright, link, license and Check for Update | `CAboutBox::Program`: display name, version, first release year, repository URL, icon, license file |
@@ -59,8 +61,8 @@ if(POLICY CMP0135)
     cmake_policy(SET CMP0135 NEW)  # the files of the archive get the time of the download
 endif()
 FetchContent_Declare(chrono_cpp_library
-    URL https://github.com/rob-vandenberg/chrono-cpp-library/archive/refs/tags/1.1.0.tar.gz
-    URL_HASH SHA256=7b7f8efed33eee3d9381f046e3e0326f206c651d221476171c1467a822e59b4a)
+    URL https://github.com/rob-vandenberg/chrono-cpp-library/archive/refs/tags/1.1.1.tar.gz
+    URL_HASH SHA256=02d0e9597dbe31094064ab36403cfa6df42ac74212530fbb8c6d028bff35bc5e)
 if(NOT DEFINED FETCHCONTENT_SOURCE_DIR_CHRONO_CPP_LIBRARY AND EXISTS "${CMAKE_SOURCE_DIR}/../chrono-cpp-library/CMakeLists.txt")
     set(FETCHCONTENT_SOURCE_DIR_CHRONO_CPP_LIBRARY "${CMAKE_SOURCE_DIR}/../chrono-cpp-library")
 endif()
@@ -68,12 +70,12 @@ FetchContent_MakeAvailable(chrono_cpp_library)
 target_link_libraries(my_program PRIVATE chrono_cpp)
 ```
 
-Use the newest tag (https://github.com/rob-vandenberg/chrono-cpp-library/tags). The lines above name 1.1.0, the
+Use the newest tag (https://github.com/rob-vandenberg/chrono-cpp-library/tags). The lines above name 1.1.1, the
 newest tag whose hash was known when this page was written: a version's own README cannot hold the hash of its own
-archive, because the hash covers the README. The hash is that of the tag's archive, for example for 1.1.1:
+archive, because the hash covers the README. The hash is that of the tag's archive, for example for 2.0.2:
 
 ```bash
-curl -sL https://github.com/rob-vandenberg/chrono-cpp-library/archive/refs/tags/1.1.1.tar.gz | sha256sum
+curl -sL https://github.com/rob-vandenberg/chrono-cpp-library/archive/refs/tags/2.0.2.tar.gz | sha256sum
 ```
 
 A new tag needs both the `URL` and the `URL_HASH` line changed. The second part, the local-folder override, makes a
@@ -126,7 +128,7 @@ The changelist for the switch has these items, in this order. Each one names the
    chose (`chrono::setProgramScale`, `chrono::useDarkColours`). Qt gets `-nograb` ([-nograb](#-nograb-every-qt-program)).
    Last in `main()`, after `QApplication::exec()`, `CProgramRestart::run()` ([restart](docs/restart.md)).
 3. **Each own copy, group by group**, in this order, because the later groups build on the earlier ones: look and
-   scaling, message box, pop-up placement, restart, About box, localization, the Settings window with its General
+   scaling, message box, pop-up placement, restart, About box, regional formats, the Settings window with its General
    page, keyboard shortcuts, updates. For each group: include the library's header (`#include
    "chrono/<folder>/<file>.h"`), make the program's calls the library's (the group's page in `docs/` shows them),
    give the group what the table above says, and delete the program's own files of that group. The program's own
@@ -137,10 +139,12 @@ The changelist for the switch has these items, in this order. Each one names the
    1. A window's size and place: `<key>-size` (at 100%), `<key>-position` and `<key>-maximized`, where `<key>` is
       the key the program gives the window. Where the program kept a window as Qt's geometry under another key,
       `chrono::takeOverGeometry(window, settings, oldKey, key)` takes it over once and removes the old one.
-   2. Localization: the keys under `localization/` (`date-order`, `date-separator`, `decimal-separator`,
-      `thousands-separator`, `first-day`, `metric`, `temperature`, `currency`, `currency-before`, `currency-space`).
-      Where the program kept them under other names, it copies them to these names once, at the first start after
-      the switch, and removes the old ones.
+   2. Regional formats: the keys under `regional-formats/` (`date-order`, `date-separator`, `24-hour-clock`,
+      `decimal-separator`, `thousands-separator`, `first-day`, `metric`, `temperature`, `currency`, `currency-before`,
+      `currency-space`, and one `...-follow(s)-system` per group). Keys under `localization/`, the group's old name,
+      the library takes over by itself ([regional formats](docs/regional-formats.md)). Where the program kept them
+      under other names, it copies them to these names once, at the first start after the switch, and removes the
+      old ones.
    3. Updates: `update/how_often_to_check`, `update/when_the_last_check_was_answered` and `update/the_skipped_version`;
       the same copy once where the program had its own names.
    4. The General values, the keyboard shortcuts and the program's own pages are read and written by the program
@@ -169,7 +173,7 @@ The changelist for the switch has these items, in this order. Each one names the
 9. **Version.** A switch is a step of the program's roadmap: y goes up, and z keeps counting (from 2.3.41 to
    2.4.42), in the program's own `project()` line, with a history line in every file that changed.
 
-`example/main.cpp` is a complete program that uses the Settings window with the General, Localization and Keyboard
+`example/main.cpp` is a complete program that uses the Settings window with the General, Regional Formats and Keyboard
 shortcuts pages: when a step is unclear, it shows how the parts fit together.
 
 ## Windows
@@ -177,7 +181,7 @@ shortcuts pages: when a step is unclear, it shows how the parts fit together.
 The library is built and tested only on Linux, by Chrono Text. It has never been built or tested on Windows. Its code
 has these Windows parts, all of them untested:
 
-1. Look and scaling, message box, About box, pop-up placement, localization, sections and Settings windows, keyboard
+1. Look and scaling, message box, About box, pop-up placement, regional formats, sections and Settings windows, keyboard
    shortcuts: the same code as on Linux. On Windows the OK, Apply and Cancel buttons of the Settings window have no
    icons.
 2. Restart (`CProgramRestart`): the program is started again by a hidden PowerShell helper, which waits until the old
@@ -204,8 +208,10 @@ SIL Open Font License (`fonts/OFL.txt`).
 ## Rules of the library
 
 1. Its version numbering follows the same rules as every Chrono program. The version lives in one place: the
-   `project(chrono-cpp-library VERSION x.y.z)` line of `CMakeLists.txt`. z only goes up: it never goes down and is
-   never reset. A new step raises y, and z keeps counting (1.1.1, 1.1.2, ..., then 1.2.3).
+   `project(chrono-cpp-library VERSION x.y.z)` line of `CMakeLists.txt`. Every change raises z, which only goes up
+   and is never reset. A new feature raises y. A breaking change, where a name or call that a program uses changes or
+   goes away, raises x, and y goes back to 0. For example, from 1.1.1: a fix gives 1.1.2, a feature 1.2.3, a breaking
+   change 2.0.4.
 2. Every C++ and CMake file shows its own version and version history right after its `#include` lines (or its
    `project()` line), newest entry first.
 3. A class that is added, renamed or removed changes [docs/class-hierarchy.md](docs/class-hierarchy.md) in the same
