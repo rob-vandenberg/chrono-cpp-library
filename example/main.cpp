@@ -26,17 +26,21 @@
 
 #include <QApplication>
 #include <QDir>
+#include <QGuiApplication>
 #include <QSettings>
 #include <QStyleFactory>
+#include <QStyleHints>
 #include <QTimer>
 
 #include <cstdio>
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// main.cpp 2.1.5
+// main.cpp 2.1.6
 
 // --- Version history ----------------------------------------------------
+// v2.1.6: The saved theme is shown at the start; with System the theme follows the desktop; the check tests it and
+//         leaves no settings file behind (the settings are written before the file is removed)
 // v2.1.5: The theme is shown (useTheme), at the start and when it changes on the General page
 // v2.0.2: CRegionalFormatsSection in place of CLocalizationSection
 // v1.0.0: Initial release
@@ -57,11 +61,23 @@ chrono::Theme lookOf(CGeneralProgram::Theme theme)
     return chrono::Theme::System;
 }
 
-// What the General page asks of a program: here only kept in its settings.
+// What the General page asks of a program: here only kept in its settings. The theme is shown from the start.
 class ExampleGeneral : public CGeneralProgram
 {
 public:
-    explicit ExampleGeneral(QSettings &settings) : m_settings(settings) {}
+    explicit ExampleGeneral(QSettings &settings)
+        : m_settings(settings)
+    {
+        const int kept = m_settings.value(QStringLiteral("general/theme"), static_cast<int>(Theme::System)).toInt();
+        if (kept == static_cast<int>(Theme::Light) || kept == static_cast<int>(Theme::Dark))
+            m_theme = static_cast<Theme>(kept);
+        chrono::useTheme(lookOf(m_theme));
+        // With System the colours follow the desktop when it switches between light and dark.
+        QObject::connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, &m_receiver, [this] {
+            if (m_theme == Theme::System)
+                chrono::useTheme(chrono::Theme::System);
+        });
+    }
     QList<Language> languages() const override { return {{QStringLiteral("en_US"), QStringLiteral("English (United States)")}}; }
     QString language() const override { return QStringLiteral("en_US"); }
     QString defaultLanguage() const override { return QStringLiteral("en_US"); }
@@ -84,6 +100,7 @@ public:
 
 private:
     QSettings &m_settings;
+    QObject m_receiver;  // ends the following of the desktop with this object
     Theme m_theme = Theme::System;
     int m_scale = 100;
 };
@@ -114,6 +131,32 @@ private:
     Keys m_keys;
 };
 
+// Shows the Settings window with its three pages until it is closed. A check opens it, checks it and closes it:
+// it gives 0 when the window opened with its three pages in the saved dark theme.
+int showSettingsWindow(QSettings &settings, bool isCheck)
+{
+    ExampleGeneral general(settings);
+    ExampleShortcuts shortcuts;
+    CSettingsWindow window(QStringLiteral("Example"), &settings, QSize(760, 600), QSize(760, 600));
+    window.addSection(new CGeneralSection(general));
+    window.addSection(new CRegionalFormatsSection({.groups = {CRegionalFormats::Group::Date, CRegionalFormats::Group::Numbers}}, settings,
+                                                  [](const CRegionalFormats &) {}));
+    window.addSection(new CKeyboardShortcutsSection(shortcuts));
+    window.show();
+    if (!isCheck)
+        return QApplication::exec();
+    int result = 1;
+    QTimer::singleShot(0, &window, [&] {
+        const bool isDark = chrono::usesDarkColours() && QApplication::palette().color(QPalette::Window).lightness() < 128;
+        result = window.isVisible() && window.sectionCount() == 3 && isDark ? 0 : 1;
+        std::printf("%d sections, %s theme\n", window.sectionCount(), isDark ? "dark" : "not the dark");
+        window.close();
+        QApplication::quit();
+    });
+    QApplication::exec();
+    return result;
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
@@ -127,30 +170,21 @@ int main(int argc, char *argv[])
     const bool isCheck = argc > 1 && QString::fromLocal8Bit(argv[1]) == QLatin1String("--check");
     QApplication::setStyle(new chrono::ScaledStyle(QStyleFactory::create(QStringLiteral("Fusion"))));
     chrono::useLibraryLook();
-    chrono::useTheme(chrono::Theme::System);
 
     // A check keeps its settings in a file of its own, which it deletes at the end.
     const QString file = QDir::temp().filePath(QStringLiteral("chrono-cpp-library-example-%1.ini").arg(QApplication::applicationPid()));
-    QSettings settings(isCheck ? file : QDir::home().filePath(QStringLiteral(".config/chrono-cpp-library-example.ini")), QSettings::IniFormat);
-    ExampleGeneral general(settings);
-    ExampleShortcuts shortcuts;
-    CSettingsWindow window(QStringLiteral("Example"), &settings, QSize(760, 600), QSize(760, 600));
-    window.addSection(new CGeneralSection(general));
-    window.addSection(new CRegionalFormatsSection({.groups = {CRegionalFormats::Group::Date, CRegionalFormats::Group::Numbers}}, settings,
-                                                  [](const CRegionalFormats &) {}));
-    window.addSection(new CKeyboardShortcutsSection(shortcuts));
-    window.show();
+    int result = 0;
+    {
+        QSettings settings(isCheck ? file : QDir::home().filePath(QStringLiteral(".config/chrono-cpp-library-example.ini")), QSettings::IniFormat);
+        if (isCheck)  // the check starts from a saved dark theme
+            settings.setValue(QStringLiteral("general/theme"), static_cast<int>(CGeneralProgram::Theme::Dark));
+        result = showSettingsWindow(settings, isCheck);
+    }  // the settings are written here, so the file of a check is removed only after its last write
     if (!isCheck)
-        return QApplication::exec();
-    // The check: the window opens with its three pages.
-    int result = 1;
-    QTimer::singleShot(0, &window, [&] {
-        result = window.isVisible() && window.sectionCount() == 3 ? 0 : 1;
-        std::printf("%s: %d sections\n", result == 0 ? "PASS" : "FAIL", window.sectionCount());
-        window.close();
-        QApplication::quit();
-    });
-    QApplication::exec();
+        return result;
     QFile::remove(file);
-    return result;
+    const bool isGone = !QFile::exists(file);
+    std::printf("%s: the window%s, its settings file %s\n", result == 0 && isGone ? "PASS" : "FAIL", result == 0 ? " is right" : " is wrong",
+                isGone ? "removed" : "left behind");
+    return result == 0 && isGone ? 0 : 1;
 }

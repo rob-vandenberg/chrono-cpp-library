@@ -4,7 +4,11 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
 
 1. **The 51 window colours** (`theme.h`): `ThemeColour`, the same in every Chrono program, each with a light and a
    dark value. `themeColour(ThemeColour::Frame)` is the one of the theme in use; `useDarkColours(bool)` switches;
-   `lightPalette()` and `darkPalette()` are the Qt palettes made of them.
+   `lightPalette()` and `darkPalette()` are the Qt palettes made of them. `useTheme(Theme)` shows a theme: it sets the
+   named colours (`useDarkColours`), the palette of every window, and `menu_base` for every menu and dropdown list, all
+   from the same light or dark. A program calls it at the start, when the user chooses another theme, and, with
+   `Theme::System`, when the desktop switches (`QStyleHints::colorSchemeChanged`); never `useDarkColours` alone, or
+   the parts the library paints (item 2) and the rest of a widget have different themes.
 2. **Their painting** (`theme_painter.h`): buttons, fields, frames, column headers, sliders and scroll bars in those
    colours. `ScaledStyle` calls it.
 3. **UI scaling** (`program_scale.h`, `scaled_sizes.h`, `scaled_style.h`): `setProgramScale(percent)` sets the scaling;

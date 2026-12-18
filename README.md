@@ -2,7 +2,7 @@
 
 The code every Chrono program shares: the Settings window and its pages, the keyboard shortcuts, the message box, the
 About box, the look and the UI scaling, the placing of menus and dropdown lists, the regional formats, the restart and
-the update. C++20, Qt 6. Version 2.1.5 (`CMakeLists.txt`).
+the update. C++20, Qt 6. Version 2.1.6 (`CMakeLists.txt`).
 
 **For the coding chat of a Chrono program that has its own copies of this code:** this page and the pages in `docs/`
 are all you need to switch your program to the library. Read them, find your program's own copy of each group (the
@@ -44,7 +44,7 @@ programs, and what the user sees tells you where it is when the names differ.
 | Keyboard shortcuts | A shortcuts page or window with Add and Remove per command, a "key in use" question, key pairs (Ctrl+K, Ctrl+C) | A `CShortcutProgram`: its commands (id, group, name), their keys and default keys, `setKeys`, `saveKeys`; optional reserved keys |
 | Message box | Uses of `QMessageBox`, or an own message window with icon, text and buttons | Nothing: `useLibraryLook()` gives it the scaling and icons |
 | About box | An About dialog with icon, name, version, copyright, link, license and Check for Update | `CAboutBox::Program`: display name, version, first release year, repository URL, icon, license file |
-| Look and scaling | A theme or palette file with the window colours, a scaling setting (50 to 200%), a proxy style, font-size code, window size and place kept in settings, Alt underlines | The scaling in percent (`setProgramScale`) and dark or light (`useDarkColours`); its own icons in `:/art/icons-dark/` and `:/art/icons-light/` |
+| Look and scaling | A theme or palette file with the window colours, a scaling setting (50 to 200%), a proxy style, font-size code, window size and place kept in settings, Alt underlines | The scaling in percent (`setProgramScale`) and the theme (`useTheme`); its own icons in `:/art/icons-dark/` and `:/art/icons-light/` |
 | Pop-up placement | An event filter that moves menus and dropdown lists inside the window | Nothing: `useLibraryLook()` installs it |
 | Restart | Code that starts the program again after a language change, a factory reset or an update | The files to delete first; `CProgramRestart::run()` last in `main()` |
 | Updates | An update check against GitHub's releases, an update window, a download and install through PackageKit | `CUpdater::Program`: display name, GitHub repository (`owner/name`), version; a `QSettings` |
@@ -125,7 +125,12 @@ The changelist for the switch has these items, in this order. Each one names the
 2. **`main()`.** After the `QApplication` is made, in this order: `QApplication::setStyle(new
    chrono::ScaledStyle(QStyleFactory::create("Fusion")))`, `chrono::useLibraryLook()`, and
    `chrono::UnderlinedLetters::follow()` if the program shows Alt underlines; then the scaling and theme the user
-   chose (`chrono::setProgramScale`, `chrono::useDarkColours`). Qt gets `-nograb` ([-nograb](#-nograb-every-qt-program)).
+   chose (`chrono::setProgramScale`, `chrono::useTheme`). Qt gets `-nograb` ([-nograb](#-nograb-every-qt-program)).
+   `chrono::useTheme(theme)` shows a theme: the named colours, the palette, and the colour of the menus and dropdown
+   lists, always together. Call it wherever the program shows a theme: at the start, when the user chooses another one,
+   and, with System, when the desktop switches between light and dark (`QStyleHints::colorSchemeChanged`). Never call
+   `useDarkColours` alone: what the library paints itself then has the other theme's colours, as a light dropdown with
+   light text in the dark look. The example in `example/main.cpp` shows how.
    Last in `main()`, after `QApplication::exec()`, `CProgramRestart::run()` ([restart](docs/restart.md)).
 3. **Each own copy, group by group**, in this order, because the later groups build on the earlier ones: look and
    scaling, message box, pop-up placement, restart, About box, regional formats, the Settings window with its General

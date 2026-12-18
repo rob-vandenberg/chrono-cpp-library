@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 2.1.5 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 2.1.6 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 2.1.5
+# CMakeLists.txt 2.1.6
 
 # --- Version history ----------------------------------------------------
+# v2.1.6: useTheme in the README and docs/look-and-scaling.md; the example shows its saved theme and follows the desktop
 # v2.1.5: useTheme shows a theme's named colours and palette together; the example shows its theme
 # v2.1.4: Regional Formats: a short date in a format of the user's own (Custom), and the long date
 # v2.0.3: An Import of a file with the old localization keys no longer counts them as skipped
