@@ -25,13 +25,18 @@ class QStyleOptionComplex;
 class QWidget;
 
 // --- Version ------------------------------------------------------------
-// theme_painter.h 1.0.0
+// theme_painter.h 2.2.11
 
 // --- Version history ----------------------------------------------------
+// v2.2.11: largerTickProperty
 // v1.0.0: Moved into the Chrono C++ library
 // v0.0.6: Copied from Chrono IP Scanner 1.5.133
 
 namespace chrono {
+
+// The property of a slider that names the value whose tick mark is drawn larger, as an int; without it every mark
+// is of its usual size.
+inline constexpr const char* largerTickProperty = "largerTick";
 
 // The parts Fusion would otherwise shade by itself from the palette, drawn by the program from the theme's named
 // colours (application-requirements.md, section 9.3 item 3): button fill and outline, field outlines, frames, column

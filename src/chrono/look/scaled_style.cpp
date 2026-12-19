@@ -30,6 +30,10 @@
 #include <QEvent>
 #include <QMenu>
 #include <QApplication>
+#include <QComboBox>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPushButton>
 #include <QHash>
 #include <QKeySequence>
 #include <QListView>
@@ -37,14 +41,18 @@
 #include <QStyleHints>
 #include <QStyleOption>
 #include <QToolBar>
+#include <QtMath>
 #include <QToolButton>
 #include <QTransform>
 #include <QWidget>
 
+#include <cmath>
+
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 2.2.10
+// scaled_style.cpp 2.2.11
 
 // --- Version history ----------------------------------------------------
+// v2.2.11: List rows divide the room their window states (heightAtFullSize, listRoomAtFullSizeProperty)
 // v2.2.10: List and tree rows are their height at 100% scaled; list rows end at their exact place, rounded down
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.120: A menu names a key of the number pad as everywhere else
@@ -530,7 +538,18 @@ QSize ScaledStyle::rowSize(const QStyleOption* option, const QSize& contents, co
     const auto* list = qobject_cast<const QListView*>(widget);
     const bool isPlaced = list != nullptr && !list->uniformItemSizes() && list->viewMode() == QListView::ListMode
         && !list->isWrapping() && item->index.isValid();
-    if (isPlaced) {
+    // When the list's window states the list's room at 100%, the rows divide the room the list really has in that
+    // proportion: as many rows of 100% fit in it as fit in the room at 100%, a fraction too, at every scale and at
+    // every height of the window (application-requirements.md, 10.5.7). The other parts of the window, each rounded
+    // on its own, then never take a row's pixel.
+    const double roomAtFullSize = list != nullptr ? list->property(listRoomAtFullSizeProperty).toDouble() : 0.0;
+    if (isPlaced && roomAtFullSize > 0.0) {
+        const double share = list->viewport()->height() / roomAtFullSize;
+        const qint64 row = item->index.row();
+        // A hair over, so a place that comes out whole is not taken a pixel short by the doubles.
+        const auto place = [&](qint64 rows) { return static_cast<qint64>(std::floor(rows * full * share + 1e-9)); };
+        size.setHeight(static_cast<int>(place(row + 1) - place(row)));
+    } else if (isPlaced) {
         const qint64 row = item->index.row();
         const qint64 scale = programScale();
         size.setHeight(static_cast<int>(((row + 1) * full * scale) / 100 - (row * full * scale) / 100));
@@ -538,6 +557,90 @@ QSize ScaledStyle::rowSize(const QStyleOption* option, const QSize& contents, co
         size.setHeight(scaledSize(full));
     }
     return size;
+}
+
+int ScaledStyle::heightAtFullSize(const QWidget* widget) const
+{
+    // Each as Qt measures it: the line of words (at least 14 pixels, Qt's own least) and Qt's own margins around it,
+    // then the style's room around that, all at 100%.
+    const double factor = scaleFactor();
+    if (const auto* button = qobject_cast<const QPushButton*>(widget)) {
+        QStyleOptionButton option;
+        option.initFrom(button);
+        option.text = button->text();
+        option.icon = button->icon();
+        option.iconSize = button->iconSize();
+        option.features = QStyleOptionButton::None;
+        if (button->isFlat()) {
+            option.features |= QStyleOptionButton::Flat;
+        }
+        if (button->menu() != nullptr) {
+            option.features |= QStyleOptionButton::HasMenu;
+        }
+        if (button->autoDefault()) {
+            option.features |= QStyleOptionButton::AutoDefaultButton;
+        }
+        if (button->isDefault()) {
+            option.features |= QStyleOptionButton::DefaultButton;
+        }
+        const AsAtFullSize asked(&option, factor, widget);
+        const QString words = option.text.isEmpty() ? QStringLiteral("XXXX") : option.text;
+        int height = option.fontMetrics.size(Qt::TextShowMnemonic, words).height();
+        if (!option.icon.isNull()) {
+            height = qMax(height, option.iconSize.height());
+        }
+        return QProxyStyle::sizeFromContents(CT_PushButton, &option, QSize(0, height), widget).height();
+    }
+    if (const auto* field = qobject_cast<const QLineEdit*>(widget)) {
+        QStyleOptionFrame option;
+        option.initFrom(field);
+        option.state |= State_Sunken;
+        const AsAtFullSize asked(&option, factor, widget);
+        option.lineWidth = field->hasFrame() ? QProxyStyle::pixelMetric(PM_DefaultFrameWidth, &option, widget) : 0;
+        const QMargins margins = field->textMargins();
+        constexpr int qtLeast = 14;
+        constexpr int qtMargin = 1;
+        const int icon = QProxyStyle::pixelMetric(PM_SmallIconSize, nullptr, widget);
+        const int height = qMax(option.fontMetrics.height(), qMax(qtLeast, icon - 2)) + 2 * qtMargin
+            + qRound((margins.top() + margins.bottom()) / factor);
+        return QProxyStyle::sizeFromContents(CT_LineEdit, &option, QSize(0, height), widget).height();
+    }
+    if (const auto* box = qobject_cast<const QComboBox*>(widget)) {
+        QStyleOptionComboBox option;
+        option.initFrom(box);
+        option.editable = box->isEditable();
+        option.frame = box->hasFrame();
+        option.currentText = box->currentText();
+        option.iconSize = box->iconSize();
+        const AsAtFullSize asked(&option, factor, widget);
+        constexpr int qtLeast = 14;
+        constexpr int qtMargin = 2;
+        const QFontMetricsF words(atFullSizeFont(box->font(), factor));
+        int height = qMax(qCeil(words.height()), qtLeast) + qtMargin;
+        bool hasIcon = false;
+        for (int each = 0; each < box->count() && !hasIcon; ++each) {
+            hasIcon = !box->itemIcon(each).isNull();
+        }
+        if (hasIcon) {
+            height = qMax(height, option.iconSize.height() + qtMargin);
+        }
+        return QProxyStyle::sizeFromContents(CT_ComboBox, &option, QSize(0, height), widget).height();
+    }
+    if (const auto* label = qobject_cast<const QLabel*>(widget)) {
+        // A line of words: its font's line height at 100%, and what the label has around it scaled back.
+        const QFontMetrics words(atFullSizeFont(label->font(), factor));
+        return words.height() + qRound((label->sizeHint().height() - label->fontMetrics().height()) / factor);
+    }
+    return qRound(widget->sizeHint().height() / factor);
+}
+
+int ScaledStyle::pixelMetricAtFullSize(PixelMetric metric, const QStyleOption* option, const QWidget* widget) const
+{
+    const bool measuringWas = measuringAtFullSize;
+    measuringAtFullSize = true;
+    const int atFullSize = QProxyStyle::pixelMetric(metric, option, widget);
+    measuringAtFullSize = measuringWas;
+    return atFullSize;
 }
 
 QSize ScaledStyle::scaledSizeFromContents(ContentsType type, const QStyleOption* option, const QSize& contents,

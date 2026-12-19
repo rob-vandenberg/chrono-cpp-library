@@ -21,19 +21,19 @@
 #include <QWidget>
 
 #include <functional>
-#include <optional>
 
 class QLabel;
 
 // --- Version ------------------------------------------------------------
-// c_scale_slider.h 1.0.0
+// c_scale_slider.h 2.2.11
 
 // --- Version history ----------------------------------------------------
+// v2.2.11: The larger tick mark is drawn by the style's tick loop; paintEvent is gone
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.122: Initial release, from the slider of User-interface scaling, also for Text area scaling
 
 // Only the arrow keys move it; PgUp and PgDn are left to the window, for its sections. The tick marks stand above it,
-// with a larger one at one value when that is asked.
+// with a larger one at one value when that is asked, drawn by the style with the others.
 class CArrowSlider : public QSlider
 {
     Q_OBJECT
@@ -45,10 +45,6 @@ public:
 
 protected:
     void keyPressEvent(QKeyEvent *event) override;
-    void paintEvent(QPaintEvent *event) override;
-
-private:
-    std::optional<int> m_largerTick;
 };
 
 // A scale: the slider as long as its row, and at its right edge its value as `text` writes it, always as wide as the widest value, so the

@@ -35,12 +35,14 @@
 #include <QtTest>
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_row_heights.cpp 2.2.10
+// test_row_heights.cpp 2.2.11
 
 // --- Version history ----------------------------------------------------
+// v2.2.11: The rows divide the list's room in the proportion of its room at 100%, also with the window dragged taller
 // v2.2.10: Initial release: the rows of the Settings list scale exactly with the window at all 31 scales
 
 namespace {
@@ -74,11 +76,16 @@ class TestRowHeights : public QObject
 private slots:
     void initTestCase();
     void cleanupTestCase();
-    void theListScalesExactlyWithTheWindow();
+    void theRowsDivideTheListsRoom();
 
 private:
     // The height of all rows together, as the list lays them out.
     int rowsHeight() const;
+    // The list's room at 100%, as the window states it.
+    double roomAtFullSize() const;
+    // At `percent`: the window states the room at 100% as its height at 100% less the rest of it at 100% (`rest`);
+    // the rows divide the real room in that proportion, each ending at its exact place rounded down, with no scroll bar.
+    void checkRows(int percent, double rest, int row);
     // Whether the words of every row are inside their row, as the style draws them; the first row that is not is told.
     bool wordsFit() const;
 
@@ -162,24 +169,54 @@ bool TestRowHeights::wordsFit() const
     return true;
 }
 
-void TestRowHeights::theListScalesExactlyWithTheWindow()
+double TestRowHeights::roomAtFullSize() const
+{
+    return m_window->sectionList()->property(chrono::listRoomAtFullSizeProperty).toDouble();
+}
+
+void TestRowHeights::checkRows(int percent, double rest, int row)
+{
+    const QListWidget *list = m_window->sectionList();
+    const double factor = percent / 100.0;
+    const QString where = QStringLiteral("%1%, window %2 high").arg(percent).arg(m_window->height());
+    QTRY_VERIFY2(std::abs(roomAtFullSize() - (m_window->height() / factor - rest)) < 0.001,
+                 qPrintable(where + QStringLiteral(": room at 100%% %1, expected %2").arg(roomAtFullSize()).arg(m_window->height() / factor - rest)));
+    const int room = list->viewport()->height();
+    const auto exact = static_cast<int>(std::floor(rows * row * room / roomAtFullSize() + 1e-9));
+    QTRY_COMPARE(rowsHeight(), exact);
+    QVERIFY2(rowsHeight() <= room, qPrintable(where));
+    QVERIFY2(!list->verticalScrollBar()->isVisible(), qPrintable(where));
+}
+
+void TestRowHeights::theRowsDivideTheListsRoom()
 {
     chrono::setProgramScale(100);
     QTRY_COMPARE(m_window->sectionList()->count(), rows);
     const QSize window = m_window->size();
-    const int full = rowsHeight();
-    QCOMPARE(full % rows, 0);  // every row as high as the next at 100%
+    const int all = rowsHeight();
+    QCOMPARE(all % rows, 0);  // every row as high as the next at 100%
+    const int row = all / rows;
     QVERIFY(!m_window->sectionList()->verticalScrollBar()->isVisible());
+    // At 100% the room the window states is the room the list has.
+    QTRY_COMPARE(roomAtFullSize(), double(m_window->sectionList()->viewport()->height()));
+    const double rest = window.height() - roomAtFullSize();
+    constexpr int taller = 40;  // at 100%
     QStringList cut;
     for (int percent = 50; percent <= 200; percent += 5) {
         chrono::setProgramScale(percent);
         QTRY_VERIFY2(std::abs(m_window->height() - window.height() * percent / 100) <= 1, qPrintable(QStringLiteral("%1%: window %2 x %3, at 100%% %4 x %5, smallest %6, screen %7").arg(percent).arg(m_window->width()).arg(m_window->height()).arg(window.width()).arg(window.height()).arg(m_window->minimumSizeHint().height()).arg(m_window->screen()->availableGeometry().height())));
         QCoreApplication::processEvents();
-        // Every row ends where it ends exactly, rounded down: together exactly the rows at 100% scaled, never more.
-        QTRY_COMPARE(rowsHeight(), full * percent / 100);
-        QVERIFY2(!m_window->sectionList()->verticalScrollBar()->isVisible(), qPrintable(QString::number(percent)));
+        checkRows(percent, rest, row);
         if (!wordsFit())
             cut << QString::number(percent);
+        // Dragged taller: both rooms grow alike.
+        const QSize given = m_window->size();
+        m_window->resize(given.width(), given.height() + chrono::scaledSize(taller));
+        QTRY_COMPARE(m_window->height(), given.height() + chrono::scaledSize(taller));
+        QCoreApplication::processEvents();
+        checkRows(percent, rest, row);
+        m_window->resize(given);
+        QTRY_COMPARE(m_window->size(), given);
     }
     // The owner looks at these himself: they are told, not checked (Q129, 18 December 2026).
     if (!cut.isEmpty())

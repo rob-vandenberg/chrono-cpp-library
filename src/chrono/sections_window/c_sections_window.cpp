@@ -19,6 +19,7 @@
 
 #include "chrono/sections_window/c_search_field.h"
 #include "chrono/sections_window/c_window_look.h"
+#include "chrono/look/scaled_style.h"
 
 #include <QEvent>
 #include <QGridLayout>
@@ -28,6 +29,7 @@
 #include <QItemSelectionModel>
 #include <QListWidget>
 #include <QPushButton>
+#include <QResizeEvent>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSettings>
@@ -35,14 +37,16 @@
 #include <QStyle>
 #include <QStyleOptionViewItem>
 #include <QStyledItemDelegate>
+#include <QStyleOptionFrame>
 
 #include <algorithm>
 #include <numeric>
 
 // --- Version ------------------------------------------------------------
-// c_sections_window.cpp 1.0.0
+// c_sections_window.cpp 2.2.11
 
 // --- Version history ----------------------------------------------------
+// v2.2.11: The window states the list's room at 100% (decision 270), its gaps at 100% from one place
 // v1.0.0: Moved into the Chrono C++ library
 // v0.3.132: Tab goes by the part of a field that shows, not by the part that its scroll area hides
 // v0.2.110: A text and buttons at the right of the rows of the list; a sentence above the buttons
@@ -171,6 +175,7 @@ CSectionsWindow::CSectionsWindow(QSettings *settings, const QString &placeKey, Q
     m_list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_list->setSelectionModel(new RowSelection(m_list->model(), m_list));
     m_list->installEventFilter(this);
+    m_list->viewport()->installEventFilter(this);
     // The list, the search field and the buttons below share one column, as wide as the widest of the three needs.
     m_list->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Expanding);
     m_list->setItemDelegate(new IndentedRows(m_list));
@@ -189,12 +194,13 @@ CSectionsWindow::CSectionsWindow(QSettings *settings, const QString &placeKey, Q
     layout->setColumnStretch(1, 1);
     layout->setRowStretch(SectionsRow, 1);
     CWindowLook::whenScaled(this, [this, layout] {
-        layout->setContentsMargins(CWindowLook::scaledSize(edge), CWindowLook::scaledSize(edge), CWindowLook::scaledSize(edge), CWindowLook::scaledSize(edge));
+        const ColumnGaps gaps = columnGapsAtFullSize();
+        layout->setContentsMargins(CWindowLook::scaledSize(edge), CWindowLook::scaledSize(gaps.top), CWindowLook::scaledSize(edge), CWindowLook::scaledSize(gaps.bottom));
         layout->setHorizontalSpacing(CWindowLook::scaledSize(besideList));
         layout->setVerticalSpacing(0);
-        layout->setRowMinimumHeight(ButtonsGap, CWindowLook::scaledSize(aboveButtons));
+        layout->setRowMinimumHeight(ButtonsGap, CWindowLook::scaledSize(gaps.aboveButtons));
         if (m_search != nullptr)
-            layout->setRowMinimumHeight(SearchGap, CWindowLook::scaledSize(underSearch));
+            layout->setRowMinimumHeight(SearchGap, CWindowLook::scaledSize(gaps.underSearch));
         for (QBoxLayout *row : {m_listButtons, m_pageButtons, m_rightButtons})
             row->setSpacing(CWindowLook::scaledSize(betweenButtons));
         m_betweenRows->changeSize(CWindowLook::scaledSize(betweenButtons), 0, QSizePolicy::MinimumExpanding, QSizePolicy::Minimum);
@@ -415,6 +421,16 @@ bool CSectionsWindow::eventFilter(QObject *watched, QEvent *event)
             showMessage();
         return QWidget::eventFilter(watched, event);
     }
+    // The list's room changed: the window's height or a part of the list's column. The viewport has its new height
+    // here, which the rows divide.
+    if (watched == m_list->viewport()) {
+        // The rows divide the viewport's height: a new height lays them out again, also when the room at 100% stays.
+        if (event->type() == QEvent::Resize) {
+            const auto *resize = static_cast<QResizeEvent *>(event);
+            stateListRoom(resize->oldSize().height() != resize->size().height());
+        }
+        return QWidget::eventFilter(watched, event);
+    }
     // The list got the font of a new scale: its names are measured again.
     if (watched == m_list && event->type() == QEvent::FontChange)
         QMetaObject::invokeMethod(this, &CSectionsWindow::fitList, Qt::QueuedConnection);
@@ -463,7 +479,7 @@ void CSectionsWindow::enableSearch(const Finds &finds)
     m_nothing->hide();
     m_layout->addWidget(m_search, SearchRow, 0);
     pageColumn()->addWidget(m_nothing, 1, Qt::AlignTop | Qt::AlignLeft);
-    m_layout->setRowMinimumHeight(SearchGap, CWindowLook::scaledSize(underSearch));
+    m_layout->setRowMinimumHeight(SearchGap, CWindowLook::scaledSize(columnGapsAtFullSize().underSearch));
     fitList();
     m_list->setFocusPolicy(Qt::NoFocus);
     connect(m_list, &QListWidget::itemPressed, this, &CSectionsWindow::takeKeyboard);  // the open section too
@@ -846,6 +862,94 @@ void CSectionsWindow::fitList()
     if (m_search != nullptr)
         m_search->setMinimumWidth(m_list->minimumWidth());
     m_layout->setColumnMinimumWidth(0, m_list->minimumWidth());
+    // A new scale or font changes the room at 100% also where the list keeps its height, as in a maximized window.
+    stateListRoom(false);
+}
+
+CSectionsWindow::ColumnGaps CSectionsWindow::columnGapsAtFullSize() const
+{
+    return {edge, m_search != nullptr ? underSearch : 0, aboveButtons, edge};
+}
+
+namespace {
+
+// The height of a part of the window at 100%: a field, button, dropdown or line of words as the style measures it, a
+// row of them as its highest, a column of them as their sum.
+double heightAtFullSize(const chrono::ScaledStyle &style, QLayoutItem *item)
+{
+    if (QWidget *widget = item->widget()) {
+        if (widget->isHidden())
+            return 0.0;
+        if (widget->layout() == nullptr)
+            return style.heightAtFullSize(widget);
+        item = widget->layout();
+    }
+    auto *layout = item->layout();
+    if (layout == nullptr)
+        return 0.0;
+    const double factor = scaleFactor();
+    const QMargins margins = layout->contentsMargins();
+    double inside = 0.0;
+    auto *box = qobject_cast<QBoxLayout *>(layout);
+    const bool isColumn = box != nullptr && (box->direction() == QBoxLayout::TopToBottom || box->direction() == QBoxLayout::BottomToTop);
+    int shown = 0;
+    for (int each = 0; each < layout->count(); ++each) {
+        const double part = heightAtFullSize(style, layout->itemAt(each));
+        if (part <= 0.0)
+            continue;
+        ++shown;
+        inside = isColumn ? inside + part : std::max(inside, part);
+    }
+    if (isColumn && shown > 1)
+        inside += (shown - 1) * box->spacing() / factor;
+    return inside + (margins.top() + margins.bottom()) / factor;
+}
+
+} // namespace
+
+double CSectionsWindow::listRoomAtFullSize() const
+{
+    // The window at 100% is as high as it is now, scaled back, a fraction too: a window dragged taller grows the
+    // room at 100% and the real room alike. From it go the gaps and the other rows of the list's column, each at
+    // 100%: a row is as high as the highest part in it, in either column, and the list's frame.
+    const auto *style = qobject_cast<const chrono::ScaledStyle *>(m_list->style());
+    if (style == nullptr)
+        return 0.0;
+    const double factor = scaleFactor();
+    const ColumnGaps gaps = columnGapsAtFullSize();
+    const int least[] = {0, gaps.underSearch, 0, gaps.aboveButtons, 0};  // by Row, the list's own row aside
+    double room = height() / factor - gaps.top - gaps.bottom;
+    for (int row = SearchRow; row <= ButtonsRow; ++row) {
+        if (row == SectionsRow)
+            continue;
+        double high = least[row];
+        for (int each = 0; each < m_layout->count(); ++each) {
+            int itemRow = 0;
+            int column = 0;
+            int rows = 0;
+            int columns = 0;
+            m_layout->getItemPosition(each, &itemRow, &column, &rows, &columns);
+            if (itemRow == row && rows == 1)
+                high = std::max(high, heightAtFullSize(*style, m_layout->itemAt(each)));
+        }
+        room -= high;
+    }
+    if (m_list->frameShape() != QFrame::NoFrame) {
+        QStyleOptionFrame option;
+        option.initFrom(m_list);
+        option.frameShape = m_list->frameShape();
+        room -= 2 * style->pixelMetricAtFullSize(QStyle::PM_DefaultFrameWidth, &option, m_list);
+    }
+    return std::max(room, 0.0);
+}
+
+void CSectionsWindow::stateListRoom(bool isHigherOrLower)
+{
+    const double room = listRoomAtFullSize();
+    if (m_list->property(chrono::listRoomAtFullSizeProperty).toDouble() == room && !isHigherOrLower)
+        return;
+    m_list->setProperty(chrono::listRoomAtFullSizeProperty, room);
+    m_list->doItemsLayout();
 }
 
 int CSectionsWindow::scrollBarWidth() const

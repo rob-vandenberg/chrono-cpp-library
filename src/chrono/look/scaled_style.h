@@ -24,9 +24,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.h 2.2.10
+// scaled_style.h 2.2.11
 
 // --- Version history ----------------------------------------------------
+// v2.2.11: heightAtFullSize, pixelMetricAtFullSize and listRoomAtFullSizeProperty: list rows divide the room the list's window states
 // v2.2.10: rowSize
 // v1.0.0: Moved into the Chrono C++ library
 // v0.1.56: A menu can scroll instead of breaking into columns
@@ -43,6 +44,12 @@ namespace chrono {
 // margins are all as large as the scale in use says. A layer over the style
 // the program draws with, so whatever fits at 100% fits at every scale. It
 // asks the scale in use each time, so a change takes effect at once.
+// The property, a double, by which the window of a list states the list's room at 100%: the height its rows would
+// share if the program stood at 100%, for the window as large as it is now. The list's rows then divide the room the
+// list really has in that proportion (application-requirements.md, 10.5.7). A list without it keeps its rows at their
+// height at 100% scaled.
+inline constexpr const char* listRoomAtFullSizeProperty = "roomAtFullSize";
+
 class ScaledStyle : public QProxyStyle
 {
     Q_OBJECT
@@ -76,6 +83,12 @@ public:
                       const QString& text, QPalette::ColorRole textRole = QPalette::NoRole) const override;
     QIcon standardIcon(StandardPixmap icon, const QStyleOption* option = nullptr,
                        const QWidget* widget = nullptr) const override;
+
+    // The height a field, a button, a dropdown or a line of words would have at 100%: asked of the style at 100%, with
+    // its words in their font at 100%, as Qt measures the widget. Any other widget: its height now, scaled back.
+    int heightAtFullSize(const QWidget* widget) const;
+    // A metric of the style at 100%, unscaled.
+    int pixelMetricAtFullSize(PixelMetric metric, const QStyleOption* option, const QWidget* widget) const;
 
 private:
     void drawStyledControl(ControlElement element, const QStyleOption* option, QPainter* painter,

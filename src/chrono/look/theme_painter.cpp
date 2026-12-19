@@ -27,13 +27,15 @@
 #include <QPainterPath>
 #include <QSlider>
 #include <QTransform>
+#include <QVariant>
 #include <QStyleOption>
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// theme_painter.cpp 1.0.0
+// theme_painter.cpp 2.2.11
 
 // --- Version history ----------------------------------------------------
+// v2.2.11: The tick loop draws the larger tick mark too, at the place of its value's mark
 // v1.0.0: Moved into the Chrono C++ library
 // v0.0.30: CHANGED FROM THE SHARED COPY: the outline of a button, field and list stays inside it above 100%
 // v0.0.6: Copied from Chrono IP Scanner 1.5.160
@@ -295,6 +297,9 @@ void paintSlider(const QStyle& style, const QStyleOptionSlider& slider, QPainter
         const qreal length = scaledSize(3);
         const qreal endLength = scaledSize(4);
         const qreal span = realGroove.width() - realHandle.width();
+        // The larger mark, at one value a slider may name, goes on from its mark's end towards the groove.
+        const QVariant larger = widget != nullptr ? widget->property(largerTickProperty) : QVariant();
+        const qreal largerExtra = scaledSize(3);
         // Flat ends: exactly as long as the mark, never half a pixel past them (as in Chrono Thumbnails 3.1.152).
         QPen tickPen(colour(ThemeColour::SliderTick), 1);
         tickPen.setCapStyle(Qt::FlatCap);
@@ -306,13 +311,18 @@ void paintSlider(const QStyle& style, const QStyleOptionSlider& slider, QPainter
                             + 0.5;
             const bool atAnEnd = value == slider.minimum || value + slider.tickInterval > slider.maximum;
             const qreal mark = atAnEnd ? endLength : length;
+            const bool isLarger = larger.isValid() && larger.toInt() == value;
             if ((slider.tickPosition & QSlider::TicksAbove) != 0) {
                 const qreal start = whole.top() + endLength - mark;
-                painter.drawLine(QPointF(x, start), QPointF(x, start + mark));
+                const qreal end = isLarger ? qMin(whole.top() + endLength + largerExtra, realGroove.top())
+                                           : start + mark;
+                painter.drawLine(QPointF(x, isLarger ? whole.top() : start), QPointF(x, end));
             }
             if ((slider.tickPosition & QSlider::TicksBelow) != 0) {
                 const qreal end = whole.bottom() - endLength + mark;
-                painter.drawLine(QPointF(x, end - mark), QPointF(x, end));
+                const qreal start = isLarger ? qMax(whole.bottom() - endLength - largerExtra, realGroove.bottom())
+                                             : end - mark;
+                painter.drawLine(QPointF(x, start), QPointF(x, isLarger ? whole.bottom() : end));
             }
         }
     }

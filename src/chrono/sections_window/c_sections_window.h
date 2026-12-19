@@ -39,9 +39,10 @@ class QSettings;
 class QStackedWidget;
 
 // --- Version ------------------------------------------------------------
-// c_sections_window.h 1.0.0
+// c_sections_window.h 2.2.11
 
 // --- Version history ----------------------------------------------------
+// v2.2.11: The window states the list's room at 100%, so its rows divide the list's real room
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.110: A text and buttons at the right of the rows of the list; a sentence above the buttons
 // v0.2.109: A section can be taken away
@@ -152,6 +153,22 @@ private:
         QScrollArea *scroll;
         int parent;
     };
+
+    // The gaps of the list's column at 100%, from the top of the window down: the layout sets them scaled, and the
+    // list's room at 100% leaves them out, so both come from here.
+    struct ColumnGaps {
+        int top;
+        int underSearch;
+        int aboveButtons;
+        int bottom;
+    };
+    ColumnGaps columnGapsAtFullSize() const;
+    // The height the list's rows would share at 100%, for the window as high as it is now; 0 when the style cannot
+    // measure at 100%.
+    double listRoomAtFullSize() const;
+    // Tells the list its room at 100% (listRoomAtFullSizeProperty); its rows are laid out again when it changed, or
+    // when the list's real room is higher or lower.
+    void stateListRoom(bool isHigherOrLower);
 
     // Gives the keyboard to the search field, or to the list of a window without one.
     void takeKeyboard();

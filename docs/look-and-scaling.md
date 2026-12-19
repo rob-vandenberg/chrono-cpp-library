@@ -45,6 +45,24 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
        asks only its first row. These live in the main window's panels, which scroll and do not scale their size.
     3. `test_row_heights` opens the Settings window at all 31 scales and checks this; it also tells whether the
        letters of a row reach outside it as the style draws them.
+    4. **The room rule** (decision 270). The other parts of a window round on their own (a search field 41 pixels
+       high where 39 is exact, a gap of 9.6 that becomes 10, a list frame of 2 where 1.5 is exact), so rows that are
+       exactly their height scaled can still need a few pixels more than the list gets. A window that holds a list
+       therefore states the list's room at 100%: the height the rows would share if the program stood at 100%, for
+       the window as large as it is now, as the property `listRoomAtFullSizeProperty` on the list (a double). The
+       rows then divide the room the list really has in that proportion: as many rows of 100% fit in it as fit in the
+       room at 100%, a fraction too (14.6 rows at 100% are 14.6 rows at every scale), each row still ending at its
+       exact place rounded down. The window's height at 100% is its real height divided by the scale, as a fraction,
+       so a window dragged taller grows both rooms alike and the rows keep their height. The room at 100% is that
+       height less the window's other parts at 100%: the gaps from the same named constants the layout scales, and
+       the fields, buttons, dropdowns and lines of words of the other rows, each measured by the style at 100%
+       (`ScaledStyle::heightAtFullSize`). `CSectionsWindow` states it for its list; a list whose window states no
+       room keeps rule 1. `test_row_heights` and Chrono Text's `test_list_room` check it at all 31 scales, also with
+       the window dragged taller.
+    5. **One loop draws every tick mark** (decision 268). The tick loop of `paintSlider` draws the larger tick mark
+       too, at the place of its value's mark, with the same sum; a slider only names the value, with the property
+       `largerTickProperty` (`CArrowSlider::setLargerTick`). A second drawing with a sum of its own drifted about 35
+       pixels from the handle. `test_larger_tick` checks the place at all 31 scales.
 12. **A known trap for every program that copies the scaling code.** A row that takes the line height of the font it
     is drawn in, rounded on its own, makes a list taller than in proportion: in a Settings window of 26 rows the list
     was 29 pixels too tall at 105% (520 against 491.4), so a scroll bar appeared at every scale above 100% while the

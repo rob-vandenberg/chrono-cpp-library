@@ -19,27 +19,26 @@
 
 #include "chrono/sections_window/c_page_search.h"
 #include "chrono/sections_window/c_window_look.h"
+#include "chrono/look/theme_painter.h"
 
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
-#include <QPainter>
-#include <QStyleOptionSlider>
 
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_scale_slider.cpp 1.0.0
+// c_scale_slider.cpp 2.2.11
 
 // --- Version history ----------------------------------------------------
+// v2.2.11: The style's tick loop draws the larger tick mark; the slider only names its value
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.122: Initial release, from the slider of User-interface scaling, also for Text area scaling
 
 namespace {
 
 constexpr int sliderToValue = 12;
-constexpr int largerTickExtra = 3;  // how much longer the larger tick mark is, at 100%
 
 } // namespace
 
@@ -51,7 +50,7 @@ CArrowSlider::CArrowSlider(QWidget *parent)
 
 void CArrowSlider::setLargerTick(int value)
 {
-    m_largerTick = value;
+    setProperty(chrono::largerTickProperty, value);
     update();
 }
 
@@ -67,24 +66,6 @@ void CArrowSlider::keyPressEvent(QKeyEvent *event)
     default:
         event->ignore();
     }
-}
-
-// The style draws the slider and its tick marks; the larger one goes on from its tick mark down towards the groove.
-void CArrowSlider::paintEvent(QPaintEvent *event)
-{
-    QSlider::paintEvent(event);
-    if (!m_largerTick)
-        return;
-    QStyleOptionSlider option;
-    initStyleOption(&option);
-    const QRect groove = style()->subControlRect(QStyle::CC_Slider, &option, QStyle::SC_SliderGroove, this);
-    const int length = style()->pixelMetric(QStyle::PM_SliderLength, &option, this);
-    const int available = style()->pixelMetric(QStyle::PM_SliderSpaceAvailable, &option, this);
-    const int x = QStyle::sliderPositionFromValue(minimum(), maximum(), *m_largerTick, available) + length / 2;
-    QPainter painter(this);
-    painter.setPen(palette().color(QPalette::WindowText));
-    const int extra = CWindowLook::scaledSize(largerTickExtra);
-    painter.drawLine(x, 0, x, std::min(groove.top(), extra + style()->pixelMetric(QStyle::PM_SliderTickmarkOffset, &option, this)));
 }
 
 CScaleSlider::CScaleSlider(int least, int most, int tickInterval, std::function<QString(int)> text, QWidget *parent)
