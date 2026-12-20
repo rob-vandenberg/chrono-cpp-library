@@ -35,15 +35,18 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QPainter>
+#include <QPainterPath>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScrollArea>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 3.1.18
+// colour_editor_window.cpp 3.1.20
 
 // --- Version history ----------------------------------------------------
+// v3.1.20: The four buttons above the section; the cogwheel opens the editor's own Settings window
 // v3.1.18: Foreground and Background columns, named once; the code names in each caption
 // v3.1.17: A text and its background on one row; a preview of each text
 // v3.1.16: Every role row is its name and one colour patch; a click chooses its colour
@@ -62,6 +65,42 @@ namespace {
 constexpr int baseGroup = 0;
 
 // The colour a row comes to, outlined like a field.
+// A cogwheel, drawn in the icon colour of the editor's own colours.
+class CogwheelButton : public QToolButton
+{
+public:
+    explicit CogwheelButton(QWidget* parent)
+        : QToolButton(parent)
+    {
+        setAutoRaise(true);
+        setFixedSize(scaledSize(28), scaledSize(28));
+    }
+
+protected:
+    void paintEvent(QPaintEvent* event) override
+    {
+        QToolButton::paintEvent(event);
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const QPointF centre = QRectF(rect()).center();
+        const qreal outer = width() * 0.36;
+        const qreal tooth = outer * 0.28;
+        QPainterPath wheel;
+        wheel.addEllipse(centre, outer - tooth, outer - tooth);
+        for (int i = 0; i < 8; ++i) {
+            QTransform turn;
+            turn.translate(centre.x(), centre.y());
+            turn.rotate(i * 45.0);
+            QPainterPath one;
+            one.addRect(QRectF(-tooth * 0.8, -outer, tooth * 1.6, tooth * 1.6));
+            wheel = wheel.united(turn.map(one));
+        }
+        QPainterPath hole;
+        hole.addEllipse(centre, outer * 0.32, outer * 0.32);
+        painter.fillPath(wheel.subtracted(hole), coloursOf(this).colour(ColourRole::Icon));
+    }
+};
+
 // "Sample text" in a text colour on the background that text sits on.
 class TextPreview : public QWidget
 {
@@ -148,16 +187,31 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     top->addWidget(m_darkChoice);
     top->addWidget(m_lightChoice);
     top->addStretch();
+    // In the upper right corner, the cogwheel: the editor's own settings.
+    m_editorSettingsButton = new CogwheelButton(this);
+    m_editorSettingsButton->setObjectName(QStringLiteral("editorSettings"));
+    m_editorSettingsButton->setToolTip(QStringLiteral("Settings"));
+    top->addWidget(m_editorSettingsButton);
+    connect(m_editorSettingsButton, &QToolButton::clicked, this, [this] { bringBack(m_editorSettings); });
+    column->addLayout(top);
+    // Above the section: the file buttons, then those that bring a sample window back.
+    auto* buttons = new QHBoxLayout;
     auto* load = new QPushButton(QStringLiteral("L&oad..."), this);
     auto* save = new QPushButton(QStringLiteral("&Save..."), this);
-    top->addWidget(load);
-    top->addWidget(save);
+    buttons->addWidget(load);
+    buttons->addWidget(save);
     // Each brings its sample window back: opened again when it was closed, to the front when it is open.
     m_mainWindowButton = new QPushButton(QStringLiteral("&Main window"), this);
     m_settingsWindowButton = new QPushButton(QStringLiteral("Se&ttings window"), this);
-    top->addWidget(m_mainWindowButton);
-    top->addWidget(m_settingsWindowButton);
-    column->addLayout(top);
+    buttons->addWidget(m_mainWindowButton);
+    buttons->addWidget(m_settingsWindowButton);
+    buttons->addStretch();
+    // The row fits above the section at the editor's first width: a button narrows to its text, never below it.
+    for (QPushButton* button : {load, save, m_mainWindowButton, m_settingsWindowButton}) {
+        button->setSizePolicy(QSizePolicy::Preferred, button->sizePolicy().verticalPolicy());
+        button->setMinimumWidth(button->fontMetrics().horizontalAdvance(button->text().remove(QLatin1Char('&')))
+                                + scaledSize(16));
+    }
     auto* middle = new QHBoxLayout;
     m_groups->addItem(QStringLiteral("Base colours"));
     for (const RoleGroup& group : roleGroups())
@@ -171,7 +225,10 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     m_rows = new QGridLayout(m_page);
     m_rows->setAlignment(Qt::AlignTop);
     scroll->setWidget(m_page);
-    middle->addWidget(scroll, 1);
+    auto* section = new QVBoxLayout;
+    section->addLayout(buttons);
+    section->addWidget(scroll, 1);
+    middle->addLayout(section, 1);
     column->addLayout(middle, 1);
     auto* hint = new QLabel(QStringLiteral("Click a colour to choose it. Every change shows at once in the sample windows."),
                             this);
@@ -237,9 +294,19 @@ void ColourEditorWindow::bringBack(QWidget* window)
     window->activateWindow();
 }
 
-void ColourEditorWindow::closeEvent(QCloseEvent* event)
+void ColourEditorWindow::setEditorSettings(QWidget* window)
 {
-    // Changes not saved: saved first, left, or the program stays open (Cancel, or a Save that does not happen).
+    m_editorSettings = window;
+}
+
+QToolButton* ColourEditorWindow::editorSettingsButton() const
+{
+    return m_editorSettingsButton;
+}
+
+bool ColourEditorWindow::settleUnsavedChanges()
+{
+    // Changes not saved: saved first, left, or kept as they are (Cancel, or a Save that does not happen).
     for (const bool dark : {true, false}) {
         if (!(dark ? m_unsavedDark : m_unsavedLight))
             continue;
@@ -256,6 +323,15 @@ void ColourEditorWindow::closeEvent(QCloseEvent* event)
             continue;
         if (answer == CMessageBox::Discard)
             continue;
+        return false;
+    }
+    return true;
+}
+
+void ColourEditorWindow::closeEvent(QCloseEvent* event)
+{
+    // Changes not saved: the program stays open on Cancel, or a Save that does not happen.
+    if (!settleUnsavedChanges()) {
         event->ignore();
         return;
     }

@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// The Chrono C++ library, shared by every Chrono program.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+
+#pragma once
+
+#include "chrono/sections_window/pages/c_general_section.h"
+
+#include <QObject>
+#include <QSettings>
+#include <QSize>
+#include <QTranslator>
+
+#include <functional>
+
+// --- Version ------------------------------------------------------------
+// editor_general.h 3.1.20
+
+// --- Version history ----------------------------------------------------
+// v3.1.20: Initial release: the UI Theme Editor's own Language, Theme, UI scaling and Factory reset
+
+class CSettingsWindow;
+
+// The General page of the editor's own Settings window. Language and UI scaling apply to the editor and its two
+// sample windows; the theme only to the editor's own windows, as the samples show the UI theme being edited.
+class EditorGeneral : public CGeneralProgram
+{
+public:
+    struct Hooks {
+        // Gives the editor's own windows their colours, dark or light.
+        std::function<void(bool dark)> showTheme;
+        // Settles unsaved changes to the UI themes first; false when the user wants to go on as it was.
+        std::function<bool()> mayReset;
+        // Ends the program, to start it again without its settings.
+        std::function<void()> restart;
+    };
+    // Puts the kept language, theme and scaling in use.
+    EditorGeneral(QSettings& settings, Hooks hooks);
+
+    QList<Language> languages() const override;
+    QString language() const override { return m_language; }
+    QString defaultLanguage() const override { return QStringLiteral("en_US"); }
+    void setLanguage(const QString& code) override;
+    Theme theme() const override { return m_theme; }
+    void setTheme(Theme theme) override;
+    int scale() const override { return m_scale; }
+    void setScale(int percent) override;
+    void save() override;
+    QString factoryResetText() const override;
+    void factoryReset() override;
+
+private:
+    bool isKnown(const QString& code) const;
+    void showTheme() const;
+
+    QSettings& m_settings;
+    Hooks m_hooks;
+    QObject m_receiver;  // ends the following of the desktop with this object
+    QTranslator m_libraryTexts;
+    QTranslator m_qtTexts;
+    QString m_language = QStringLiteral("en_US");
+    Theme m_theme = Theme::System;
+    int m_scale = 100;
+};
+
+// The editor's own Settings window, with the General page.
+CSettingsWindow* makeEditorSettings(QSettings* settings, EditorGeneral& general, QWidget* parent = nullptr);

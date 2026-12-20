@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# ui-theme-editor/CMakeLists.txt 3.1.15
+# ui-theme-editor/CMakeLists.txt 3.1.20
 
 # --- Version history ----------------------------------------------------
+# v3.1.20: The editor's own General settings (editor_general.cpp)
 # v3.1.15: The round (i) button; on Wayland through Xwayland
 # v3.1.14: Click to find, the first layout, the library's preview panel
 # v3.1.13: Initial release: the UI Theme Editor and its test
@@ -11,6 +12,7 @@ add_library(chrono_ui_theme_editor_parts STATIC
     click_to_find.cpp
     colour_editor_window.cpp
     colour_names.cpp
+    editor_general.cpp
     element_roles.cpp
     preview_panel.cpp
     round_button.cpp

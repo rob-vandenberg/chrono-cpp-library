@@ -31,11 +31,13 @@ class QListWidget;
 class QPushButton;
 class QRadioButton;
 class QScrollArea;
+class QToolButton;
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.h 3.1.15
+// colour_editor_window.h 3.1.20
 
 // --- Version history ----------------------------------------------------
+// v3.1.20: The cogwheel opens the editor's own Settings window
 // v3.1.15: Buttons that bring back the sample windows; closing closes the program, asking to save changes first
 // v3.1.14: Click to find: showRoles
 // v3.1.13: Initial release: the colour editor of the UI Theme Editor
@@ -70,6 +72,11 @@ public:
     QPushButton* settingsWindowButton() const;
     // Changes to the dark or the light UI theme since it was loaded or saved.
     bool hasUnsavedChanges() const;
+    // Asks about the changes not saved, theme by theme; false when the user wants to go on as it was.
+    bool settleUnsavedChanges();
+    // The editor's own Settings window, which the cogwheel in the upper right corner opens.
+    void setEditorSettings(QWidget* window);
+    QToolButton* editorSettingsButton() const;
 
 protected:
     // Closing the editor closes the program; changes not saved are asked about first.
@@ -103,6 +110,8 @@ private:
     QPushButton* m_settingsWindowButton = nullptr;
     QPointer<QWidget> m_mainWindow;
     QPointer<QWidget> m_settingsWindow;
+    QToolButton* m_editorSettingsButton = nullptr;
+    QPointer<QWidget> m_editorSettings;
     bool m_unsavedDark = false;
     bool m_unsavedLight = false;
 };

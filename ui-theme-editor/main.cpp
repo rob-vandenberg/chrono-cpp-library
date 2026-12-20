@@ -18,6 +18,7 @@
 
 #include "click_to_find.h"
 #include "colour_editor_window.h"
+#include "editor_general.h"
 #include "qt_arguments.h"
 #include "qt_platform.h"
 #include "sample_main_window.h"
@@ -28,17 +29,23 @@
 #include "chrono/look/scaled_style.h"
 #include "chrono/look/theme.h"
 #include "chrono/look/window_colours.h"
+#include "chrono/sections_window/c_settings_window.h"
 
 #include <QApplication>
 #include <QDir>
+#include <QFile>
+#include <QProcess>
 #include <QSettings>
 #include <QStyleFactory>
 
+#include <memory>
+
 
 // --- Version ------------------------------------------------------------
-// main.cpp 3.1.15
+// main.cpp 3.1.20
 
 // --- Version history ----------------------------------------------------
+// v3.1.20: The cogwheel opens the editor's own Settings window; a factory reset starts the editor again
 // v3.1.15: The editor brings back the sample windows and closes them with it; on Wayland through Xwayland
 // v3.1.14: The first layout, every window keeps its place, click to find
 // v3.1.13: Initial release: the UI Theme Editor opens its three windows
@@ -59,22 +66,57 @@ int main(int argc, char* argv[])
     chrono::useColours(startDark ? chrono::ColourTable::dark() : chrono::ColourTable::light());
 
     // Each of the three windows keeps its size and place.
-    QSettings settings(QDir::home().filePath(QStringLiteral(".config/chrono-ui-theme-editor.ini")), QSettings::IniFormat);
-    SampleMainWindow mainWindow(settings);
-    SampleSettingsWindow settingsWindow(&settings);
-    ColourEditorWindow editor(startDark);
-    // The editor keeps colours that stay readable, whatever is being edited.
-    chrono::giveOwnColours(&editor, startDark ? chrono::ColourTable::dark() : chrono::ColourTable::light());
-    editor.setWhenChanged([](const chrono::ColourTable& colours) { chrono::useColours(colours); });
-    // Its buttons bring the sample windows back; closing it closes them, and with them the program.
-    editor.setSampleWindows(&mainWindow, &settingsWindow);
-    keepEditorPlace(&editor, settings);
-    placeAtFirstStart(&editor, &settingsWindow, &mainWindow);
-    // A click on an element of a sample window shows its colours in the editor.
-    ClickToFind clickToFind(&editor, {&mainWindow, &settingsWindow});
-    // The sample main window in front of the sample Settings window.
-    editor.show();
-    settingsWindow.show();
-    mainWindow.show();
-    return QApplication::exec();
+    const QString settingsFile = QDir::home().filePath(QStringLiteral(".config/chrono-ui-theme-editor.ini"));
+    bool startAgain = false;
+    int result = 0;
+    {
+        QSettings settings(settingsFile, QSettings::IniFormat);
+        SampleMainWindow mainWindow(settings);
+        SampleSettingsWindow settingsWindow(&settings);
+        ColourEditorWindow editor(startDark);
+        std::unique_ptr<CSettingsWindow> editorSettings;
+        // The editor's own Language, Theme and UI scaling; its theme gives the editor's own windows colours that stay
+        // readable, whatever is being edited.
+        EditorGeneral general(settings,
+                              {.showTheme =
+                                   [&editor, &editorSettings](bool dark) {
+                                       const chrono::ColourTable colours = dark ? chrono::ColourTable::dark() : chrono::ColourTable::light();
+                                       chrono::giveOwnColours(&editor, colours);
+                                       if (editorSettings)
+                                           chrono::giveOwnColours(editorSettings.get(), colours);
+                                   },
+                               .mayReset = [&editor] { return editor.settleUnsavedChanges(); },
+                               .restart =
+                                   [&startAgain] {
+                                       startAgain = true;
+                                       QApplication::exit(0);
+                                   }});
+        editorSettings.reset(makeEditorSettings(&settings, general));
+        chrono::giveOwnColours(editorSettings.get(), chrono::coloursOf(&editor));
+        editor.setEditorSettings(editorSettings.get());
+        editor.setWhenChanged([](const chrono::ColourTable& colours) { chrono::useColours(colours); });
+        // Its buttons bring the sample windows back; closing it closes them, and with them the program.
+        editor.setSampleWindows(&mainWindow, &settingsWindow);
+        keepEditorPlace(&editor, settings);
+        placeAtFirstStart(&editor, &settingsWindow, &mainWindow);
+        // A click on an element of a sample window shows its colours in the editor.
+        ClickToFind clickToFind(&editor, {&mainWindow, &settingsWindow});
+        // The sample main window in front of the sample Settings window.
+        editor.show();
+        settingsWindow.show();
+        mainWindow.show();
+        result = QApplication::exec();
+        // Its General page uses `general`: the window goes first.
+        editorSettings.reset();
+    }
+    // A factory reset: with every window gone, so none writes its place again, the settings file goes and the editor
+    // starts again with the arguments it was given.
+    if (startAgain) {
+        QFile::remove(settingsFile);
+        QStringList given;
+        for (int i = 1; i < argc; ++i)
+            given.append(QString::fromLocal8Bit(argv[i]));
+        QProcess::startDetached(QCoreApplication::applicationFilePath(), given);
+    }
+    return result;
 }

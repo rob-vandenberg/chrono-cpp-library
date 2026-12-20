@@ -19,6 +19,7 @@
 #include "click_to_find.h"
 #include "colour_editor_window.h"
 #include "colour_names.h"
+#include "editor_general.h"
 #include "qt_arguments.h"
 #include "qt_platform.h"
 #include "sample_main_window.h"
@@ -26,12 +27,14 @@
 #include "window_layout.h"
 
 #include "chrono/look/library_look.h"
+#include "chrono/look/program_scale.h"
 #include "chrono/look/scaled_style.h"
 #include "chrono/look/theme.h"
 #include "chrono/look/ui_theme_file.h"
 #include "chrono/look/window_colours.h"
 #include "chrono/message_box/c_message_box.h"
 #include "chrono/preview_panel/c_preview_panel.h"
+#include "chrono/sections_window/c_settings_window.h"
 
 #include <QApplication>
 
@@ -70,9 +73,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.19
+// test_ui_theme_editor.cpp 3.1.20
 
 // --- Version history ----------------------------------------------------
+// v3.1.20: The buttons above the section; the cogwheel opens the editor's Settings
 // v3.1.19: A click on a sample row keeps the selection
 // v3.1.18: The Foreground and Background columns; the code names in the captions
 // v3.1.17: A text and its background on one row; the preview of a text
@@ -156,6 +160,8 @@ private slots:
     void thePatchesStandUnderForegroundAndBackground();
     void aCaptionShowsTheRolesCodeNames();
     void aClickOnASampleRowKeepsTheSelection();
+    void theFileAndWindowButtonsStandAboveTheSection();
+    void theCogwheelOpensTheEditorsSettings();
     void theWindowsOpenInTheFirstLayoutAndKeepTheirPlaces();
     void theDetailsButtonTheMenuAndTheHandleBarAreOneSwitch();
     void theHandleBarStandsRightOfTheListInBothWindows();
@@ -671,6 +677,57 @@ void TestUiThemeEditor::aClickOnASampleRowKeepsTheSelection()
     QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualItemRect(selected).center());
     QCOMPARE(tree->selectedItems(), QList<QTreeWidgetItem*>{selected});
     QVERIFY(editor.shownRoles().contains(ColourRole::SelectionBackground));
+}
+
+void TestUiThemeEditor::theFileAndWindowButtonsStandAboveTheSection()
+{
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    QList<QPushButton*> buttons;
+    for (const QString& text : {QStringLiteral("L&oad..."), QStringLiteral("&Save..."), QStringLiteral("&Main window"),
+                                QStringLiteral("Se&ttings window")}) {
+        for (QPushButton* button : editor.findChildren<QPushButton*>()) {
+            if (button->text() == text)
+                buttons.append(button);
+        }
+    }
+    QCOMPARE(buttons.size(), 4);
+    auto* section = editor.findChild<QScrollArea*>();
+    const QPoint sectionTop = section->mapTo(&editor, QPoint(0, 0));
+    // In one row in this order, the first at the section's left edge, the row right above the section.
+    QCOMPARE(buttons.at(0)->mapTo(&editor, QPoint(0, 0)).x(), sectionTop.x());
+    for (int i = 0; i < buttons.size(); ++i) {
+        const QRect place(buttons.at(i)->mapTo(&editor, QPoint(0, 0)), buttons.at(i)->size());
+        QCOMPARE(place.top(), buttons.at(0)->mapTo(&editor, QPoint(0, 0)).y());
+        QVERIFY(place.bottom() < sectionTop.y());
+        QVERIFY(sectionTop.y() - place.bottom() <= chrono::scaledSize(12));
+        if (i > 0)
+            QVERIFY(place.left() > buttons.at(i - 1)->mapTo(&editor, QPoint(0, 0)).x());
+    }
+}
+
+void TestUiThemeEditor::theCogwheelOpensTheEditorsSettings()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("editor-settings.ini")), QSettings::IniFormat);
+    ColourEditorWindow editor(true);
+    EditorGeneral general(settings, {});
+    std::unique_ptr<CSettingsWindow> window(makeEditorSettings(&settings, general));
+    editor.setEditorSettings(window.get());
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    // In the upper right corner of the editor.
+    QToolButton* cogwheel = editor.editorSettingsButton();
+    QVERIFY(cogwheel != nullptr && cogwheel->isVisible());
+    const QPoint corner = cogwheel->mapTo(&editor, QPoint(cogwheel->width(), 0));
+    QVERIFY(editor.width() - corner.x() <= chrono::scaledSize(16));
+    QVERIFY(corner.y() <= chrono::scaledSize(16));
+    QVERIFY(!window->isVisible());
+    QTest::mouseClick(cogwheel, Qt::LeftButton);
+    QVERIFY(window->isVisible());
+    // The standard Settings window with the General page.
+    QVERIFY(qobject_cast<CGeneralSection*>(window->shownSection()) != nullptr);
+    window->close();
 }
 
 void TestUiThemeEditor::theDetailsButtonTheMenuAndTheHandleBarAreOneSwitch()
