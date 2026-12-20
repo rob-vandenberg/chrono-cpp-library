@@ -28,9 +28,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// colour_table.h 3.1.26
+// colour_table.h 3.1.27
 
 // --- Version history ----------------------------------------------------
+// v3.1.27: The frame roles, light and dark side
 // v3.1.26: No shades: every role has a fixed base colour and may have an own colour; Shadow and the gradient
 //          base colours, no Black; the edge roles are gone; the round buttons' circle background and border
 // v3.1.14: The splitter grip and the preview panel's tab and arrow
@@ -129,8 +130,11 @@ enum class ColourRole {
     // Keyboard shortcut buttons: a key that can be taken, and one that is in use
     KeyFree,
     KeyTaken,
+    // Sunken and raised frames: the light side and the dark side
+    FrameLight,
+    FrameDark,
 };
-inline constexpr int colourRoleCount = static_cast<int>(ColourRole::KeyTaken) + 1;
+inline constexpr int colourRoleCount = static_cast<int>(ColourRole::FrameDark) + 1;
 
 // The base colour a role follows, the same in every theme.
 BaseColour baseOf(ColourRole role);

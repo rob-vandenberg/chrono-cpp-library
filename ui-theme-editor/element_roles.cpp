@@ -47,9 +47,10 @@
 #include <QVariant>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 3.1.26
+// element_roles.cpp 3.1.27
 
 // --- Version history ----------------------------------------------------
+// v3.1.27: A sunken or raised frame shows the frame colours
 // v3.1.26: No edge roles: a framed element shows only its other roles; a round button shows its circle colours
 // v3.1.23: A click on the selected row of a list shows only its selection colours
 // v3.1.14: Initial release: the colours an element of the sample windows uses, for click to find
@@ -62,6 +63,7 @@ constexpr const char* rolesName = "chronoColourRoles";
 
 using Roles = QList<ColourRole>;
 
+const Roles frameRoles{ColourRole::FrameLight, ColourRole::FrameDark};
 const Roles buttonRoles{ColourRole::ButtonTop,    ColourRole::ButtonBottom, ColourRole::ButtonPressed,
                         ColourRole::ButtonBorder, ColourRole::ButtonText,   ColourRole::FocusRing};
 const Roles fieldRoles{ColourRole::FieldBackground,     ColourRole::TextInFields,  ColourRole::TextPlaceholder,
@@ -156,10 +158,11 @@ Roles kindRoles(const QWidget* widget, const QPoint& globalPlace)
     } else if (const auto* label = qobject_cast<const QLabel*>(widget)) {
         roles = {label->textFormat() == Qt::RichText || label->text().contains(QLatin1String("<a ")) ? ColourRole::TextLink
                                                                                                     : ColourRole::Text};
+        if (label->frameShadow() != QFrame::Plain && label->frameShape() != QFrame::NoFrame)
+            add(roles, frameRoles);
     } else if (const auto* frame = qobject_cast<const QFrame*>(widget);
                frame != nullptr && frame->frameShape() != QFrame::NoFrame && frame->frameShadow() != QFrame::Plain) {
-        // Its 3D edges are drawn in base colours, which no role section holds.
-        roles = {};
+        roles = frameRoles;
     } else if (widget->inherits("CSettingsSection")) {
         roles = {ColourRole::WindowBackground, ColourRole::GroupBorder, ColourRole::Text};
     } else if (widget->isWindow()) {

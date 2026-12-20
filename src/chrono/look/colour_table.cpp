@@ -22,9 +22,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 3.1.26
+// colour_table.cpp 3.1.27
 
 // --- Version history ----------------------------------------------------
+// v3.1.27: The frame roles, following Gradient top and Surface
 // v3.1.26: No shades: a fixed base colour per role, own colours; Shadow and the gradient base colours; the
 //          palette from the base colours; no edge roles; the circle roles
 // v3.1.14: The splitter grip and the preview panel's tab and arrow
@@ -107,6 +108,8 @@ constexpr std::array<const char*, colourRoleCount> roleKeys{
     "message_danger",
     "key_free",
     "key_taken",
+    "frame_light",
+    "frame_dark",
 };
 
 // The base colour each role follows, in the order of its enum; the same in every theme.
@@ -162,6 +165,8 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::Danger,
     BaseColour::Warning,
     BaseColour::Danger,
+    BaseColour::GradientTop,
+    BaseColour::Surface,
 };
 
 // A built-in theme from its file; the file is part of the library, so a fault in it is the library's.

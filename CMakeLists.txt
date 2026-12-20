@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 3.1.26 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 3.1.27 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 3.1.26
+# CMakeLists.txt 3.1.27
 
 # --- Version history ----------------------------------------------------
+# v3.1.27: Sunken and raised frames drawn by the library in the new frame colours; the Frames section
 # v3.1.26: The colour system without percentages: fixed base colours, own colours with a tick box, base colours in
 #          four groups, Shadow and Gradient, colours with opacity (#rrggbbaa), the circle colours of the round buttons
 # v3.1.25: The UI Theme Editor samples: the 3-dot menu in the Settings window's corner and the main window's tab bar

@@ -75,9 +75,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.26
+// test_ui_theme_editor.cpp 3.1.27
 
 // --- Version history ----------------------------------------------------
+// v3.1.27: A sunken frame in the frame colours; a click on it opens Frames
 // v3.1.26: Base colours in four groups; a tick box per role row; a click opens a role section, also from the base
 //          colours; a row is ticked before its colour is picked
 // v3.1.25: The 3-dot menu in both sample windows
@@ -182,6 +183,7 @@ private slots:
     void changesNotSavedAreAskedAboutOnClosing();
     void theBaseColoursStandInFourGroups();
     void aRowsTickBoxChoosesItsOwnColoursOrItsBase();
+    void aSunkenFrameHasTheFrameColoursAndOpensFrames();
 
 private:
     QTemporaryDir m_folder;
@@ -1158,6 +1160,49 @@ void TestUiThemeEditor::aRowsTickBoxChoosesItsOwnColoursOrItsBase()
     }
     QCOMPARE(ticked.size(), 1);
     QVERIFY(tickBoxOf(patchesBeside(editor, editor.roleLabel(ColourRole::ButtonBorder)).at(0))->isChecked());
+}
+
+void TestUiThemeEditor::aSunkenFrameHasTheFrameColoursAndOpensFrames()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("frames.ini")), QSettings::IniFormat);
+    SampleMainWindow mainWindow(settings);
+    SampleSettingsWindow settingsWindow(&settings);
+    ColourEditorWindow editor(true);
+    ClickToFind clickToFind(&editor, {&mainWindow, &settingsWindow});
+    editor.show();
+    settingsWindow.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&settingsWindow));
+    QLabel* panel = nullptr;
+    for (QLabel* label : settingsWindow.findChildren<QLabel*>()) {
+        if (label->text() == QStringLiteral("A sunken panel"))
+            panel = label;
+    }
+    QVERIFY(panel != nullptr);
+    QTRY_VERIFY(panel->isVisible());
+    // Sunken: dark at the top and left, light at the bottom and right, whole pixels.
+    ColourTable colours = ColourTable::dark();
+    colours.setColour(ColourRole::FrameLight, QColor(0xff, 0x00, 0x00));
+    colours.setColour(ColourRole::FrameDark, QColor(0x00, 0x00, 0xff));
+    chrono::useColours(colours);
+    const QImage image = panel->grab().toImage();
+    const int right = image.width() - 1;
+    const int bottom = image.height() - 1;
+    QCOMPARE(image.pixelColor(image.width() / 2, 0), QColor(0x00, 0x00, 0xff));
+    QCOMPARE(image.pixelColor(0, image.height() / 2), QColor(0x00, 0x00, 0xff));
+    QCOMPARE(image.pixelColor(image.width() / 2, bottom), QColor(0xff, 0x00, 0x00));
+    QCOMPARE(image.pixelColor(right, image.height() / 2), QColor(0xff, 0x00, 0x00));
+    chrono::useColours(ColourTable::dark());
+    // Unticked, they follow Gradient top and Surface.
+    QCOMPARE(ColourTable::dark().colour(ColourRole::FrameLight), ColourTable::dark().base(BaseColour::GradientTop));
+    QCOMPARE(ColourTable::light().colour(ColourRole::FrameDark), ColourTable::light().base(BaseColour::Surface));
+    QVERIFY(!ColourTable::dark().ownColour(ColourRole::FrameLight).isValid());
+    // A click on it opens Frames, from the base colours too, with both highlighted.
+    editor.findChild<QListWidget*>()->setCurrentRow(0);
+    QTest::mouseClick(panel, Qt::LeftButton, {}, QPoint(1, panel->height() / 2));
+    QCOMPARE(editor.openGroup(), groupOf(ColourRole::FrameLight));
+    QCOMPARE(roleGroups().at(editor.openGroup() - 1).name, QStringLiteral("Frames"));
+    QVERIFY(editor.roleLabel(ColourRole::FrameLight)->autoFillBackground());
+    QVERIFY(editor.roleLabel(ColourRole::FrameDark)->autoFillBackground());
 }
 
 QTEST_MAIN(TestUiThemeEditor)

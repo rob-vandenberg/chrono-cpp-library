@@ -22,6 +22,7 @@
 #include "chrono/look/colour_table.h"
 
 #include <QAbstractItemView>
+#include <QFrame>
 #include <QLinearGradient>
 #include <QPainter>
 #include <QPainterPath>
@@ -32,9 +33,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// theme_painter.cpp 3.0.12
+// theme_painter.cpp 3.1.27
 
 // --- Version history ----------------------------------------------------
+// v3.1.27: Sunken and raised frames in the frame colours, in whole pixels at every scale
 // v3.0.12: Paints with the colour table of the style that asks, not with a global theme colour
 // v2.2.11: The tick loop draws the larger tick mark too, at the place of its value's mark
 // v1.0.0: Moved into the Chrono C++ library
@@ -136,6 +138,45 @@ void paintFrame(const ColourTable& colours, const QStyleOption& option, QPainter
     painter.setPen(QPen(colours.colour(name), 1));
     painter.setBrush(Qt::NoBrush);
     painter.drawRect(real.outline());
+}
+
+// A sunken or raised frame, line or panel, in whole device pixels at every scale: sunken is dark at the top and left
+// and light at the bottom and right, raised the other way round. False for a frame this does not draw.
+bool paintShapedFrame(const ColourTable& colours, const QStyleOption& option, QPainter& painter)
+{
+    const auto* frame = qstyleoption_cast<const QStyleOptionFrame*>(&option);
+    const bool sunken = (option.state & QStyle::State_Sunken) != 0;
+    const bool raised = (option.state & QStyle::State_Raised) != 0;
+    if (frame == nullptr || (!sunken && !raised)) {
+        return false;
+    }
+    const QFrame::Shape shape = frame->frameShape;
+    if (shape != QFrame::Box && shape != QFrame::Panel && shape != QFrame::WinPanel && shape != QFrame::HLine
+        && shape != QFrame::VLine) {
+        return false;
+    }
+    const RealPixels real(painter, option.rect);
+    painter.setRenderHint(QPainter::Antialiasing, false);
+    const QRect box = real.rect();
+    const int line = std::max(1, frame->lineWidth);
+    const QColor first = colours.colour(sunken ? ColourRole::FrameDark : ColourRole::FrameLight);
+    const QColor second = colours.colour(sunken ? ColourRole::FrameLight : ColourRole::FrameDark);
+    if (shape == QFrame::HLine) {
+        const int top = box.top() + (box.height() - 2 * line) / 2;
+        painter.fillRect(QRect(box.left(), top, box.width(), line), first);
+        painter.fillRect(QRect(box.left(), top + line, box.width(), line), second);
+    } else if (shape == QFrame::VLine) {
+        const int left = box.left() + (box.width() - 2 * line) / 2;
+        painter.fillRect(QRect(left, box.top(), line, box.height()), first);
+        painter.fillRect(QRect(left + line, box.top(), line, box.height()), second);
+    } else {
+        // Top and left first, then bottom and right over the corners they share.
+        painter.fillRect(QRect(box.left(), box.top(), box.width(), line), first);
+        painter.fillRect(QRect(box.left(), box.top(), line, box.height()), first);
+        painter.fillRect(QRect(box.left(), box.bottom() + 1 - line, box.width(), line), second);
+        painter.fillRect(QRect(box.right() + 1 - line, box.top(), line, box.height()), second);
+    }
+    return true;
 }
 
 void paintIndicator(const ColourTable& colours, QStyle::PrimitiveElement element, const QStyleOption& option, QPainter& painter)
@@ -400,6 +441,9 @@ bool paintThemedControl(const ColourTable& colours, QStyle::ControlElement eleme
     if (element == QStyle::CE_HeaderSection) {
         paintHeaderSection(colours, *option, *painter);
         return true;
+    }
+    if (element == QStyle::CE_ShapedFrame) {
+        return paintShapedFrame(colours, *option, *painter);
     }
     if (element == QStyle::CE_MenuItem) {
         const auto* item = qstyleoption_cast<const QStyleOptionMenuItem*>(option);

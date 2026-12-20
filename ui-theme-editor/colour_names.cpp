@@ -19,9 +19,10 @@
 #include "colour_names.h"
 
 // --- Version ------------------------------------------------------------
-// colour_names.cpp 3.1.26
+// colour_names.cpp 3.1.27
 
 // --- Version history ----------------------------------------------------
+// v3.1.27: The Frames section
 // v3.1.26: The base colour groups, Shadow and Gradient; the gradient rows; no edge roles; the circle roles
 // v3.1.18: The code names of the roles; which roles are foreground colours
 // v3.1.17: Text and background on one row; the background a text sits on, for its preview
@@ -60,6 +61,8 @@ QString roleCodeName(ColourRole role)
     case ColourRole::ButtonText: return QStringLiteral("ButtonText");
     case ColourRole::CircleBackground: return QStringLiteral("CircleBackground");
     case ColourRole::CircleBorder: return QStringLiteral("CircleBorder");
+    case ColourRole::FrameLight: return QStringLiteral("FrameLight");
+    case ColourRole::FrameDark: return QStringLiteral("FrameDark");
     case ColourRole::FieldBackground: return QStringLiteral("FieldBackground");
     case ColourRole::FieldAlternateRow: return QStringLiteral("FieldAlternateRow");
     case ColourRole::FieldBorder: return QStringLiteral("FieldBorder");
@@ -169,7 +172,8 @@ QList<RoleGroup> roleGroups()
         {QStringLiteral("Tick box and radio"),
          {ColourRole::IndicatorBorder, ColourRole::IndicatorInside, ColourRole::IndicatorMark}},
         {QStringLiteral("Icon"), {ColourRole::Icon}},
-        {QStringLiteral("Messages and keys"), {ColourRole::MessageDanger, ColourRole::KeyFree, ColourRole::KeyTaken}}
+        {QStringLiteral("Messages and keys"), {ColourRole::MessageDanger, ColourRole::KeyFree, ColourRole::KeyTaken}},
+        {QStringLiteral("Frames"), {ColourRole::FrameLight, ColourRole::FrameDark}},
     };
 }
 
@@ -202,6 +206,8 @@ QString roleName(ColourRole role)
     case ColourRole::ButtonText: return QStringLiteral("Text");
     case ColourRole::CircleBackground: return QStringLiteral("Circle background");
     case ColourRole::CircleBorder: return QStringLiteral("Circle border");
+    case ColourRole::FrameLight: return QStringLiteral("Light side");
+    case ColourRole::FrameDark: return QStringLiteral("Dark side");
     case ColourRole::FieldBackground: return QStringLiteral("Background");
     case ColourRole::FieldAlternateRow: return QStringLiteral("Alternate row");
     case ColourRole::FieldBorder: return QStringLiteral("Field border");
