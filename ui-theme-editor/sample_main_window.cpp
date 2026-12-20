@@ -19,24 +19,29 @@
 #include "sample_main_window.h"
 
 #include "preview_panel.h"
+#include "round_button.h"
 #include "sample_tree.h"
 
 #include "chrono/look/program_scale.h"
 #include "chrono/look/toolbar_icon.h"
 #include "chrono/look/window_place.h"
 #include "chrono/message_box/c_message_box.h"
+#include "chrono/preview_panel/c_preview_panel.h"
 #include "chrono/sections_window/c_search_field.h"
 
 #include <QActionGroup>
 #include <QComboBox>
+#include <QEvent>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenuBar>
 #include <QProgressBar>
+#include <QStyleOptionTabWidgetFrame>
 #include <QPushButton>
 #include <QStatusBar>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QToolBar>
 #include <QToolButton>
@@ -45,9 +50,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// sample_main_window.cpp 3.1.14
+// sample_main_window.cpp 3.1.15
 
 // --- Version history ----------------------------------------------------
+// v3.1.15: The round (i) and View > Show details open the preview panel on both tabs, 12 pixels round the list
 // v3.1.14: The library's preview panel; keeps its size and place
 // v3.1.13: Initial release: the sample main window of the UI Theme Editor
 
@@ -56,7 +62,8 @@ using chrono::toolbarIcon;
 
 namespace {
 
-void addMenus(QMainWindow* window)
+// The menus; View > Show details is given back, to be one switch with the round (i).
+QAction* addMenus(QMainWindow* window)
 {
     QMenu* file = window->menuBar()->addMenu(QStringLiteral("&File"));
     file->addAction(toolbarIcon(QStringLiteral("folder")), QStringLiteral("&Open list..."));
@@ -68,11 +75,13 @@ void addMenus(QMainWindow* window)
     file->addSeparator();
     file->addAction(QStringLiteral("&Quit"))->setEnabled(false);
     QMenu* view = window->menuBar()->addMenu(QStringLiteral("&View"));
-    for (const QString& name : {QStringLiteral("&Toolbar"), QStringLiteral("&Status bar"), QStringLiteral("&Preview")}) {
+    for (const QString& name : {QStringLiteral("&Toolbar"), QStringLiteral("&Status bar")}) {
         QAction* shown = view->addAction(name);
         shown->setCheckable(true);
         shown->setChecked(true);
     }
+    QAction* details = view->addAction(QStringLiteral("Show &details"));
+    details->setCheckable(true);
     view->addSeparator();
     auto* sizes = new QActionGroup(view);
     for (const QString& name : {QStringLiteral("S&mall icons"), QStringLiteral("&Large icons")}) {
@@ -82,7 +91,11 @@ void addMenus(QMainWindow* window)
     }
     sizes->actions().constFirst()->setChecked(true);
     window->menuBar()->addMenu(QStringLiteral("&Help"))->addAction(QStringLiteral("&About"));
+    return details;
 }
+
+// From the tab page's frame line to the list's frame line on every side, in pixels at 100%, as in Chrono IP Scanner.
+constexpr int listGap = 12;
 
 QToolBar* toolbar(QMainWindow* window)
 {
@@ -112,37 +125,6 @@ QToolBar* toolbar(QMainWindow* window)
     find->setMaximumWidth(scaledSize(160));
     bar->addWidget(find);
     return bar;
-}
-
-QWidget* tabs(QWidget* parent, QSettings& settings)
-{
-    auto* tabs = new QTabWidget(parent);
-    auto* tree = new SampleTree(false);
-    tree->setContextMenuPolicy(Qt::CustomContextMenu);
-    QObject::connect(tree, &QWidget::customContextMenuRequested, tree, [tree](const QPoint& place) {
-        QMenu menu(tree);
-        menu.addAction(toolbarIcon(QStringLiteral("search")), QStringLiteral("&Check again"));
-        menu.addAction(QStringLiteral("Copy &address"));
-        menu.addSeparator();
-        menu.addAction(toolbarIcon(QStringLiteral("delete")), QStringLiteral("&Remove"))->setEnabled(false);
-        menu.exec(tree->viewport()->mapToGlobal(place));
-    });
-    tabs->addTab(withPreview(tree, settings, QStringLiteral("sample-main-window-preview")), QStringLiteral("Devices"));
-    auto* history = new QListWidget;
-    history->addItems({QStringLiteral("Today 10:12, 62 devices"), QStringLiteral("Yesterday 18:40, 41 devices")});
-    tabs->addTab(history, QStringLiteral("History"));
-    auto* corner = new QWidget(tabs);
-    auto* buttons = new QHBoxLayout(corner);
-    buttons->setContentsMargins(0, 0, 0, 0);
-    for (const QString& icon : {QStringLiteral("folder-new"), QStringLiteral("close")}) {
-        auto* button = new QToolButton(corner);
-        button->setIcon(toolbarIcon(icon));
-        button->setAutoRaise(true);
-        button->setToolTip(icon == QLatin1String("close") ? QStringLiteral("Close the tab") : QStringLiteral("New tab"));
-        buttons->addWidget(button);
-    }
-    tabs->setCornerWidget(corner);
-    return tabs;
 }
 
 QWidget* messageButtons(QWidget* parent)
@@ -178,16 +160,11 @@ SampleMainWindow::SampleMainWindow(QSettings& settings, QWidget* parent)
     : QMainWindow(parent)
 {
     setWindowTitle(QStringLiteral("Sample main window - UI Theme Editor"));
-    addMenus(this);
+    m_showDetails = addMenus(this);
     toolbar(this);
     auto* centre = new QWidget(this);
     auto* column = new QVBoxLayout(centre);
-    // The right margin holds the preview panel's handle bar.
-    chrono::whenScaled(centre, [column] {
-        const QMargins margins = column->contentsMargins();
-        column->setContentsMargins(margins.left(), margins.top(), scaledSize(12), margins.bottom());
-    });
-    column->addWidget(tabs(centre, settings), 1);
+    column->addWidget(makeTabs(settings), 1);
     column->addWidget(messageButtons(centre));
     setCentralWidget(centre);
     statusBar()->addWidget(new QLabel(QStringLiteral("62 devices, 60 answering")));
@@ -198,5 +175,134 @@ SampleMainWindow::SampleMainWindow(QSettings& settings, QWidget* parent)
     progress->setMaximumWidth(scaledSize(160));
     statusBar()->addPermanentWidget(progress);
     statusBar()->setSizeGripEnabled(true);
+    // View > Show details and the round (i) are one switch; the panels on both tabs follow the (i).
+    m_showDetails->setChecked(m_detailsButton->isChecked());
+    connect(m_showDetails, &QAction::toggled, m_detailsButton, &QToolButton::setChecked);
+    connect(m_detailsButton, &QToolButton::toggled, m_showDetails, &QAction::setChecked);
     new chrono::WindowPlace(this, settings, QStringLiteral("sample-main-window"), QSize(1000, 680));
+}
+
+QWidget* SampleMainWindow::makeTabs(QSettings& settings)
+{
+    m_tabs = new QTabWidget;
+    auto* tree = new SampleTree(false);
+    tree->setContextMenuPolicy(Qt::CustomContextMenu);
+    QObject::connect(tree, &QWidget::customContextMenuRequested, tree, [tree](const QPoint& place) {
+        QMenu menu(tree);
+        menu.addAction(toolbarIcon(QStringLiteral("search")), QStringLiteral("&Check again"));
+        menu.addAction(QStringLiteral("Copy &address"));
+        menu.addSeparator();
+        menu.addAction(toolbarIcon(QStringLiteral("delete")), QStringLiteral("&Remove"))->setEnabled(false);
+        menu.exec(tree->viewport()->mapToGlobal(place));
+    });
+    auto* history = new QListWidget;
+    history->addItems({QStringLiteral("Today 10:12, 62 devices"), QStringLiteral("Yesterday 18:40, 41 devices")});
+    // At the far right of the tab bar the round (i) that opens and closes the preview panel on both tabs.
+    m_detailsButton = new RoundButton;
+    m_detailsButton->setObjectName(QStringLiteral("details"));
+    m_detailsButton->setIcon(toolbarIcon(QStringLiteral("message-information")));
+    m_detailsButton->setToolTip(QStringLiteral("Details"));
+    auto* corner = new QWidget;
+    auto* buttons = new QHBoxLayout(corner);
+    buttons->setContentsMargins(0, 0, 0, 0);
+    QList<QToolButton*> cornerButtons;
+    for (const QString& icon : {QStringLiteral("folder-new"), QStringLiteral("close")}) {
+        auto* button = new QToolButton(corner);
+        button->setIcon(toolbarIcon(icon));
+        button->setAutoRaise(true);
+        button->setToolTip(icon == QLatin1String("close") ? QStringLiteral("Close the tab") : QStringLiteral("New tab"));
+        buttons->addWidget(button);
+        cornerButtons.append(button);
+    }
+    buttons->addWidget(m_detailsButton);
+    cornerButtons.append(m_detailsButton);
+    chrono::whenScaled(corner, [buttons, cornerButtons] {
+        buttons->setSpacing(scaledSize(2));
+        for (QToolButton* button : cornerButtons)
+            button->setIconSize(QSize(scaledSize(16), scaledSize(16)));
+    });
+    m_tabs->setCornerWidget(corner, Qt::TopRightCorner);
+    const std::pair<QWidget*, QString> pages[] = {{tree, QStringLiteral("Devices")}, {history, QStringLiteral("History")}};
+    for (const auto& [list, name] : pages) {
+        // The two tabs share one switch and one key, so switching tabs never makes the window jump.
+        CPreviewPanel* panel = withPreview(list, settings, QStringLiteral("sample-main-window-preview"), m_detailsButton);
+        QWidget* page = panel->splitter()->parentWidget();
+        m_panels.append(panel);
+        m_pageLayouts.append(qobject_cast<QHBoxLayout*>(page->layout()));
+        // Where the tab widget puts its page decides the margins round the list.
+        page->installEventFilter(this);
+        m_tabs->addTab(page, name);
+    }
+    connect(m_tabs, &QTabWidget::currentChanged, this, [this](int tab) {
+        // The panel at the width last given to it, on either tab.
+        if (CPreviewPanel* panel = previewPanel(tab))
+            panel->showKeptWidth();
+    });
+    chrono::whenScaled(m_tabs, [this] { placeLists(); });
+    return m_tabs;
+}
+
+QTabWidget* SampleMainWindow::tabs() const
+{
+    return m_tabs;
+}
+
+QToolButton* SampleMainWindow::detailsButton() const
+{
+    return m_detailsButton;
+}
+
+QAction* SampleMainWindow::showDetails() const
+{
+    return m_showDetails;
+}
+
+CPreviewPanel* SampleMainWindow::previewPanel(int tab) const
+{
+    return m_panels.value(tab, nullptr);
+}
+
+QRect SampleMainWindow::tabPane() const
+{
+    // The frame the style draws round the tab pages, asked as the tab widget asks it: with the tab bar and the corner
+    // buttons.
+    QStyleOptionTabWidgetFrame option;
+    option.initFrom(m_tabs);
+    option.shape = m_tabs->tabBar()->shape();
+    option.lineWidth = m_tabs->style()->pixelMetric(QStyle::PM_DefaultFrameWidth, nullptr, m_tabs);
+    option.tabBarSize = m_tabs->tabBar()->sizeHint();
+    option.tabBarRect = m_tabs->tabBar()->geometry();
+    option.selectedTabRect = m_tabs->tabBar()->tabRect(m_tabs->currentIndex()).translated(option.tabBarRect.topLeft());
+    if (QWidget* corner = m_tabs->cornerWidget(Qt::TopRightCorner); corner != nullptr && corner->isVisible())
+        option.rightCornerWidgetSize = corner->sizeHint();
+    return m_tabs->style()->subElementRect(QStyle::SE_TabWidgetTabPane, &option, m_tabs);
+}
+
+void SampleMainWindow::placeLists()
+{
+    // 12 pixels from the tab page's frame line to the list's, on every side: what the style puts between its frame and
+    // the page is taken off. The right margin holds the handle bar.
+    QWidget* shown = m_tabs->currentWidget();
+    if (shown == nullptr)
+        return;
+    const QRect pane = tabPane();
+    const int line = m_tabs->style()->pixelMetric(QStyle::PM_DefaultFrameWidth, nullptr, m_tabs);
+    const QRect page(shown->mapTo(m_tabs, QPoint(0, 0)), shown->size());
+    const int gap = scaledSize(listGap);
+    const QMargins margins(std::max(gap - (page.left() - pane.left() - line), 0),
+                           std::max(gap - (page.top() - pane.top() - line), 0),
+                           std::max(gap - (pane.right() - line - page.right()), 0),
+                           std::max(gap - (pane.bottom() - line - page.bottom()), 0));
+    for (QHBoxLayout* layout : std::as_const(m_pageLayouts)) {
+        if (layout->contentsMargins() != margins)
+            layout->setContentsMargins(margins);
+    }
+}
+
+bool SampleMainWindow::eventFilter(QObject* watched, QEvent* event)
+{
+    if (m_tabs != nullptr && watched == m_tabs->currentWidget()
+        && (event->type() == QEvent::Resize || event->type() == QEvent::Move))
+        placeLists();
+    return QMainWindow::eventFilter(watched, event);
 }

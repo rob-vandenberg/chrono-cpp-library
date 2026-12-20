@@ -21,22 +21,29 @@
 #include "chrono/look/program_scale.h"
 #include "chrono/look/window_colours.h"
 
+#include <QAbstractButton>
 #include <QCoreApplication>
 #include <QEvent>
+#include <QWindow>
 #include <QLayout>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
 #include <QScreen>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSettings>
 #include <QSplitterHandle>
+#include <QToolButton>
 
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_preview_panel.cpp 3.1.14
+// c_preview_panel.cpp 3.1.15
 
 // --- Version history ----------------------------------------------------
+// v3.1.15: As Chrono IP Scanner's pane: a switch shared by several panels, the handle bar right of the list, the window
+//          given back its room when dragged shut, opened outward at start, the room following a page of Settings
 // v3.1.14: Initial release: the preview panel beside a list, as in Chrono IP Scanner
 
 using chrono::ColourRole;
@@ -71,19 +78,10 @@ protected:
     }
 };
 
-// The layouts from the window down to the widget, so that it has its width now.
-void activateLayouts(QWidget* widget)
-{
-    QList<QLayout*> layouts;
-    for (QWidget* up = widget->parentWidget(); up != nullptr; up = up->parentWidget()) {
-        if (up->layout() != nullptr)
-            layouts.prepend(up->layout());
-        if (up->isWindow())
-            break;
-    }
-    for (QLayout* layout : std::as_const(layouts))
-        layout->activate();
-}
+// Kept on the window, which several panels may share (a main window's tabs).
+const char* const widenedProperty = "chronoPreviewWidened"; // a panel is open on it
+const char* const extraProperty = "chronoPreviewExtra";     // pixels it is wider than without the panel
+const char* const inwardProperty = "chronoPreviewInward";   // pixels the panel took from the list for want of room
 
 } // namespace
 
@@ -174,50 +172,74 @@ void CPreviewHandleBar::changeEvent(QEvent* event)
     QWidget::changeEvent(event);
 }
 
-CPreviewPanel::CPreviewPanel(QWidget* list, QWidget* panel, QSettings& settings, const QString& key, bool openAtFirst,
-                             QObject* parent)
-    : QObject(parent)
-    , m_list(list)
-    , m_panel(panel)
-    , m_settings(settings)
-    , m_key(key)
-    , m_splitter(new CPreviewSplitter)
-    , m_handleBar(new CPreviewHandleBar)
+int CPreviewPanel::extraWidth(const QWidget* window)
 {
+    return window->property(widenedProperty).toBool() ? window->property(extraProperty).toInt() : 0;
+}
+
+bool CPreviewPanel::widensWindow(const QWidget* window)
+{
+    return window->property(widenedProperty).toBool();
+}
+
+CPreviewPanel::CPreviewPanel(QWidget* section, QWidget* list, QWidget* panel, QAbstractButton* button,
+                             QSettings& settings, const QString& key, bool openAtFirst)
+    : QObject(section)
+    , m_section(section)
+    , m_settings(settings)
+    , m_openKey(key + QStringLiteral("-open"))
+    , m_widthKey(key + QStringLiteral("-width"))
+    , m_button(button)
+    , m_panel(panel)
+    , m_splitter(new CPreviewSplitter)
+    , m_handleBar(new CPreviewHandleBar(section))
+{
+    if (m_button == nullptr) {
+        // Its own switch, never seen: the handle bar opens and closes the panel.
+        m_button = new QToolButton(section);
+        m_button->hide();
+    }
+    m_button->setCheckable(true);
+    m_button->setChecked(m_settings.value(m_openKey, openAtFirst).toBool());
     if (m_panel->minimumWidth() == 0)
-        m_panel->setMinimumWidth(m_list->fontMetrics().averageCharWidth() * 14);
-    m_splitter->addWidget(m_list);
+        m_panel->setMinimumWidth(section->fontMetrics().averageCharWidth() * 14);
+    m_panel->setVisible(m_button->isChecked());
+    m_splitter->addWidget(list);
     m_splitter->addWidget(m_panel);
     m_splitter->setCollapsible(0, false);
-    m_splitter->setCollapsible(1, true);
     // A wider or narrower window goes to the panel; with the panel closed the list is all there is.
     m_splitter->setStretchFactor(0, 0);
     m_splitter->setStretchFactor(1, 1);
-    m_open = m_settings.value(m_key + QStringLiteral("-open"), openAtFirst).toBool();
-    m_panel->setVisible(m_open);
-    m_handleBar->setPanelOpen(m_open);
     m_splitter->installEventFilter(this);
-    connect(m_splitter, &QObject::destroyed, m_handleBar, &QObject::deleteLater);
-    connect(m_handleBar, &CPreviewHandleBar::clicked, this, [this] { setOpen(!m_open); });
-    // Dragged all the way shut: closed, and the window keeps its width; dragged wider or narrower: kept.
+    m_splitter->handle(1)->installEventFilter(this);
+    section->installEventFilter(this);
+    connect(m_button, &QAbstractButton::toggled, this, [this](bool open) {
+        if (!m_quiet)
+            show(open);
+        emit openChanged(open);
+    });
+    // Its tab opens the panel, or closes it while it is open.
+    connect(m_handleBar, &CPreviewHandleBar::clicked, this, [this] { m_button->setChecked(!m_button->isChecked()); });
+    // Dragged shut past its least width: closed, as the switch says; dragged wider or narrower: kept.
     connect(m_splitter, &QSplitter::splitterMoved, this, [this] {
+        keepExtra();
         const int width = m_splitter->sizes().value(1);
-        if (width > 0) {
-            keepWidth();
-            return;
-        }
-        if (m_open) {
-            m_open = false;
-            m_grown = 0;
-            m_panel->hide();
-            m_settings.setValue(m_key + QStringLiteral("-open"), false);
-            m_handleBar->setPanelOpen(false);
-            emit openChanged(false);
+        if (width > 0)
+            m_settings.setValue(m_widthKey, double(width) / m_section->fontMetrics().height());
+        if (m_button->isChecked() != (width > 0)) {
+            setButton(width > 0);
+            m_settings.setValue(m_openKey, width > 0);
         }
     });
 }
 
-QWidget* CPreviewPanel::widget() const
+CPreviewPanel::~CPreviewPanel()
+{
+    // The handle bar stands in the window, which may outlive the section.
+    delete m_handleBar;
+}
+
+CPreviewSplitter* CPreviewPanel::splitter() const
 {
     return m_splitter;
 }
@@ -227,158 +249,298 @@ CPreviewHandleBar* CPreviewPanel::handleBar() const
     return m_handleBar;
 }
 
+QAbstractButton* CPreviewPanel::button() const
+{
+    return m_button;
+}
+
 bool CPreviewPanel::isOpen() const
 {
-    return m_open;
+    return m_button->isChecked();
 }
 
 void CPreviewPanel::setOpen(bool open)
 {
-    if (open == m_open)
-        return;
-    m_open = open;
-    if (open)
-        openOutward();
-    else
-        close();
-    m_settings.setValue(m_key + QStringLiteral("-open"), open);
-    m_handleBar->setPanelOpen(open);
+    m_button->setChecked(open);
+}
+
+void CPreviewPanel::followSection()
+{
+    m_followsSection = true;
+}
+
+void CPreviewPanel::setButton(bool open)
+{
+    // The other panels on the switch follow it; this one already is as the mouse left it.
+    m_quiet = true;
+    m_button->setChecked(open);
+    m_quiet = false;
+}
+
+void CPreviewPanel::showKeptWidth()
+{
+    // Another tab of the same window: the window is already as wide as it needs, the panel only takes its width.
+    if (m_button->isChecked() && m_splitter->width() > 0) {
+        m_panel->show();
+        const int panel = std::clamp(width(), m_panel->minimumWidth(),
+                                     std::max(m_panel->minimumWidth(), m_panel->maximumWidth()));
+        m_splitter->setSizes({std::max(0, m_splitter->width() - m_splitter->handleWidth() - panel), panel});
+        placeHandleBar();
+    }
+}
+
+int CPreviewPanel::width() const
+{
+    // Its width in lines of text, so it grows with the program's scale.
+    const double lines = m_settings.value(m_widthKey, 0.0).toDouble();
+    return qRound((lines > 0 ? lines : firstWidthInLines) * m_section->fontMetrics().height());
+}
+
+void CPreviewPanel::show(bool open)
+{
+    // Closed, the panel is hidden with its handle, so the list runs to the edge.
+    if (open) {
+        openOutward(width());
+    } else {
+        refreshExtra();
+        m_panel->hide();
+        if (m_section->isVisibleTo(m_section->window()))
+            giveBackRoom();
+    }
+    m_settings.setValue(m_openKey, open);
     placeHandleBar();
-    emit openChanged(open);
 }
 
-int CPreviewPanel::keptWidth() const
+int CPreviewPanel::contentWidth() const
 {
-    // In lines of text, so it grows with the program's scale.
-    const double lines = m_settings.value(m_key + QStringLiteral("-width"), 0.0).toDouble();
-    const int line = m_list->fontMetrics().height();
-    return qRound((lines > 0 ? lines : firstWidthInLines) * line);
+    const QWidget* window = m_section->window();
+    if (!m_panel->isVisible())
+        return m_splitter->width();
+    return m_splitter->sizes().value(0) + (widensWindow(window) ? window->property(inwardProperty).toInt() : 0);
 }
 
-void CPreviewPanel::keepWidth()
+void CPreviewPanel::openOutward(int wanted)
 {
-    const int width = m_splitter->sizes().value(1);
-    if (m_panel->isVisible() && width > 0)
-        m_settings.setValue(m_key + QStringLiteral("-width"), double(width) / m_list->fontMetrics().height());
-}
-
-void CPreviewPanel::openOutward()
-{
-    QWidget* window = m_splitter->window();
-    activateLayouts(m_splitter);
+    QWidget* window = m_section->window();
+    // A tab not in view: the window is widened by the tab that is; this panel takes its width when its tab shows.
+    if (window != m_section && !m_section->isVisibleTo(window)) {
+        m_panel->show();
+        return;
+    }
+    activateLayouts();
     const int handle = m_splitter->handleWidth();
-    const int content = m_splitter->width();
+    const int content = contentWidth();
     // At least its least width, at most half the list as it is without the panel.
     const int least = m_panel->minimumWidth();
     const int most = std::max(least, content / 2);
-    const int wanted = std::clamp(keptWidth(), least, most);
+    const int panel = std::clamp(wanted, least, most);
     m_panel->setMaximumWidth(most);
-    int grow = wanted + handle;
-    if (window == m_splitter || !window->isVisible() || window->isMaximized() || window->isFullScreen()
-        || window->screen() == nullptr) {
+    const int base = window->width() - extraWidth(window);
+    int grow = panel + handle;
+    if (window == m_section || window->isMaximized() || window->isFullScreen() || window->screen() == nullptr) {
         grow = 0;
     } else {
         // To the right as far as the screen has room; then the whole window moves left; only then the list gives.
         const QRect frame = window->frameGeometry();
         const int frameWidth = frame.width() - window->width();
         const QRect room = window->screen()->availableGeometry();
-        grow = std::clamp(grow, 0, std::max(0, room.width() - frameWidth - window->width()));
-        const int right = frame.left() + frameWidth + window->width() + grow - 1;
+        grow = std::clamp(grow, 0, std::max(0, room.width() - frameWidth - base));
+        const int right = frame.left() + frameWidth + base + grow - 1;
         if (right > room.right())
             window->move(window->pos() - QPoint(std::min(right - room.right(), frame.left() - room.left()), 0));
     }
-    m_grown = grow;
+    const int inward = panel + handle - grow;
+    window->setProperty(widenedProperty, true);
+    window->setProperty(inwardProperty, inward);
+    window->setProperty(extraProperty, grow);
     m_panel->show();
-    // The splitter shows the panel's bar when it handles its layout request: now, before the sizes are given.
+    // The splitter shows the panel's handle when it handles its layout request: now, before the sizes are given.
     QCoreApplication::sendPostedEvents(m_splitter, QEvent::LayoutRequest);
-    m_plannedList = std::max(0, content - (wanted + handle - grow));
+    m_plannedList = std::max(0, content - inward);
     m_plannedSplit = content + grow;
-    if (grow > 0)
-        window->resize(window->width() + grow, window->height());
+    if (window->width() != base + grow)
+        window->resize(base + grow, window->height());
     applyPlan();
+}
+
+void CPreviewPanel::openInside(int wanted)
+{
+    // At the start the window's size, kept or first, already holds the open panel: the panel takes its room from the
+    // list, and the window counts that room as added, so closing makes it narrower by it.
+    QWidget* window = m_section->window();
+    if (window != m_section && !m_section->isVisibleTo(window)) {
+        m_panel->show();
+        return;
+    }
+    activateLayouts();
+    const int handle = m_splitter->handleWidth();
+    const int split = m_splitter->width();
+    // At least its least width, at most half the list as it is once the panel is closed.
+    const int least = m_panel->minimumWidth();
+    const int most = std::max(least, (split - handle) / 3);
+    const int panel = std::clamp(wanted, least, most);
+    m_panel->setMaximumWidth(std::max(panel, (split - handle - panel) / 2));
+    const bool fixed = window == m_section || window->isMaximized() || window->isFullScreen();
+    const int grow = fixed ? 0 : panel + handle;
+    window->setProperty(widenedProperty, true);
+    window->setProperty(inwardProperty, panel + handle - grow);
+    window->setProperty(extraProperty, grow);
+    m_panel->show();
+    QCoreApplication::sendPostedEvents(m_splitter, QEvent::LayoutRequest);
+    m_plannedList = std::max(0, split - handle - panel);
+    m_plannedSplit = split;
+    applyPlan();
+}
+
+void CPreviewPanel::activateLayouts()
+{
+    // The layouts from the window down to the splitter, so that it has its width now.
+    QList<QLayout*> layouts;
+    for (QWidget* up = m_splitter->parentWidget(); up != nullptr; up = up->parentWidget()) {
+        if (up->layout() != nullptr)
+            layouts.prepend(up->layout());
+        if (up->isWindow())
+            break;
+    }
+    for (QLayout* layout : std::as_const(layouts))
+        layout->activate();
 }
 
 void CPreviewPanel::applyPlan()
 {
     if (m_plannedSplit < 0)
         return;
-    activateLayouts(m_splitter);
+    activateLayouts();
     if (m_splitter->width() != m_plannedSplit)
         return; // the window system has not given the size yet: the splitter's resize brings it here again
+    const int panel = m_splitter->width() - m_splitter->handleWidth() - m_plannedList;
     m_plannedSplit = -1;
-    m_splitter->setSizes({m_plannedList, std::max(0, m_splitter->width() - m_splitter->handleWidth() - m_plannedList)});
-    keepWidth();
+    m_splitter->setSizes({m_plannedList, std::max(0, panel)});
+    keepExtra();
     placeHandleBar();
 }
 
-void CPreviewPanel::close()
+void CPreviewPanel::refreshExtra()
 {
-    keepWidth();
-    m_plannedSplit = -1;
-    m_panel->hide();
-    QWidget* window = m_splitter->window();
+    // The panel's width as the splitter has it now, also while the section is being hidden.
+    QWidget* window = m_section->window();
+    if (m_panel->isHidden() || !widensWindow(window) || m_plannedSplit >= 0)
+        return;
+    window->setProperty(extraProperty, std::max(0, m_splitter->sizes().value(1) + m_splitter->handleWidth()
+                                                       - window->property(inwardProperty).toInt()));
+}
+
+void CPreviewPanel::keepExtra()
+{
+    // Open and in view: the window is wider by the panel and its handle, less what the list gave up.
+    QWidget* window = m_section->window();
+    if (!m_panel->isVisible() || !widensWindow(window) || !m_section->isVisible() || m_plannedSplit >= 0)
+        return;
+    const int panel = m_splitter->sizes().value(1);
+    window->setProperty(extraProperty,
+                        std::max(0, panel + m_splitter->handleWidth() - window->property(inwardProperty).toInt()));
+    if (panel > 0)
+        m_settings.setValue(m_widthKey, double(panel) / m_section->fontMetrics().height());
+}
+
+void CPreviewPanel::giveBackRoom()
+{
     // Narrower by what the panel added, where the window stands now: it never moves back.
-    if (m_grown > 0 && window != m_splitter && !window->isMaximized() && !window->isFullScreen())
-        window->resize(window->width() - m_grown, window->height());
-    m_grown = 0;
+    QWidget* window = m_section->window();
+    m_plannedSplit = -1;
+    if (!widensWindow(window))
+        return;
+    const int extra = extraWidth(window);
+    window->setProperty(widenedProperty, false);
+    window->setProperty(extraProperty, 0);
+    window->setProperty(inwardProperty, 0);
+    if (extra > 0 && !window->isMaximized() && !window->isFullScreen())
+        window->resize(window->width() - extra, window->height());
 }
 
 void CPreviewPanel::placeHandleBar()
 {
-    QWidget* window = m_splitter->window();
-    if (window == m_splitter) {
+    // In the window's margin right of the list or of the open panel, as tall as their part in view, while the section
+    // is shown.
+    QWidget* host = m_section->window();
+    if (m_handleBar == nullptr)
+        return;
+    if (host == m_section) {
         m_handleBar->hide();
         return;
     }
-    if (m_window != window) {
-        if (m_window != nullptr)
-            m_window->removeEventFilter(this);
-        m_window = window;
-        m_handleBar->setParent(window);
-        window->installEventFilter(this);
+    if (m_handleBar->parentWidget() != host) {
+        m_handleBar->setParent(host);
+        for (QWidget* up = m_section->parentWidget(); up != nullptr; up = up->parentWidget()) {
+            if (auto* area = qobject_cast<QScrollArea*>(up)) {
+                m_area = area;
+                connect(area->verticalScrollBar(), &QScrollBar::valueChanged, this, &CPreviewPanel::placeHandleBar);
+                break;
+            }
+        }
     }
-    if (!m_splitter->isVisible()) {
-        m_handleBar->hide();
-        return;
+    const bool open = m_panel->isVisible() && m_splitter->sizes().value(1) > 0;
+    m_handleBar->setPanelOpen(open);
+    const QRect list(m_splitter->mapTo(host, QPoint(0, 0)), m_splitter->size());
+    QRect bar(list.right() + 1, list.top(), scaledSize(marginWidth), list.height());
+    if (m_area != nullptr) {
+        bar.moveLeft(m_area->mapTo(host, QPoint(m_area->width(), 0)).x());
+        const QRect view(m_area->viewport()->mapTo(host, QPoint(0, 0)), m_area->viewport()->size());
+        bar.setTop(std::max(bar.top(), view.top()));
+        bar.setBottom(std::min(bar.bottom(), view.bottom()));
     }
-    // In the window's right margin, as tall as the list.
-    const QPoint top = m_splitter->mapTo(window, QPoint(0, 0));
-    const int width = scaledSize(marginWidth);
-    m_handleBar->setGeometry(window->width() - width, top.y(), width, m_splitter->height());
-    m_handleBar->setPanelOpen(m_open);
-    m_handleBar->show();
+    m_handleBar->setGeometry(bar);
+    m_handleBar->setVisible(m_section->isVisible() && bar.height() > 0);
     m_handleBar->raise();
 }
 
 bool CPreviewPanel::eventFilter(QObject* watched, QEvent* event)
 {
-    switch (event->type()) {
-    case QEvent::Resize:
-        if (watched == m_splitter) {
+    // Open or closed as it was left, once the list has its width: open, it opens outward.
+    if (watched == m_splitter && event->type() == QEvent::Resize && !m_shown && m_splitter->width() > 0) {
+        m_shown = true;
+        // While the window first shows, its size holds the panel; a page that shows later widens it.
+        const QWindow* handle = m_section->window()->windowHandle();
+        if (m_button->isChecked() && (handle == nullptr || !handle->isVisible()))
+            openInside(width());
+        else if (m_button->isChecked())
+            openOutward(width());
+        else
+            m_panel->hide();
+    } else if (watched == m_splitter && event->type() == QEvent::Resize) {
+        // After the splitter has shared out its new width itself.
+        QMetaObject::invokeMethod(this, [this] {
             applyPlan();
-            // The first time it shows, an open panel takes its kept width; the list has the rest.
-            if (!m_sized && m_splitter->isVisible()) {
-                m_sized = true;
-                if (m_open) {
-                    const int handle = m_splitter->handleWidth();
-                    const int room = m_splitter->width() - handle;
-                    const int least = m_panel->minimumWidth();
-                    const int wanted = std::clamp(keptWidth(), least, std::max(least, room / 2));
-                    m_splitter->setSizes({std::max(0, room - wanted), wanted});
+            keepExtra();
+        }, Qt::QueuedConnection);
+    }
+    // A page of a Settings window: arriving on it with the panel open widens the window, leaving it narrows it again.
+    if (m_followsSection && watched == m_section && !event->spontaneous()) {
+        if (event->type() == QEvent::Hide && !m_panel->isHidden()) {
+            refreshExtra();
+            giveBackRoom();
+            m_panel->hide();
+        } else if (event->type() == QEvent::Show && m_shown && m_button->isChecked()) {
+            QMetaObject::invokeMethod(this, [this] {
+                if (m_section->isVisible() && m_button->isChecked()) {
+                    openOutward(width());
+                    placeHandleBar();
                 }
-            }
+            }, Qt::QueuedConnection);
         }
+    }
+    if ((watched == m_splitter && (event->type() == QEvent::Resize || event->type() == QEvent::Move))
+        || (watched == m_section && (event->type() == QEvent::Show || event->type() == QEvent::Hide)))
         placeHandleBar();
-        break;
-    case QEvent::Move:
-    case QEvent::Show:
-    case QEvent::Hide:
-    case QEvent::ParentChange:
-        if (watched == m_splitter)
+    // The handle let go with the panel dragged shut: the panel and its handle out of the way, the window narrower, and
+    // the handle bar in their place.
+    if (watched == m_splitter->handle(1) && event->type() == QEvent::MouseButtonRelease
+        && m_splitter->sizes().value(1) == 0) {
+        QMetaObject::invokeMethod(this, [this] {
+            m_panel->hide();
+            giveBackRoom();
             placeHandleBar();
-        break;
-    default:
-        break;
+        }, Qt::QueuedConnection);
     }
     return QObject::eventFilter(watched, event);
 }

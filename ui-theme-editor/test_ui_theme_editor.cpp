@@ -20,6 +20,7 @@
 #include "colour_editor_window.h"
 #include "colour_names.h"
 #include "qt_arguments.h"
+#include "qt_platform.h"
 #include "sample_main_window.h"
 #include "sample_settings_window.h"
 #include "window_layout.h"
@@ -29,13 +30,25 @@
 #include "chrono/look/theme.h"
 #include "chrono/look/ui_theme_file.h"
 #include "chrono/look/window_colours.h"
+#include "chrono/message_box/c_message_box.h"
 #include "chrono/preview_panel/c_preview_panel.h"
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
+#include <QFileDialog>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QScrollArea>
+#include <QCursor>
+#include <QTableWidget>
+#include <QWindow>
+#include <QToolButton>
 #include <QTabBar>
 #include <QTabWidget>
+#include <QPointer>
 #include <QTimer>
+#include <QDir>
 #include <QFile>
 #include <QImage>
 #include <QRadioButton>
@@ -52,9 +65,11 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.14
+// test_ui_theme_editor.cpp 3.1.15
 
 // --- Version history ----------------------------------------------------
+// v3.1.15: The (i), the menu and the handle bar in step; the handle bar right of the list; a Settings page widens; the
+//          editor's window buttons; closing the editor; the question about changes not saved
 // v3.1.14: Click to find, the first layout and the kept places
 // v3.1.13: Initial release
 
@@ -75,7 +90,11 @@ QList<QImage> screens(SampleMainWindow& mainWindow, SampleSettingsWindow& settin
     QList<QImage> images{mainWindow.grab().toImage()};
     for (int section = 0; section < settingsWindow.sectionCount(); ++section) {
         settingsWindow.setCurrentSection(section);
-        QCoreApplication::sendPostedEvents();
+        // A page with the preview panel widens the window, and its wrapped text takes its height a round later.
+        for (int round = 0; round < 5; ++round) {
+            QCoreApplication::sendPostedEvents();
+            QCoreApplication::processEvents();
+        }
         images << settingsWindow.grab().toImage();
     }
     QMenu* menu = mainWindow.menuBar()->actions().constFirst()->menu();
@@ -119,9 +138,16 @@ private slots:
     void theSwitchTellsTheOtherTheme();
     void theEditorSavesWhatItShows();
     void qtGetsNoGrab();
+    void onWaylandTheEditorRunsThroughXwayland();
     void aClickShowsTheColoursOfTheElement();
     void aClickedButtonStillOpensItsMessageBox();
     void theWindowsOpenInTheFirstLayoutAndKeepTheirPlaces();
+    void theDetailsButtonTheMenuAndTheHandleBarAreOneSwitch();
+    void theHandleBarStandsRightOfTheListInBothWindows();
+    void aPageOfSettingsWithThePanelWidensTheWindow();
+    void theEditorButtonsBringBackTheSampleWindows();
+    void closingTheEditorClosesTheProgram();
+    void changesNotSavedAreAskedAboutOnClosing();
 
 private:
     QTemporaryDir m_folder;
@@ -129,6 +155,8 @@ private:
 
 void TestUiThemeEditor::initTestCase()
 {
+    // The file dialogs start in the home folder: the test's own folder, never the real one.
+    qputenv("HOME", m_folder.path().toLocal8Bit());
     QApplication::setStyle(new chrono::ScaledStyle(QStyleFactory::create(QStringLiteral("Fusion"))));
     chrono::useLibraryLook();
 }
@@ -232,6 +260,20 @@ void TestUiThemeEditor::qtGetsNoGrab()
     QCOMPARE(QByteArray(arguments.at(1)), QByteArray("--light"));
     QCOMPARE(QByteArray(arguments.at(2)), QByteArray("-nograb"));
     QCOMPARE(arguments.at(3), nullptr);
+}
+
+void TestUiThemeEditor::onWaylandTheEditorRunsThroughXwayland()
+{
+    // A Wayland session, told either way, with Xwayland's display: through Xwayland.
+    QCOMPARE(qtPlatformFor("wayland-0", "wayland", ":0", ""), QByteArray("xcb"));
+    QCOMPARE(qtPlatformFor("wayland-0", "", ":0", ""), QByteArray("xcb"));
+    QCOMPARE(qtPlatformFor("", "wayland", ":0", ""), QByteArray("xcb"));
+    // X11: Qt's own choice, nothing changes.
+    QCOMPARE(qtPlatformFor("", "x11", ":0", ""), QByteArray());
+    // Wayland without Xwayland: Qt's own choice, so the editor still starts.
+    QCOMPARE(qtPlatformFor("wayland-0", "wayland", "", ""), QByteArray());
+    // A platform the person chose stays.
+    QCOMPARE(qtPlatformFor("wayland-0", "wayland", ":0", "wayland"), QByteArray());
 }
 
 // The group of the colour editor's list that holds the role: 0 is the base colours.
@@ -340,11 +382,13 @@ void TestUiThemeEditor::theWindowsOpenInTheFirstLayoutAndKeepTheirPlaces()
         mainWindow.show();
         QVERIFY(QTest::qWaitForWindowExposed(&mainWindow));
         const QRect room = QGuiApplication::primaryScreen()->availableGeometry();
-        QCOMPARE(editor.geometry(), QRect(room.topLeft(), QSize(465, 785)));
+        QCOMPARE(editor.geometry(), QRect(room.topLeft(), QSize(601, 785)));
         QCOMPARE(settingsWindow.geometry(), QRect(QPoint(room.right() + 1 - 900, room.top()), QSize(900, 600)));
-        QCOMPARE(mainWindow.geometry(), QRect(room.topLeft() + QPoint(465 + 39, 142), QSize(1000, 680)));
+        // The preview panel is open at the first start, inside the window's first size: 39 right of the editor.
+        QTRY_VERIFY(CPreviewPanel::extraWidth(&mainWindow) > 0);
+        QCOMPARE(mainWindow.geometry(), QRect(room.topLeft() + QPoint(601 + 39, 142), QSize(1000, 680)));
         // Each one moved and made a different size; that is kept when it closes.
-        editor.setGeometry(10, 20, 500, 700);
+        editor.setGeometry(10, 20, 650, 700);
         settingsWindow.setGeometry(1000, 30, 820, 560);
         mainWindow.setGeometry(400, 200, 1100, 700);
         editor.close();
@@ -361,9 +405,276 @@ void TestUiThemeEditor::theWindowsOpenInTheFirstLayoutAndKeepTheirPlaces()
     settingsWindow.show();
     mainWindow.show();
     QVERIFY(QTest::qWaitForWindowExposed(&mainWindow));
-    QCOMPARE(editor.geometry(), QRect(10, 20, 500, 700));
+    QCOMPARE(editor.geometry(), QRect(10, 20, 650, 700));
     QCOMPARE(settingsWindow.geometry(), QRect(1000, 30, 820, 560));
-    QCOMPARE(mainWindow.geometry(), QRect(400, 200, 1100, 700));
+    QTRY_COMPARE(mainWindow.geometry(), QRect(400, 200, 1100, 700));
+}
+
+namespace {
+
+// Answers each modal window as it opens, in turn: "save", "dont-save", "cancel" for the question, "file:<path>" or
+// "no-file" for the file dialog, "ok" for a warning.
+class Answers : public QObject
+{
+public:
+    explicit Answers(const QStringList& steps)
+        : m_steps(steps)
+    {
+        m_timer.setInterval(20);
+        connect(&m_timer, &QTimer::timeout, this, [this] { answer(); });
+        m_timer.start();
+    }
+
+    QStringList asked;
+
+private:
+    void answer()
+    {
+        QWidget* modal = QApplication::activeModalWidget();
+        if (modal == nullptr || modal == m_last || m_steps.isEmpty())
+            return;
+        m_last = modal;
+        const QString step = m_steps.takeFirst();
+        if (auto* box = qobject_cast<CMessageBox*>(modal)) {
+            asked.append(box->text());
+            const CMessageBox::StandardButton button = step == QLatin1String("save") ? CMessageBox::Save
+                : step == QLatin1String("dont-save")                                ? CMessageBox::Discard
+                : step == QLatin1String("cancel")                                   ? CMessageBox::Cancel
+                                                                                    : CMessageBox::Ok;
+            // Queued, so that a window the answer opens is answered in turn.
+            QMetaObject::invokeMethod(box->button(button), &QAbstractButton::click, Qt::QueuedConnection);
+        } else if (auto* files = qobject_cast<QFileDialog*>(modal)) {
+            asked.append(QStringLiteral("file dialog"));
+            if (step.startsWith(QLatin1String("file:"))) {
+                // Typed into its name field, as a person does.
+                if (auto* name = files->findChild<QLineEdit*>(QStringLiteral("fileNameEdit")))
+                    name->setText(step.mid(5));
+                QMetaObject::invokeMethod(files, "accept", Qt::QueuedConnection);
+            } else {
+                QMetaObject::invokeMethod(files, &QDialog::reject, Qt::QueuedConnection);
+            }
+        }
+    }
+
+    QStringList m_steps;
+    QTimer m_timer;
+    QPointer<QWidget> m_last;
+};
+
+// A change by hand: the base colour of the first role of the first group.
+void changeAColour(ColourEditorWindow& editor)
+{
+    editor.findChild<QListWidget*>()->setCurrentRow(1);
+    auto* base = editor.findChild<QComboBox*>();
+    base->setCurrentIndex((base->currentIndex() + 1) % base->count());
+}
+
+QRect placeIn(const QWidget* widget, const QWidget* window)
+{
+    return {widget->mapTo(window, QPoint(0, 0)), widget->size()};
+}
+
+} // namespace
+
+void TestUiThemeEditor::theDetailsButtonTheMenuAndTheHandleBarAreOneSwitch()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("switch.ini")), QSettings::IniFormat);
+    SampleMainWindow mainWindow(settings);
+    mainWindow.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&mainWindow));
+    QToolButton* details = mainWindow.detailsButton();
+    QAction* menu = mainWindow.showDetails();
+    CPreviewHandleBar* bar = mainWindow.previewPanel(0)->handleBar();
+    // The round (i) at the far right of the tab bar, as in Chrono IP Scanner.
+    QCOMPARE(details->toolTip(), QStringLiteral("Details"));
+    QWidget* corner = mainWindow.tabs()->cornerWidget(Qt::TopRightCorner);
+    QVERIFY(corner->isAncestorOf(details));
+    for (QToolButton* other : corner->findChildren<QToolButton*>())
+        QVERIFY(other == details || other->x() < details->x());
+    QCOMPARE(menu->text(), QStringLiteral("Show &details"));
+    // Open at the first start: all three say so.
+    QVERIFY(details->isChecked() && menu->isChecked());
+    QTRY_VERIFY(bar->isPanelOpen());
+    const int opened = mainWindow.width();
+    details->click();
+    QVERIFY(!menu->isChecked());
+    QTRY_VERIFY(!bar->isPanelOpen());
+    QVERIFY(!mainWindow.previewPanel(0)->isOpen() && !mainWindow.previewPanel(1)->isOpen());
+    QTRY_VERIFY(mainWindow.width() < opened);
+    menu->trigger();
+    QVERIFY(details->isChecked());
+    QTRY_VERIFY(bar->isPanelOpen());
+    QTest::mouseClick(bar, Qt::LeftButton, {}, bar->tab().center());
+    QVERIFY(!details->isChecked() && !menu->isChecked());
+    QTRY_VERIFY(!bar->isPanelOpen());
+    // The other tab shares the switch and the widening: switching tabs never makes the window jump.
+    details->click();
+    QTRY_VERIFY(CPreviewPanel::extraWidth(&mainWindow) > 0);
+    const int widened = mainWindow.width();
+    mainWindow.tabs()->setCurrentIndex(1);
+    QTRY_VERIFY(mainWindow.previewPanel(1)->handleBar()->isPanelOpen());
+    QCOMPARE(mainWindow.width(), widened);
+}
+
+void TestUiThemeEditor::theHandleBarStandsRightOfTheListInBothWindows()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("bar.ini")), QSettings::IniFormat);
+    SampleMainWindow mainWindow(settings);
+    SampleSettingsWindow settingsWindow(&settings);
+    mainWindow.show();
+    settingsWindow.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&mainWindow));
+    // The main window: directly right of the list or the open panel, in the 12 pixels the tab page leaves.
+    CPreviewPanel* panel = mainWindow.previewPanel(0);
+    const QRect split = placeIn(panel->splitter(), &mainWindow);
+    QTRY_COMPARE(panel->handleBar()->geometry(), QRect(split.right() + 1, split.top(), 12, split.height()));
+    QVERIFY(panel->handleBar()->geometry().right() < placeIn(mainWindow.tabs(), &mainWindow).right());
+    // The Settings window: at the right edge of the page's scroll area, inside what is in view.
+    settingsWindow.setCurrentSection(3);
+    CPreviewHandleBar* bar = settingsWindow.findChild<CPreviewHandleBar*>();
+    QVERIFY(bar != nullptr);
+    QTRY_VERIFY(bar->isVisible());
+    QScrollArea* area = nullptr;
+    for (QWidget* up = settingsWindow.findChild<CPreviewSplitter*>(); up != nullptr; up = up->parentWidget()) {
+        if ((area = qobject_cast<QScrollArea*>(up)) != nullptr)
+            break;
+    }
+    QVERIFY(area != nullptr);
+    QTRY_COMPARE(bar->x(), area->mapTo(&settingsWindow, QPoint(area->width(), 0)).x());
+    const QRect view = placeIn(area->viewport(), &settingsWindow);
+    QVERIFY(bar->geometry().top() >= view.top() && bar->geometry().bottom() <= view.bottom());
+}
+
+void TestUiThemeEditor::aPageOfSettingsWithThePanelWidensTheWindow()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("page.ini")), QSettings::IniFormat);
+    SampleSettingsWindow settingsWindow(&settings);
+    settingsWindow.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&settingsWindow));
+    settingsWindow.setCurrentSection(0);
+    const int narrow = settingsWindow.width();
+    // Arriving on Services, whose panel is open at the first start: wider; leaving it: as before.
+    settingsWindow.setCurrentSection(3);
+    QTRY_VERIFY(settingsWindow.width() > narrow);
+    QTRY_COMPARE(settingsWindow.width(), narrow + CPreviewPanel::extraWidth(&settingsWindow));
+    settingsWindow.setCurrentSection(0);
+    QTRY_COMPARE(settingsWindow.width(), narrow);
+    settingsWindow.setCurrentSection(3);
+    QTRY_VERIFY(settingsWindow.width() > narrow);
+}
+
+void TestUiThemeEditor::theEditorButtonsBringBackTheSampleWindows()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("buttons.ini")), QSettings::IniFormat);
+    SampleMainWindow mainWindow(settings);
+    SampleSettingsWindow settingsWindow(&settings);
+    ColourEditorWindow editor(true);
+    editor.setSampleWindows(&mainWindow, &settingsWindow);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    // In the top row after Save..., in this order.
+    QPushButton* save = nullptr;
+    for (QPushButton* button : editor.findChildren<QPushButton*>()) {
+        if (button->text() == QStringLiteral("&Save..."))
+            save = button;
+    }
+    QVERIFY(save != nullptr);
+    QCOMPARE(editor.mainWindowButton()->text(), QStringLiteral("&Main window"));
+    QCOMPARE(editor.settingsWindowButton()->text(), QStringLiteral("Se&ttings window"));
+    QVERIFY(editor.mainWindowButton()->x() > save->x());
+    QVERIFY(editor.settingsWindowButton()->x() > editor.mainWindowButton()->x());
+    QCOMPARE(editor.mainWindowButton()->y(), save->y());
+    // Closed: opened again.
+    QVERIFY(!mainWindow.isVisible() && !settingsWindow.isVisible());
+    QTest::mouseClick(editor.mainWindowButton(), Qt::LeftButton);
+    QVERIFY(mainWindow.isVisible());
+    QTest::mouseClick(editor.settingsWindowButton(), Qt::LeftButton);
+    QVERIFY(settingsWindow.isVisible());
+    mainWindow.close();
+    QVERIFY(!mainWindow.isVisible());
+    QTest::mouseClick(editor.mainWindowButton(), Qt::LeftButton);
+    QVERIFY(mainWindow.isVisible());
+    // Open: to the front.
+    QTest::mouseClick(editor.settingsWindowButton(), Qt::LeftButton);
+    QTRY_VERIFY(settingsWindow.isActiveWindow());
+    QTest::mouseClick(editor.mainWindowButton(), Qt::LeftButton);
+    QTRY_VERIFY(mainWindow.isActiveWindow());
+}
+
+void TestUiThemeEditor::closingTheEditorClosesTheProgram()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("close.ini")), QSettings::IniFormat);
+    SampleMainWindow mainWindow(settings);
+    SampleSettingsWindow settingsWindow(&settings);
+    ColourEditorWindow editor(true);
+    editor.setSampleWindows(&mainWindow, &settingsWindow);
+    editor.show();
+    settingsWindow.show();
+    mainWindow.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&mainWindow));
+    QVERIFY(editor.close());
+    QVERIFY(!editor.isVisible() && !mainWindow.isVisible() && !settingsWindow.isVisible());
+    // No window is left open, so Qt ends the program (its last window closed; a test runs without Qt's event loop,
+    // which alone tells it).
+    for (QWindow* window : QGuiApplication::topLevelWindows())
+        QVERIFY2(!window->isVisible() || window->type() == Qt::ToolTip, qPrintable(window->title()));
+}
+
+void TestUiThemeEditor::changesNotSavedAreAskedAboutOnClosing()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("unsaved.ini")), QSettings::IniFormat);
+    SampleMainWindow mainWindow(settings);
+    SampleSettingsWindow settingsWindow(&settings);
+    ColourEditorWindow editor(true);
+    editor.setSampleWindows(&mainWindow, &settingsWindow);
+    editor.show();
+    mainWindow.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&mainWindow));
+    QVERIFY(!editor.hasUnsavedChanges());
+    changeAColour(editor);
+    QVERIFY(editor.hasUnsavedChanges());
+    const QString question = QStringLiteral("Save the changes to the UI theme?");
+    {
+        // Cancel: the program stays open.
+        Answers answers({QStringLiteral("cancel")});
+        QVERIFY(!editor.close());
+        QCOMPARE(answers.asked, QStringList({question}));
+        QVERIFY(editor.isVisible() && mainWindow.isVisible());
+    }
+    {
+        // Save, and the file dialog cancelled: stays open.
+        Answers answers({QStringLiteral("save"), QStringLiteral("no-file")});
+        QVERIFY(!editor.close());
+        QCOMPARE(answers.asked, QStringList({question, QStringLiteral("file dialog")}));
+        QVERIFY(editor.isVisible() && mainWindow.isVisible());
+    }
+    {
+        // Save, and the save fails (a folder that cannot be written to): told why, and stays open.
+        const QString locked = m_folder.filePath(QStringLiteral("locked"));
+        QVERIFY(QDir().mkpath(locked));
+        QVERIFY(QFile::setPermissions(locked, QFileDevice::ReadOwner | QFileDevice::ExeOwner));
+        Answers answers({QStringLiteral("save"), QStringLiteral("file:") + locked + QStringLiteral("/theme.ini"),
+                         QStringLiteral("ok")});
+        QVERIFY(!editor.close());
+        QCOMPARE(answers.asked.size(), 3);
+        QVERIFY(editor.isVisible() && mainWindow.isVisible());
+        QVERIFY(editor.hasUnsavedChanges());
+    }
+    {
+        // Save, and saved: the program closes, the file holds the theme.
+        const QString file = m_folder.filePath(QStringLiteral("saved-theme.ini"));
+        Answers answers({QStringLiteral("save"), QStringLiteral("file:") + file});
+        QVERIFY(editor.close());
+        QVERIFY(QFile::exists(file));
+        QVERIFY(!editor.isVisible() && !mainWindow.isVisible());
+    }
+    // Don't save: the program closes, nothing saved.
+    editor.show();
+    changeAColour(editor);
+    Answers answers({QStringLiteral("dont-save")});
+    QVERIFY(editor.close());
+    QCOMPARE(answers.asked, QStringList({question}));
+    QVERIFY(!editor.isVisible());
 }
 
 QTEST_MAIN(TestUiThemeEditor)

@@ -21,19 +21,22 @@
 #include "chrono/look/colour_table.h"
 
 #include <QHash>
+#include <QPointer>
 #include <QWidget>
 
 #include <functional>
 
 class QGridLayout;
 class QListWidget;
+class QPushButton;
 class QRadioButton;
 class QScrollArea;
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.h 3.1.14
+// colour_editor_window.h 3.1.15
 
 // --- Version history ----------------------------------------------------
+// v3.1.15: Buttons that bring back the sample windows; closing closes the program, asking to save changes first
 // v3.1.14: Click to find: showRoles
 // v3.1.13: Initial release: the colour editor of the UI Theme Editor
 
@@ -61,14 +64,28 @@ public:
     QWidget* roleLabel(chrono::ColourRole role) const;
     int openGroup() const;
 
+    // The sample windows the Main window and Settings window buttons bring back, and that close with the editor.
+    void setSampleWindows(QWidget* mainWindow, QWidget* settingsWindow);
+    QPushButton* mainWindowButton() const;
+    QPushButton* settingsWindowButton() const;
+    // Changes to the dark or the light UI theme since it was loaded or saved.
+    bool hasUnsavedChanges() const;
+
+protected:
+    // Closing the editor closes the program; changes not saved are asked about first.
+    void closeEvent(QCloseEvent* event) override;
+
 private:
     chrono::ColourTable& edited();
     void showGroup(int group);
     void addBaseRow(int row, chrono::BaseColour base);
     void addRoleRow(int row, chrono::ColourRole role);
     void changed();
+    void changedByHand();
     void askLoad();
-    void askSave();
+    // True when the UI theme was saved.
+    bool askSave();
+    void bringBack(QWidget* window);
 
     chrono::ColourTable m_dark;
     chrono::ColourTable m_light;
@@ -82,4 +99,10 @@ private:
     QList<chrono::ColourRole> m_found;
     QHash<chrono::ColourRole, QWidget*> m_roleLabels;
     std::function<void(const chrono::ColourTable&)> m_whenChanged;
+    QPushButton* m_mainWindowButton = nullptr;
+    QPushButton* m_settingsWindowButton = nullptr;
+    QPointer<QWidget> m_mainWindow;
+    QPointer<QWidget> m_settingsWindow;
+    bool m_unsavedDark = false;
+    bool m_unsavedLight = false;
 };

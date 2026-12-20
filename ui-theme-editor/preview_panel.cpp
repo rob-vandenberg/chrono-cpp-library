@@ -31,9 +31,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// preview_panel.cpp 3.1.14
+// preview_panel.cpp 3.1.15
 
 // --- Version history ----------------------------------------------------
+// v3.1.15: withPreview gives the panel in a section of its own, on a switch that may be shared
 // v3.1.14: The splitter bar and the handle bar are the library's preview panel part; click to find
 // v3.1.13: Initial release: the preview panel of the sample windows, its splitter bar and its handle bar
 
@@ -171,10 +172,12 @@ void PreviewPanel::paintEvent(QPaintEvent*)
     QPainter(this).fillRect(rect(), coloursOf(this).colour(ColourRole::FieldBackground));
 }
 
-QWidget* withPreview(QWidget* content, QSettings& settings, const QString& key)
+CPreviewPanel* withPreview(QWidget* content, QSettings& settings, const QString& key, QAbstractButton* button)
 {
-    // The shared preview panel part of the library: open at the first start, so its colours show.
-    auto* preview = new CPreviewPanel(content, new PreviewPanel, settings, key, true);
-    preview->setParent(preview->widget());
-    return preview->widget();
+    auto* section = new QWidget;
+    auto* row = new QHBoxLayout(section);
+    row->setContentsMargins(0, 0, 0, 0);
+    auto* preview = new CPreviewPanel(section, content, new PreviewPanel, button, settings, key, true);
+    row->addWidget(preview->splitter(), 1);
+    return preview;
 }

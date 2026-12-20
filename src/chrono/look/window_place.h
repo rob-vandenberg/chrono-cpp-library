@@ -25,9 +25,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// window_place.h 3.1.14
+// window_place.h 3.1.15
 
 // --- Version history ----------------------------------------------------
+// v3.1.15: Sized when made, before its parts get their first size, so an open preview panel opens inside the kept size
 // v3.1.14: setFirstPlace: where a window opens the first time, in place of the middle of the main window
 // v1.0.0: Moved into the Chrono C++ library
 // v0.3.127: setPlace: a window of a tab dragged out of another opens where it was let go

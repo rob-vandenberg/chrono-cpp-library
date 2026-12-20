@@ -26,6 +26,7 @@
 #include "chrono/message_box/c_message_box.h"
 
 #include <QButtonGroup>
+#include <QCloseEvent>
 #include <QColorDialog>
 #include <QComboBox>
 #include <QDir>
@@ -42,9 +43,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 3.1.14
+// colour_editor_window.cpp 3.1.15
 
 // --- Version history ----------------------------------------------------
+// v3.1.15: Buttons that bring back the sample windows; closing closes the program, asking to save changes first
 // v3.1.14: Click to find: showRoles highlights the colours of a clicked sample element
 // v3.1.13: Initial release: the colour editor of the UI Theme Editor
 
@@ -120,6 +122,11 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     auto* save = new QPushButton(QStringLiteral("&Save..."), this);
     top->addWidget(load);
     top->addWidget(save);
+    // Each brings its sample window back: opened again when it was closed, to the front when it is open.
+    m_mainWindowButton = new QPushButton(QStringLiteral("&Main window"), this);
+    m_settingsWindowButton = new QPushButton(QStringLiteral("Se&ttings window"), this);
+    top->addWidget(m_mainWindowButton);
+    top->addWidget(m_settingsWindowButton);
     column->addLayout(top);
     auto* middle = new QHBoxLayout;
     m_groups->addItem(QStringLiteral("Base colours"));
@@ -149,6 +156,8 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     });
     connect(load, &QPushButton::clicked, this, &ColourEditorWindow::askLoad);
     connect(save, &QPushButton::clicked, this, &ColourEditorWindow::askSave);
+    connect(m_mainWindowButton, &QPushButton::clicked, this, [this] { bringBack(m_mainWindow); });
+    connect(m_settingsWindowButton, &QPushButton::clicked, this, [this] { bringBack(m_settingsWindow); });
     m_groups->setCurrentRow(baseGroup);
 }
 
@@ -165,6 +174,74 @@ ColourTable& ColourEditorWindow::edited()
 void ColourEditorWindow::setWhenChanged(std::function<void(const ColourTable&)> whenChanged)
 {
     m_whenChanged = std::move(whenChanged);
+}
+
+void ColourEditorWindow::setSampleWindows(QWidget* mainWindow, QWidget* settingsWindow)
+{
+    m_mainWindow = mainWindow;
+    m_settingsWindow = settingsWindow;
+}
+
+QPushButton* ColourEditorWindow::mainWindowButton() const
+{
+    return m_mainWindowButton;
+}
+
+QPushButton* ColourEditorWindow::settingsWindowButton() const
+{
+    return m_settingsWindowButton;
+}
+
+bool ColourEditorWindow::hasUnsavedChanges() const
+{
+    return m_unsavedDark || m_unsavedLight;
+}
+
+void ColourEditorWindow::bringBack(QWidget* window)
+{
+    if (window == nullptr)
+        return;
+    if (window->isMinimized())
+        window->showNormal();
+    window->show();
+    window->raise();
+    window->activateWindow();
+}
+
+void ColourEditorWindow::closeEvent(QCloseEvent* event)
+{
+    // Changes not saved: saved first, left, or the program stays open (Cancel, or a Save that does not happen).
+    for (const bool dark : {true, false}) {
+        if (!(dark ? m_unsavedDark : m_unsavedLight))
+            continue;
+        // The UI theme the question is about is the one shown.
+        (dark ? m_darkChoice : m_lightChoice)->setChecked(true);
+        CMessageBox question(CMessageBox::Question, QStringLiteral("Colours - UI Theme Editor"),
+                             QStringLiteral("Save the changes to the UI theme?"),
+                             CMessageBox::Save | CMessageBox::Discard | CMessageBox::Cancel, this);
+        question.button(CMessageBox::Discard)->setText(QStringLiteral("Don't save"));
+        question.setDefaultButton(CMessageBox::Save);
+        question.setEscapeButton(CMessageBox::Cancel);
+        const int answer = question.exec();
+        if (answer == CMessageBox::Save && askSave())
+            continue;
+        if (answer == CMessageBox::Discard)
+            continue;
+        event->ignore();
+        return;
+    }
+    // Closing the editor closes the program: the sample windows close with it, keeping their places.
+    for (QWidget* window : {m_mainWindow.data(), m_settingsWindow.data()}) {
+        if (window != nullptr)
+            window->close();
+    }
+    event->accept();
+}
+
+void ColourEditorWindow::changedByHand()
+{
+    (m_isDark ? m_unsavedDark : m_unsavedLight) = true;
+    changed();
 }
 
 void ColourEditorWindow::changed()
@@ -261,7 +338,7 @@ void ColourEditorWindow::addBaseRow(int row, BaseColour base)
         edited().setBase(base, chosen);
         swatch->setColour(chosen);
         value->setText(chosen.name());
-        changed();
+        changedByHand();
     });
 }
 
@@ -310,7 +387,7 @@ void ColourEditorWindow::addRoleRow(int row, ColourRole role)
         edited().setShade(role, chrono::Shade{static_cast<BaseColour>(base->currentIndex()), lighter->value()});
         swatch->setColour(edited().colour(role));
         alone->hide();
-        changed();
+        changedByHand();
     };
     connect(base, &QComboBox::currentIndexChanged, this, apply);
     connect(lighter, &QSpinBox::valueChanged, this, apply);
@@ -318,7 +395,7 @@ void ColourEditorWindow::addRoleRow(int row, ColourRole role)
         edited().setColour(role, QColor());
         swatch->setColour(edited().colour(role));
         alone->hide();
-        changed();
+        changedByHand();
     });
 }
 
@@ -328,6 +405,8 @@ bool ColourEditorWindow::load(const QString& path, QString* problem)
     if (!loaded)
         return false;
     (loaded->isDark() ? m_dark : m_light) = *loaded;
+    // As it is in the file: nothing to save.
+    (loaded->isDark() ? m_unsavedDark : m_unsavedLight) = false;
     const bool switches = loaded->isDark() != m_isDark;
     (loaded->isDark() ? m_darkChoice : m_lightChoice)->setChecked(true);
     if (!switches) {
@@ -354,15 +433,19 @@ void ColourEditorWindow::askLoad()
         CMessageBox::warning(this, QStringLiteral("Load a UI theme"), problem);
 }
 
-void ColourEditorWindow::askSave()
+bool ColourEditorWindow::askSave()
 {
     const QString first = QDir::home().filePath(m_isDark ? QStringLiteral("my-dark-ui-theme.ini")
                                                          : QStringLiteral("my-light-ui-theme.ini"));
     const QString path = QFileDialog::getSaveFileName(this, QStringLiteral("Save the UI theme"), first,
                                                       QStringLiteral("UI theme files (*.ini);;All files (*)"));
     if (path.isEmpty())
-        return;
+        return false;
     QString problem;
-    if (!save(path, &problem))
+    if (!save(path, &problem)) {
         CMessageBox::warning(this, QStringLiteral("Save the UI theme"), problem);
+        return false;
+    }
+    (m_isDark ? m_unsavedDark : m_unsavedLight) = false;
+    return true;
 }

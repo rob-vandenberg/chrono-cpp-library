@@ -25,6 +25,7 @@
 #include "chrono/look/program_scale.h"
 #include "chrono/look/toolbar_icon.h"
 #include "chrono/look/window_colours.h"
+#include "chrono/preview_panel/c_preview_panel.h"
 #include "chrono/sections_window/c_scale_slider.h"
 #include "chrono/sections_window/c_search_field.h"
 #include "chrono/sections_window/c_settings_buttons.h"
@@ -46,9 +47,10 @@
 #include <QToolButton>
 
 // --- Version ------------------------------------------------------------
-// sample_settings_window.cpp 3.1.14
+// sample_settings_window.cpp 3.1.15
 
 // --- Version history ----------------------------------------------------
+// v3.1.15: The preview panel follows its page: arriving widens the window, leaving narrows it
 // v3.1.14: The library's preview panel; click to find
 // v3.1.13: Initial release: the sample Settings window of the UI Theme Editor
 
@@ -260,7 +262,10 @@ SamplePage* services(QSettings& settings)
 {
     auto* page = new SamplePage(QStringLiteral("Services"));
     QVBoxLayout* group = page->addGroup(QStringLiteral("Services to check"));
-    group->addWidget(withPreview(new SampleTree(true), settings, QStringLiteral("sample-settings-window-preview")));
+    CPreviewPanel* preview = withPreview(new SampleTree(true), settings, QStringLiteral("sample-settings-window-preview"));
+    // Its room comes and goes with this page, as in Chrono IP Scanner's Settings window.
+    preview->followSection();
+    group->addWidget(preview->splitter()->parentWidget());
     page->letGroupGrow(0);
     return page;
 }

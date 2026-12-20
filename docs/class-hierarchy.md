@@ -8,6 +8,7 @@ QWidget
 ├── CSectionsWindow                    the window with sections on the left
 │   └── CSettingsWindow                with OK / Cancel / Apply
 │       └── CShortcutsWindow           Keyboard Shortcuts
+├── CPreviewHandleBar                  the preview panel's handle bar beside the list
 ├── CSettingsSection  (+ CSettingsPart)  one page of a Settings window
 │   ├── CGeneralSection                General (with Check for updates)
 │   ├── CRegionalFormatsSection        Regional Formats
@@ -23,6 +24,7 @@ QDialog
 └── FixedDialog                        a dialog of fixed size
 
 QObject
+├── CPreviewPanel                       a list's preview panel: open, close, outward, kept
 ├── CUpdater                           check, download, install, restart
 ├── CPopupPlacement
 ├── CKeyPairs
@@ -36,6 +38,7 @@ QLineEdit            └── CSearchField
 QDialogButtonBox     └── CSettingsButtons
 QStyledItemDelegate  └── CRowEnds
 QSlider              └── CArrowSlider
+QSplitter            └── CPreviewSplitter    the bar between a list and its preview panel
 QEvent               └── CKeyPairEvent
 
 Stand-alone (no base class)

@@ -264,6 +264,10 @@ A program on library 3.0 builds on 3.1 unchanged; nothing on screen changes. Wha
 6. Since 3.1.14: the [preview panel](docs/preview-panel.md) part, `CPreviewPanel`, with the roles `SplitterGrip` (the
    dots on the splitter bar), `PreviewTab` and `PreviewTabArrow` (the handle bar's tab and its arrow), which makes 54
    roles; and `WindowPlace::setFirstPlace(window, place)`, where a window opens while no place is kept.
+7. Since 3.1.15: `CPreviewPanel` behaves as Chrono IP Scanner's details pane: a switch shared by several panels,
+   `followSection()` for a Settings page, the handle bar right of the list. Its constructor takes the section that
+   holds the list and the button; `splitter()` replaces `widget()`. `WindowPlace` sizes a window when it is made, so
+   an open panel opens inside the kept or first size.
 
 ## Windows
 

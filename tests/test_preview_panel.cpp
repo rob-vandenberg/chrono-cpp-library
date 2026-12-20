@@ -19,6 +19,7 @@
 #include "chrono/look/colour_table.h"
 #include "chrono/look/program_scale.h"
 #include "chrono/look/window_colours.h"
+#include "chrono/look/window_place.h"
 #include "chrono/preview_panel/c_preview_panel.h"
 
 #include <QApplication>
@@ -26,16 +27,24 @@
 #include <QImage>
 #include <QLabel>
 #include <QMap>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSettings>
 #include <QSplitterHandle>
+#include <QStackedWidget>
+#include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QToolButton>
 #include <QTreeWidget>
+#include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// test_preview_panel.cpp 3.1.14
+// test_preview_panel.cpp 3.1.15
 
 // --- Version history ----------------------------------------------------
+// v3.1.15: As Chrono IP Scanner: the handle bar right of the list, dragged shut narrows, opens inside its size at start, a
+//          scrolling page, a page of Settings, one switch for two tabs
 // v3.1.14: Initial release
 
 using chrono::ColourRole;
@@ -45,30 +54,68 @@ using chrono::scaledSize;
 namespace {
 
 const QColor arrowProbe(0xff, 0x00, 0xc8);
+constexpr int firstWidth = 400;
 
-// A window with a list and its preview panel, its right margin of 12 pixels free for the handle bar.
+// A list and its preview panel in a section with 12 pixels round it, the right one free for the handle bar.
+CPreviewPanel* addSection(QWidget* parent, QLayout* into, QSettings& settings, bool openAtFirst,
+                          QAbstractButton* button = nullptr, const QString& key = QStringLiteral("preview"))
+{
+    auto* section = new QWidget(parent);
+    auto* row = new QHBoxLayout(section);
+    row->setContentsMargins(scaledSize(12), scaledSize(12), scaledSize(12), scaledSize(12));
+    auto* panel = new CPreviewPanel(section, new QTreeWidget, new QLabel(QStringLiteral("Details of the device")),
+                                    button, settings, key, openAtFirst);
+    row->addWidget(panel->splitter());
+    if (into != nullptr)
+        into->addWidget(section);
+    return panel;
+}
+
+void showAt(QWidget& window)
+{
+    ColourTable colours = ColourTable::dark();
+    colours.setColour(ColourRole::PreviewTabArrow, arrowProbe);
+    chrono::giveOwnColours(&window, colours);
+    window.resize(firstWidth, 300);
+    window.move(0, 0);
+    window.show();
+}
+
+// A window with a list and its preview panel.
 struct Window {
     explicit Window(QSettings& settings, bool openAtFirst = false)
     {
-        auto* row = new QHBoxLayout(&window);
-        row->setContentsMargins(scaledSize(12), scaledSize(12), scaledSize(12), scaledSize(12));
-        list = new QTreeWidget;
-        panel = new QLabel(QStringLiteral("Details of the device"));
-        preview = new CPreviewPanel(list, panel, settings, QStringLiteral("preview"), openAtFirst, &window);
-        row->addWidget(preview->widget());
-        ColourTable colours = ColourTable::dark();
-        colours.setColour(ColourRole::PreviewTabArrow, arrowProbe);
-        chrono::giveOwnColours(&window, colours);
-        window.resize(400, 300);
-        window.move(0, 0);
-        window.show();
+        auto* column = new QVBoxLayout(&window);
+        column->setContentsMargins(0, 0, 0, 0);
+        preview = addSection(&window, column, settings, openAtFirst);
+        list = preview->splitter()->widget(0);
+        panel = preview->splitter()->widget(1);
+        showAt(window);
+    }
+
+    // The handle bar's place in the window's own coordinates: right of the list, or of the open panel.
+    QRect rightOfTheSplitter() const
+    {
+        const QSplitter* split = preview->splitter();
+        const QRect place(split->mapTo(&window, QPoint(0, 0)), split->size());
+        return {place.right() + 1, place.top(), scaledSize(12), place.height()};
     }
 
     QWidget window;
-    QTreeWidget* list = nullptr;
-    QLabel* panel = nullptr;
+    QWidget* list = nullptr;
+    QWidget* panel = nullptr;
     CPreviewPanel* preview = nullptr;
 };
+
+// The handle of the splitter dragged by `by` pixels and let go.
+void drag(CPreviewPanel* preview, int by)
+{
+    QSplitterHandle* handle = preview->splitter()->handle(1);
+    const QPoint start = handle->rect().center();
+    QTest::mousePress(handle, Qt::LeftButton, {}, start);
+    QTest::mouseMove(handle, start + QPoint(by, 0));
+    QTest::mouseRelease(handle, Qt::LeftButton, {}, start + QPoint(by, 0));
+}
 
 // The arrow's pixels in its leftmost and in its rightmost column: the base of the triangle is the tall side, the tip
 // the short one.
@@ -97,11 +144,17 @@ class TestPreviewPanel : public QObject
     Q_OBJECT
 
 private slots:
-    void theHandleBarStandsInTheRightMargin();
+    void theHandleBarStandsRightOfTheList();
     void theArrowPointsRightClosedAndLeftOpen();
     void aClickOpensOutwardAndClosesAgain();
-    void draggedShutThePanelCloses();
+    void draggedShutThePanelClosesAndTheWindowNarrows();
+    void anOpenPanelOpensInsideTheWindowAtStart();
+    void aKeptSizeHoldsTheOpenPanel();
+    void theFirstSizeHoldsTheOpenPanel();
     void theWidthIsKeptInLines();
+    void inAScrollingPageTheHandleBarFollowsTheScrollBar();
+    void aPageWithThePanelOpenWidensTheWindowAndLeavingNarrowsIt();
+    void twoTabsShareOneSwitchAndOneWidening();
 
 private:
     QTemporaryDir m_folder;
@@ -109,17 +162,16 @@ private:
     QString settingsFile() { return m_folder.filePath(QStringLiteral("settings-%1.ini").arg(++m_files)); }
 };
 
-void TestPreviewPanel::theHandleBarStandsInTheRightMargin()
+void TestPreviewPanel::theHandleBarStandsRightOfTheList()
 {
     QSettings settings(settingsFile(), QSettings::IniFormat);
     Window host(settings);
     QVERIFY(QTest::qWaitForWindowExposed(&host.window));
     CPreviewHandleBar* bar = host.preview->handleBar();
-    QWidget* split = host.preview->widget();
     QVERIFY(bar->isVisible());
     QCOMPARE(bar->parentWidget(), &host.window);
-    // In the 12 pixels at the window's right edge, as tall as the list.
-    QCOMPARE(bar->geometry(), QRect(host.window.width() - scaledSize(12), split->y(), scaledSize(12), split->height()));
+    // Directly right of the list, in the margin the layout leaves, as tall as the list.
+    QCOMPARE(bar->geometry(), host.rightOfTheSplitter());
     // The tab: 10 pixels wide with 1 free on each side, two lines tall, in the middle of the list's height.
     const QRect tab = bar->tab();
     QCOMPARE(tab.width(), scaledSize(10));
@@ -127,6 +179,9 @@ void TestPreviewPanel::theHandleBarStandsInTheRightMargin()
     QCOMPARE(tab.height(), bar->fontMetrics().height() * 2);
     QVERIFY(qAbs(tab.center().y() - bar->height() / 2) <= 1);
     QCOMPARE(bar->toolTip(), QStringLiteral("Details"));
+    // Open, it stands right of the panel.
+    host.preview->setOpen(true);
+    QTRY_COMPARE(bar->geometry(), host.rightOfTheSplitter());
 }
 
 void TestPreviewPanel::theArrowPointsRightClosedAndLeftOpen()
@@ -139,7 +194,7 @@ void TestPreviewPanel::theArrowPointsRightClosedAndLeftOpen()
     const auto [closedLeft, closedRight] = arrowLeftAndRight(bar);
     QVERIFY2(closedLeft > closedRight, "closed: the arrow points right, its base at the left");
     host.preview->setOpen(true);
-    QVERIFY(bar->isPanelOpen());
+    QTRY_VERIFY(bar->isPanelOpen());
     const auto [openLeft, openRight] = arrowLeftAndRight(bar);
     QVERIFY2(openRight > openLeft, "open: the arrow points left, its base at the right");
 }
@@ -158,8 +213,9 @@ void TestPreviewPanel::aClickOpensOutwardAndClosesAgain()
     // Outward: the window is wider, the list keeps its width.
     QTRY_VERIFY(host.window.width() > windowWidth);
     QTRY_COMPARE(host.list->width(), listWidth);
-    QCOMPARE(host.window.width() - windowWidth, host.panel->width() + static_cast<QSplitter*>(host.preview->widget())->handleWidth());
-    QCOMPARE(bar->x(), host.window.width() - scaledSize(12));
+    QCOMPARE(host.window.width() - windowWidth, host.panel->width() + host.preview->splitter()->handleWidth());
+    QCOMPARE(CPreviewPanel::extraWidth(&host.window), host.window.width() - windowWidth);
+    QTRY_COMPARE(bar->geometry(), host.rightOfTheSplitter());
     // A click beside the tab does nothing.
     QTest::mouseClick(bar, Qt::LeftButton, {}, QPoint(bar->tab().center().x(), 2));
     QVERIFY(host.preview->isOpen());
@@ -167,23 +223,86 @@ void TestPreviewPanel::aClickOpensOutwardAndClosesAgain()
     QVERIFY(!host.preview->isOpen());
     QVERIFY(!host.panel->isVisible());
     QTRY_COMPARE(host.window.width(), windowWidth);
+    QCOMPARE(CPreviewPanel::extraWidth(&host.window), 0);
 }
 
-void TestPreviewPanel::draggedShutThePanelCloses()
+void TestPreviewPanel::draggedShutThePanelClosesAndTheWindowNarrows()
 {
     QSettings settings(settingsFile(), QSettings::IniFormat);
     Window host(settings, true);
     QVERIFY(QTest::qWaitForWindowExposed(&host.window));
     QVERIFY(host.preview->isOpen());
-    auto* split = static_cast<QSplitter*>(host.preview->widget());
-    QSplitterHandle* handle = split->handle(1);
-    const QPoint start = handle->rect().center();
-    QTest::mousePress(handle, Qt::LeftButton, {}, start);
-    QTest::mouseMove(handle, start + QPoint(host.window.width(), 0));
-    QTest::mouseRelease(handle, Qt::LeftButton, {}, start + QPoint(host.window.width(), 0));
+    QTRY_VERIFY(host.panel->width() > 0);
+    const int opened = host.window.width();
+    // As in Chrono IP Scanner: while dragged, the window keeps its width and the list takes the room the panel gives
+    // up; let go shut, the window gives back the room the panel still had: its handle.
+    drag(host.preview, host.window.width());
     QVERIFY(!host.preview->isOpen());
-    QVERIFY(!host.preview->handleBar()->isPanelOpen());
     QCOMPARE(settings.value(QStringLiteral("preview-open")).toBool(), false);
+    QTRY_VERIFY(!host.panel->isVisible());
+    QTRY_COMPARE(host.window.width(), opened - host.preview->splitter()->handleWidth());
+    QCOMPARE(CPreviewPanel::extraWidth(&host.window), 0);
+    QVERIFY(!host.preview->handleBar()->isPanelOpen());
+    QTRY_COMPARE(host.preview->handleBar()->geometry(), host.rightOfTheSplitter());
+    // Opened again, it opens outward from there.
+    host.preview->setOpen(true);
+    QTRY_VERIFY(host.window.width() > opened - host.preview->splitter()->handleWidth());
+}
+
+void TestPreviewPanel::anOpenPanelOpensInsideTheWindowAtStart()
+{
+    QSettings closedSettings(settingsFile(), QSettings::IniFormat);
+    Window closed(closedSettings);
+    QVERIFY(QTest::qWaitForWindowExposed(&closed.window));
+    QSettings settings(settingsFile(), QSettings::IniFormat);
+    Window host(settings, true);
+    QVERIFY(QTest::qWaitForWindowExposed(&host.window));
+    // The window's size holds the open panel: it stays as wide, the panel takes its room from the list.
+    QTRY_VERIFY(host.panel->isVisible() && host.panel->width() > 0);
+    QCOMPARE(host.window.width(), firstWidth);
+    const int room = host.panel->width() + host.preview->splitter()->handleWidth();
+    QCOMPARE(CPreviewPanel::extraWidth(&host.window), room);
+    // Closed, the window is narrower by that room, and the list as wide as in a window that started closed.
+    host.preview->setOpen(false);
+    QTRY_COMPARE(host.window.width(), firstWidth - room);
+    QTRY_COMPARE(host.list->width(), closed.list->width() - room);
+}
+
+void TestPreviewPanel::aKeptSizeHoldsTheOpenPanel()
+{
+    // A size kept with the panel open (as 3.1.14 kept it) opens as it was, never wider by the panel again.
+    QSettings settings(settingsFile(), QSettings::IniFormat);
+    settings.setValue(QStringLiteral("window-size"), QSizeF(700, 300));
+    settings.setValue(QStringLiteral("preview-open"), true);
+    QWidget window;
+    auto* column = new QVBoxLayout(&window);
+    column->setContentsMargins(0, 0, 0, 0);
+    CPreviewPanel* preview = addSection(&window, column, settings, false);
+    new chrono::WindowPlace(&window, settings, QStringLiteral("window"));
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTRY_VERIFY(preview->splitter()->widget(1)->width() > 0);
+    QCOMPARE(window.width(), 700);
+    // Closed and kept: the size kept is the window as it is.
+    preview->setOpen(false);
+    QTRY_VERIFY(window.width() < 700);
+    window.close();
+    QCOMPARE(settings.value(QStringLiteral("window-size")).toSizeF().width(), double(window.width()));
+}
+
+void TestPreviewPanel::theFirstSizeHoldsTheOpenPanel()
+{
+    // The first size is the window with the panel open, never that plus the panel.
+    QSettings settings(settingsFile(), QSettings::IniFormat);
+    QWidget window;
+    auto* column = new QVBoxLayout(&window);
+    column->setContentsMargins(0, 0, 0, 0);
+    CPreviewPanel* preview = addSection(&window, column, settings, true);
+    new chrono::WindowPlace(&window, settings, QStringLiteral("window"), QSize(640, 300));
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTRY_VERIFY(preview->splitter()->widget(1)->width() > 0);
+    QCOMPARE(window.frameGeometry().width(), 640);
 }
 
 void TestPreviewPanel::theWidthIsKeptInLines()
@@ -194,13 +313,13 @@ void TestPreviewPanel::theWidthIsKeptInLines()
         QSettings settings(file, QSettings::IniFormat);
         Window host(settings, true);
         QVERIFY(QTest::qWaitForWindowExposed(&host.window));
-        auto* split = static_cast<QSplitter*>(host.preview->widget());
-        const int room = split->width() - split->handleWidth();
-        width = host.list->fontMetrics().height() * 10;
-        split->setSizes({room - width, width});
-        host.preview->setOpen(false);
+        QTRY_VERIFY(host.panel->width() > 0);
+        drag(host.preview, -10);
+        QTRY_VERIFY(host.panel->width() > 0);
+        width = host.panel->width();
         const double lines = settings.value(QStringLiteral("preview-width")).toDouble();
-        QVERIFY2(qAbs(lines - 10.0) < 0.1, qPrintable(QString::number(lines)));
+        QVERIFY2(qAbs(lines - double(width) / host.list->fontMetrics().height()) < 0.01, qPrintable(QString::number(lines)));
+        host.preview->setOpen(false);
     }
     QSettings settings(file, QSettings::IniFormat);
     Window host(settings);
@@ -208,6 +327,106 @@ void TestPreviewPanel::theWidthIsKeptInLines()
     QVERIFY(!host.preview->isOpen());
     host.preview->setOpen(true);
     QTRY_COMPARE(host.panel->width(), width);
+}
+
+void TestPreviewPanel::inAScrollingPageTheHandleBarFollowsTheScrollBar()
+{
+    QSettings settings(settingsFile(), QSettings::IniFormat);
+    QWidget window;
+    auto* column = new QVBoxLayout(&window);
+    column->setContentsMargins(scaledSize(12), scaledSize(12), scaledSize(12), scaledSize(12));
+    auto* area = new QScrollArea(&window);
+    area->setWidgetResizable(true);
+    auto* page = new QWidget;
+    auto* rows = new QVBoxLayout(page);
+    CPreviewPanel* preview = addSection(page, rows, settings, false);
+    preview->splitter()->setMinimumHeight(600);
+    area->setWidget(page);
+    column->addWidget(area);
+    showAt(window);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    CPreviewHandleBar* bar = preview->handleBar();
+    // At the scroll area's right edge, cut to the part of the list in view.
+    const QRect view(area->viewport()->mapTo(&window, QPoint(0, 0)), area->viewport()->size());
+    QTRY_COMPARE(bar->x(), area->mapTo(&window, QPoint(area->width(), 0)).x());
+    QVERIFY(bar->geometry().top() >= view.top());
+    QVERIFY(bar->geometry().bottom() <= view.bottom());
+    const int listTop = preview->splitter()->mapTo(&window, QPoint(0, 0)).y();
+    area->verticalScrollBar()->setValue(area->verticalScrollBar()->maximum());
+    // Scrolled down, the list's top is out of view: the bar starts at the top of the view.
+    QVERIFY(preview->splitter()->mapTo(&window, QPoint(0, 0)).y() < listTop);
+    QCOMPARE(bar->geometry().top(), view.top());
+    QVERIFY(bar->geometry().bottom() <= view.bottom());
+}
+
+void TestPreviewPanel::aPageWithThePanelOpenWidensTheWindowAndLeavingNarrowsIt()
+{
+    QSettings settings(settingsFile(), QSettings::IniFormat);
+    QWidget window;
+    auto* column = new QVBoxLayout(&window);
+    column->setContentsMargins(0, 0, 0, 0);
+    auto* pages = new QStackedWidget(&window);
+    auto* other = new QLabel(QStringLiteral("Another page"));
+    pages->addWidget(other);
+    auto* holder = new QWidget;
+    auto* rows = new QVBoxLayout(holder);
+    rows->setContentsMargins(0, 0, 0, 0);
+    CPreviewPanel* preview = addSection(holder, rows, settings, true);
+    preview->followSection();
+    pages->addWidget(holder);
+    column->addWidget(pages);
+    showAt(window);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QCOMPARE(window.width(), firstWidth);
+    // Arriving on the page: wider by the panel.
+    pages->setCurrentWidget(holder);
+    QTRY_VERIFY(window.width() > firstWidth);
+    QTRY_COMPARE(window.width(), firstWidth + CPreviewPanel::extraWidth(&window));
+    // Leaving it: narrower again; the panel stays open for the next time.
+    pages->setCurrentWidget(other);
+    QTRY_COMPARE(window.width(), firstWidth);
+    QVERIFY(preview->isOpen());
+    pages->setCurrentWidget(holder);
+    QTRY_VERIFY(window.width() > firstWidth);
+}
+
+void TestPreviewPanel::twoTabsShareOneSwitchAndOneWidening()
+{
+    QSettings settings(settingsFile(), QSettings::IniFormat);
+    QWidget window;
+    auto* column = new QVBoxLayout(&window);
+    column->setContentsMargins(0, 0, 0, 0);
+    auto* tabs = new QTabWidget(&window);
+    auto* button = new QToolButton;
+    tabs->setCornerWidget(button);
+    QList<CPreviewPanel*> panels;
+    for (const QString& name : {QStringLiteral("One"), QStringLiteral("Two")}) {
+        auto* page = new QWidget;
+        auto* rows = new QVBoxLayout(page);
+        rows->setContentsMargins(0, 0, 0, 0);
+        panels.append(addSection(page, rows, settings, false, button));
+        tabs->addTab(page, name);
+    }
+    QObject::connect(tabs, &QTabWidget::currentChanged, tabs, [&panels](int tab) { panels.at(tab)->showKeptWidth(); });
+    column->addWidget(tabs);
+    showAt(window);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    // The switch opens both; the handle bar of either tab closes both.
+    button->click();
+    QVERIFY(panels.at(0)->isOpen() && panels.at(1)->isOpen());
+    QTRY_VERIFY(window.width() > firstWidth);
+    const int widened = window.width();
+    tabs->setCurrentIndex(1);
+    QTRY_VERIFY(panels.at(1)->splitter()->widget(1)->isVisible());
+    // Switching tabs never makes the window jump.
+    QCOMPARE(window.width(), widened);
+    QTRY_VERIFY(panels.at(1)->handleBar()->isVisible());
+    QVERIFY(!panels.at(0)->handleBar()->isVisible());
+    CPreviewHandleBar* bar = panels.at(1)->handleBar();
+    QTest::mouseClick(bar, Qt::LeftButton, {}, bar->tab().center());
+    QVERIFY(!button->isChecked());
+    QVERIFY(!panels.at(0)->isOpen());
+    QTRY_COMPARE(window.width(), firstWidth);
 }
 
 QTEST_MAIN(TestPreviewPanel)

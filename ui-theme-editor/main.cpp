@@ -19,6 +19,7 @@
 #include "click_to_find.h"
 #include "colour_editor_window.h"
 #include "qt_arguments.h"
+#include "qt_platform.h"
 #include "sample_main_window.h"
 #include "sample_settings_window.h"
 #include "window_layout.h"
@@ -35,9 +36,10 @@
 
 
 // --- Version ------------------------------------------------------------
-// main.cpp 3.1.14
+// main.cpp 3.1.15
 
 // --- Version history ----------------------------------------------------
+// v3.1.15: The editor brings back the sample windows and closes them with it; on Wayland through Xwayland
 // v3.1.14: The first layout, every window keeps its place, click to find
 // v3.1.13: Initial release: the UI Theme Editor opens its three windows
 
@@ -47,6 +49,8 @@ int main(int argc, char* argv[])
 {
     // No dropdown or menu ever takes the keyboard (README.md): Qt gets -nograb, the program reads its own arguments.
     std::vector<char*> arguments = qtArguments(argc, argv);
+    // On Wayland through Xwayland: native Wayland lets no program place its windows (docs/ui-theme-editor.md).
+    choosePlatform();
     int count = static_cast<int>(arguments.size()) - 1;
     QApplication application(count, arguments.data());
     const bool startDark = !(argc > 1 && QString::fromLocal8Bit(argv[1]) == QLatin1String("--light"));
@@ -62,6 +66,8 @@ int main(int argc, char* argv[])
     // The editor keeps colours that stay readable, whatever is being edited.
     chrono::giveOwnColours(&editor, startDark ? chrono::ColourTable::dark() : chrono::ColourTable::light());
     editor.setWhenChanged([](const chrono::ColourTable& colours) { chrono::useColours(colours); });
+    // Its buttons bring the sample windows back; closing it closes them, and with them the program.
+    editor.setSampleWindows(&mainWindow, &settingsWindow);
     keepEditorPlace(&editor, settings);
     placeAtFirstStart(&editor, &settingsWindow, &mainWindow);
     // A click on an element of a sample window shows its colours in the editor.

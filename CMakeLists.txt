@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 3.1.14 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 3.1.15 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 3.1.13
+# CMakeLists.txt 3.1.15
 
 # --- Version history ----------------------------------------------------
+# v3.1.15: The preview panel behaves as Chrono IP Scanner's; the UI Theme Editor round 3
 # v3.1.14: The preview panel part; the UI Theme Editor round 2
 # v3.1.13: The UI Theme Editor; UI theme files, the built-in themes as files
 # v3.0.12: UI theme part 2: the colour table and per-window colours; test_colour_table, test_window_colours

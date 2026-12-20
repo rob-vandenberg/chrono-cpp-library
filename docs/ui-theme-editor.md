@@ -17,12 +17,18 @@ program. It opens three windows at once:
    the two sample windows. The colour editor itself keeps readable colours, whatever is being edited.
 
 Both samples show their list with the library's [preview panel](preview-panel.md): a splitter bar with grip dots,
-and the handle bar in the window's right margin, whose arrow points right while the panel is closed and left while
-it is open.
+and the handle bar right of the list, whose arrow points right while the panel is closed and left while it is open.
+In the sample main window the round (i) "Details" on the tab bar and View > Show details open and close it too.
+
+The colour editor's buttons "Main window" and "Settings window", after "Save...", bring back a sample window that was
+closed, or bring it to the front. Closing the colour editor closes the program; with changes not saved it first asks
+"Save the changes to the UI theme?" (Save, Don't save, Cancel), and Cancel keeps it open.
 
 At the first start the colour editor opens at the left of the screen, the sample Settings window at the top right,
 and the sample main window in front of it, lower and further left. Each of the three windows keeps its size and place
-for the next start. On Wayland the desktop places windows, not the program: there the windows keep their sizes only.
+for the next start. On Wayland the editor runs through Xwayland: native Wayland lets no program place its own windows,
+so the first layout and the kept places would be lost. On X11 nothing changes; a platform chosen with
+`QT_QPA_PLATFORM` is kept.
 
 ## Click to find a colour
 
@@ -87,6 +93,7 @@ The editor is in `ui-theme-editor/`, a program of its own built from the library
 QWidget
 ├── ColourEditorWindow                 the colour editor, with Load and Save
 ├── PreviewPanel                       the content of the preview panel
+├── RoundButton                        the round (i) "Details" button
 ├── RoleText                           a line of text in the colour of one role
 └── QAbstractButton
     └── HeaderToggle                   expand or collapse every group, at the left end of a list header
@@ -106,8 +113,9 @@ QObject
 
 `colour_names.cpp` holds the names and groups the colour editor shows; `element_roles.cpp` which colours each kind of
 element uses (an element that paints itself names its own with `giveColourRoles`); `window_layout.cpp` the first
-layout of the three windows; `qt_arguments.cpp` gives Qt `-nograb`. `test_ui_theme_editor` checks that every role
+layout of the three windows; `qt_arguments.cpp` gives Qt `-nograb`; `qt_platform.cpp` chooses Xwayland on Wayland. `test_ui_theme_editor` checks that every role
 shows in the sample windows, that the colour editor keeps its own colours, that Load, Save and the switch reach
-the samples, that Qt gets `-nograb`, that a click shows the colours of the element while the element keeps working,
+the samples, that Qt gets `-nograb`, the Xwayland choice, the preview panel's switch and widening, the two window
+buttons, closing and the question about unsaved changes, that a click shows the colours of the element while the element keeps working,
 and the first layout with the kept sizes and places. It runs on a test screen of 1920 by 1080 pixels
 (`offscreen-screen.json`).

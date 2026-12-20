@@ -30,9 +30,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// window_place.cpp 3.1.14
+// window_place.cpp 3.1.15
 
 // --- Version history ----------------------------------------------------
+// v3.1.15: Sized when made, before its parts get their first size, so an open preview panel opens inside the kept size
 // v3.1.14: setFirstPlace: where a window opens the first time, in place of the middle of the main window
 // v1.0.0: Moved into the Chrono C++ library
 // v0.3.127: setPlace: a window of a tab dragged out of another opens where it was let go
@@ -80,6 +81,11 @@ WindowPlace::WindowPlace(QWidget* window, QSettings& settings, const QString& ke
     , m_smallest(smallest)
 {
     window->installEventFilter(this);
+    // Its size now, before its layouts first give its parts theirs, so a part that reacts to its first size (a preview
+    // panel open at the start) starts from the window's own size; a window given its size is not shrunk to its
+    // contents by Qt when it shows.
+    if (!window->isVisible())
+        fitSize();
 }
 
 bool WindowPlace::eventFilter(QObject* watched, QEvent* event)
@@ -120,6 +126,7 @@ void WindowPlace::keep()
     const QRect normal = maximized ? m_window->normalGeometry() : m_window->geometry();
     m_settings.setValue(m_key + QStringLiteral("-maximized"), maximized);
     if (normal.isValid()) {
+        // With an open preview panel's room: at the next start the panel opens inside this size.
         m_settings.setValue(m_key + QStringLiteral("-size"), QSizeF(normal.size()) / scale);
         // move() places the frame's corner: the content's corner less the frame's width and title bar.
         const QPoint frameOffset = m_window->geometry().topLeft() - m_window->pos();

@@ -22,12 +22,15 @@
 
 #include <QWidget>
 
+class CPreviewPanel;
+class QAbstractButton;
 class QSettings;
 
 // --- Version ------------------------------------------------------------
-// preview_panel.h 3.1.14
+// preview_panel.h 3.1.15
 
 // --- Version history ----------------------------------------------------
+// v3.1.15: withPreview gives the panel in a section of its own, on a switch that may be shared
 // v3.1.14: The splitter bar and the handle bar are the library's preview panel part
 // v3.1.13: Initial release: the preview panel of the sample windows, its splitter bar and its handle bar
 
@@ -64,6 +67,8 @@ protected:
     void paintEvent(QPaintEvent* event) override;
 };
 
-// The content with the preview panel at its right, in the library's preview panel part; whether it is open and its
-// width are kept in `settings` under `key`. The window leaves its right margin of 12 pixels free beside it.
-QWidget* withPreview(QWidget* content, QSettings& settings, const QString& key);
+// The content with the preview panel at its right, in the library's preview panel part, in a section of its own:
+// panel->splitter()->parentWidget(), whose layout holds the splitter. `button` is the switch, which several panels may
+// share; without one the handle bar alone opens and closes it. Whether it is open and its width are kept in `settings`
+// under `key`; it is open at the first start, so its colours show.
+CPreviewPanel* withPreview(QWidget* content, QSettings& settings, const QString& key, QAbstractButton* button = nullptr);
