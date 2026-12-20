@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "chrono/message_box/c_message_box.h"
+#include "chrono/look/role_background.h"
 
 #include <QAccessible>
 #include <QApplication>
@@ -42,9 +43,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_message_box.cpp 3.1.29
+// c_message_box.cpp 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: The details text in the field background
 // v3.1.29: discard: a question with Discard at the left, OK and Cancel at the right
 // v3.1.28: The program's icon is asked for the box, so it can be drawn in the box's colours
 // v1.0.0: Moved into the Chrono C++ library
@@ -536,6 +538,7 @@ void CMessageBox::setDetailedText(const QString& text)
         m_detailsText = new QTextEdit(m_details);
         m_detailsText->setReadOnly(true);
         m_detailsText->setFocusPolicy(Qt::NoFocus);
+        chrono::fillWithRole(m_detailsText->viewport(), chrono::ColourRole::FieldBackground);
         rows->addWidget(m_detailsText);
         m_details->hide();
         m_detailsButton = new DetailsButton;

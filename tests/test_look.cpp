@@ -28,6 +28,16 @@
 #include <QApplication>
 #include <QAbstractItemView>
 #include <QComboBox>
+#include <QGroupBox>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMainWindow>
+#include <QMenu>
+#include <QMenuBar>
+#include <QProgressBar>
+#include <QScrollBar>
+#include <QSizeGrip>
+#include <QToolBar>
 #include <QScopeGuard>
 #include <QPushButton>
 #include <QSettings>
@@ -40,9 +50,11 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_look.cpp 3.0.12
+// test_look.cpp 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: Fields, lists, groups, the menu bar, menus, the progress bar, the scroll corner, the size grip, the toolbar
+//          separator and the table grid in their own roles
 // v3.0.12: The theme colours are read from the colour table of the style
 // v2.1.5: An enabled dropdown in the dark look is dark
 // v1.1.1: Initial release: the look and the UI scaling of the library, in windows of its own
@@ -68,6 +80,7 @@ private slots:
     void aWindowOpensWhereItWasLeftAtItsSize();
     void theKeptSizeIsAt100Percent();
     void theUnderlinesShowOnlyWhileAltIsHeld();
+    void theNewBackgroundsAndFlatPartsAreDrawnInTheirRoles();
 
 private:
     QTemporaryDir m_folder;
@@ -242,6 +255,109 @@ void TestLook::theUnderlinesShowOnlyWhileAltIsHeld()
     QVERIFY(UnderlinedLetters::showIn(button));
     QTest::keyRelease(button, Qt::Key_Alt);
     QVERIFY(!UnderlinedLetters::showIn(button));
+}
+
+namespace {
+
+QColor pixel(QWidget* widget, QPoint place)
+{
+    const QImage image = widget->grab().toImage();
+    return image.pixelColor(place * image.devicePixelRatio());
+}
+
+int count(QWidget* widget, const QColor& colour)
+{
+    const QImage image = widget->grab().toImage();
+    int found = 0;
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x)
+            found += image.pixelColor(x, y) == colour ? 1 : 0;
+    }
+    return found;
+}
+
+} // namespace
+
+void TestLook::theNewBackgroundsAndFlatPartsAreDrawnInTheirRoles()
+{
+    ColourTable colours = ColourTable::dark();
+    const QHash<ColourRole, QColor> own{
+        {ColourRole::FieldBackground, QColor(0x10, 0x20, 0x30)}, {ColourRole::ListRowBackground, QColor(0x11, 0x21, 0x31)},
+        {ColourRole::GroupBackground, QColor(0x12, 0x22, 0x32)}, {ColourRole::MenuBarBackground, QColor(0x13, 0x23, 0x33)},
+        {ColourRole::WindowSeparator, QColor(0x14, 0x24, 0x34)}, {ColourRole::SelectionBackground, QColor(0x15, 0x25, 0x35)},
+        {ColourRole::FieldBorder, QColor(0x16, 0x26, 0x36)},     {ColourRole::ScrollbarGroove, QColor(0x17, 0x27, 0x37)},
+        {ColourRole::SplitterGrip, QColor(0x18, 0x28, 0x38)},    {ColourRole::HeaderBorder, QColor(0x19, 0x29, 0x39)},
+    };
+    for (auto it = own.begin(); it != own.end(); ++it)
+        colours.setColour(it.key(), it.value());
+    useColours(colours);
+    const auto restore = qScopeGuard([] { useColours(ColourTable::light()); });
+    // A field in the field background, a list in the list row background.
+    QLineEdit field;
+    field.resize(120, 30);
+    field.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&field));
+    QCOMPARE(pixel(&field, QPoint(60, 15)), own.value(ColourRole::FieldBackground));
+    QListWidget list;
+    list.resize(200, 150);
+    list.setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+    list.setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+    list.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&list));
+    QCOMPARE(pixel(list.viewport(), QPoint(50, 50)), own.value(ColourRole::ListRowBackground));
+    // The square where the two scroll bars meet.
+    const QPoint corner(list.verticalScrollBar()->mapTo(&list, QPoint(list.verticalScrollBar()->width() / 2, 0)).x(),
+                        list.horizontalScrollBar()->mapTo(&list, QPoint(0, list.horizontalScrollBar()->height() / 2)).y());
+    QCOMPARE(pixel(&list, corner), own.value(ColourRole::ScrollbarGroove));
+    // Inside a settings group's frame its own background.
+    QGroupBox group(QStringLiteral("Group"));
+    group.resize(200, 120);
+    group.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&group));
+    QCOMPARE(pixel(&group, QPoint(100, 80)), own.value(ColourRole::GroupBackground));
+    // The menu bar flat, with its line at the bottom.
+    QMainWindow window;
+    window.menuBar()->addMenu(QStringLiteral("&File"));
+    QToolBar* tools = window.addToolBar(QStringLiteral("Tools"));
+    tools->addAction(QStringLiteral("One"));
+    tools->addSeparator();
+    tools->addAction(QStringLiteral("Two"));
+    window.resize(400, 200);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QMenuBar* bar = window.menuBar();
+    QCOMPARE(pixel(bar, QPoint(bar->width() - 4, bar->height() / 2)), own.value(ColourRole::MenuBarBackground));
+    QCOMPARE(pixel(bar, QPoint(bar->width() - 4, bar->height() - 1)), own.value(ColourRole::WindowSeparator));
+    // The toolbar separator: one line in the separator colour.
+    QVERIFY(count(tools, own.value(ColourRole::WindowSeparator)) > 0);
+    // The item under the mouse in a menu: flat in the selection colour.
+    QMenu menu;
+    QAction* first = menu.addAction(QStringLiteral("First item"));
+    menu.addAction(QStringLiteral("Second item"));
+    menu.popup(QPoint(0, 0));
+    QVERIFY(QTest::qWaitForWindowExposed(&menu));
+    menu.setActiveAction(first);
+    const QRect item = menu.actionGeometry(first);
+    QCOMPARE(pixel(&menu, QPoint(item.left() + 3, item.center().y())), own.value(ColourRole::SelectionBackground));
+    menu.hide();
+    // The progress bar: its frame, the done part from the left, the empty part.
+    QProgressBar progress;
+    progress.setRange(0, 100);
+    progress.setValue(60);
+    progress.setTextVisible(false);
+    progress.resize(200, 24);
+    progress.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&progress));
+    QCOMPARE(pixel(&progress, QPoint(0, 12)), own.value(ColourRole::FieldBorder));
+    QCOMPARE(pixel(&progress, QPoint(20, 12)), own.value(ColourRole::SelectionBackground));
+    QCOMPARE(pixel(&progress, QPoint(180, 12)), own.value(ColourRole::FieldBackground));
+    // The size grip's dots.
+    QSizeGrip grip(&window);
+    grip.resize(16, 16);
+    QVERIFY(count(&grip, own.value(ColourRole::SplitterGrip)) > 0);
+    // A table's grid lines in the header border colour.
+    QCOMPARE(QColor::fromRgba(static_cast<QRgb>(QApplication::style()->styleHint(QStyle::SH_Table_GridLineColor))),
+             own.value(ColourRole::HeaderBorder));
 }
 
 QTEST_MAIN(TestLook)

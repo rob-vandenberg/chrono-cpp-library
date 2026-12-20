@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "chrono/about_box/c_about_box.h"
+#include "chrono/look/window_colours.h"
 #include "chrono/look/library_look.h"
 
 #include <QApplication>
@@ -28,9 +29,10 @@
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_about_box.cpp 1.1.1
+// test_about_box.cpp 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: The license text in the field background
 // v1.1.1: Initial release: the About box of the library, without a program around it
 
 namespace {
@@ -62,6 +64,7 @@ private slots:
     void checkForUpdateAsksTheProgramAndShowsTheAnswer();
     void closeClosesIt();
     void aMissingLicenseFileGivesAnEmptyField();
+    void theLicenseTextIsInTheFieldBackground();
 
 private:
     QTemporaryDir m_folder;
@@ -133,6 +136,18 @@ void TestAboutBox::aMissingLicenseFileGivesAnEmptyField()
     box.show();
     QVERIFY(QTest::qWaitForWindowExposed(&box));
     QVERIFY(box.findChild<QPlainTextEdit *>()->toPlainText().isEmpty());
+}
+
+void TestAboutBox::theLicenseTextIsInTheFieldBackground()
+{
+    CAboutBox box({.displayName = QStringLiteral("Example"), .version = QStringLiteral("2.3.4"), .firstReleaseYear = 2026,
+                   .repositoryUrl = {}, .icon = {}, .licenseFile = m_license});
+    box.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&box));
+    QWidget *text = box.findChild<QPlainTextEdit *>()->viewport();
+    const QImage image = text->grab().toImage();
+    QCOMPARE(image.pixelColor(QPoint(text->width() - 3, text->height() - 3) * image.devicePixelRatio()),
+             chrono::coloursOf(text).colour(chrono::ColourRole::FieldBackground));
 }
 
 QTEST_MAIN(TestAboutBox)

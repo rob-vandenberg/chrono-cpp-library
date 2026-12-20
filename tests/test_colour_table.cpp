@@ -19,12 +19,15 @@
 #include "chrono/look/colour_table.h"
 
 #include <QPalette>
+#include <QSet>
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_colour_table.cpp 3.1.32
+// test_colour_table.cpp 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: The four backgrounds start different; Group background follows Window background; the bases of their
+//          kind; Qt's Base is the list row background
 // v3.1.32: The toolbar and the tabs start on today's colours; Hover starts on its own colours
 // v3.1.31: A selected row starts grey, in its own colours
 // v3.1.28: Critical; Information starts as Link and Question as Accent
@@ -72,7 +75,81 @@ private slots:
     void theMessageColoursStartAsLinkAndAccent();
     void aSelectedRowStartsGreyInItsOwnColours();
     void theToolbarAndTheTabsStartOnTodaysColours();
+    void theFourBackgroundsStartDifferent_data();
+    void theFourBackgroundsStartDifferent();
+    void theGroupBackgroundFollowsTheWindowBackground();
+    void theRolesFollowTheBasesOfTheirKind();
+    void thePaletteBaseIsTheListRowBackground();
 };
+
+void TestColourTable::theFourBackgroundsStartDifferent_data()
+{
+    QTest::addColumn<bool>("dark");
+    QTest::newRow("dark") << true;
+    QTest::newRow("light") << false;
+}
+
+void TestColourTable::theFourBackgroundsStartDifferent()
+{
+    // Fields, list rows, the sidebar and the details panel each start in a colour of their own; the menu bar is not
+    // the window.
+    QFETCH(bool, dark);
+    const ColourTable table = dark ? ColourTable::dark() : ColourTable::light();
+    const QList<ColourRole> four{ColourRole::FieldBackground, ColourRole::ListRowBackground, ColourRole::SidebarBackground,
+                                 ColourRole::PreviewBackground};
+    QSet<QRgb> seen;
+    for (const ColourRole role : four) {
+        QVERIFY2(!table.ownColour(role).isValid(), qPrintable(chrono::colourRoleKey(role)));
+        seen.insert(table.colour(role).rgb());
+    }
+    QCOMPARE(seen.size(), four.size());
+    QCOMPARE(baseOf(ColourRole::FieldBackground), BaseColour::Raised);
+    QCOMPARE(baseOf(ColourRole::ListRowBackground), BaseColour::Surface);
+    QCOMPARE(baseOf(ColourRole::SidebarBackground), BaseColour::Background);
+    QCOMPARE(baseOf(ColourRole::PreviewBackground), BaseColour::GradientBottom);
+    QCOMPARE(baseOf(ColourRole::MenuBarBackground), BaseColour::Raised);
+    QVERIFY(table.colour(ColourRole::MenuBarBackground) != table.colour(ColourRole::WindowBackground));
+}
+
+void TestColourTable::theGroupBackgroundFollowsTheWindowBackground()
+{
+    // Unticked, Group background shows the window's colour, also a window colour of its own; ticked, its own.
+    ColourTable table = ColourTable::dark();
+    QCOMPARE(table.colour(ColourRole::GroupBackground), table.colour(ColourRole::WindowBackground));
+    table.setColour(ColourRole::WindowBackground, unusual);
+    QCOMPARE(table.colour(ColourRole::GroupBackground), unusual);
+    table.setColour(ColourRole::GroupBackground, Qt::white);
+    QCOMPARE(table.colour(ColourRole::GroupBackground), QColor(Qt::white));
+    QCOMPARE(chrono::roleFollowed(ColourRole::GroupBackground), std::optional<ColourRole>(ColourRole::WindowBackground));
+    QCOMPARE(chrono::roleFollowed(ColourRole::WindowBackground), std::nullopt);
+}
+
+void TestColourTable::theRolesFollowTheBasesOfTheirKind()
+{
+    QCOMPARE(baseOf(ColourRole::HeaderTop), BaseColour::GradientTop);
+    QCOMPARE(baseOf(ColourRole::HeaderBottom), BaseColour::GradientBottom);
+    QCOMPARE(baseOf(ColourRole::WindowSeparator), BaseColour::Line);
+    QCOMPARE(baseOf(ColourRole::ListBorder), BaseColour::Line);
+    QCOMPARE(baseOf(ColourRole::FrameDark), BaseColour::Shadow);
+    QCOMPARE(baseOf(ColourRole::PreviewTab), BaseColour::Raised);
+    QCOMPARE(baseOf(ColourRole::SliderHandle), BaseColour::GradientTop);
+    QCOMPARE(baseOf(ColourRole::KeyFree), BaseColour::Warning);
+    // Unticked, the header is the gradient of the base colours.
+    ColourTable table = ColourTable::dark();
+    table.setColour(ColourRole::HeaderTop, QColor());
+    table.setColour(ColourRole::HeaderBottom, QColor());
+    QCOMPARE(table.colour(ColourRole::HeaderTop), table.base(BaseColour::GradientTop));
+    QCOMPARE(table.colour(ColourRole::HeaderBottom), table.base(BaseColour::GradientBottom));
+}
+
+void TestColourTable::thePaletteBaseIsTheListRowBackground()
+{
+    ColourTable table = ColourTable::dark();
+    table.setColour(ColourRole::ListRowBackground, unusual);
+    QCOMPARE(table.palette().color(QPalette::Base), unusual);
+    table.setColour(ColourRole::FieldBackground, Qt::white);
+    QCOMPARE(table.palette().color(QPalette::Base), unusual);
+}
 
 void TestColourTable::everyRoleIsItsBaseOrItsOwnColour_data()
 {
@@ -87,7 +164,8 @@ void TestColourTable::everyRoleIsItsBaseOrItsOwnColour()
     const ColourTable table = dark ? ColourTable::dark() : ColourTable::light();
     for (const ColourRole role : everyRole()) {
         const QColor own = table.ownColour(role);
-        QCOMPARE(table.colour(role), own.isValid() ? own : table.base(baseOf(role)));
+        const std::optional<ColourRole> followed = chrono::roleFollowed(role);
+        QCOMPARE(table.colour(role), own.isValid() ? own : followed ? table.colour(*followed) : table.base(baseOf(role)));
     }
 }
 
@@ -105,7 +183,9 @@ void TestColourTable::changingABaseChangesExactlyItsRoles()
         changed.setBase(base, unusual);
         QCOMPARE(changed.base(base), unusual);
         for (const ColourRole role : everyRole()) {
-            const bool madeFromIt = baseOf(role) == base && !before.ownColour(role).isValid();
+            const std::optional<ColourRole> followed = chrono::roleFollowed(role);
+            const bool fromItsSource = followed ? changed.colour(*followed) != before.colour(*followed) : baseOf(role) == base;
+            const bool madeFromIt = fromItsSource && !before.ownColour(role).isValid();
             QCOMPARE(changed.colour(role) != before.colour(role), madeFromIt);
         }
     }
@@ -117,13 +197,17 @@ void TestColourTable::aRoleAloneChangesOnlyItself()
     for (const ColourRole role : everyRole()) {
         ColourTable changed = before;
         changed.setColour(role, unusual);
-        for (const ColourRole other : everyRole())
-            QCOMPARE(changed.colour(other), other == role ? unusual : before.colour(other));
-        // The role keeps its own colour when its base changes, and follows its base again once given none.
+        // Only the role itself changes, and a role that follows it without an own colour (Group background).
+        for (const ColourRole other : everyRole()) {
+            const bool follows = chrono::roleFollowed(other) == role && !before.ownColour(other).isValid();
+            QCOMPARE(changed.colour(other), other == role || follows ? unusual : before.colour(other));
+        }
+        // The role keeps its own colour when its base changes, and follows its base (or its role) again once given none.
         changed.setBase(baseOf(role), Qt::white);
         QCOMPARE(changed.colour(role), unusual);
         changed.setColour(role, QColor());
-        QCOMPARE(changed.colour(role), QColor(Qt::white));
+        const std::optional<ColourRole> followed = chrono::roleFollowed(role);
+        QCOMPARE(changed.colour(role), followed ? changed.colour(*followed) : QColor(Qt::white));
     }
 }
 

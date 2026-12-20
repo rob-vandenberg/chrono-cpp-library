@@ -33,12 +33,19 @@
 #include <QHeaderView>
 #include <QVariant>
 #include <QStyleOption>
+#include <QIcon>
+#include <QPixmap>
+#include <QRegion>
 #include <QWidget>
 
+#include <algorithm>
+
 // --- Version ------------------------------------------------------------
-// theme_painter.cpp 3.1.33
+// theme_painter.cpp 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: Fields in the field background, a settings group inside its frame in the group background; the menu bar,
+//          the progress bar, the scroll corner, the size grip and the toolbar separator flat in their roles
 // v3.1.33: paintSelectedRow reads the state it is given; in cell mode each cell has its own border
 // v3.1.32: The menu panel in exactly the menu background; the toolbar and the tabs flat in their own colours;
 //          a grey selected row under the mouse in Hover
@@ -99,6 +106,8 @@ public:
     [[nodiscard]] QRect map(const QRect& rect) const { return m_mapping.mapRect(QRectF(rect)).toAlignedRect(); }
     // The rectangle moved in by half a pixel on each side: a 1 pixel pen on it covers whole pixels.
     [[nodiscard]] QRectF outline() const { return QRectF(m_rect).adjusted(0.5, 0.5, -0.5, -0.5); }
+    // The painter's own mapping, from its coordinates to device pixels.
+    [[nodiscard]] QTransform mapping() const { return m_mapping; }
 
 private:
     QPainter& m_painter;
@@ -136,14 +145,15 @@ void paintField(const ColourTable& colours, const QStyleOption& option, QPainter
     const QColor line = (option.state & QStyle::State_HasFocus) != 0 && enabled(option) ? colours.colour(ColourRole::FocusRing)
                                                                                          : colours.colour(ColourRole::FieldBorder);
     fillAndOutline(painter, real.outline(), scaledSize(fieldRounding),
-                   withFill ? QBrush(option.palette.base()) : QBrush(Qt::NoBrush), line);
+                   withFill ? QBrush(colours.colour(ColourRole::FieldBackground)) : QBrush(Qt::NoBrush), line);
 }
 
-void paintFrame(const ColourTable& colours, const QStyleOption& option, QPainter& painter, ColourRole name)
+void paintFrame(const ColourTable& colours, const QStyleOption& option, QPainter& painter, ColourRole name,
+                QBrush fill = Qt::NoBrush)
 {
     const RealPixels real(painter, option.rect);
     painter.setPen(QPen(colours.colour(name), 1));
-    painter.setBrush(Qt::NoBrush);
+    painter.setBrush(fill);
     painter.drawRect(real.outline());
 }
 
@@ -449,6 +459,142 @@ void paintSpinBox(const ColourTable& colours, const QStyle& style, const QStyleO
     }
 }
 
+// The menu bar flat in its own colour, with a line in the window separator colour along its bottom.
+void paintMenuBarArea(const ColourTable& colours, const QStyleOption& option, QPainter& painter)
+{
+    const RealPixels real(painter, option.rect);
+    const QRect bar = real.rect();
+    painter.fillRect(bar, colours.colour(ColourRole::MenuBarBackground));
+    painter.fillRect(QRect(bar.left(), bar.bottom(), bar.width(), 1), colours.colour(ColourRole::WindowSeparator));
+}
+
+// A menu bar item: idle on the bar's colour, under the mouse in the hover colour without a border, open in the
+// selection colours. Its name in one colour, its shortcut letter underlined as the style says.
+void paintMenuBarItem(const ColourTable& colours, const QStyleOption& option, QPainter& painter, const QWidget* widget)
+{
+    const auto* item = qstyleoption_cast<const QStyleOptionMenuItem*>(&option);
+    paintMenuBarArea(colours, option, painter);
+    if (item == nullptr)
+        return;
+    const bool enabledItem = enabled(option);
+    const bool selected = enabledItem && (option.state & QStyle::State_Selected) != 0;
+    const bool open = selected && (option.state & QStyle::State_Sunken) != 0;
+    QColor text = enabledItem ? colours.colour(ColourRole::Text) : colours.colour(ColourRole::TextDisabled);
+    {
+        const RealPixels real(painter, option.rect);
+        const QRect place = real.rect().adjusted(0, 0, 0, -1);  // the bottom line stays
+        if (open) {
+            painter.fillRect(place, colours.colour(ColourRole::SelectionBackground));
+            text = colours.colour(ColourRole::SelectionText);
+        } else if (selected) {
+            painter.fillRect(place, colours.colour(ColourRole::HoverFill));
+        }
+    }
+    int flags = Qt::AlignCenter | Qt::TextShowMnemonic | Qt::TextDontClip | Qt::TextSingleLine;
+    const QStyle* style = widget != nullptr ? widget->style() : nullptr;
+    if (style != nullptr && style->styleHint(QStyle::SH_UnderlineShortcut, &option, widget) == 0)
+        flags |= Qt::TextHideMnemonic;
+    if (!item->icon.isNull()) {
+        const int size = style != nullptr ? style->pixelMetric(QStyle::PM_SmallIconSize, &option, widget) : 16;
+        const QPixmap pixmap = item->icon.pixmap(QSize(size, size), painter.device()->devicePixelRatio(),
+                                                 enabledItem ? QIcon::Normal : QIcon::Disabled);
+        const QRect place = QStyle::alignedRect(option.direction, Qt::AlignCenter, QSize(size, size), option.rect);
+        painter.drawPixmap(place, pixmap);
+        return;
+    }
+    painter.save();
+    painter.setPen(text);
+    painter.drawText(option.rect, flags, item->text);
+    painter.restore();
+}
+
+// The progress bar flat: a frame in the field border colour, the empty part in the field background, the done part in
+// the selection colour from the start; its text in the selection text over the done part and in the text colour over
+// the empty part. False for a busy bar, which has no done part.
+bool paintProgressBar(const ColourTable& colours, const QStyleOption& option, QPainter& painter)
+{
+    const auto* bar = qstyleoption_cast<const QStyleOptionProgressBar*>(&option);
+    if (bar == nullptr || bar->maximum <= bar->minimum)
+        return false;
+    const bool vertical = (bar->state & QStyle::State_Horizontal) == 0;
+    const qreal share = std::clamp(qreal(qint64(bar->progress) - bar->minimum) / (qint64(bar->maximum) - bar->minimum),
+                                   qreal(0), qreal(1));
+    QRect done;
+    QRect inside;
+    {
+        const RealPixels real(painter, option.rect);
+        const QRect whole = real.rect();
+        painter.setPen(QPen(colours.colour(ColourRole::FieldBorder), 1));
+        painter.setBrush(colours.colour(ColourRole::FieldBackground));
+        painter.setRenderHint(QPainter::Antialiasing, false);
+        painter.drawRect(whole.adjusted(0, 0, -1, -1));
+        inside = whole.adjusted(1, 1, -1, -1);
+        done = inside;
+        if (vertical) {
+            const int high = qRound(inside.height() * share);
+            done.setTop(bar->invertedAppearance ? inside.top() : inside.bottom() + 1 - high);
+            done.setHeight(high);
+        } else {
+            const int wide = qRound(inside.width() * share);
+            const bool fromRight = (option.direction == Qt::RightToLeft) != bar->invertedAppearance;
+            done.setLeft(fromRight ? inside.right() + 1 - wide : inside.left());
+            done.setWidth(wide);
+        }
+        if (!done.isEmpty())
+            painter.fillRect(done, colours.colour(ColourRole::SelectionBackground));
+        // Back into the painter's own coordinates, for the text.
+        const QTransform back = real.mapping().inverted();
+        done = back.mapRect(QRectF(done)).toAlignedRect();
+        inside = back.mapRect(QRectF(inside)).toAlignedRect();
+    }
+    if (!bar->textVisible || bar->text.isEmpty() || vertical)
+        return true;
+    const int flags = Qt::AlignCenter | Qt::TextSingleLine;
+    painter.save();
+    painter.setPen(colours.colour(ColourRole::Text));
+    painter.setClipRegion(QRegion(inside).subtracted(QRegion(done)));
+    painter.drawText(inside, flags, bar->text);
+    painter.setPen(colours.colour(ColourRole::SelectionText));
+    painter.setClipRect(done);
+    painter.drawText(inside, flags, bar->text);
+    painter.restore();
+    return true;
+}
+
+// The size grip: its dots in the splitter grip colour, in a triangle towards its corner.
+void paintSizeGrip(const ColourTable& colours, const QStyleOption& option, QPainter& painter)
+{
+    const auto* grip = qstyleoption_cast<const QStyleOptionSizeGrip*>(&option);
+    const Qt::Corner corner = grip != nullptr ? grip->corner : Qt::BottomRightCorner;
+    const RealPixels real(painter, option.rect);
+    const QRect place = real.rect();
+    const int dot = std::max(2, scaledSize(2));
+    const int step = dot * 2;
+    const bool right = corner == Qt::BottomRightCorner || corner == Qt::TopRightCorner;
+    const bool bottom = corner == Qt::BottomRightCorner || corner == Qt::BottomLeftCorner;
+    painter.setRenderHint(QPainter::Antialiasing, false);
+    for (int row = 0; row < 3; ++row) {
+        for (int column = 0; column <= row; ++column) {
+            const int x = right ? place.right() + 1 - (column + 1) * step + dot / 2 : place.left() + column * step + dot / 2;
+            const int y = bottom ? place.bottom() + 1 - (3 - row) * step + dot / 2 : place.top() + (2 - row) * step + dot / 2;
+            painter.fillRect(QRect(x, y, dot, dot), colours.colour(ColourRole::SplitterGrip));
+        }
+    }
+}
+
+// The toolbar separator: one line in the window separator colour, across the toolbar.
+void paintToolBarSeparator(const ColourTable& colours, const QStyleOption& option, QPainter& painter)
+{
+    const RealPixels real(painter, option.rect);
+    const QRect place = real.rect();
+    if ((option.state & QStyle::State_Horizontal) != 0)
+        painter.fillRect(QRect(place.center().x(), place.top() + 2, 1, std::max(0, place.height() - 4)),
+                         colours.colour(ColourRole::WindowSeparator));
+    else
+        painter.fillRect(QRect(place.left() + 2, place.center().y(), std::max(0, place.width() - 4), 1),
+                         colours.colour(ColourRole::WindowSeparator));
+}
+
 } // namespace
 
 bool paintThemedPrimitive(const ColourTable& colours, QStyle::PrimitiveElement element, const QStyleOption* option, QPainter* painter,
@@ -482,9 +628,21 @@ bool paintThemedPrimitive(const ColourTable& colours, QStyle::PrimitiveElement e
         paintMenuPanel(colours, *option, *painter);
         return true;
     case QStyle::PE_FrameGroupBox:
+        // Inside a settings group's frame its own background; the title stays on the window (D-022).
+        paintFrame(colours, *option, *painter, ColourRole::GroupBorder, colours.colour(ColourRole::GroupBackground));
+        return true;
     case QStyle::PE_FrameTabWidget:
     case QStyle::PE_FrameMenu:
         paintFrame(colours, *option, *painter, ColourRole::GroupBorder);
+        return true;
+    case QStyle::PE_PanelMenuBar:
+        paintMenuBarArea(colours, *option, *painter);
+        return true;
+    case QStyle::PE_PanelScrollAreaCorner:
+        painter->fillRect(option->rect, colours.colour(ColourRole::ScrollbarGroove));
+        return true;
+    case QStyle::PE_IndicatorToolBarSeparator:
+        paintToolBarSeparator(colours, *option, *painter);
         return true;
     case QStyle::PE_IndicatorCheckBox:
     case QStyle::PE_IndicatorRadioButton:
@@ -497,7 +655,7 @@ bool paintThemedPrimitive(const ColourTable& colours, QStyle::PrimitiveElement e
 }
 
 bool paintThemedControl(const ColourTable& colours, QStyle::ControlElement element, const QStyleOption* option, QPainter* painter,
-                        const QWidget* /*widget*/)
+                        const QWidget* widget)
 {
     if (option == nullptr || painter == nullptr) {
         return false;
@@ -515,6 +673,21 @@ bool paintThemedControl(const ColourTable& colours, QStyle::ControlElement eleme
     }
     if (element == QStyle::CE_TabBarTabShape) {
         return paintTabShape(colours, *option, *painter);
+    }
+    if (element == QStyle::CE_MenuBarEmptyArea) {
+        paintMenuBarArea(colours, *option, *painter);
+        return true;
+    }
+    if (element == QStyle::CE_MenuBarItem) {
+        paintMenuBarItem(colours, *option, *painter, widget);
+        return true;
+    }
+    if (element == QStyle::CE_ProgressBar) {
+        return paintProgressBar(colours, *option, *painter);
+    }
+    if (element == QStyle::CE_SizeGrip) {
+        paintSizeGrip(colours, *option, *painter);
+        return true;
     }
     if (element == QStyle::CE_MenuItem) {
         const auto* item = qstyleoption_cast<const QStyleOptionMenuItem*>(option);

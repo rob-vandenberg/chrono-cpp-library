@@ -31,9 +31,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// preview_panel.cpp 3.1.15
+// preview_panel.cpp 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: The sample panel in the preview background
 // v3.1.15: withPreview gives the panel in a section of its own, on a switch that may be shared
 // v3.1.14: The splitter bar and the handle bar are the library's preview panel part; click to find
 // v3.1.13: Initial release: the preview panel of the sample windows, its splitter bar and its handle bar
@@ -113,7 +114,7 @@ RoleText* text(const QString& words, ColourRole role, QWidget* parent, bool bold
 PreviewPanel::PreviewPanel(QWidget* parent)
     : QWidget(parent)
 {
-    giveColourRoles(this, {ColourRole::FieldBackground});
+    giveColourRoles(this, {ColourRole::PreviewBackground});
     auto* column = new QVBoxLayout(this);
     column->setContentsMargins(scaledSize(12), scaledSize(12), scaledSize(12), scaledSize(12));
     column->setSpacing(scaledSize(6));
@@ -169,7 +170,7 @@ PreviewPanel::PreviewPanel(QWidget* parent)
 
 void PreviewPanel::paintEvent(QPaintEvent*)
 {
-    QPainter(this).fillRect(rect(), coloursOf(this).colour(ColourRole::FieldBackground));
+    QPainter(this).fillRect(rect(), coloursOf(this).colour(ColourRole::PreviewBackground));
 }
 
 CPreviewPanel* withPreview(QWidget* content, QSettings& settings, const QString& key, QAbstractButton* button)

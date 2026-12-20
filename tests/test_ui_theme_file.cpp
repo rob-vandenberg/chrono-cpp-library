@@ -25,9 +25,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_file.cpp 3.1.28
+// test_ui_theme_file.cpp 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: The new backgrounds are saved and read; the header follows the gradient
 // v3.1.28: An older file's base.danger is read as Critical
 // v3.1.26: Base colours and own colours only; the shipped themes hold no shades; an older file is read; #rrggbbaa
 // v3.1.16: A role comes back as its plain colour
@@ -85,6 +86,7 @@ private slots:
     void aFileThatCannotBeWrittenIsLeftAsItWas();
     void theShippedThemesHoldOnlyBaseAndOwnColours();
     void anOlderFileIsRead();
+    void theNewBackgroundsAreSavedAndRead();
     void aColourWithOpacityHasItsOpacityLast();
 
 private:
@@ -213,10 +215,44 @@ void TestUiThemeFile::anOlderFileIsRead()
     QCOMPARE(loaded->colour(ColourRole::FocusRing), QColor(0x12, 0x34, 0x56));
     QCOMPARE(loaded->ownColour(ColourRole::ButtonPressed), QColor(Qt::red));
     QVERIFY(!loaded->ownColour(ColourRole::HeaderTop).isValid());
-    QCOMPARE(loaded->colour(ColourRole::HeaderTop), loaded->base(BaseColour::Raised));
+    QCOMPARE(loaded->colour(ColourRole::HeaderTop), loaded->base(BaseColour::GradientTop));
     QVERIFY(!loaded->ownColour(ColourRole::WindowSeparator).isValid());
     // Danger is now called Critical.
     QCOMPARE(loaded->base(BaseColour::Critical), QColor(0xab, 0xcd, 0xef));
+}
+
+void TestUiThemeFile::theNewBackgroundsAreSavedAndRead()
+{
+    // Their own colours are saved under their keys and read back; a file without them gives the starting values.
+    ColourTable table = ColourTable::dark();
+    const std::pair<ColourRole, const char*> roles[] = {
+        {ColourRole::ListRowBackground, "own.list_row_background = #010203\n"},
+        {ColourRole::SidebarBackground, "own.sidebar_background = #010204\n"},
+        {ColourRole::PreviewBackground, "own.preview_background = #010205\n"},
+        {ColourRole::MenuBarBackground, "own.menu_bar_background = #010206\n"},
+        {ColourRole::GroupBackground, "own.group_background = #010207\n"},
+    };
+    int blue = 3;
+    for (const auto& [role, line] : roles)
+        table.setColour(role, QColor(1, 2, blue++));
+    const QString path = m_folder.filePath(QStringLiteral("backgrounds.ini"));
+    QString problem;
+    QVERIFY2(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
+    const QByteArray text = read(path);
+    for (const auto& [role, line] : roles)
+        QVERIFY2(text.contains(line), line);
+    const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
+    QVERIFY2(loaded.has_value(), qPrintable(problem));
+    for (const auto& [role, line] : roles)
+        QCOMPARE(loaded->colour(role), table.colour(role));
+    const QString older = m_folder.filePath(QStringLiteral("without-backgrounds.ini"));
+    write(older, "[ui-theme]\ntheme = dark\nown.field_background = #445566\n");
+    const std::optional<ColourTable> old = loadUiTheme(older, &problem);
+    QVERIFY2(old.has_value(), qPrintable(problem));
+    QCOMPARE(old->colour(ColourRole::FieldBackground), QColor(0x44, 0x55, 0x66));
+    QVERIFY(!old->ownColour(ColourRole::ListRowBackground).isValid());
+    QCOMPARE(old->colour(ColourRole::ListRowBackground), old->base(BaseColour::Surface));
+    QCOMPARE(old->colour(ColourRole::GroupBackground), old->colour(ColourRole::WindowBackground));
 }
 
 void TestUiThemeFile::aColourWithOpacityHasItsOpacityLast()

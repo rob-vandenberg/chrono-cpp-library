@@ -25,9 +25,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// colour_names.h 3.1.26
+// colour_names.h 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: followedName
 // v3.1.26: The base colour groups; the gradient rows
 // v3.1.18: The code names of the roles; which roles are foreground colours
 // v3.1.17: Text and background on one row; the background a text sits on, for its preview
@@ -42,6 +43,8 @@ struct RoleGroup {
 QList<RoleGroup> roleGroups();
 QString roleName(chrono::ColourRole role);
 QString baseColourName(chrono::BaseColour base);
+// The name of a role another role follows, as its "follows" text names it: "Window background".
+QString followedName(chrono::ColourRole role);
 
 // A group box of the Base colours section, dark to light. The gradient is one row: its top stands for both.
 struct BaseGroup {

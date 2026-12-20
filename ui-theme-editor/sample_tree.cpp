@@ -29,9 +29,10 @@
 #include <QPainterPath>
 
 // --- Version ------------------------------------------------------------
-// sample_tree.cpp 3.1.19
+// sample_tree.cpp 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: A group row's indent in the group row background
 // v3.1.19: One row stays selected; a click does not change the selection
 // v3.1.14: Click to find: the header toggle names its colours
 // v3.1.13: Initial release: the tree of the sample windows, with group rows, grey rows and the header toggle
@@ -139,6 +140,14 @@ void SampleRowsDelegate::paint(QPainter* painter, const QStyleOptionViewItem& op
     if (index.data(greyRole).toBool())
         look.palette.setColor(QPalette::Text, colours.colour(ColourRole::TextSecondary));
     QStyledItemDelegate::paint(painter, look, index);
+}
+
+void SampleTree::drawBranches(QPainter* painter, const QRect& rect, const QModelIndex& index) const
+{
+    const bool isGroup = !index.parent().isValid() && model()->hasChildren(index);
+    if (isGroup && !selectionModel()->isSelected(index))
+        painter->fillRect(rect, coloursOf(this).colour(ColourRole::GroupRowBackground));
+    QTreeWidget::drawBranches(painter, rect, index);
 }
 
 namespace {

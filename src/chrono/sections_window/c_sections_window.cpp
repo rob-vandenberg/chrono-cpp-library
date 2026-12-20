@@ -19,6 +19,7 @@
 
 #include "chrono/sections_window/c_search_field.h"
 #include "chrono/sections_window/c_window_look.h"
+#include "chrono/look/role_background.h"
 #include "chrono/look/scaled_style.h"
 
 #include <QEvent>
@@ -43,9 +44,10 @@
 #include <numeric>
 
 // --- Version ------------------------------------------------------------
-// c_sections_window.cpp 2.2.11
+// c_sections_window.cpp 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: The sidebar in the sidebar background
 // v2.2.11: The window states the list's room at 100% (decision 270), its gaps at 100% from one place
 // v1.0.0: Moved into the Chrono C++ library
 // v0.3.132: Tab goes by the part of a field that shows, not by the part that its scroll area hides
@@ -172,6 +174,8 @@ CSectionsWindow::CSectionsWindow(QSettings *settings, const QString &placeKey, Q
     , m_factor(scaleFactor())
 {
     m_list->setObjectName(QStringLiteral("sections"));
+    // The sidebar in its own background; its text, border and selection stay as every list's (D-022).
+    chrono::fillWithRole(m_list->viewport(), chrono::ColourRole::SidebarBackground);
     m_list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_list->setSelectionModel(new RowSelection(m_list->model(), m_list));
     m_list->installEventFilter(this);

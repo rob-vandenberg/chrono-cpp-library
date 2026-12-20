@@ -32,12 +32,15 @@ class QListWidget;
 class QPushButton;
 class QRadioButton;
 class QScrollArea;
+class QUndoStack;
 class QToolButton;
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.h 3.1.28
+// colour_editor_window.h 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: Click to find shows one view of every row the item uses; Reset Defaults; Undo and Redo per theme;
+//          Ctrl+A and Ctrl+Shift+A tick and untick every row shown
 // v3.1.28: Click to find: showBase highlights a base colour
 // v3.1.26: Base colours in group boxes; a tick box per role row
 // v3.1.21: The colour picker shows every change at once; Cancel puts the old colour back
@@ -62,9 +65,11 @@ public:
     bool load(const QString& path, QString* problem);
     bool save(const QString& path, QString* problem) const;
 
-    // Click to find: the colours an element of a sample window uses are highlighted, in the group that holds most of
-    // them, which opens and scrolls to them; the other groups that hold some are marked in the list.
+    // Click to find: one view, "Clicked item", shows every row the element of a sample window uses, in blocks in the
+    // order of the list on the left, each under its group's name; the colours it uses are highlighted, the groups that
+    // hold them are marked in the list, and the list has no current row. A click in the list shows a group again.
     void showRoles(const QList<chrono::ColourRole>& roles);
+    bool showsClickedItem() const;
     const QList<chrono::ColourRole>& shownRoles() const;
     // The row of a role in the open group, for the tests; none when the group does not hold it.
     QWidget* roleLabel(chrono::ColourRole role) const;
@@ -85,6 +90,11 @@ public:
     // The editor's own Settings window, which the cogwheel in the upper right corner opens.
     void setEditorSettings(QWidget* window);
     QToolButton* editorSettingsButton() const;
+    // Reset Defaults: greyed out while the theme shown has no changes not saved.
+    QPushButton* resetDefaultsButton() const;
+    // The theme shown back to the file last loaded for it, or to the built-in theme: one step of Undo; it then counts
+    // as saved.
+    void resetToDefaults();
 
 protected:
     // Closing the editor closes the program; changes not saved are asked about first.
@@ -97,6 +107,17 @@ private:
     void addRoleRow(int row, chrono::ColourRole role);
     void changed();
     void changedByHand();
+    // A change by hand as one step of Undo, when the theme shown differs from the last step.
+    void record();
+    void setTable(bool dark, const chrono::ColourTable& table);
+    // Every tick box of the rows shown ticked or not, as one step; nothing in the base colours.
+    void tickAll(bool ticked);
+    void askResetDefaults();
+    void showClickedItem();
+    void clearRows();
+    QUndoStack* history() const;
+    bool unsaved(bool dark) const;
+    void updateResetButton();
     // The colour picker: every colour it shows is shown at once everywhere (`show`); Cancel puts `old` back. The colour
     // chosen with OK, or none.
     QColor chooseColour(const QColor& old, const QString& title, const std::function<void(const QColor&)>& show);
@@ -125,6 +146,14 @@ private:
     QPointer<QWidget> m_settingsWindow;
     QToolButton* m_editorSettingsButton = nullptr;
     QPointer<QWidget> m_editorSettings;
-    bool m_unsavedDark = false;
-    bool m_unsavedLight = false;
+    QPushButton* m_resetButton = nullptr;
+    // Per theme: its Undo steps, its state at the last step, and what Reset Defaults goes back to.
+    QUndoStack* m_darkHistory = nullptr;
+    QUndoStack* m_lightHistory = nullptr;
+    chrono::ColourTable m_lastDark;
+    chrono::ColourTable m_lastLight;
+    chrono::ColourTable m_defaultDark;
+    chrono::ColourTable m_defaultLight;
+    bool m_combined = false;
+    bool m_batching = false;
 };

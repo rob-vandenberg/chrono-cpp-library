@@ -40,9 +40,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// test_preview_panel.cpp 3.1.15
+// test_preview_panel.cpp 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: The panel in the preview background
 // v3.1.15: As Chrono IP Scanner: the handle bar right of the list, dragged shut narrows, opens inside its size at start, a
 //          scrolling page, a page of Settings, one switch for two tabs
 // v3.1.14: Initial release
@@ -155,6 +156,7 @@ private slots:
     void inAScrollingPageTheHandleBarFollowsTheScrollBar();
     void aPageWithThePanelOpenWidensTheWindowAndLeavingNarrowsIt();
     void twoTabsShareOneSwitchAndOneWidening();
+    void thePanelIsInThePreviewBackground();
 
 private:
     QTemporaryDir m_folder;
@@ -427,6 +429,17 @@ void TestPreviewPanel::twoTabsShareOneSwitchAndOneWidening()
     QVERIFY(!button->isChecked());
     QVERIFY(!panels.at(0)->isOpen());
     QTRY_COMPARE(window.width(), firstWidth);
+}
+
+void TestPreviewPanel::thePanelIsInThePreviewBackground()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("background.ini")), QSettings::IniFormat);
+    Window shown(settings, true);
+    QVERIFY(QTest::qWaitForWindowExposed(&shown.window));
+    QVERIFY(shown.panel->isVisible());
+    const QImage image = shown.panel->grab().toImage();
+    QCOMPARE(image.pixelColor(QPoint(2, shown.panel->height() - 3) * image.devicePixelRatio()),
+             chrono::coloursOf(shown.panel).colour(ColourRole::PreviewBackground));
 }
 
 QTEST_MAIN(TestPreviewPanel)

@@ -23,3 +23,7 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 19. [D-019](decisions/D-019.md) We draw everything ourselves
 20. [D-020](decisions/D-020.md) A row is a row: row mode or cell mode
 21. [D-021](decisions/D-021.md) A Windows twin for the library
+22. [D-022](decisions/D-022.md) Six separate backgrounds, and flat menu bar, menus and progress bar
+23. [D-023](decisions/D-023.md) Undo, Redo and Reset Defaults in the UI Theme Editor
+24. [D-024](decisions/D-024.md) One view of everything a clicked element uses
+25. [D-025](decisions/D-025.md) Ctrl+A and Ctrl+Shift+A tick and untick the view shown

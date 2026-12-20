@@ -41,13 +41,19 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScrollArea>
+#include <QScrollBar>
+#include <QShortcut>
+#include <QSignalBlocker>
+#include <QUndoStack>
 #include <QToolButton>
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 3.1.32
+// colour_editor_window.cpp 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: Click to find shows one view, "Clicked item", of every row the item uses, in blocks per group; Reset
+//          Defaults; Undo and Redo per theme (10 steps); Ctrl+A and Ctrl+Shift+A; a role that follows a role names it
 // v3.1.32: Hover's fill and border on one row, like Selected
 // v3.1.31: A found row is framed in 1 px inside its name, blue when ticked, grey when not; no fill, no bold
 //          The selected row's fill and border stand on one row, "Selected"
@@ -74,6 +80,63 @@ using chrono::scaledSize;
 namespace {
 
 constexpr int baseGroup = 0;
+constexpr int undoSteps = 10;
+
+// One step of Undo: the theme before and after a change by hand. The change is made already when the step is kept.
+class TableStep : public QUndoCommand
+{
+public:
+    TableStep(ColourTable before, ColourTable after, std::function<void(const ColourTable&)> apply)
+        : m_before(std::move(before))
+        , m_after(std::move(after))
+        , m_apply(std::move(apply))
+    {
+    }
+
+    void undo() override { m_apply(m_before); }
+    void redo() override
+    {
+        if (m_first) {
+            m_first = false;
+            return;
+        }
+        m_apply(m_after);
+    }
+
+private:
+    ColourTable m_before;
+    ColourTable m_after;
+    std::function<void(const ColourTable&)> m_apply;
+    bool m_first = true;
+};
+
+// The rows of a list of roles: a text and its background on one row, and a gradient's top and bottom, where the
+// first of the two stands.
+QList<ColourRole> rowsOf(const QList<ColourRole>& roles)
+{
+    QList<ColourRole> rows;
+    for (const ColourRole role : roles) {
+        ColourRole first = role;
+        for (const ColourRole other : roles) {
+            if (pairedBackground(other) == role || pairedRole(other) == role)
+                first = other;
+        }
+        if (!rows.contains(first))
+            rows.append(first);
+    }
+    return rows;
+}
+
+// The roles on the row of `role`.
+QList<ColourRole> rowRolesOf(ColourRole role)
+{
+    QList<ColourRole> roles{role};
+    if (const std::optional<ColourRole> background = pairedBackground(role))
+        roles.append(*background);
+    if (const std::optional<ColourRole> bottom = pairedRole(role))
+        roles.append(*bottom);
+    return roles;
+}
 
 // The name of a row; a row the click to find found has a frame of 1 pixel around it, inside its own rectangle, so
 // that no row changes its height. The frame's colour is the property "frame"; none without it.
@@ -235,7 +298,15 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     , m_darkChoice(new QRadioButton(QStringLiteral("&Dark"), this))
     , m_lightChoice(new QRadioButton(QStringLiteral("&Light"), this))
     , m_groups(new QListWidget(this))
+    , m_darkHistory(new QUndoStack(this))
+    , m_lightHistory(new QUndoStack(this))
+    , m_lastDark(m_dark)
+    , m_lastLight(m_light)
+    , m_defaultDark(m_dark)
+    , m_defaultLight(m_light)
 {
+    m_darkHistory->setUndoLimit(undoSteps);
+    m_lightHistory->setUndoLimit(undoSteps);
     setWindowTitle(QStringLiteral("Colours - UI Theme Editor"));
     auto* column = new QVBoxLayout(this);
     auto* top = new QHBoxLayout;
@@ -257,8 +328,10 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     QHBoxLayout* buttons = top;
     auto* load = new QPushButton(QStringLiteral("L&oad..."), this);
     auto* save = new QPushButton(QStringLiteral("&Save..."), this);
+    m_resetButton = new QPushButton(QStringLiteral("&Reset Defaults"), this);
     buttons->addWidget(load);
     buttons->addWidget(save);
+    buttons->addWidget(m_resetButton);
     // Each brings its sample window back: opened again when it was closed, to the front when it is open.
     m_mainWindowButton = new QPushButton(QStringLiteral("&Main window"), this);
     m_settingsWindowButton = new QPushButton(QStringLiteral("Se&ttings window"), this);
@@ -273,7 +346,7 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     connect(m_editorSettingsButton, &QToolButton::clicked, this, [this] { bringBack(m_editorSettings); });
     column->addLayout(top);
     // The row fits at the editor's first width: a button narrows to its text, never below it.
-    for (QPushButton* button : {load, save, m_mainWindowButton, m_settingsWindowButton}) {
+    for (QPushButton* button : {load, save, m_resetButton, m_mainWindowButton, m_settingsWindowButton}) {
         button->setSizePolicy(QSizePolicy::Preferred, button->sizePolicy().verticalPolicy());
         button->setMinimumWidth(button->fontMetrics().horizontalAdvance(button->text().remove(QLatin1Char('&')))
                                 + scaledSize(16));
@@ -297,17 +370,42 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
                             this);
     hint->setWordWrap(true);
     column->addWidget(hint);
-    connect(m_groups, &QListWidget::currentRowChanged, this, &ColourEditorWindow::showGroup);
+    // A click in the list leaves the view of a clicked item.
+    connect(m_groups, &QListWidget::currentRowChanged, this, [this](int row) {
+        if (row >= 0)
+            m_combined = false;
+        showGroup(row);
+    });
     connect(m_darkChoice, &QRadioButton::toggled, this, [this](bool dark) {
         m_isDark = dark;
         showGroup(m_groups->currentRow());
         changed();
     });
     connect(load, &QPushButton::clicked, this, &ColourEditorWindow::askLoad);
+    connect(m_resetButton, &QPushButton::clicked, this, &ColourEditorWindow::askResetDefaults);
+    // The keys of Undo and Redo, and of ticking and unticking every row shown: in the editor window only.
+    const auto key = [this](const QKeySequence& keys, const std::function<void()>& action) {
+        auto* shortcut = new QShortcut(keys, this);
+        shortcut->setContext(Qt::WindowShortcut);
+        connect(shortcut, &QShortcut::activated, this, action);
+    };
+    key(QKeySequence(Qt::CTRL | Qt::Key_Z), [this] {
+        history()->undo();
+        updateResetButton();
+    });
+    for (const QKeySequence& redo : {QKeySequence(Qt::CTRL | Qt::Key_Y), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Z)}) {
+        key(redo, [this] {
+            history()->redo();
+            updateResetButton();
+        });
+    }
+    key(QKeySequence(Qt::CTRL | Qt::Key_A), [this] { tickAll(true); });
+    key(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_A), [this] { tickAll(false); });
     connect(save, &QPushButton::clicked, this, &ColourEditorWindow::askSave);
     connect(m_mainWindowButton, &QPushButton::clicked, this, [this] { bringBack(m_mainWindow); });
     connect(m_settingsWindowButton, &QPushButton::clicked, this, [this] { bringBack(m_settingsWindow); });
     m_groups->setCurrentRow(baseGroup);
+    updateResetButton();
 }
 
 const ColourTable& ColourEditorWindow::colours() const
@@ -343,7 +441,84 @@ QPushButton* ColourEditorWindow::settingsWindowButton() const
 
 bool ColourEditorWindow::hasUnsavedChanges() const
 {
-    return m_unsavedDark || m_unsavedLight;
+    return unsaved(true) || unsaved(false);
+}
+
+QUndoStack* ColourEditorWindow::history() const
+{
+    return m_isDark ? m_darkHistory : m_lightHistory;
+}
+
+bool ColourEditorWindow::unsaved(bool dark) const
+{
+    // Back at the state loaded or saved, by Undo or Redo, counts as saved.
+    return !(dark ? m_darkHistory : m_lightHistory)->isClean();
+}
+
+void ColourEditorWindow::updateResetButton()
+{
+    m_resetButton->setEnabled(unsaved(m_isDark));
+}
+
+QPushButton* ColourEditorWindow::resetDefaultsButton() const
+{
+    return m_resetButton;
+}
+
+void ColourEditorWindow::record()
+{
+    ColourTable& last = m_isDark ? m_lastDark : m_lastLight;
+    if (edited() == last)
+        return;
+    const bool dark = m_isDark;
+    history()->push(new TableStep(last, edited(), [this, dark](const ColourTable& table) { setTable(dark, table); }));
+    last = edited();
+    updateResetButton();
+}
+
+void ColourEditorWindow::setTable(bool dark, const ColourTable& table)
+{
+    (dark ? m_dark : m_light) = table;
+    (dark ? m_lastDark : m_lastLight) = table;
+    if (dark != m_isDark)
+        return;
+    // The rows shown again with their new colours, where they stood.
+    const int scrolled = m_scroll->verticalScrollBar()->value();
+    showGroup(m_groups->currentRow());
+    m_rows->activate();
+    m_scroll->verticalScrollBar()->setValue(scrolled);
+    changed();
+}
+
+void ColourEditorWindow::tickAll(bool ticked)
+{
+    if (!m_combined && m_groups->currentRow() == baseGroup)
+        return;
+    m_batching = true;
+    for (QCheckBox* own : m_page->findChildren<QCheckBox*>(QStringLiteral("ownColours")))
+        own->setChecked(ticked);
+    m_batching = false;
+    record();
+}
+
+void ColourEditorWindow::askResetDefaults()
+{
+    // As every question about changes not saved: OK saves them first, Discard leaves them, Cancel keeps them.
+    const CMessageBox::StandardButton answer = CMessageBox::discard(
+        this, QStringLiteral("Colours - UI Theme Editor"),
+        QStringLiteral("Save the changes to the UI theme before it goes back to its defaults?"));
+    if (answer == CMessageBox::Cancel || (answer == CMessageBox::Ok && !askSave()))
+        return;
+    resetToDefaults();
+}
+
+void ColourEditorWindow::resetToDefaults()
+{
+    edited() = m_isDark ? m_defaultDark : m_defaultLight;
+    record();
+    history()->setClean();
+    setTable(m_isDark, edited());
+    updateResetButton();
 }
 
 void ColourEditorWindow::bringBack(QWidget* window)
@@ -371,7 +546,7 @@ bool ColourEditorWindow::settleUnsavedChanges()
 {
     // Changes not saved: saved first, left, or kept as they are (Cancel, or a Save that does not happen).
     for (const bool dark : {true, false}) {
-        if (!(dark ? m_unsavedDark : m_unsavedLight))
+        if (!unsaved(dark))
             continue;
         // The UI theme the question is about is the one shown.
         (dark ? m_darkChoice : m_lightChoice)->setChecked(true);
@@ -403,7 +578,9 @@ void ColourEditorWindow::closeEvent(QCloseEvent* event)
 
 void ColourEditorWindow::changedByHand()
 {
-    (m_isDark ? m_unsavedDark : m_unsavedLight) = true;
+    // While every tick box is set at once, the whole is one step, kept afterwards.
+    if (!m_batching)
+        record();
     changed();
 }
 
@@ -431,35 +608,92 @@ void ColourEditorWindow::changed()
 {
     if (m_whenChanged)
         m_whenChanged(colours());
+    updateResetButton();
 }
 
 void ColourEditorWindow::showRoles(const QList<ColourRole>& roles)
 {
     m_found = roles;
     m_foundBase.reset();
-    // The groups that hold any of them are marked; the one that holds most opens.
+    // The groups that hold any of them are marked.
     const QList<RoleGroup> groups = roleGroups();
-    int best = -1;
-    qsizetype bestCount = 0;
+    bool any = false;
     for (int i = 0; i < groups.size(); ++i) {
-        qsizetype count = 0;
+        bool holds = false;
         for (const ColourRole role : roles)
-            count += groups.at(i).roles.contains(role) ? 1 : 0;
+            holds = holds || groups.at(i).roles.contains(role);
         QListWidgetItem* item = m_groups->item(i + 1);
         QFont font = item->font();
-        font.setBold(count > 0);
+        font.setBold(holds);
         item->setFont(font);
-        if (count > bestCount) {
-            best = i;
-            bestCount = count;
+        any = any || holds;
+    }
+    if (!any)
+        return;
+    // One view of them all; the list has no current row, so a click on any group shows that group again.
+    m_combined = true;
+    {
+        const QSignalBlocker quiet(m_groups);
+        m_groups->setCurrentRow(-1);
+        m_groups->clearSelection();
+    }
+    showGroup(-1);
+}
+
+bool ColourEditorWindow::showsClickedItem() const
+{
+    return m_combined;
+}
+
+void ColourEditorWindow::showClickedItem()
+{
+    auto* title = new QLabel(QStringLiteral("Clicked item"), m_page);
+    QFont bold = title->font();
+    bold.setBold(true);
+    title->setFont(bold);
+    title->setObjectName(QStringLiteral("clickedItemTitle"));
+    m_rows->addWidget(title, 0, 0, 1, 6);
+    m_rows->addWidget(new QLabel(QStringLiteral("Foreground"), m_page), 1, 2, Qt::AlignHCenter);
+    m_rows->addWidget(new QLabel(QStringLiteral("Background"), m_page), 1, 3, Qt::AlignHCenter);
+    int row = 2;
+    // A block per group in the order of the list; a role in two groups shows once, in the first.
+    QList<ColourRole> shown;
+    for (const RoleGroup& group : roleGroups()) {
+        QList<ColourRole> block;
+        for (const ColourRole first : rowsOf(group.roles)) {
+            bool uses = false;
+            for (const ColourRole one : rowRolesOf(first))
+                uses = uses || (m_found.contains(one) && !shown.contains(one));
+            if (uses)
+                block.append(first);
+        }
+        if (block.isEmpty())
+            continue;
+        auto* heading = new QLabel(group.name, m_page);
+        heading->setObjectName(QStringLiteral("clickedItemGroup"));
+        QFont small = heading->font();
+        small.setBold(true);
+        small.setPointSizeF(small.pointSizeF() * 0.9);
+        heading->setFont(small);
+        m_rows->addWidget(heading, row++, 0, 1, 6);
+        for (const ColourRole first : block) {
+            addRoleRow(row++, first);
+            shown.append(rowRolesOf(first));
         }
     }
-    if (best < 0)
-        return;
-    if (m_groups->currentRow() == best + 1)
-        showGroup(best + 1);
-    else
-        m_groups->setCurrentRow(best + 1);
+    m_rows->setColumnStretch(6, 1);
+}
+
+void ColourEditorWindow::clearRows()
+{
+    m_roleLabels.clear();
+    m_baseLabels.clear();
+    while (QLayoutItem* item = m_rows->takeAt(0)) {
+        delete item->widget();
+        delete item;
+    }
+    for (int column = 0; column < m_rows->columnCount(); ++column)
+        m_rows->setColumnStretch(column, 0);
 }
 
 const QList<ColourRole>& ColourEditorWindow::shownRoles() const
@@ -469,6 +703,7 @@ const QList<ColourRole>& ColourEditorWindow::shownRoles() const
 
 void ColourEditorWindow::showBase(BaseColour base)
 {
+    m_combined = false;
     m_found.clear();
     m_foundBase = base;
     for (int i = 0; i < m_groups->count(); ++i) {
@@ -500,16 +735,15 @@ int ColourEditorWindow::openGroup() const
 
 void ColourEditorWindow::showGroup(int group)
 {
-    m_roleLabels.clear();
-    m_baseLabels.clear();
-    while (QLayoutItem* item = m_rows->takeAt(0)) {
-        delete item->widget();
-        delete item;
-    }
-    for (int column = 0; column < m_rows->columnCount(); ++column)
-        m_rows->setColumnStretch(column, 0);
-    if (group < 0)
+    clearRows();
+    if (group < 0) {
+        if (m_combined) {
+            showClickedItem();
+            m_rows->activate();
+            m_scroll->verticalScrollBar()->setValue(0);
+        }
         return;
+    }
     if (group == baseGroup) {
         // Group boxes, each dark to light.
         const QList<BaseGroup> groups = baseGroups();
@@ -528,17 +762,7 @@ void ColourEditorWindow::showGroup(int group)
         }
     } else {
         const QList<ColourRole> roles = roleGroups().at(group - 1).roles;
-        // A text and its background on one row, and a gradient's top and bottom, where the first of the two stands.
-        QList<ColourRole> rows;
-        for (const ColourRole role : roles) {
-            ColourRole first = role;
-            for (const ColourRole other : roles) {
-                if (pairedBackground(other) == role || pairedRole(other) == role)
-                    first = other;
-            }
-            if (!rows.contains(first))
-                rows.append(first);
-        }
+        const QList<ColourRole> rows = rowsOf(roles);
         // The two patch columns, named once at the top.
         m_rows->addWidget(new QLabel(QStringLiteral("Foreground"), m_page), 0, 2, Qt::AlignHCenter);
         m_rows->addWidget(new QLabel(QStringLiteral("Background"), m_page), 0, 3, Qt::AlignHCenter);
@@ -618,8 +842,11 @@ void ColourEditorWindow::addRoleRow(int row, ColourRole role)
     QStringList follows;
     for (const ColourRole one : rowRoles) {
         codes.append(roleCodeName(one));
-        if (!follows.contains(baseColourName(chrono::baseOf(one))))
-            follows.append(baseColourName(chrono::baseOf(one)));
+        // A role that follows another role names that role, any other its base colour.
+        const std::optional<ColourRole> followed = chrono::roleFollowed(one);
+        const QString source = followed ? followedName(*followed) : baseColourName(chrono::baseOf(one));
+        if (!follows.contains(source))
+            follows.append(source);
     }
     // A row's fill and border stand on one row as "Selected" or "Hover"; any other pair is a gradient.
     const bool selected = role == ColourRole::SelectedFill || role == ColourRole::HoverFill;
@@ -721,8 +948,10 @@ bool ColourEditorWindow::load(const QString& path, QString* problem)
     if (!loaded)
         return false;
     (loaded->isDark() ? m_dark : m_light) = *loaded;
-    // As it is in the file: nothing to save.
-    (loaded->isDark() ? m_unsavedDark : m_unsavedLight) = false;
+    // As it is in the file: nothing to save, a fresh Undo history, and Reset Defaults comes back to it.
+    (loaded->isDark() ? m_lastDark : m_lastLight) = *loaded;
+    (loaded->isDark() ? m_defaultDark : m_defaultLight) = *loaded;
+    (loaded->isDark() ? m_darkHistory : m_lightHistory)->clear();
     const bool switches = loaded->isDark() != m_isDark;
     (loaded->isDark() ? m_darkChoice : m_lightChoice)->setChecked(true);
     if (!switches) {
@@ -762,6 +991,8 @@ bool ColourEditorWindow::askSave()
         CMessageBox::warning(this, QStringLiteral("Save the UI theme"), problem);
         return false;
     }
-    (m_isDark ? m_unsavedDark : m_unsavedLight) = false;
+    // The saved point: Undo and Redo back to it count as saved.
+    history()->setClean();
+    updateResetButton();
     return true;
 }

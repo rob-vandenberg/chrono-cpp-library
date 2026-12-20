@@ -22,9 +22,13 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 3.1.32
+// colour_table.cpp 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: The keys sidebar_background, preview_background, group_background, list_row_background and
+//          menu_bar_background; Group background follows Window background; Qt's Base is the list row background;
+//          field_background follows Raised, the header Gradient top and bottom, window_separator and list_border Line,
+//          frame_dark Shadow, preview_tab Raised, slider_handle Gradient top
 // v3.1.32: The keys toolbar_background, tab and selected_tab; button_background removed, Qt's Button from base Raised;
 //          hover_fill and hover_border
 // v3.1.31: The keys selected_fill and selected_border
@@ -64,6 +68,8 @@ constexpr std::array<const char*, baseColourCount> baseKeys{
 
 constexpr std::array<const char*, colourRoleCount> roleKeys{
     "window_background",
+    "sidebar_background",
+    "preview_background",
     "window_separator",
     "splitter_bar",
     "splitter_grip",
@@ -72,6 +78,7 @@ constexpr std::array<const char*, colourRoleCount> roleKeys{
     "toolbar_background",
     "tab",
     "selected_tab",
+    "group_background",
     "group_border",
     "text",
     "text_in_fields",
@@ -92,6 +99,7 @@ constexpr std::array<const char*, colourRoleCount> roleKeys{
     "circle_background",
     "circle_border",
     "field_background",
+    "list_row_background",
     "field_alternate_row",
     "field_border",
     "list_border",
@@ -105,6 +113,7 @@ constexpr std::array<const char*, colourRoleCount> roleKeys{
     "header_border",
     "tooltip_background",
     "tooltip_text",
+    "menu_bar_background",
     "menu_background",
     "scrollbar_groove",
     "scrollbar_handle",
@@ -127,14 +136,17 @@ constexpr std::array<const char*, colourRoleCount> roleKeys{
 // The base colour each role follows, in the order of its enum; the same in every theme.
 constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::Background,
-    BaseColour::Raised,
     BaseColour::Background,
-    BaseColour::TextMuted,
+    BaseColour::GradientBottom,
     BaseColour::Line,
+    BaseColour::Background,
+    BaseColour::TextMuted,
+    BaseColour::Raised,
     BaseColour::TextMuted,
     BaseColour::Background,
     BaseColour::Raised,
     BaseColour::Raised,
+    BaseColour::Background,
     BaseColour::LineSoft,
     BaseColour::Text,
     BaseColour::Text,
@@ -154,27 +166,29 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::Text,
     BaseColour::Raised,
     BaseColour::Line,
+    BaseColour::Raised,
     BaseColour::Surface,
     BaseColour::Surface,
     BaseColour::Line,
-    BaseColour::Surface,
+    BaseColour::Line,
     BaseColour::Raised,
     BaseColour::Raised,
     BaseColour::Line,
     BaseColour::Raised,
     BaseColour::Line,
-    BaseColour::Raised,
-    BaseColour::Raised,
+    BaseColour::GradientTop,
+    BaseColour::GradientBottom,
     BaseColour::Line,
     BaseColour::Raised,
     BaseColour::Text,
     BaseColour::Raised,
+    BaseColour::Raised,
     BaseColour::Surface,
     BaseColour::Line,
     BaseColour::Accent,
     BaseColour::Line,
     BaseColour::Accent,
-    BaseColour::Raised,
+    BaseColour::GradientTop,
     BaseColour::Line,
     BaseColour::Line,
     BaseColour::Surface,
@@ -184,7 +198,7 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::Warning,
     BaseColour::Critical,
     BaseColour::GradientTop,
-    BaseColour::Surface,
+    BaseColour::Shadow,
 };
 
 // A built-in theme from its file; the file is part of the library, so a fault in it is the library's.
@@ -298,10 +312,21 @@ void ColourTable::setBase(BaseColour base, const QColor& colour)
     m_bases.at(indexOf(base)) = colour;
 }
 
+std::optional<ColourRole> roleFollowed(ColourRole role)
+{
+    if (role == ColourRole::GroupBackground)
+        return ColourRole::WindowBackground;
+    return std::nullopt;
+}
+
 QColor ColourTable::colour(ColourRole role) const
 {
     const QColor& own = m_ownColours.at(indexOf(role));
-    return own.isValid() ? own : base(baseOf(role));
+    if (own.isValid())
+        return own;
+    if (const std::optional<ColourRole> followed = roleFollowed(role))
+        return colour(*followed);
+    return base(baseOf(role));
 }
 
 QColor ColourTable::ownColour(ColourRole role) const
@@ -348,7 +373,7 @@ QPalette ColourTable::palette() const
     const std::pair<QPalette::ColorRole, ColourRole> roles[] = {
         {QPalette::Window, ColourRole::WindowBackground},
         {QPalette::WindowText, ColourRole::Text},
-        {QPalette::Base, ColourRole::FieldBackground},
+        {QPalette::Base, ColourRole::ListRowBackground},
         {QPalette::AlternateBase, ColourRole::FieldAlternateRow},
         {QPalette::Text, ColourRole::TextInFields},
         {QPalette::PlaceholderText, ColourRole::TextPlaceholder},

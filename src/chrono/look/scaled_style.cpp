@@ -52,9 +52,10 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 3.1.34
+// scaled_style.cpp 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: Table grid lines in the header border colour; the hovered menu item flat in the selection colours
 // v3.1.34: Row mode: a tree shows its focus on the whole row (allColumnsShowFocus), so Qt repaints the whole old and
 //          new row at once; Qt gives the selected and under-the-mouse state per row itself, so only the focused row
 //          is found here; no focus frame over the row
@@ -909,6 +910,10 @@ int ScaledStyle::styleHint(StyleHint hint, const QStyleOption* option, const QWi
             return *answer;
         }
     }
+    // The grid lines of a table in the header border colour, not one the style calculates (D-022).
+    if (hint == SH_Table_GridLineColor) {
+        return static_cast<int>(m_colours.colour(ColourRole::HeaderBorder).rgba());
+    }
     if (hint == SH_UnderlineShortcut) {
         return UnderlinedLetters::showIn(widget) ? 1 : 0;
     }
@@ -981,6 +986,20 @@ void ScaledStyle::drawStyledControl(ControlElement element, const QStyleOption* 
     QStyleOptionMenuItem indented;
     if (element == CE_MenuItem && indentedMenuItem(*this, option, widget, &indented)) {
         option = &indented;
+    }
+    // The menu item under the mouse flat in the selection colours, not shaded by the style (D-022): the fill first,
+    // then the item as not selected, its text, tick and arrow in the selection text colour.
+    QStyleOptionMenuItem flatItem;
+    if (const auto* item = qstyleoption_cast<const QStyleOptionMenuItem*>(option);
+        element == CE_MenuItem && item != nullptr && painter != nullptr && (item->state & State_Selected) != 0
+        && (item->state & State_Enabled) != 0 && item->menuItemType != QStyleOptionMenuItem::Separator) {
+        painter->fillRect(item->rect, m_colours.colour(ColourRole::SelectionBackground));
+        flatItem = *item;
+        flatItem.state &= ~State_Selected;
+        const QColor text = m_colours.colour(ColourRole::SelectionText);
+        for (const QPalette::ColorRole role : {QPalette::Text, QPalette::WindowText, QPalette::ButtonText, QPalette::HighlightedText})
+            flatItem.palette.setColor(role, text);
+        option = &flatItem;
     }
     // A selected row that is not the focused row: the grey background first, then the row as not selected, so its
     // text keeps the list's own text colour.

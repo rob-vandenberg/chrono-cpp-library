@@ -40,3 +40,7 @@ Append-only: one entry per finished task.
 36. 2026-12-20, 3.1.34: In row mode a tree shows its focus on the whole row, so a click repaints the whole old and new row at
     once, indent included; the focused row is found by the style, Qt gives selection and hover per row; no focus
     frame. The project setup: documents, decisions, scripts and push guard.
+37. 2026-12-20, 3.1.35: Six separate backgrounds (FieldBackground, ListRowBackground, SidebarBackground,
+    PreviewBackground, MenuBarBackground, GroupBackground); the menu bar, menus, progress bar, scroll corner, grid,
+    size grip and toolbar separator flat in their roles; base fixes; in the UI Theme Editor Reset Defaults, Undo and
+    Redo (10 steps), the "Clicked item" view and Ctrl+A / Ctrl+Shift+A; D-022 to D-025.

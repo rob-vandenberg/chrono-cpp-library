@@ -19,6 +19,7 @@
 #include "chrono/sections_window/c_key_pairs.h"
 #include "chrono/sections_window/c_search_field.h"
 #include "chrono/sections_window/c_sections_window.h"
+#include "chrono/look/window_colours.h"
 
 #include <QApplication>
 #include <QLabel>
@@ -31,9 +32,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_sections_window.cpp 1.1.1
+// test_sections_window.cpp 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: The sidebar in its own background
 // v1.1.1: Initial release: the search and the keys of the sections window, in a window of its own
 
 namespace {
@@ -62,6 +64,7 @@ private slots:
     void escEmptiesTheField();
     void theSearchKeyGoesToTheField();
     void aPairOfKeysRunsItsCommand();
+    void theSidebarIsInItsOwnBackground();
 
 private:
     QStringList shownNames() const;
@@ -176,6 +179,21 @@ void TestSectionsWindow::aPairOfKeysRunsItsCommand()
     QCOMPARE(runs, 0);
     QTest::keyClick(m_window->sectionList(), Qt::Key_C, Qt::ControlModifier);
     QCOMPARE(runs, 1);
+}
+
+void TestSectionsWindow::theSidebarIsInItsOwnBackground()
+{
+    m_window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
+    QListWidget *list = m_window->sectionList();
+    // A row that is not the current one shows the sidebar's own background, not that of every list.
+    const int row = list->currentRow() == list->count() - 1 ? 0 : list->count() - 1;
+    const QRect place = list->visualItemRect(list->item(row));
+    const QImage image = list->viewport()->grab().toImage();
+    const QColor shown = image.pixelColor(QPoint(place.left() + 2, place.bottom() - 2) * image.devicePixelRatio());
+    const chrono::ColourTable &colours = chrono::coloursOf(list);
+    QCOMPARE(shown, colours.colour(chrono::ColourRole::SidebarBackground));
+    QVERIFY(colours.colour(chrono::ColourRole::SidebarBackground) != colours.colour(chrono::ColourRole::ListRowBackground));
 }
 
 QTEST_MAIN(TestSectionsWindow)

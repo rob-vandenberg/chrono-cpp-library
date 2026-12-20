@@ -19,9 +19,11 @@
 #include "colour_names.h"
 
 // --- Version ------------------------------------------------------------
-// colour_names.cpp 3.1.32
+// colour_names.cpp 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: Sidebar, Preview, Group, List row and Menu bar background; Field background and List alternate row;
+//          followedName
 // v3.1.32: Toolbar background, Tab and Selected tab in "Window"; Button background removed;
 //          Hover and Hover border in "Field and list", on one row
 // v3.1.31: Selected and Selected border in "Field and list", on one row
@@ -41,6 +43,11 @@ QString roleCodeName(ColourRole role)
 {
     switch (role) {
     case ColourRole::WindowBackground: return QStringLiteral("WindowBackground");
+    case ColourRole::SidebarBackground: return QStringLiteral("SidebarBackground");
+    case ColourRole::PreviewBackground: return QStringLiteral("PreviewBackground");
+    case ColourRole::GroupBackground: return QStringLiteral("GroupBackground");
+    case ColourRole::ListRowBackground: return QStringLiteral("ListRowBackground");
+    case ColourRole::MenuBarBackground: return QStringLiteral("MenuBarBackground");
     case ColourRole::WindowSeparator: return QStringLiteral("WindowSeparator");
     case ColourRole::SplitterBar: return QStringLiteral("SplitterBar");
     case ColourRole::SplitterGrip: return QStringLiteral("SplitterGrip");
@@ -160,10 +167,10 @@ std::optional<ColourRole> backgroundOfText(ColourRole role)
 QList<RoleGroup> roleGroups()
 {
     return {
-        {QStringLiteral("Window"), {ColourRole::WindowBackground, ColourRole::WindowSeparator, ColourRole::SplitterBar, ColourRole::SplitterGrip,
-          ColourRole::PreviewTab, ColourRole::PreviewTabArrow, ColourRole::ToolbarBackground, ColourRole::Tab,
-          ColourRole::SelectedTab}},
-        {QStringLiteral("Settings group"), {ColourRole::GroupBorder}},
+        {QStringLiteral("Window"), {ColourRole::WindowBackground, ColourRole::SidebarBackground, ColourRole::WindowSeparator,
+          ColourRole::SplitterBar, ColourRole::SplitterGrip, ColourRole::PreviewTab, ColourRole::PreviewTabArrow,
+          ColourRole::PreviewBackground, ColourRole::ToolbarBackground, ColourRole::Tab, ColourRole::SelectedTab}},
+        {QStringLiteral("Settings group"), {ColourRole::GroupBackground, ColourRole::GroupBorder}},
         {QStringLiteral("Text"),
          {ColourRole::Text, ColourRole::TextInFields, ColourRole::TextPlaceholder, ColourRole::TextSecondary,
           ColourRole::TextDisabled, ColourRole::TextAlarm, ColourRole::TextLink, ColourRole::TextVisited}},
@@ -173,12 +180,12 @@ QList<RoleGroup> roleGroups()
          {ColourRole::ButtonTop, ColourRole::ButtonBottom, ColourRole::ButtonPressed,
           ColourRole::ButtonBorder, ColourRole::ButtonText, ColourRole::CircleBackground, ColourRole::CircleBorder}},
         {QStringLiteral("Field and list"),
-         {ColourRole::FieldBackground, ColourRole::FieldAlternateRow, ColourRole::FieldBorder, ColourRole::ListBorder,
+         {ColourRole::FieldBackground, ColourRole::ListRowBackground, ColourRole::FieldAlternateRow, ColourRole::FieldBorder, ColourRole::ListBorder,
           ColourRole::GroupRowBackground, ColourRole::SelectedFill, ColourRole::SelectedBorder,
           ColourRole::HoverFill, ColourRole::HoverBorder}},
         {QStringLiteral("List header"), {ColourRole::HeaderTop, ColourRole::HeaderBottom, ColourRole::HeaderBorder}},
         {QStringLiteral("Tooltip and menu"),
-         {ColourRole::TooltipBackground, ColourRole::TooltipText, ColourRole::MenuBackground}},
+         {ColourRole::TooltipBackground, ColourRole::TooltipText, ColourRole::MenuBarBackground, ColourRole::MenuBackground}},
         {QStringLiteral("Scroll bar"),
          {ColourRole::ScrollbarGroove, ColourRole::ScrollbarHandle, ColourRole::ScrollbarHandleHover}},
         {QStringLiteral("Slider"),
@@ -195,6 +202,11 @@ QString roleName(ColourRole role)
 {
     switch (role) {
     case ColourRole::WindowBackground: return QStringLiteral("Background");
+    case ColourRole::SidebarBackground: return QStringLiteral("Sidebar background");
+    case ColourRole::PreviewBackground: return QStringLiteral("Preview background");
+    case ColourRole::GroupBackground: return QStringLiteral("Group background");
+    case ColourRole::ListRowBackground: return QStringLiteral("List row background");
+    case ColourRole::MenuBarBackground: return QStringLiteral("Menu bar background");
     case ColourRole::WindowSeparator: return QStringLiteral("Separator");
     case ColourRole::SplitterBar: return QStringLiteral("Splitter bar");
     case ColourRole::SplitterGrip: return QStringLiteral("Splitter dots");
@@ -224,8 +236,8 @@ QString roleName(ColourRole role)
     case ColourRole::CircleBorder: return QStringLiteral("Circle border");
     case ColourRole::FrameLight: return QStringLiteral("Light side");
     case ColourRole::FrameDark: return QStringLiteral("Dark side");
-    case ColourRole::FieldBackground: return QStringLiteral("Background");
-    case ColourRole::FieldAlternateRow: return QStringLiteral("Alternate row");
+    case ColourRole::FieldBackground: return QStringLiteral("Field background");
+    case ColourRole::FieldAlternateRow: return QStringLiteral("List alternate row");
     case ColourRole::FieldBorder: return QStringLiteral("Field border");
     case ColourRole::ListBorder: return QStringLiteral("List border");
     case ColourRole::GroupRowBackground: return QStringLiteral("Group row background");
@@ -255,6 +267,16 @@ QString roleName(ColourRole role)
     case ColourRole::KeyTaken: return QStringLiteral("Key in use (red)");
     }
     return {};
+}
+
+QString followedName(ColourRole role)
+{
+    // The role's name with its group's in front, as it reads on its own: "Window background".
+    for (const RoleGroup& group : roleGroups()) {
+        if (group.roles.contains(role))
+            return group.name + u' ' + roleName(role).toLower();
+    }
+    return roleName(role);
 }
 
 QString baseColourName(BaseColour base)

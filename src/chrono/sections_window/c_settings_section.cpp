@@ -18,6 +18,7 @@
 #include "chrono/sections_window/c_settings_section.h"
 
 #include "chrono/sections_window/c_window_look.h"
+#include "chrono/look/window_colours.h"
 
 #include <QAbstractButton>
 #include <QFrame>
@@ -30,9 +31,10 @@
 #include <initializer_list>
 
 // --- Version ------------------------------------------------------------
-// c_settings_section.cpp 3.0.12
+// c_settings_section.cpp 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: A group's frame filled with the group background
 // v3.0.12: The frame colour is asked for a widget, in the colours of its window
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.125: A whole group can be left out
@@ -53,11 +55,11 @@ constexpr int betweenFrames = 12;    // of groups side by side
 constexpr int rounding = 4;
 constexpr int choiceHeight = 18;     // a line of the program's font
 
-// The frame of a group: a 1 px rounded outline in the theme's frame colour, the window's own background inside.
+// The frame of a group: a 1 px rounded outline in the theme's frame colour, the group background inside (D-022).
 class GroupFrame : public QFrame
 {
 public:
-    using QFrame::QFrame;
+    GroupFrame() { setObjectName(QStringLiteral("settingsGroupFrame")); }
 
 protected:
     void paintEvent(QPaintEvent *) override
@@ -65,7 +67,7 @@ protected:
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
         painter.setPen(QPen(CWindowLook::frameColour(this), 1));
-        painter.setBrush(Qt::NoBrush);
+        painter.setBrush(chrono::coloursOf(this).colour(chrono::ColourRole::GroupBackground));
         // Through the middle of the outer pixels, so the line covers whole pixels.
         painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), CWindowLook::scaledSize(rounding), CWindowLook::scaledSize(rounding));
     }

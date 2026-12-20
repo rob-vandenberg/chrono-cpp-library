@@ -24,9 +24,10 @@
 #include <QTreeWidget>
 
 // --- Version ------------------------------------------------------------
-// sample_tree.h 3.1.13
+// sample_tree.h 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: A group row's indent in the group row background
 // v3.1.13: Initial release: the tree of the sample windows, with group rows, grey rows and the header toggle
 
 // The button at the left end of the header that expands or collapses every group: the header's colours, its arrows
@@ -75,4 +76,8 @@ class SampleTree : public QTreeWidget
 {
 public:
     explicit SampleTree(bool withTickBoxes, QWidget* parent = nullptr);
+
+protected:
+    // A group row's indent in the group row background too, as the rest of the row.
+    void drawBranches(QPainter* painter, const QRect& rect, const QModelIndex& index) const override;
 };

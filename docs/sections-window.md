@@ -19,3 +19,7 @@ Ctrl+F, Page Up, Page Down); `CKeyPairs` (see
 What the window takes from the look comes through `CWindowLook` (`c_window_look.h`): the scaling, the frame colour,
 the icons and the keeping of its place. `chrono::useLibraryLook()` fills it in; a program may set its own parts with
 `CWindowLook::setParts()`.
+
+The list of sections at the left is painted in the role `SidebarBackground`, not in the background of every
+other list (`ListRowBackground`). The groups of a settings page are filled with `GroupBackground` inside their
+frame; unless a UI theme gives it a colour of its own, it follows `WindowBackground`.

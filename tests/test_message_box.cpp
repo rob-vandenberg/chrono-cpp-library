@@ -17,6 +17,8 @@
 
 #include "chrono/look/library_look.h"
 #include "chrono/message_box/c_message_box.h"
+#include "chrono/look/window_colours.h"
+#include <QTextEdit>
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -30,9 +32,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_message_box.cpp 3.1.29
+// test_message_box.cpp 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: The details text in the field background
 // v3.1.29: discard: its buttons, their order and its answers
 // v3.1.28: The program's icon is asked for the box
 // v1.1.1: Initial release: the message box of the library, without a program around it
@@ -63,6 +66,7 @@ private slots:
     void aLongTextWrapsAtTheTextWidth();
     void theIconsComeFromTheProgram();
     void discardHasDiscardLeftAndOkCancelRight();
+    void theDetailsAreInTheFieldBackground();
 };
 
 void TestMessageBox::initTestCase()
@@ -160,6 +164,19 @@ void TestMessageBox::discardHasDiscardLeftAndOkCancelRight()
         QVERIFY(okIsDefault);
         QCOMPARE(answer, pressed);
     }
+}
+
+void TestMessageBox::theDetailsAreInTheFieldBackground()
+{
+    CMessageBox box(CMessageBox::Warning, QStringLiteral("Title"), QStringLiteral("Text"));
+    box.setDetailedText(QStringLiteral("Details"));
+    auto *details = box.findChild<QTextEdit *>();
+    QVERIFY(details != nullptr);
+    details->resize(200, 100);
+    QWidget *text = details->viewport();
+    const QImage image = text->grab().toImage();
+    QCOMPARE(image.pixelColor(QPoint(text->width() - 3, text->height() - 3) * image.devicePixelRatio()),
+             chrono::coloursOf(text).colour(chrono::ColourRole::FieldBackground));
 }
 
 QTEST_MAIN(TestMessageBox)

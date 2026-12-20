@@ -28,9 +28,11 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// colour_table.h 3.1.32
+// colour_table.h 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: SidebarBackground, PreviewBackground, GroupBackground (follows WindowBackground), ListRowBackground,
+//          MenuBarBackground; roleFollowed
 // v3.1.32: ToolbarBackground, Tab and SelectedTab; ButtonBackground removed; HoverFill and HoverBorder
 // v3.1.31: SelectedFill and SelectedBorder
 // v3.1.28: Base colour Danger is Critical; the base colours Information and Question
@@ -71,6 +73,8 @@ inline constexpr int baseColourCount = static_cast<int>(BaseColour::Question) + 
 enum class ColourRole {
     // Window
     WindowBackground,
+    SidebarBackground,
+    PreviewBackground,
     WindowSeparator,
     SplitterBar,
     SplitterGrip,
@@ -81,6 +85,7 @@ enum class ColourRole {
     Tab,
     SelectedTab,
     // Settings group
+    GroupBackground,
     GroupBorder,
     // Text
     Text,
@@ -106,6 +111,7 @@ enum class ColourRole {
     CircleBorder,
     // Field and list
     FieldBackground,
+    ListRowBackground,
     FieldAlternateRow,
     FieldBorder,
     ListBorder,
@@ -123,6 +129,7 @@ enum class ColourRole {
     // Tooltip and menu
     TooltipBackground,
     TooltipText,
+    MenuBarBackground,
     MenuBackground,
     // Scroll bar
     ScrollbarGroove,
@@ -152,6 +159,9 @@ inline constexpr int colourRoleCount = static_cast<int>(ColourRole::FrameDark) +
 
 // The base colour a role follows, the same in every theme.
 BaseColour baseOf(ColourRole role);
+// The one role a role follows in place of its base colour, while it has no own colour: Group background follows
+// Window background (D-023). Nothing for every other role.
+std::optional<ColourRole> roleFollowed(ColourRole role);
 
 // The names in a UI theme file: "text_muted", "window_separator". Nothing for a name that is none of them.
 QString baseColourKey(BaseColour base);

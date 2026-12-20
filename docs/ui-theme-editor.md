@@ -20,7 +20,7 @@ Both samples show their list with the library's [preview panel](preview-panel.md
 and the handle bar right of the list, whose arrow points right while the panel is closed and left while it is open.
 In the sample main window the round (i) "Details" on the tab bar and View > Show details open and close it too.
 
-The colour editor's buttons "Main window" and "Settings window", after "Save...", bring back a sample window that was
+The colour editor's buttons "Main window" and "Settings window", after "Save..." and "Reset Defaults", bring back a sample window that was
 closed, or bring it to the front. Closing the colour editor closes the program; with changes not saved it first asks
 "Save the changes to the UI theme?" (Save, Don't save, Cancel), and Cancel keeps it open.
 
@@ -35,6 +35,10 @@ so the first layout and the kept places would be lost. On X11 nothing changes; a
 Click any element of a sample window: the colour editor highlights all the colours that element uses. It opens the
 group that holds most of them and scrolls to them; the other groups that hold some are bold in the list. The click
 still does what it always does: a button still opens its message box, a tab still switches.
+
+The editor then shows one view, "Clicked item": every colour the element uses, in blocks in the order of the list,
+each under the name of its group. A colour that sits in two groups shows once, in the first. No group in the list
+is current then; the groups involved are bold. A click on a group in the list shows that group again.
 
 ## How to start it
 
@@ -60,6 +64,19 @@ It builds the library and the editor when needed, then starts with the dark UI t
    each caption ends with the role's name in the code, e.g. "Tooltip (TooltipText, TooltipBackground)". Hover the
    sample windows to see the hover colours.
 4. **Save...** writes the UI theme to a file of your choice, every role as a plain colour; **Load...** reads one back.
+5. **Reset Defaults** goes back to the file last loaded, or to the built-in theme when none was loaded. It is greyed
+   out while nothing has changed. With changes it first asks "Save the changes to the UI theme before it goes back to
+   its defaults?": OK saves first, Discard resets, Cancel does nothing. After it the theme counts as saved, and Undo
+   takes it back.
+6. **Undo and Redo**: Ctrl+Z undoes a change, Ctrl+Y or Ctrl+Shift+Z redoes it, up to 10 steps. Dark and Light each
+   keep their own history; Save keeps it, Load starts a fresh one. Back at the saved state, nothing needs saving.
+7. **Ctrl+A** ticks every box in the view shown, each role keeping the colour it showed; **Ctrl+Shift+A** unticks
+   them. Each is one Undo step. In the base colours they do nothing.
+
+A role that is unticked follows another: its caption says which, e.g. "Group background" says "follows Window
+background". The six backgrounds are separate roles: Field background (fields, number boxes, text boxes), List row
+background (lists), Sidebar background (the list of sections), Preview background (the preview panel), Menu bar
+background and Group background (the settings groups).
 
 ## The UI theme file
 

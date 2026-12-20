@@ -226,7 +226,7 @@ lines:
 | `Focus` | `FocusRing` |
 | `Button` | no role: `coloursOf(widget).base(BaseColour::Raised)` |
 | `ButtonTop`, `ButtonBottom`, `ButtonPressed`, `ButtonBorder`, `ButtonText` | the same |
-| `Base` | `FieldBackground` |
+| `Base` | `ListRowBackground` (a field: `FieldBackground`) |
 | `AlternateBase` | `FieldAlternateRow` |
 | `FieldBorder` | the same |
 | `ViewBorder` | `ListBorder` |

@@ -19,6 +19,7 @@
 #include "chrono/preview_panel/c_preview_panel.h"
 
 #include "chrono/look/program_scale.h"
+#include "chrono/look/role_background.h"
 #include "chrono/look/window_colours.h"
 
 #include <QAbstractButton>
@@ -39,9 +40,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_preview_panel.cpp 3.1.15
+// c_preview_panel.cpp 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: The panel in the preview background
 // v3.1.15: As Chrono IP Scanner's pane: a switch shared by several panels, the handle bar right of the list, the window
 //          given back its room when dragged shut, opened outward at start, the room following a page of Settings
 // v3.1.14: Initial release: the preview panel beside a list, as in Chrono IP Scanner
@@ -204,6 +206,8 @@ CPreviewPanel::CPreviewPanel(QWidget* section, QWidget* list, QWidget* panel, QA
     if (m_panel->minimumWidth() == 0)
         m_panel->setMinimumWidth(section->fontMetrics().averageCharWidth() * 14);
     m_panel->setVisible(m_button->isChecked());
+    // The panel in its own background, in every program (D-022).
+    chrono::fillWithRole(m_panel, ColourRole::PreviewBackground);
     m_splitter->addWidget(list);
     m_splitter->addWidget(m_panel);
     m_splitter->setCollapsible(0, false);

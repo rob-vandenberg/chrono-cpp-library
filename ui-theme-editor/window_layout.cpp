@@ -26,10 +26,13 @@
 #include <QSettings>
 #include <QWidget>
 
+#include <algorithm>
+
 // --- Version ------------------------------------------------------------
-// window_layout.cpp 3.1.14
+// window_layout.cpp 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: The sample main window beside the editor as wide as it opens
 // v3.1.14: Initial release: the first layout of the three windows
 
 using chrono::scaledSize;
@@ -56,6 +59,8 @@ void placeAtFirstStart(QWidget* editor, QWidget* settingsWindow, QWidget* mainWi
     const QRect room = screen->availableGeometry();
     chrono::WindowPlace::setFirstPlace(editor, room.topLeft());
     chrono::WindowPlace::setFirstPlace(settingsWindow, QPoint(room.right() + 1 - scaledSize(settingsFirstWidth), room.top()));
+    // Beside the editor as wide as it opens: its first width, or more when its top row needs more.
+    const int editorWidth = std::max(scaledSize(editorFirstSize.width()), editor->minimumSizeHint().width());
     chrono::WindowPlace::setFirstPlace(
-        mainWindow, QPoint(room.left() + scaledSize(editorFirstSize.width() + mainBesideEditor), room.top() + scaledSize(mainBelowSettings)));
+        mainWindow, QPoint(room.left() + editorWidth + scaledSize(mainBesideEditor), room.top() + scaledSize(mainBelowSettings)));
 }

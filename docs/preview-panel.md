@@ -25,6 +25,7 @@ details of a device:
    window and leaving it narrows it again.
 6. **In a scrolling page** the handle bar stands at the right edge of the scroll area, clipped to what shows, and
    moves with the scroll bar.
+8. **Its own background**: the panel is painted in the role `PreviewBackground`.
 7. **Kept**: whether the panel is open, and its width in lines of text (so it scales with the program), are kept in
    the program's settings under `<key>-open` and `<key>-width`.
 

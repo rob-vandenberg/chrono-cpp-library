@@ -16,6 +16,8 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "chrono/about_box/c_about_box.h"
+#include "chrono/look/role_background.h"
+#include "chrono/look/window_colours.h"
 
 #include <QApplication>
 #include <QEvent>
@@ -36,9 +38,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_about_box.cpp 1.0.0
+// c_about_box.cpp 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: The license text and its frame in the field background
 // v1.0.0: Moved into the Chrono C++ library
 // 1.0.0: Initial release, written from the application requirements, chapter 16
 
@@ -105,7 +108,7 @@ QString licenseText(const QString& path)
     return text;
 }
 
-// The license field: a 1 px border with the colour and the rounded corners of a group frame, the `base` colour inside,
+// The license field: a 1 px border with the colour and the rounded corners of a group frame, the field background inside,
 // 12 px between the border and the text.
 class LicenseField : public QFrame
 {
@@ -120,7 +123,7 @@ protected:
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
         painter.setPen(QPen(frameColour(palette()), fieldBorder));
-        painter.setBrush(palette().color(QPalette::Base));
+        painter.setBrush(chrono::coloursOf(this).colour(chrono::ColourRole::FieldBackground));
         const QRectF line = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);  // the line on whole pixels
         painter.drawRoundedRect(line, radius, radius);
     }
@@ -229,6 +232,7 @@ CAboutBox::CAboutBox(const Program& program, QWidget* parent)
     m_text->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_text->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_text->setPlainText(licenseText(m_program.licenseFile));
+    chrono::fillWithRole(m_text->viewport(), chrono::ColourRole::FieldBackground);
     m_field = new LicenseField(this);
     auto* inField = new QVBoxLayout(m_field);
     inField->setSpacing(0);

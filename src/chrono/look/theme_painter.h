@@ -27,9 +27,10 @@ class QStyleOptionComplex;
 class QWidget;
 
 // --- Version ------------------------------------------------------------
-// theme_painter.h 3.1.33
+// theme_painter.h 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: The menu bar, the progress bar, the scroll corner, the size grip and the toolbar separator
 // v3.1.33: paintSelectedRow reads the state it is given, for a whole row or one cell
 // v3.1.31: paintSelectedRow
 // v3.0.12: Each part is painted with the colour table it is given
@@ -45,7 +46,8 @@ inline constexpr const char* largerTickProperty = "largerTick";
 
 // The parts Fusion would otherwise shade by itself from the palette, drawn by the program from the given colour table
 // (application-requirements.md, section 9.3 item 3): button fill and outline, field outlines, frames, column
-// headers, scroll bars, the slider groove, tick boxes and round buttons, and menu separators. Each is drawn at its
+// headers, scroll bars, the slider groove, tick boxes and round buttons, menu separators, the menu bar, the progress bar,
+// the scroll corner, the size grip and the toolbar separator. Each is drawn at its
 // real size, its one-pixel lines through the middle of whole pixels, also when the painter is enlarged or reduced
 // (section 10.8, trap 14). Each returns false for a part it does not draw.
 bool paintThemedPrimitive(const ColourTable& colours, QStyle::PrimitiveElement element, const QStyleOption* option, QPainter* painter,

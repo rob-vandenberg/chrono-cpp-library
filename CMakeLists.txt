@@ -1,10 +1,12 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 3.1.34 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 3.1.35 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 3.1.34
+# CMakeLists.txt 3.1.35
 
 # --- Version history ----------------------------------------------------
+# v3.1.35: Six separate backgrounds; the menu bar, menus and progress bar flat; Reset Defaults, Undo and Redo,
+#          the Clicked item view and Ctrl+A in the UI Theme Editor; role_background.cpp
 # v3.1.34: In row mode a tree shows its focus on the whole row: a click repaints the whole old and new row at once
 # v3.1.33: Every list is in row mode or cell mode: in row mode the whole row has one state, in cell mode each cell
 # v3.1.32: Toolbar, tabs and menus flat in their own colours; disabled icons in the disabled text colour;
@@ -72,6 +74,7 @@ add_library(chrono_cpp STATIC
     src/chrono/look/underlined_letters.cpp
     src/chrono/look/colour_table.cpp
     src/chrono/look/ui_theme_file.cpp
+    src/chrono/look/role_background.cpp
     src/chrono/look/window_colours.cpp
     src/chrono/look/window_place.cpp
     src/chrono/message_box/c_message_box.cpp

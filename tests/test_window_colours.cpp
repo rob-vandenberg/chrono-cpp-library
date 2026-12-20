@@ -31,9 +31,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// test_window_colours.cpp 3.0.12
+// test_window_colours.cpp 3.1.35
 
 // --- Version history ----------------------------------------------------
+// v3.1.35: The palette Base is the list row background
 // v3.0.12: Initial release: a window keeps colours of its own, the others follow the theme
 
 using namespace chrono;
@@ -98,7 +99,7 @@ void TestWindowColours::aChildAddedLaterTakesTheWindowsColours()
     auto *later = new QLineEdit(group);
     later->show();
     QVERIFY(coloursOf(later).isDark());
-    QCOMPARE(later->palette().color(QPalette::Base), ColourTable::dark().colour(ColourRole::FieldBackground));
+    QCOMPARE(later->palette().color(QPalette::Base), ColourTable::dark().colour(ColourRole::ListRowBackground));
 }
 
 void TestWindowColours::aDropdownListTakesTheWindowsMenuColours()
