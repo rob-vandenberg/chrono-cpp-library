@@ -1,18 +1,22 @@
 # --- Version ------------------------------------------------------------
-# ui-theme-editor/CMakeLists.txt 3.1.13
+# ui-theme-editor/CMakeLists.txt 3.1.14
 
 # --- Version history ----------------------------------------------------
+# v3.1.14: Click to find, the first layout, the library's preview panel
 # v3.1.13: Initial release: the UI Theme Editor and its test
 
 # The parts are a library of their own, so the test checks the very windows the program shows.
 add_library(chrono_ui_theme_editor_parts STATIC
+    click_to_find.cpp
     colour_editor_window.cpp
     colour_names.cpp
+    element_roles.cpp
     preview_panel.cpp
     qt_arguments.cpp
     sample_main_window.cpp
     sample_settings_window.cpp
-    sample_tree.cpp)
+    sample_tree.cpp
+    window_layout.cpp)
 target_compile_options(chrono_ui_theme_editor_parts PRIVATE -Wall -Wextra -Wpedantic)
 target_compile_definitions(chrono_ui_theme_editor_parts PUBLIC UI_THEME_EDITOR_VERSION="${PROJECT_VERSION}")
 target_include_directories(chrono_ui_theme_editor_parts PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -26,4 +30,4 @@ find_package(Qt6 REQUIRED COMPONENTS Test)
 add_executable(test_ui_theme_editor test_ui_theme_editor.cpp)
 target_link_libraries(test_ui_theme_editor PRIVATE chrono_ui_theme_editor_parts Qt6::Test)
 add_test(NAME test_ui_theme_editor COMMAND test_ui_theme_editor)
-set_tests_properties(test_ui_theme_editor PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+set_tests_properties(test_ui_theme_editor PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/offscreen-screen.json")

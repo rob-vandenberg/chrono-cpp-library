@@ -1,0 +1,195 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// The Chrono C++ library, shared by every Chrono program.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+
+#include "element_roles.h"
+#include "sample_tree.h"
+
+#include "chrono/preview_panel/c_preview_panel.h"
+
+#include <QAbstractButton>
+#include <QAbstractItemView>
+#include <QAbstractSlider>
+#include <QAbstractSpinBox>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QHeaderView>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMainWindow>
+#include <QMenu>
+#include <QMenuBar>
+#include <QProgressBar>
+#include <QRadioButton>
+#include <QScrollBar>
+#include <QSplitterHandle>
+#include <QStatusBar>
+#include <QTabBar>
+#include <QToolBar>
+#include <QToolButton>
+#include <QTreeView>
+#include <QVariant>
+
+// --- Version ------------------------------------------------------------
+// element_roles.cpp 3.1.14
+
+// --- Version history ----------------------------------------------------
+// v3.1.14: Initial release: the colours an element of the sample windows uses, for click to find
+
+using chrono::ColourRole;
+
+namespace {
+
+constexpr const char* rolesName = "chronoColourRoles";
+
+using Roles = QList<ColourRole>;
+
+const Roles buttonRoles{ColourRole::ButtonTop,    ColourRole::ButtonBottom, ColourRole::ButtonPressed,
+                        ColourRole::ButtonBorder, ColourRole::ButtonText,   ColourRole::FocusRing};
+const Roles fieldRoles{ColourRole::FieldBackground,     ColourRole::TextInFields,  ColourRole::TextPlaceholder,
+                       ColourRole::FieldBorder,         ColourRole::FocusRing,     ColourRole::SelectionBackground,
+                       ColourRole::SelectionText};
+const Roles edgeRoles{ColourRole::EdgeLight, ColourRole::EdgeMidlight, ColourRole::EdgeMid, ColourRole::EdgeDark,
+                      ColourRole::EdgeShadow};
+
+void add(Roles& roles, const Roles& more)
+{
+    for (const ColourRole role : more) {
+        if (!roles.contains(role))
+            roles.append(role);
+    }
+}
+
+// The roles of a row of a list, a table or a tree at `place` in its viewport.
+Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place)
+{
+    Roles roles{ColourRole::FieldBackground, ColourRole::TextInFields, ColourRole::ListBorder};
+    const QModelIndex index = view->indexAt(place);
+    if (index.isValid() && view->selectionModel() != nullptr && view->selectionModel()->isSelected(index))
+        add(roles, {ColourRole::SelectionBackground, ColourRole::SelectionText});
+    if (index.isValid() && (index.flags() & Qt::ItemIsUserCheckable) != 0)
+        add(roles, {ColourRole::IndicatorBorder, ColourRole::IndicatorInside, ColourRole::IndicatorMark});
+    // The rows of the sample tree: a group row, and a device that does not answer in grey.
+    if (index.isValid() && qobject_cast<const QTreeView*>(view) != nullptr && !index.parent().isValid()
+        && view->model()->hasChildren(index))
+        add(roles, {ColourRole::GroupRowBackground});
+    if (index.data(SampleRowsDelegate::greyRole).toBool())
+        add(roles, {ColourRole::TextSecondary});
+    if (view->alternatingRowColors())
+        add(roles, {ColourRole::FieldAlternateRow});
+    return roles;
+}
+
+// The roles of the widget for its kind; none for a kind that is not known.
+Roles kindRoles(const QWidget* widget, const QPoint& globalPlace)
+{
+    const bool disabled = !widget->isEnabled();
+    Roles roles;
+    if (qobject_cast<const QSplitterHandle*>(widget) != nullptr) {
+        roles = {ColourRole::SplitterBar, ColourRole::SplitterGrip};
+    } else if (qobject_cast<const CPreviewHandleBar*>(widget) != nullptr) {
+        roles = {ColourRole::PreviewTab, ColourRole::PreviewTabArrow};
+    } else if (qobject_cast<const QScrollBar*>(widget) != nullptr) {
+        roles = {ColourRole::ScrollbarGroove, ColourRole::ScrollbarHandle, ColourRole::ScrollbarHandleHover};
+    } else if (qobject_cast<const QHeaderView*>(widget) != nullptr) {
+        roles = {ColourRole::HeaderTop, ColourRole::HeaderBottom, ColourRole::HeaderBorder, ColourRole::ButtonText};
+    } else if (qobject_cast<const QAbstractSlider*>(widget) != nullptr) {
+        roles = {ColourRole::SliderGroove, ColourRole::SliderFill,   ColourRole::SliderHandle,
+                 ColourRole::SliderTick,   ColourRole::ButtonBorder, ColourRole::FocusRing};
+    } else if (qobject_cast<const QCheckBox*>(widget) != nullptr || qobject_cast<const QRadioButton*>(widget) != nullptr) {
+        roles = {ColourRole::IndicatorBorder, ColourRole::IndicatorInside, ColourRole::IndicatorMark, ColourRole::Text,
+                 ColourRole::FocusRing};
+    } else if (qobject_cast<const QAbstractSpinBox*>(widget) != nullptr) {
+        roles = fieldRoles;
+        add(roles, {ColourRole::Icon});
+    } else if (const auto* box = qobject_cast<const QComboBox*>(widget)) {
+        roles = box->isEditable() ? fieldRoles : buttonRoles;
+        add(roles, {ColourRole::Icon, ColourRole::MenuBackground});
+    } else if (qobject_cast<const QLineEdit*>(widget) != nullptr) {
+        // The field of a dropdown or a number box belongs to it.
+        if (widget->parentWidget() != nullptr
+            && (qobject_cast<const QComboBox*>(widget->parentWidget()) != nullptr
+                || qobject_cast<const QAbstractSpinBox*>(widget->parentWidget()) != nullptr))
+            return kindRoles(widget->parentWidget(), globalPlace);
+        roles = fieldRoles;
+    } else if (const auto* button = qobject_cast<const QAbstractButton*>(widget)) {
+        const auto* tool = qobject_cast<const QToolButton*>(widget);
+        roles = tool != nullptr && tool->autoRaise() ? Roles{ColourRole::ButtonTop, ColourRole::ButtonBottom,
+                                                             ColourRole::ButtonBorder, ColourRole::ButtonText}
+                                                     : buttonRoles;
+        if (!button->icon().isNull() || (tool != nullptr && tool->arrowType() != Qt::NoArrow))
+            add(roles, {ColourRole::Icon});
+        if (tool != nullptr && tool->menu() != nullptr)
+            add(roles, {ColourRole::MenuBackground});
+    } else if (const auto* view = qobject_cast<const QAbstractItemView*>(widget)) {
+        roles = itemViewRoles(view, view->viewport()->mapFromGlobal(globalPlace));
+    } else if (qobject_cast<const QTabBar*>(widget) != nullptr) {
+        roles = {ColourRole::WindowBackground, ColourRole::ButtonBackground, ColourRole::Text, ColourRole::GroupBorder};
+    } else if (qobject_cast<const QProgressBar*>(widget) != nullptr) {
+        roles = {ColourRole::FieldBackground, ColourRole::SelectionBackground, ColourRole::Text};
+    } else if (qobject_cast<const QMenu*>(widget) != nullptr) {
+        roles = {ColourRole::MenuBackground,      ColourRole::Text,          ColourRole::SelectionBackground,
+                 ColourRole::SelectionText,       ColourRole::WindowSeparator, ColourRole::Icon};
+    } else if (qobject_cast<const QMenuBar*>(widget) != nullptr) {
+        roles = {ColourRole::WindowBackground, ColourRole::Text, ColourRole::SelectionBackground, ColourRole::SelectionText};
+    } else if (qobject_cast<const QToolBar*>(widget) != nullptr || qobject_cast<const QStatusBar*>(widget) != nullptr) {
+        roles = {ColourRole::WindowBackground, ColourRole::WindowSeparator, ColourRole::Text};
+    } else if (const auto* label = qobject_cast<const QLabel*>(widget)) {
+        roles = {label->textFormat() == Qt::RichText || label->text().contains(QLatin1String("<a ")) ? ColourRole::TextLink
+                                                                                                    : ColourRole::Text};
+        if (label->frameShadow() != QFrame::Plain && label->frameShape() != QFrame::NoFrame)
+            add(roles, edgeRoles);
+    } else if (const auto* frame = qobject_cast<const QFrame*>(widget);
+               frame != nullptr && frame->frameShape() != QFrame::NoFrame && frame->frameShadow() != QFrame::Plain) {
+        roles = edgeRoles;
+    } else if (widget->inherits("CSettingsSection")) {
+        roles = {ColourRole::WindowBackground, ColourRole::GroupBorder, ColourRole::Text};
+    } else if (widget->isWindow()) {
+        roles = {ColourRole::WindowBackground, ColourRole::Text};
+    }
+    if (disabled && !roles.isEmpty())
+        add(roles, {ColourRole::TextDisabled});
+    return roles;
+}
+
+} // namespace
+
+void giveColourRoles(QWidget* element, const QList<ColourRole>& roles)
+{
+    QVariantList values;
+    for (const ColourRole role : roles)
+        values.append(static_cast<int>(role));
+    element->setProperty(rolesName, values);
+}
+
+QList<ColourRole> rolesOf(const QWidget* clicked, const QPoint& globalPlace)
+{
+    for (const QWidget* widget = clicked; widget != nullptr; widget = widget->parentWidget()) {
+        // An element that paints itself names its colours; they are all it uses.
+        const QVariantList own = widget->property(rolesName).toList();
+        Roles roles;
+        for (const QVariant& value : own)
+            add(roles, {static_cast<ColourRole>(value.toInt())});
+        if (roles.isEmpty())
+            roles = kindRoles(widget, globalPlace);
+        if (!roles.isEmpty())
+            return roles;
+        if (widget->isWindow())
+            break;
+    }
+    return {};
+}

@@ -30,9 +30,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// window_place.cpp 1.0.0
+// window_place.cpp 3.1.14
 
 // --- Version history ----------------------------------------------------
+// v3.1.14: setFirstPlace: where a window opens the first time, in place of the middle of the main window
 // v1.0.0: Moved into the Chrono C++ library
 // v0.3.127: setPlace: a window of a tab dragged out of another opens where it was let go
 // v0.2.81: pause(), for a window that fills the screen for a while
@@ -44,6 +45,7 @@ namespace chrono {
 namespace {
 
 constexpr const char* pausedName = "placePaused";
+constexpr const char* firstPlaceName = "placeFirst";
 
 QSize scaled(const QSize& atFullSize)
 {
@@ -99,6 +101,11 @@ bool WindowPlace::eventFilter(QObject* watched, QEvent* event)
     return QObject::eventFilter(watched, event);
 }
 
+void WindowPlace::setFirstPlace(QWidget* window, const QPoint& where)
+{
+    window->setProperty(firstPlaceName, where);
+}
+
 void WindowPlace::pause(QWidget* window, bool isPaused)
 {
     window->setProperty(pausedName, isPaused);
@@ -139,6 +146,9 @@ void WindowPlace::fitSize()
 
 void WindowPlace::place()
 {
+    const QVariant first = m_window->property(firstPlaceName);
+    if (!m_wanted.has_value() && !m_settings.contains(m_key + QStringLiteral("-position")) && first.isValid())
+        m_wanted = first.toPoint();
     if (m_wanted.has_value()) {
         QPoint where = *m_wanted;
         const QScreen* screen = QGuiApplication::screenAt(where);

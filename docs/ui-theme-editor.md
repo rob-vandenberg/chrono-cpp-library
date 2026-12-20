@@ -16,8 +16,19 @@ program. It opens three windows at once:
 3. **The colour editor**: the colour groups on the left, their colours on the right. Every change shows at once in
    the two sample windows. The colour editor itself keeps readable colours, whatever is being edited.
 
-The preview panel of both samples sits right of the list, behind a splitter bar with grip dots that has a colour of
-its own. The handle bar on the right edge hides and shows it.
+Both samples show their list with the library's [preview panel](preview-panel.md): a splitter bar with grip dots,
+and the handle bar in the window's right margin, whose arrow points right while the panel is closed and left while
+it is open.
+
+At the first start the colour editor opens at the left of the screen, the sample Settings window at the top right,
+and the sample main window in front of it, lower and further left. Each of the three windows keeps its size and place
+for the next start. On Wayland the desktop places windows, not the program: there the windows keep their sizes only.
+
+## Click to find a colour
+
+Click any element of a sample window: the colour editor highlights all the colours that element uses. It opens the
+group that holds most of them and scrolls to them; the other groups that hold some are bold in the list. The click
+still does what it always does: a button still opens its message box, a tab still switches.
 
 ## How to start it
 
@@ -51,7 +62,7 @@ such as an editor theme, which a save keeps:
 ```ini
 [ui-theme]
 program = Chrono UI Theme Editor
-version = 3.1.13
+version = 3.1.14
 theme = dark
 base.accent = #3daee9
 role.button_top = raised +9
@@ -78,20 +89,25 @@ QWidget
 ├── PreviewPanel                       the content of the preview panel
 ├── RoleText                           a line of text in the colour of one role
 └── QAbstractButton
-    ├── PreviewToggle                  the handle bar that hides and shows the preview panel
     └── HeaderToggle                   expand or collapse every group, at the left end of a list header
 QMainWindow
 └── SampleMainWindow
 CSectionsWindow
 └── SampleSettingsWindow
-QSplitter
-└── PreviewSplitter                    with PreviewSplitterHandle, the splitter bar and its grip
 QHeaderView
 └── ToggleHeader                       a list header with HeaderToggle at its left end
 QTreeWidget
 └── SampleTree                         the sample lists, with SampleRowsDelegate for group rows and grey rows
 ```
 
-`colour_names.cpp` holds the names and groups the colour editor shows; `qt_arguments.cpp` gives Qt `-nograb`. `test_ui_theme_editor` checks that every role
+QObject
+└── ClickToFind                        watches the clicks in the samples and shows their colours in the colour editor
+```
+
+`colour_names.cpp` holds the names and groups the colour editor shows; `element_roles.cpp` which colours each kind of
+element uses (an element that paints itself names its own with `giveColourRoles`); `window_layout.cpp` the first
+layout of the three windows; `qt_arguments.cpp` gives Qt `-nograb`. `test_ui_theme_editor` checks that every role
 shows in the sample windows, that the colour editor keeps its own colours, that Load, Save and the switch reach
-the samples, and that Qt gets `-nograb`.
+the samples, that Qt gets `-nograb`, that a click shows the colours of the element while the element keeps working,
+and the first layout with the kept sizes and places. It runs on a test screen of 1920 by 1080 pixels
+(`offscreen-screen.json`).

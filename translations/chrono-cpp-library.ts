@@ -199,6 +199,15 @@
     </message>
 </context>
 <context>
+    <name>CPreviewHandleBar</name>
+    <message>
+        <location filename="../src/chrono/preview_panel/c_preview_panel.cpp" line="+105"/>
+        <location line="+68"/>
+        <source>Details</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>CReassignQuestion</name>
     <message>
         <location filename="../src/chrono/sections_window/pages/c_reassign_question.cpp" line="+87"/>
@@ -455,7 +464,7 @@
 <context>
     <name>CSectionsWindow</name>
     <message>
-        <location filename="../src/chrono/sections_window/c_sections_window.cpp" line="+726"/>
+        <location filename="../src/chrono/sections_window/c_sections_window.cpp" line="+742"/>
         <source>Nothing found</source>
         <translation type="unfinished"></translation>
     </message>

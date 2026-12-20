@@ -1,0 +1,34 @@
+# Preview panel
+
+`src/chrono/preview_panel/c_preview_panel.h` gives a list a preview panel at its right, as Chrono IP Scanner shows the
+details of a device:
+
+1. **The splitter bar** between the list and the panel (`CPreviewSplitter`): 8 pixels wide at 100%, in the role
+   `SplitterBar`, with five round dots in its middle in the role `SplitterGrip`. Dragged all the way to the right, it
+   closes the panel.
+2. **The handle bar** (`CPreviewHandleBar`) in the window's right margin of 12 pixels, beside the list and as tall as
+   it: a tab 10 pixels wide with 1 pixel free on each side, two lines of text tall, in the middle of the list's
+   height, in the role `PreviewTab`. Its triangle, in the role `PreviewTabArrow`, points right while the panel is
+   closed (a click opens it) and left while it is open (a click closes it). It is clicked only, never dragged; the
+   pointer is a pointing hand over the tab, and its tooltip says "Details".
+3. **Outward**: the panel opens outward, so the window grows wider by the panel and the list keeps its width; where
+   the screen has no room, the window moves left first, and only then the list gives. Closing makes the window
+   narrower again by what the panel added. A maximized window stays as it is, and the list gives.
+4. **Kept**: whether the panel is open, and its width in lines of text (so it scales with the program), are kept in
+   the program's settings under `<key>-open` and `<key>-width`.
+
+## How to use it
+
+```cpp
+auto* preview = new CPreviewPanel(list, panel, settings, QStringLiteral("devices-preview"));
+layout->addWidget(preview->widget());
+```
+
+`widget()` holds the list and the panel; put it where the list was. The layout that holds it leaves the window's right
+margin of 12 pixels (scaled) free beside it: the handle bar stands there, as a child of the window. The last argument
+`openAtFirst` says whether the panel is open while nothing is kept. `setOpen()` opens and closes it from the
+program, `openChanged()` tells every change. Sizes are at 100% and scale with the program's UI scaling.
+
+The UI Theme Editor's two sample windows use it ([UI Theme Editor](ui-theme-editor.md)); `tests/test_preview_panel`
+checks the handle bar's size, place and arrow, a click that opens outward and closes, dragging shut, and the width kept
+in lines.

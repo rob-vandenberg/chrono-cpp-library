@@ -42,9 +42,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 3.1.13
+// colour_editor_window.cpp 3.1.14
 
 // --- Version history ----------------------------------------------------
+// v3.1.14: Click to find: showRoles highlights the colours of a clicked sample element
 // v3.1.13: Initial release: the colour editor of the UI Theme Editor
 
 using chrono::BaseColour;
@@ -127,6 +128,7 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     m_groups->setFixedWidth(scaledSize(190));
     middle->addWidget(m_groups);
     auto* scroll = new QScrollArea(this);
+    m_scroll = scroll;
     scroll->setWidgetResizable(true);
     m_page = new QWidget(scroll);
     m_rows = new QGridLayout(m_page);
@@ -148,7 +150,6 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     connect(load, &QPushButton::clicked, this, &ColourEditorWindow::askLoad);
     connect(save, &QPushButton::clicked, this, &ColourEditorWindow::askSave);
     m_groups->setCurrentRow(baseGroup);
-    resize(scaledSize(640), scaledSize(560));
 }
 
 const ColourTable& ColourEditorWindow::colours() const
@@ -172,8 +173,52 @@ void ColourEditorWindow::changed()
         m_whenChanged(colours());
 }
 
+void ColourEditorWindow::showRoles(const QList<ColourRole>& roles)
+{
+    m_found = roles;
+    // The groups that hold any of them are marked; the one that holds most opens.
+    const QList<RoleGroup> groups = roleGroups();
+    int best = -1;
+    qsizetype bestCount = 0;
+    for (int i = 0; i < groups.size(); ++i) {
+        qsizetype count = 0;
+        for (const ColourRole role : roles)
+            count += groups.at(i).roles.contains(role) ? 1 : 0;
+        QListWidgetItem* item = m_groups->item(i + 1);
+        QFont font = item->font();
+        font.setBold(count > 0);
+        item->setFont(font);
+        if (count > bestCount) {
+            best = i;
+            bestCount = count;
+        }
+    }
+    if (best < 0)
+        return;
+    if (m_groups->currentRow() == best + 1)
+        showGroup(best + 1);
+    else
+        m_groups->setCurrentRow(best + 1);
+}
+
+const QList<ColourRole>& ColourEditorWindow::shownRoles() const
+{
+    return m_found;
+}
+
+QWidget* ColourEditorWindow::roleLabel(ColourRole role) const
+{
+    return m_roleLabels.value(role, nullptr);
+}
+
+int ColourEditorWindow::openGroup() const
+{
+    return m_groups->currentRow();
+}
+
 void ColourEditorWindow::showGroup(int group)
 {
+    m_roleLabels.clear();
     while (QLayoutItem* item = m_rows->takeAt(0)) {
         delete item->widget();
         delete item;
@@ -187,6 +232,14 @@ void ColourEditorWindow::showGroup(int group)
         const QList<ColourRole> roles = roleGroups().at(group - 1).roles;
         for (int i = 0; i < roles.size(); ++i)
             addRoleRow(i, roles.at(i));
+        // Scrolled to the first highlighted row, once the page has its rows.
+        for (const ColourRole role : roles) {
+            if (m_found.contains(role)) {
+                m_rows->activate();
+                m_scroll->ensureWidgetVisible(m_roleLabels.value(role));
+                break;
+            }
+        }
     }
 }
 
@@ -214,7 +267,20 @@ void ColourEditorWindow::addBaseRow(int row, BaseColour base)
 
 void ColourEditorWindow::addRoleRow(int row, ColourRole role)
 {
-    m_rows->addWidget(new QLabel(roleName(role), m_page), row, 0);
+    auto* name = new QLabel(roleName(role), m_page);
+    m_roleLabels.insert(role, name);
+    if (m_found.contains(role)) {
+        // Highlighted in the selection colours of the editor's own colours.
+        QFont font = name->font();
+        font.setBold(true);
+        name->setFont(font);
+        QPalette look = name->palette();
+        look.setColor(QPalette::Window, coloursOf(this).colour(ColourRole::SelectionBackground));
+        look.setColor(QPalette::WindowText, coloursOf(this).colour(ColourRole::SelectionText));
+        name->setPalette(look);
+        name->setAutoFillBackground(true);
+    }
+    m_rows->addWidget(name, row, 0);
     auto* base = new QComboBox(m_page);
     for (int i = 0; i < chrono::baseColourCount; ++i)
         base->addItem(baseColourName(static_cast<BaseColour>(i)));

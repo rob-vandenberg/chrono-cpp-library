@@ -891,3 +891,9 @@ msgstr "<p>Qt er et C++-verktøysett for utvikling av programmer på tvers av pl
 msgctxt "QMessageBox|"
 msgid "About Qt"
 msgstr "Om Qt"
+
+#: ../src/chrono/preview_panel/c_preview_panel.cpp:105
+#: ../src/chrono/preview_panel/c_preview_panel.cpp:173
+msgctxt "CPreviewHandleBar|"
+msgid "Details"
+msgstr "Detaljer"

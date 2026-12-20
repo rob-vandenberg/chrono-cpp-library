@@ -891,3 +891,9 @@ msgstr "<p>Qt è un toolkit C++ per lo sviluppo di applicazioni multipiattaforma
 msgctxt "QMessageBox|"
 msgid "About Qt"
 msgstr "Informazioni su Qt"
+
+#: ../src/chrono/preview_panel/c_preview_panel.cpp:105
+#: ../src/chrono/preview_panel/c_preview_panel.cpp:173
+msgctxt "CPreviewHandleBar|"
+msgid "Details"
+msgstr "Dettagli"

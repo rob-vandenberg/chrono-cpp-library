@@ -18,6 +18,7 @@
 
 #include "sample_settings_window.h"
 
+#include "element_roles.h"
 #include "preview_panel.h"
 #include "sample_tree.h"
 
@@ -45,9 +46,10 @@
 #include <QToolButton>
 
 // --- Version ------------------------------------------------------------
-// sample_settings_window.cpp 3.1.13
+// sample_settings_window.cpp 3.1.14
 
 // --- Version history ----------------------------------------------------
+// v3.1.14: The library's preview panel; click to find
 // v3.1.13: Initial release: the sample Settings window of the UI Theme Editor
 
 using chrono::ColourRole;
@@ -84,6 +86,11 @@ public:
         : QPushButton(key, parent)
         , m_role(role)
     {
+        QList<ColourRole> roles{ColourRole::ButtonTop, ColourRole::ButtonBottom, ColourRole::ButtonPressed,
+                                ColourRole::ButtonBorder, ColourRole::ButtonText, ColourRole::FocusRing};
+        if (role.has_value())
+            roles.append(*role);
+        giveColourRoles(this, roles);
     }
 
 protected:
@@ -109,6 +116,8 @@ public:
         : QPushButton(parent)
         , m_colour(colour)
     {
+        giveColourRoles(this, {ColourRole::ButtonTop, ColourRole::ButtonBottom, ColourRole::ButtonPressed, ColourRole::ButtonBorder,
+                               ColourRole::FocusRing, ColourRole::FieldBorder});
         setFixedWidth(scaledSize(60));
     }
 
@@ -247,11 +256,11 @@ SamplePage* keysAndColours()
     return page;
 }
 
-SamplePage* services()
+SamplePage* services(QSettings& settings)
 {
     auto* page = new SamplePage(QStringLiteral("Services"));
     QVBoxLayout* group = page->addGroup(QStringLiteral("Services to check"));
-    group->addWidget(withPreview(new SampleTree(true)));
+    group->addWidget(withPreview(new SampleTree(true), settings, QStringLiteral("sample-settings-window-preview")));
     page->letGroupGrow(0);
     return page;
 }
@@ -265,7 +274,7 @@ SampleSettingsWindow::SampleSettingsWindow(QSettings* settings, QWidget* parent)
     addSection(QStringLiteral("Buttons and fields"), buttonsAndFields());
     addSection(QStringLiteral("Sliders and choices"), choices());
     addSection(QStringLiteral("Keys and colours"), keysAndColours());
-    addSection(QStringLiteral("Services"), services());
+    addSection(QStringLiteral("Services"), services(*settings));
     enableSearch();
     auto* buttons = new CSettingsButtons(this);
     buttons->applyButton()->setEnabled(false);

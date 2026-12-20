@@ -196,6 +196,12 @@ msgctxt "CKeyboardShortcutsSection|"
 msgid "no key"
 msgstr ""
 
+#: ../src/chrono/preview_panel/c_preview_panel.cpp:105
+#: ../src/chrono/preview_panel/c_preview_panel.cpp:173
+msgctxt "CPreviewHandleBar|"
+msgid "Details"
+msgstr ""
+
 #: ../src/chrono/sections_window/pages/c_reassign_question.cpp:87
 #, qt-format
 msgctxt "CReassignQuestion|"
@@ -445,7 +451,7 @@ msgctxt "CSearchField|"
 msgid "Search..."
 msgstr ""
 
-#: ../src/chrono/sections_window/c_sections_window.cpp:726
+#: ../src/chrono/sections_window/c_sections_window.cpp:742
 msgctxt "CSectionsWindow|"
 msgid "Nothing found"
 msgstr ""

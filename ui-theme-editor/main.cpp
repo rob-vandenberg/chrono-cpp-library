@@ -16,10 +16,12 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 
+#include "click_to_find.h"
 #include "colour_editor_window.h"
 #include "qt_arguments.h"
 #include "sample_main_window.h"
 #include "sample_settings_window.h"
+#include "window_layout.h"
 
 #include "chrono/look/library_look.h"
 #include "chrono/look/scaled_style.h"
@@ -33,9 +35,10 @@
 
 
 // --- Version ------------------------------------------------------------
-// main.cpp 3.1.13
+// main.cpp 3.1.14
 
 // --- Version history ----------------------------------------------------
+// v3.1.14: The first layout, every window keeps its place, click to find
 // v3.1.13: Initial release: the UI Theme Editor opens its three windows
 
 // The UI Theme Editor: a sample main window, a sample Settings window and the colour editor, all three at once. Every
@@ -51,16 +54,21 @@ int main(int argc, char* argv[])
     chrono::useLibraryLook();
     chrono::useColours(startDark ? chrono::ColourTable::dark() : chrono::ColourTable::light());
 
-    // The sample Settings window keeps its size and place, as every Settings window does.
+    // Each of the three windows keeps its size and place.
     QSettings settings(QDir::home().filePath(QStringLiteral(".config/chrono-ui-theme-editor.ini")), QSettings::IniFormat);
-    SampleMainWindow mainWindow;
+    SampleMainWindow mainWindow(settings);
     SampleSettingsWindow settingsWindow(&settings);
     ColourEditorWindow editor(startDark);
     // The editor keeps colours that stay readable, whatever is being edited.
     chrono::giveOwnColours(&editor, startDark ? chrono::ColourTable::dark() : chrono::ColourTable::light());
     editor.setWhenChanged([](const chrono::ColourTable& colours) { chrono::useColours(colours); });
-    mainWindow.show();
-    settingsWindow.show();
+    keepEditorPlace(&editor, settings);
+    placeAtFirstStart(&editor, &settingsWindow, &mainWindow);
+    // A click on an element of a sample window shows its colours in the editor.
+    ClickToFind clickToFind(&editor, {&mainWindow, &settingsWindow});
+    // The sample main window in front of the sample Settings window.
     editor.show();
+    settingsWindow.show();
+    mainWindow.show();
     return QApplication::exec();
 }

@@ -891,3 +891,9 @@ msgstr "<p>O Qt é um conjunto de ferramentas C++ para o desenvolvimento de apli
 msgctxt "QMessageBox|"
 msgid "About Qt"
 msgstr "Acerca do Qt"
+
+#: ../src/chrono/preview_panel/c_preview_panel.cpp:105
+#: ../src/chrono/preview_panel/c_preview_panel.cpp:173
+msgctxt "CPreviewHandleBar|"
+msgid "Details"
+msgstr "Detalhes"

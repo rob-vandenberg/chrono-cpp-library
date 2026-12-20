@@ -20,15 +20,19 @@
 
 #include <QMainWindow>
 
+class QSettings;
+
 // --- Version ------------------------------------------------------------
-// sample_main_window.h 3.1.13
+// sample_main_window.h 3.1.14
 
 // --- Version history ----------------------------------------------------
+// v3.1.14: The library's preview panel; keeps its size and place
 // v3.1.13: Initial release: the sample main window of the UI Theme Editor
 
 // A main window with every element a Chrono program's main window has, in the colours being edited.
 class SampleMainWindow : public QMainWindow
 {
 public:
-    explicit SampleMainWindow(QWidget* parent = nullptr);
+    // Its size and place, and its preview panel, are kept in `settings`.
+    explicit SampleMainWindow(QSettings& settings, QWidget* parent = nullptr);
 };

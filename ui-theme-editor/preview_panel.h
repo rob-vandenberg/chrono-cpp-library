@@ -20,15 +20,15 @@
 
 #include "chrono/look/colour_table.h"
 
-#include <QAbstractButton>
-#include <QSplitter>
-#include <QSplitterHandle>
 #include <QWidget>
 
+class QSettings;
+
 // --- Version ------------------------------------------------------------
-// preview_panel.h 3.1.13
+// preview_panel.h 3.1.14
 
 // --- Version history ----------------------------------------------------
+// v3.1.14: The splitter bar and the handle bar are the library's preview panel part
 // v3.1.13: Initial release: the preview panel of the sample windows, its splitter bar and its handle bar
 
 // A line of words in the colour of a role, painted from the colours of its window, so a change shows at once.
@@ -64,40 +64,6 @@ protected:
     void paintEvent(QPaintEvent* event) override;
 };
 
-// The full-height bar between the window's content and the panel, with its grip dots.
-class PreviewSplitterHandle : public QSplitterHandle
-{
-public:
-    using QSplitterHandle::QSplitterHandle;
-
-protected:
-    void paintEvent(QPaintEvent* event) override;
-};
-
-class PreviewSplitter : public QSplitter
-{
-public:
-    explicit PreviewSplitter(QWidget* parent = nullptr);
-
-protected:
-    QSplitterHandle* createHandle() override;
-};
-
-// The handle bar at the right edge, which expands and collapses the panel: a button colour, its arrow the icon colour.
-class PreviewToggle : public QAbstractButton
-{
-public:
-    explicit PreviewToggle(QWidget* panel, QWidget* parent = nullptr);
-    QSize sizeHint() const override;
-
-protected:
-    void paintEvent(QPaintEvent* event) override;
-    void enterEvent(QEnterEvent* event) override;
-    void leaveEvent(QEvent* event) override;
-
-private:
-    QWidget* m_panel;
-};
-
-// The content with the preview panel at its right, the splitter bar between them and the handle bar at the edge.
-QWidget* withPreview(QWidget* content, QWidget* parent = nullptr);
+// The content with the preview panel at its right, in the library's preview panel part; whether it is open and its
+// width are kept in `settings` under `key`. The window leaves its right margin of 12 pixels free beside it.
+QWidget* withPreview(QWidget* content, QSettings& settings, const QString& key);

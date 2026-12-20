@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 3.1.13 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 3.1.14 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
 # CMakeLists.txt 3.1.13
 
 # --- Version history ----------------------------------------------------
+# v3.1.14: The preview panel part; the UI Theme Editor round 2
 # v3.1.13: The UI Theme Editor; UI theme files, the built-in themes as files
 # v3.0.12: UI theme part 2: the colour table and per-window colours; test_colour_table, test_window_colours
 # v2.2.11: One loop draws every tick mark (decision 268); list rows divide the room their window states (decision 270)
@@ -59,6 +60,7 @@ add_library(chrono_cpp STATIC
     src/chrono/sections_window/c_row_ends.cpp
     src/chrono/sections_window/c_scale_slider.cpp
     src/chrono/sections_window/c_search_field.cpp
+    src/chrono/preview_panel/c_preview_panel.cpp
     src/chrono/sections_window/c_section_keys.cpp
     src/chrono/sections_window/c_sections_window.cpp
     src/chrono/sections_window/c_settings_buttons.cpp

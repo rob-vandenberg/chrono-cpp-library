@@ -25,9 +25,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// window_place.h 1.0.0
+// window_place.h 3.1.14
 
 // --- Version history ----------------------------------------------------
+// v3.1.14: setFirstPlace: where a window opens the first time, in place of the middle of the main window
 // v1.0.0: Moved into the Chrono C++ library
 // v0.3.127: setPlace: a window of a tab dragged out of another opens where it was let go
 // v0.2.81: pause(), for a window that fills the screen for a while
@@ -49,6 +50,9 @@ public:
 
     // The place of now is kept, and from then on none until the pause ends: for a mode of the window that isn't kept.
     static void pause(QWidget* window, bool isPaused);
+    // The first time, while no place is kept, the window opens with the frame's corner here, whole on the screen, in
+    // place of the middle of the main window. On Wayland the desktop places windows, and this place is not used.
+    static void setFirstPlace(QWidget* window, const QPoint& where);
     // This run opens with the frame's corner here, not maximized, and whole on the screen there, in place of the kept place.
     void setPlace(const QPoint& where) { m_wanted = where; }
 

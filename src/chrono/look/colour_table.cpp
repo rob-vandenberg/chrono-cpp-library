@@ -23,9 +23,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 3.1.13
+// colour_table.cpp 3.1.14
 
 // --- Version history ----------------------------------------------------
+// v3.1.14: The splitter grip and the preview panel's tab and arrow
 // v3.1.13: The built-in themes are read from their UI theme files; shades can be changed; the keys of the names
 // v3.0.12: New: the colour table of UI theme part 2, base colours and the roles made from them (decision 278)
 
@@ -55,6 +56,9 @@ constexpr std::array<const char*, colourRoleCount> roleKeys{
     "window_background",
     "window_separator",
     "splitter_bar",
+    "splitter_grip",
+    "preview_tab",
+    "preview_tab_arrow",
     "group_border",
     "text",
     "text_in_fields",

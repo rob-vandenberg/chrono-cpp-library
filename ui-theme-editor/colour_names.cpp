@@ -19,9 +19,10 @@
 #include "colour_names.h"
 
 // --- Version ------------------------------------------------------------
-// colour_names.cpp 3.1.13
+// colour_names.cpp 3.1.14
 
 // --- Version history ----------------------------------------------------
+// v3.1.14: The splitter dots and the preview tab and its arrow
 // v3.1.13: Initial release: the names of the colours as the UI Theme Editor shows them
 
 using chrono::BaseColour;
@@ -30,7 +31,8 @@ using chrono::ColourRole;
 QList<RoleGroup> roleGroups()
 {
     return {
-        {QStringLiteral("Window"), {ColourRole::WindowBackground, ColourRole::WindowSeparator, ColourRole::SplitterBar}},
+        {QStringLiteral("Window"), {ColourRole::WindowBackground, ColourRole::WindowSeparator, ColourRole::SplitterBar, ColourRole::SplitterGrip,
+          ColourRole::PreviewTab, ColourRole::PreviewTabArrow}},
         {QStringLiteral("Settings group"), {ColourRole::GroupBorder}},
         {QStringLiteral("Text"),
          {ColourRole::Text, ColourRole::TextInFields, ColourRole::TextPlaceholder, ColourRole::TextSecondary,
@@ -66,6 +68,9 @@ QString roleName(ColourRole role)
     case ColourRole::WindowBackground: return QStringLiteral("Background");
     case ColourRole::WindowSeparator: return QStringLiteral("Separator");
     case ColourRole::SplitterBar: return QStringLiteral("Splitter bar");
+    case ColourRole::SplitterGrip: return QStringLiteral("Splitter dots");
+    case ColourRole::PreviewTab: return QStringLiteral("Preview tab");
+    case ColourRole::PreviewTabArrow: return QStringLiteral("Preview tab arrow");
     case ColourRole::GroupBorder: return QStringLiteral("Border");
     case ColourRole::Text: return QStringLiteral("Normal");
     case ColourRole::TextInFields: return QStringLiteral("In fields and lists");

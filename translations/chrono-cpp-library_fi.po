@@ -891,3 +891,9 @@ msgstr "<p>Qt on C++-työkalupaketti alustariippumattomaan sovelluskehitykseen.<
 msgctxt "QMessageBox|"
 msgid "About Qt"
 msgstr "Tietoja Qt:stä"
+
+#: ../src/chrono/preview_panel/c_preview_panel.cpp:105
+#: ../src/chrono/preview_panel/c_preview_panel.cpp:173
+msgctxt "CPreviewHandleBar|"
+msgid "Details"
+msgstr "Tiedot"

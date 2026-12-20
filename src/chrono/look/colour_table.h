@@ -28,9 +28,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// colour_table.h 3.1.13
+// colour_table.h 3.1.14
 
 // --- Version history ----------------------------------------------------
+// v3.1.14: The splitter grip and the preview panel's tab and arrow
 // v3.1.13: Warning base colour; splitter bar, secondary text, group row and key roles; shades can be changed; keys for files
 // v3.0.12: New: the colour table of UI theme part 2, base colours and the roles made from them (decision 278)
 
@@ -62,6 +63,9 @@ enum class ColourRole {
     WindowBackground,
     WindowSeparator,
     SplitterBar,
+    SplitterGrip,
+    PreviewTab,
+    PreviewTabArrow,
     // Settings group
     GroupBorder,
     // Text

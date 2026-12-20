@@ -26,6 +26,7 @@ Regional Formats is the new name of what used to be called Localization: how dat
 | `src/chrono/program_restart/` | Starting the program again | [restart](docs/restart.md) |
 | `src/chrono/updates/` | The update check, the update window and Check for updates | [updates](docs/updates.md) |
 | `translations/` | The library's texts in 13 languages, for Poedit | [translations](docs/translations.md) |
+| `src/chrono/preview_panel/` | The preview panel beside a list: its splitter bar and its handle bar in the window's margin | [preview panel](docs/preview-panel.md) |
 | `ui-theme-editor/` + `art/ui-themes/` | The UI Theme Editor, and the built-in dark and light UI themes as files | [UI Theme Editor](docs/ui-theme-editor.md) |
 
 Every class of the library and what it is built on: [class hierarchy](docs/class-hierarchy.md).
@@ -260,6 +261,9 @@ A program on library 3.0 builds on 3.1 unchanged; nothing on screen changes. Wha
 5. New: the base colour `Warning`, and the roles `SplitterBar` (the bar between a list and its preview panel),
    `TextSecondary` (grey explanation text), `GroupRowBackground` (the group rows of a list), `KeyFree` and `KeyTaken`
    (the orange and red keys of the key dialog). A program that paints these itself can take them from the table.
+6. Since 3.1.14: the [preview panel](docs/preview-panel.md) part, `CPreviewPanel`, with the roles `SplitterGrip` (the
+   dots on the splitter bar), `PreviewTab` and `PreviewTabArrow` (the handle bar's tab and its arrow), which makes 54
+   roles; and `WindowPlace::setFirstPlace(window, place)`, where a window opens while no place is kept.
 
 ## Windows
 

@@ -23,6 +23,7 @@
 
 #include "chrono/look/program_scale.h"
 #include "chrono/look/toolbar_icon.h"
+#include "chrono/look/window_place.h"
 #include "chrono/message_box/c_message_box.h"
 #include "chrono/sections_window/c_search_field.h"
 
@@ -44,9 +45,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// sample_main_window.cpp 3.1.13
+// sample_main_window.cpp 3.1.14
 
 // --- Version history ----------------------------------------------------
+// v3.1.14: The library's preview panel; keeps its size and place
 // v3.1.13: Initial release: the sample main window of the UI Theme Editor
 
 using chrono::scaledSize;
@@ -112,7 +114,7 @@ QToolBar* toolbar(QMainWindow* window)
     return bar;
 }
 
-QWidget* tabs(QWidget* parent)
+QWidget* tabs(QWidget* parent, QSettings& settings)
 {
     auto* tabs = new QTabWidget(parent);
     auto* tree = new SampleTree(false);
@@ -125,7 +127,7 @@ QWidget* tabs(QWidget* parent)
         menu.addAction(toolbarIcon(QStringLiteral("delete")), QStringLiteral("&Remove"))->setEnabled(false);
         menu.exec(tree->viewport()->mapToGlobal(place));
     });
-    tabs->addTab(withPreview(tree), QStringLiteral("Devices"));
+    tabs->addTab(withPreview(tree, settings, QStringLiteral("sample-main-window-preview")), QStringLiteral("Devices"));
     auto* history = new QListWidget;
     history->addItems({QStringLiteral("Today 10:12, 62 devices"), QStringLiteral("Yesterday 18:40, 41 devices")});
     tabs->addTab(history, QStringLiteral("History"));
@@ -172,7 +174,7 @@ QWidget* messageButtons(QWidget* parent)
 
 } // namespace
 
-SampleMainWindow::SampleMainWindow(QWidget* parent)
+SampleMainWindow::SampleMainWindow(QSettings& settings, QWidget* parent)
     : QMainWindow(parent)
 {
     setWindowTitle(QStringLiteral("Sample main window - UI Theme Editor"));
@@ -180,7 +182,12 @@ SampleMainWindow::SampleMainWindow(QWidget* parent)
     toolbar(this);
     auto* centre = new QWidget(this);
     auto* column = new QVBoxLayout(centre);
-    column->addWidget(tabs(centre), 1);
+    // The right margin holds the preview panel's handle bar.
+    chrono::whenScaled(centre, [column] {
+        const QMargins margins = column->contentsMargins();
+        column->setContentsMargins(margins.left(), margins.top(), scaledSize(12), margins.bottom());
+    });
+    column->addWidget(tabs(centre, settings), 1);
     column->addWidget(messageButtons(centre));
     setCentralWidget(centre);
     statusBar()->addWidget(new QLabel(QStringLiteral("62 devices, 60 answering")));
@@ -191,5 +198,5 @@ SampleMainWindow::SampleMainWindow(QWidget* parent)
     progress->setMaximumWidth(scaledSize(160));
     statusBar()->addPermanentWidget(progress);
     statusBar()->setSizeGripEnabled(true);
-    resize(scaledSize(1000), scaledSize(640));
+    new chrono::WindowPlace(this, settings, QStringLiteral("sample-main-window"), QSize(1000, 680));
 }

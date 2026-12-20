@@ -20,6 +20,7 @@
 
 #include "chrono/look/colour_table.h"
 
+#include <QHash>
 #include <QWidget>
 
 #include <functional>
@@ -27,11 +28,13 @@
 class QGridLayout;
 class QListWidget;
 class QRadioButton;
+class QScrollArea;
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.h 3.1.13
+// colour_editor_window.h 3.1.14
 
 // --- Version history ----------------------------------------------------
+// v3.1.14: Click to find: showRoles
 // v3.1.13: Initial release: the colour editor of the UI Theme Editor
 
 // The colour groups on the left, their colours on the right: a base colour by its value, a role as a base colour or
@@ -50,6 +53,14 @@ public:
     bool load(const QString& path, QString* problem);
     bool save(const QString& path, QString* problem) const;
 
+    // Click to find: the colours an element of a sample window uses are highlighted, in the group that holds most of
+    // them, which opens and scrolls to them; the other groups that hold some are marked in the list.
+    void showRoles(const QList<chrono::ColourRole>& roles);
+    const QList<chrono::ColourRole>& shownRoles() const;
+    // The row of a role in the open group, for the tests; none when the group does not hold it.
+    QWidget* roleLabel(chrono::ColourRole role) const;
+    int openGroup() const;
+
 private:
     chrono::ColourTable& edited();
     void showGroup(int group);
@@ -67,5 +78,8 @@ private:
     QListWidget* m_groups;
     QWidget* m_page = nullptr;
     QGridLayout* m_rows = nullptr;
+    QScrollArea* m_scroll = nullptr;
+    QList<chrono::ColourRole> m_found;
+    QHash<chrono::ColourRole, QWidget*> m_roleLabels;
     std::function<void(const chrono::ColourTable&)> m_whenChanged;
 };

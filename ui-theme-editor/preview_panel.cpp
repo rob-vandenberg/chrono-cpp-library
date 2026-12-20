@@ -18,20 +18,23 @@
 
 #include "preview_panel.h"
 
+#include "element_roles.h"
+
 #include "chrono/look/program_scale.h"
 #include "chrono/look/window_colours.h"
+#include "chrono/preview_panel/c_preview_panel.h"
 
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QPainter>
-#include <QPainterPath>
 #include <QTableWidget>
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// preview_panel.cpp 3.1.13
+// preview_panel.cpp 3.1.14
 
 // --- Version history ----------------------------------------------------
+// v3.1.14: The splitter bar and the handle bar are the library's preview panel part; click to find
 // v3.1.13: Initial release: the preview panel of the sample windows, its splitter bar and its handle bar
 
 using chrono::ColourRole;
@@ -43,6 +46,7 @@ RoleText::RoleText(const QString& text, ColourRole role, QWidget* parent)
     , m_text(text)
     , m_role(role)
 {
+    giveColourRoles(this, {role});
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
 }
 
@@ -108,6 +112,7 @@ RoleText* text(const QString& words, ColourRole role, QWidget* parent, bool bold
 PreviewPanel::PreviewPanel(QWidget* parent)
     : QWidget(parent)
 {
+    giveColourRoles(this, {ColourRole::FieldBackground});
     auto* column = new QVBoxLayout(this);
     column->setContentsMargins(scaledSize(12), scaledSize(12), scaledSize(12), scaledSize(12));
     column->setSpacing(scaledSize(6));
@@ -166,100 +171,10 @@ void PreviewPanel::paintEvent(QPaintEvent*)
     QPainter(this).fillRect(rect(), coloursOf(this).colour(ColourRole::FieldBackground));
 }
 
-void PreviewSplitterHandle::paintEvent(QPaintEvent*)
+QWidget* withPreview(QWidget* content, QSettings& settings, const QString& key)
 {
-    QPainter painter(this);
-    const chrono::ColourTable& colours = coloursOf(this);
-    painter.fillRect(rect(), colours.colour(ColourRole::SplitterBar));
-    // The grip: five dots in the middle.
-    painter.setRenderHint(QPainter::Antialiasing);
-    painter.setPen(Qt::NoPen);
-    painter.setBrush(colours.colour(ColourRole::WindowSeparator));
-    const qreal dot = scaledSize(3);
-    const qreal step = scaledSize(6);
-    const QPointF middle = QRectF(rect()).center();
-    for (int i = -2; i <= 2; ++i)
-        painter.drawEllipse(QPointF(middle.x(), middle.y() + i * step), dot / 2, dot / 2);
-}
-
-PreviewSplitter::PreviewSplitter(QWidget* parent)
-    : QSplitter(Qt::Horizontal, parent)
-{
-    setHandleWidth(scaledSize(8));
-    setChildrenCollapsible(false);
-}
-
-QSplitterHandle* PreviewSplitter::createHandle()
-{
-    return new PreviewSplitterHandle(orientation(), this);
-}
-
-PreviewToggle::PreviewToggle(QWidget* panel, QWidget* parent)
-    : QAbstractButton(parent)
-    , m_panel(panel)
-{
-    setToolTip(QStringLiteral("Show or hide the preview"));
-    setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
-    setAttribute(Qt::WA_Hover);
-    connect(this, &QAbstractButton::clicked, this, [this] {
-        m_panel->setVisible(!m_panel->isVisible());
-        update();
-    });
-}
-
-QSize PreviewToggle::sizeHint() const
-{
-    return {scaledSize(14), scaledSize(60)};
-}
-
-void PreviewToggle::paintEvent(QPaintEvent*)
-{
-    QPainter painter(this);
-    painter.setRenderHint(QPainter::Antialiasing);
-    const chrono::ColourTable& colours = coloursOf(this);
-    const QRectF outline = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
-    painter.setPen(QPen(underMouse() ? colours.colour(ColourRole::FocusRing) : colours.colour(ColourRole::ButtonBorder), 1));
-    painter.setBrush(isDown() ? colours.colour(ColourRole::ButtonPressed) : colours.colour(ColourRole::ButtonBackground));
-    painter.drawRoundedRect(outline, scaledSize(3), scaledSize(3));
-    // The arrow points where the panel goes: right to hide it, left to show it.
-    const qreal size = scaledSize(4);
-    const QPointF middle = outline.center();
-    const qreal direction = m_panel->isVisible() ? 1 : -1;
-    QPainterPath arrow;
-    arrow.moveTo(middle.x() - direction * size / 2, middle.y() - size);
-    arrow.lineTo(middle.x() + direction * size / 2, middle.y());
-    arrow.lineTo(middle.x() - direction * size / 2, middle.y() + size);
-    arrow.closeSubpath();
-    painter.setPen(Qt::NoPen);
-    painter.setBrush(colours.colour(ColourRole::Icon));
-    painter.drawPath(arrow);
-}
-
-void PreviewToggle::enterEvent(QEnterEvent* event)
-{
-    update();
-    QAbstractButton::enterEvent(event);
-}
-
-void PreviewToggle::leaveEvent(QEvent* event)
-{
-    update();
-    QAbstractButton::leaveEvent(event);
-}
-
-QWidget* withPreview(QWidget* content, QWidget* parent)
-{
-    auto* whole = new QWidget(parent);
-    auto* row = new QHBoxLayout(whole);
-    row->setContentsMargins(0, 0, 0, 0);
-    row->setSpacing(0);
-    auto* splitter = new PreviewSplitter(whole);
-    auto* panel = new PreviewPanel(splitter);
-    splitter->addWidget(content);
-    splitter->addWidget(panel);
-    splitter->setStretchFactor(0, 3);
-    splitter->setStretchFactor(1, 1);
-    row->addWidget(splitter, 1);
-    row->addWidget(new PreviewToggle(panel, whole));
-    return whole;
+    // The shared preview panel part of the library: open at the first start, so its colours show.
+    auto* preview = new CPreviewPanel(content, new PreviewPanel, settings, key, true);
+    preview->setParent(preview->widget());
+    return preview->widget();
 }

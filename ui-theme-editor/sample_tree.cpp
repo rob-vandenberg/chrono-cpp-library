@@ -18,6 +18,8 @@
 
 #include "sample_tree.h"
 
+#include "element_roles.h"
+
 #include "chrono/look/program_scale.h"
 #include "chrono/look/window_colours.h"
 
@@ -27,9 +29,10 @@
 #include <QPainterPath>
 
 // --- Version ------------------------------------------------------------
-// sample_tree.cpp 3.1.13
+// sample_tree.cpp 3.1.14
 
 // --- Version history ----------------------------------------------------
+// v3.1.14: Click to find: the header toggle names its colours
 // v3.1.13: Initial release: the tree of the sample windows, with group rows, grey rows and the header toggle
 
 using chrono::ColourRole;
@@ -40,6 +43,8 @@ HeaderToggle::HeaderToggle(QTreeView* tree, QHeaderView* header)
     : QAbstractButton(header)
     , m_tree(tree)
 {
+    giveColourRoles(this, {ColourRole::HeaderTop, ColourRole::HeaderBottom, ColourRole::HeaderBorder, ColourRole::FocusRing,
+                           ColourRole::Icon});
     setToolTip(QStringLiteral("Expand or collapse every group"));
     setAttribute(Qt::WA_Hover);
     connect(this, &QAbstractButton::clicked, this, [this] {
