@@ -76,9 +76,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.29
+// test_ui_theme_editor.cpp 3.1.30
 
 // --- Version history ----------------------------------------------------
+// v3.1.30: The message buttons: the five of the Dialogs menu, in its order, each opening its kind
 // v3.1.29: Discard... in the Dialogs menu; the base boxes in their new order; the unsaved question is discard
 // v3.1.28: The Dialogs menu; each icon in its Messages colour; a click on it opens Messages
 // v3.1.27: A sunken frame in the frame colours; a click on it opens Frames
@@ -1253,6 +1254,36 @@ void TestUiThemeEditor::theDialogsShowTheirIconsInTheMessagesColours()
     QCOMPARE(names, QStringList({QStringLiteral("&Information..."), QStringLiteral("&Question..."),
                                  QStringLiteral("&Discard..."), QStringLiteral("&Warning..."),
                                  QStringLiteral("&Critical...")}));
+    // The message buttons: the same five in the same order, left to right, each opening its kind.
+    QPushButton* first = nullptr;
+    for (QPushButton* button : mainWindow.findChildren<QPushButton*>()) {
+        if (button->text() == QStringLiteral("Information..."))
+            first = button;
+    }
+    QVERIFY(first != nullptr);
+    QList<QPushButton*> row = first->parentWidget()->findChildren<QPushButton*>(Qt::FindDirectChildrenOnly);
+    std::sort(row.begin(), row.end(), [](QPushButton* a, QPushButton* b) { return a->x() < b->x(); });
+    QStringList buttonNames;
+    for (QPushButton* button : row)
+        buttonNames << button->text();
+    QCOMPARE(buttonNames, QStringList({QStringLiteral("Information..."), QStringLiteral("Question..."),
+                                       QStringLiteral("Discard..."), QStringLiteral("Warning..."),
+                                       QStringLiteral("Critical...")}));
+    for (int i = 0; i < row.size(); ++i) {
+        CMessageBox::Icon shown = CMessageBox::NoIcon;
+        int buttonCount = 0;
+        QTimer::singleShot(0, &mainWindow, [&shown, &buttonCount] {
+            if (auto* box = qobject_cast<CMessageBox*>(QApplication::activeModalWidget())) {
+                shown = box->icon();
+                buttonCount = int(box->buttons().size());
+                box->reject();
+            }
+        });
+        row.at(i)->click();
+        QCOMPARE(shown, std::get<1>(kinds.at(i)));
+        // Only Discard... asks with three buttons.
+        QCOMPARE(buttonCount == 3, i == 2);
+    }
     for (const auto& [name, icon, base, colour] : kinds) {
         // Each opens a real message box of its kind, its icon in its Messages colour; a click on the icon opens
         // the base colours with that colour highlighted.

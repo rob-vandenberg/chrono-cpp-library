@@ -51,9 +51,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// sample_main_window.cpp 3.1.29
+// sample_main_window.cpp 3.1.30
 
 // --- Version history ----------------------------------------------------
+// v3.1.30: The message buttons hold the five of the Dialogs menu, in its order
 // v3.1.29: Discard... in the Dialogs menu
 // v3.1.28: A Dialogs menu with each kind of message box
 // v3.1.25: The 3-dot menu button right of the (i)
@@ -161,16 +162,19 @@ QWidget* messageButtons(QWidget* parent)
         QObject::connect(button, &QPushButton::clicked, row, open);
         buttons->addWidget(button);
     };
-    add(QStringLiteral("Warning..."), [row, title] {
-        CMessageBox::warning(row->window(), title, QStringLiteral("The list has changes that are not saved."));
+    add(QStringLiteral("Information..."), [row, title] {
+        CMessageBox::information(row->window(), title, QStringLiteral("The scan found 62 devices."));
     });
     add(QStringLiteral("Question..."), [row, title] {
         CMessageBox::question(row->window(), title, QStringLiteral("Remove the device from the list?"));
     });
-    add(QStringLiteral("Information..."), [row, title] {
-        CMessageBox::information(row->window(), title, QStringLiteral("The scan found 62 devices."));
+    add(QStringLiteral("Discard..."), [row, title] {
+        CMessageBox::discard(row->window(), title, QStringLiteral("Save the changes to the list?"));
     });
-    add(QStringLiteral("Error..."), [row, title] {
+    add(QStringLiteral("Warning..."), [row, title] {
+        CMessageBox::warning(row->window(), title, QStringLiteral("The list has changes that are not saved."));
+    });
+    add(QStringLiteral("Critical..."), [row, title] {
         CMessageBox::critical(row->window(), title, QStringLiteral("The list cannot be saved: the disk is full."));
     });
     buttons->addStretch();
