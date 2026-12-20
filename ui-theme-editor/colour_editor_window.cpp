@@ -28,7 +28,6 @@
 #include <QButtonGroup>
 #include <QCloseEvent>
 #include <QColorDialog>
-#include <QComboBox>
 #include <QDir>
 #include <QFileDialog>
 #include <QGridLayout>
@@ -39,13 +38,13 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScrollArea>
-#include <QSpinBox>
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 3.1.15
+// colour_editor_window.cpp 3.1.16
 
 // --- Version history ----------------------------------------------------
+// v3.1.16: Every role row is its name and one colour patch; a click chooses its colour
 // v3.1.15: Buttons that bring back the sample windows; closing closes the program, asking to save changes first
 // v3.1.14: Click to find: showRoles highlights the colours of a clicked sample element
 // v3.1.13: Initial release: the colour editor of the UI Theme Editor
@@ -143,8 +142,7 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     scroll->setWidget(m_page);
     middle->addWidget(scroll, 1);
     column->addLayout(middle, 1);
-    auto* hint = new QLabel(QStringLiteral("A role is a base colour, or a shade of one: above 0% lighter (towards white), "
-                                           "below 0% darker (towards black). Every change shows at once in the sample windows."),
+    auto* hint = new QLabel(QStringLiteral("Click a colour to choose it. Every change shows at once in the sample windows."),
                             this);
     hint->setWordWrap(true);
     column->addWidget(hint);
@@ -358,43 +356,18 @@ void ColourEditorWindow::addRoleRow(int row, ColourRole role)
         name->setAutoFillBackground(true);
     }
     m_rows->addWidget(name, row, 0);
-    auto* base = new QComboBox(m_page);
-    for (int i = 0; i < chrono::baseColourCount; ++i)
-        base->addItem(baseColourName(static_cast<BaseColour>(i)));
-    base->setCurrentIndex(static_cast<int>(edited().shade(role).base));
-    m_rows->addWidget(base, row, 1);
-    auto* lighter = new QSpinBox(m_page);
-    lighter->setRange(-99, 99);
-    lighter->setSuffix(QStringLiteral("%"));
-    lighter->setValue(edited().shade(role).lighter);
-    lighter->setToolTip(QStringLiteral("Above 0 lighter, below 0 darker"));
-    m_rows->addWidget(lighter, row, 2);
+    // One colour patch: a click chooses the role's own colour.
     auto* swatch = new Swatch(m_page);
-    swatch->setFlat(true);
     swatch->setColour(edited().colour(role));
-    m_rows->addWidget(swatch, row, 3);
-    // A colour given alone (in a loaded file) wins over the shade until it is taken away, here or by a new shade.
-    auto* alone = new QPushButton(QStringLiteral("Use the shade"), m_page);
-    alone->setToolTip(QStringLiteral("This role was given a colour of its own; take it away"));
-    ColourTable shadeOnly = edited();
-    shadeOnly.setColour(role, QColor());
-    alone->setVisible(shadeOnly.colour(role) != edited().colour(role));
-    m_rows->addWidget(alone, row, 4);
-    m_rows->setColumnStretch(5, 1);
-    // A change of the shade is what the person wants to see: a colour the role was given alone goes.
-    const auto apply = [this, role, base, lighter, swatch, alone] {
-        edited().setColour(role, QColor());
-        edited().setShade(role, chrono::Shade{static_cast<BaseColour>(base->currentIndex()), lighter->value()});
-        swatch->setColour(edited().colour(role));
-        alone->hide();
-        changedByHand();
-    };
-    connect(base, &QComboBox::currentIndexChanged, this, apply);
-    connect(lighter, &QSpinBox::valueChanged, this, apply);
-    connect(alone, &QPushButton::clicked, this, [this, role, swatch, alone] {
-        edited().setColour(role, QColor());
-        swatch->setColour(edited().colour(role));
-        alone->hide();
+    swatch->setToolTip(QStringLiteral("Choose the colour"));
+    m_rows->addWidget(swatch, row, 1);
+    m_rows->setColumnStretch(2, 1);
+    connect(swatch, &QPushButton::clicked, this, [this, role, swatch] {
+        const QColor chosen = QColorDialog::getColor(edited().colour(role), this, roleName(role));
+        if (!chosen.isValid())
+            return;
+        edited().setColour(role, chosen);
+        swatch->setColour(chosen);
         changedByHand();
     });
 }

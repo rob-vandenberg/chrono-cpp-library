@@ -35,6 +35,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QColorDialog>
 #include <QComboBox>
 #include <QFileDialog>
 #include <QLineEdit>
@@ -65,9 +66,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.15
+// test_ui_theme_editor.cpp 3.1.16
 
 // --- Version history ----------------------------------------------------
+// v3.1.16: A click on a role's patch chooses its colour
 // v3.1.15: The (i), the menu and the handle bar in step; the handle bar right of the list; a Settings page widens; the
 //          editor's window buttons; closing the editor; the question about changes not saved
 // v3.1.14: Click to find, the first layout and the kept places
@@ -141,6 +143,7 @@ private slots:
     void onWaylandTheEditorRunsThroughXwayland();
     void aClickShowsTheColoursOfTheElement();
     void aClickedButtonStillOpensItsMessageBox();
+    void aClickOnARolesPatchChoosesItsColour();
     void theWindowsOpenInTheFirstLayoutAndKeepTheirPlaces();
     void theDetailsButtonTheMenuAndTheHandleBarAreOneSwitch();
     void theHandleBarStandsRightOfTheListInBothWindows();
@@ -462,11 +465,35 @@ private:
 };
 
 // A change by hand: the base colour of the first role of the first group.
-void changeAColour(ColourEditorWindow& editor)
+// The colour patch of the first role of the first group of roles.
+QPushButton* firstRolePatch(ColourEditorWindow& editor)
 {
     editor.findChild<QListWidget*>()->setCurrentRow(1);
-    auto* base = editor.findChild<QComboBox*>();
-    base->setCurrentIndex((base->currentIndex() + 1) % base->count());
+    for (QPushButton* button : editor.findChildren<QPushButton*>()) {
+        if (button->toolTip() == QStringLiteral("Choose the colour"))
+            return button;
+    }
+    return nullptr;
+}
+
+// A click on `patch`, and `colour` chosen in the colour picker it opens.
+void pickColour(QPushButton* patch, const QColor& colour)
+{
+    QTimer answer;
+    QObject::connect(&answer, &QTimer::timeout, [&answer, colour] {
+        if (auto* picker = qobject_cast<QColorDialog*>(QApplication::activeModalWidget())) {
+            answer.stop();
+            picker->setCurrentColor(colour);
+            QMetaObject::invokeMethod(picker, &QDialog::accept, Qt::QueuedConnection);
+        }
+    });
+    answer.start(20);
+    patch->click();
+}
+
+void changeAColour(ColourEditorWindow& editor)
+{
+    pickColour(firstRolePatch(editor), QColor(0x12, 0x34, 0x56));
 }
 
 QRect placeIn(const QWidget* widget, const QWidget* window)
@@ -475,6 +502,30 @@ QRect placeIn(const QWidget* widget, const QWidget* window)
 }
 
 } // namespace
+
+void TestUiThemeEditor::aClickOnARolesPatchChoosesItsColour()
+{
+    ColourEditorWindow editor(true);
+    ColourTable shown = ColourTable::dark();
+    editor.setWhenChanged([&shown](const ColourTable& colours) { shown = colours; });
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    QPushButton* patch = firstRolePatch(editor);
+    QVERIFY(patch != nullptr);
+    // A row is the role's name and its patch only: no base colour to pick, no percentage.
+    QVERIFY(editor.findChild<QComboBox*>() == nullptr);
+    const QColor chosen(0x12, 0x34, 0x56);
+    pickColour(patch, chosen);
+    const ColourRole role = roleGroups().at(0).roles.at(0);
+    QCOMPARE(shown.colour(role), chosen);
+    // Saved as that plain colour.
+    const QString file = m_folder.filePath(QStringLiteral("picked.ini"));
+    QString problem;
+    QVERIFY(chrono::saveUiTheme(file, shown, QStringLiteral("test"), QStringLiteral("1"), &problem));
+    const std::optional<ColourTable> loaded = chrono::loadUiTheme(file, &problem);
+    QVERIFY(loaded.has_value());
+    QCOMPARE(loaded->colour(role), chosen);
+}
 
 void TestUiThemeEditor::theDetailsButtonTheMenuAndTheHandleBarAreOneSwitch()
 {

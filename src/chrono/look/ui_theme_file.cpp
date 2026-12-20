@@ -24,9 +24,10 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.cpp 3.1.13
+// ui_theme_file.cpp 3.1.16
 
 // --- Version history ----------------------------------------------------
+// v3.1.16: Every role saved as a plain colour; a role read as a colour or a shade
 // v3.1.13: New: UI theme files, Load and Save; the built-in themes are such files
 
 namespace chrono {
@@ -116,14 +117,6 @@ std::optional<Shade> shadeOf(const QString& value)
     return Shade{*base, lighter};
 }
 
-QString shadeText(const Shade& shade)
-{
-    const QString base = baseColourKey(shade.base);
-    if (shade.lighter == 0)
-        return base;
-    return base + (shade.lighter > 0 ? QStringLiteral(" +%1") : QStringLiteral(" %1")).arg(shade.lighter);
-}
-
 QString hexOf(const QColor& colour)
 {
     return colour.name(QColor::HexRgb);
@@ -143,15 +136,8 @@ QString themeSection(const ColourTable& table, const QString& program, const QSt
     lines.append(QString());
     for (int i = 0; i < colourRoleCount; ++i) {
         const auto role = static_cast<ColourRole>(i);
-        lines.append(QStringLiteral("role.%1 = %2").arg(colourRoleKey(role), shadeText(table.shade(role))));
-    }
-    // A colour given alone differs from what its shade makes.
-    ColourTable shadesOnly = table;
-    for (int i = 0; i < colourRoleCount; ++i) {
-        const auto role = static_cast<ColourRole>(i);
-        shadesOnly.setColour(role, QColor());
-        if (table.colour(role) != shadesOnly.colour(role))
-            lines.append(QStringLiteral("own.%1 = %2").arg(colourRoleKey(role), hexOf(table.colour(role))));
+        // Every role as the plain colour it shows.
+        lines.append(QStringLiteral("role.%1 = %2").arg(colourRoleKey(role), hexOf(table.colour(role))));
     }
     const QHash<QString, QColor>& programColours = table.programColoursGivenAlone();
     QStringList programKeys = programColours.keys();
@@ -190,11 +176,15 @@ bool readUiTheme(const QString& path, ColourTable& table, QString* problem)
             if (base)
                 table.setBase(*base, *colour);
         } else if (kind == QLatin1String("role")) {
+            // A plain colour, or (in the built-in themes and older files) a shade of a base colour.
             const std::optional<ColourRole> role = colourRoleFromKey(name);
-            const std::optional<Shade> shade = shadeOf(line.value);
-            if (!shade)
+            const std::optional<QColor> colour = colourOf(line.value);
+            const std::optional<Shade> shade = colour ? std::nullopt : shadeOf(line.value);
+            if (!colour && !shade)
                 return wrong(line);
-            if (role)
+            if (role && colour)
+                table.setColour(*role, *colour);
+            else if (role)
                 table.setShade(*role, *shade);
         } else if (kind == QLatin1String("own")) {
             const std::optional<ColourRole> role = colourRoleFromKey(name);

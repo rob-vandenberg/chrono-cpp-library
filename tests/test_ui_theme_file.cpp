@@ -24,9 +24,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_file.cpp 3.1.13
+// test_ui_theme_file.cpp 3.1.16
 
 // --- Version history ----------------------------------------------------
+// v3.1.16: A role comes back as its plain colour
 // v3.1.13: Initial release
 
 using namespace chrono;
@@ -56,7 +57,8 @@ bool sameTable(const ColourTable& one, const ColourTable& other)
             return false;
     for (int i = 0; i < colourRoleCount; ++i) {
         const auto role = static_cast<ColourRole>(i);
-        if (!(one.shade(role) == other.shade(role)) || one.colour(role) != other.colour(role))
+        // A role is saved as the plain colour it shows, so its colour comes back, not its shade.
+        if (one.colour(role) != other.colour(role))
             return false;
     }
     return true;

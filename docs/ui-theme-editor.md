@@ -53,12 +53,10 @@ It builds the library and the editor when needed, then starts with the dark UI t
    the switch shows the other one in the samples.
 2. **Base colours** come first: the 14 colours the theme is made of. Click a colour to choose another one. Every
    role made from it follows.
-3. Every other group holds **roles**: what an element on screen is painted with. A role is a base colour, or a shade
-   of one: above 0% lighter (towards white), below 0% darker (towards black). Change the base colour or the
-   percentage, and the samples change at once. Hover the sample windows to see the hover colours.
-4. **Save...** writes the UI theme to a file of your choice; **Load...** reads one back. A role that a loaded file
-   gives a colour of its own shows a **Use the shade** button, which makes it follow its shade again; a
-   change of its base colour or percentage does the same.
+3. Every other group holds **roles**: what an element on screen is painted with. Each role is its name and one colour
+   patch: click the patch to choose its colour, and the samples change at once. Hover the sample windows to see the
+   hover colours.
+4. **Save...** writes the UI theme to a file of your choice, every role as a plain colour; **Load...** reads one back.
 
 ## The UI theme file
 
