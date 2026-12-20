@@ -1,6 +1,7 @@
 # Status of Chrono Cpp Library
 
-Version 3.1.36 is pushed: the "Clicked item" view names what was clicked, and a progress bar click shows all
+Version 3.1.37 is pushed: a busy progress bar is drawn in its own colours too, with a moving block. Before it,
+3.1.36: the "Clicked item" view names what was clicked, and a progress bar click shows all
 its colours. Before it, 3.1.35: six separate backgrounds (field, list row, sidebar, preview, menu bar, settings group);
 the menu bar, menus and the progress bar drawn flat; in the UI Theme Editor Reset Defaults, Undo and Redo, one
 "Clicked item" view, and Ctrl+A / Ctrl+Shift+A.

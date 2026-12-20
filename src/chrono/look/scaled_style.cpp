@@ -21,6 +21,7 @@
 #include "chrono/look/indented_menu_style.h"
 #include "chrono/look/toolbar_icon.h"
 
+#include "chrono/look/busy_progress.h"
 #include "chrono/look/exact_font.h"
 #include "chrono/look/program_scale.h"
 #include "chrono/look/theme_painter.h"
@@ -41,6 +42,7 @@
 #include <QListView>
 #include <QTreeView>
 #include <QPainter>
+#include <QProgressBar>
 #include <QStyleHints>
 #include <QStyleOption>
 #include <QToolBar>
@@ -52,9 +54,10 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 3.1.35
+// scaled_style.cpp 3.1.37
 
 // --- Version history ----------------------------------------------------
+// v3.1.37: A busy progress bar's block moves
 // v3.1.35: Table grid lines in the header border colour; the hovered menu item flat in the selection colours
 // v3.1.34: Row mode: a tree shows its focus on the whole row (allColumnsShowFocus), so Qt repaints the whole old and
 //          new row at once; Qt gives the selected and under-the-mouse state per row itself, so only the focused row
@@ -1097,6 +1100,9 @@ void ScaledStyle::polish(QWidget* widget)
     // when the current cell moves, not only the two cells.
     if (auto* tree = qobject_cast<QTreeView*>(widget); tree != nullptr && isRowTarget(tree))
         tree->setAllColumnsShowFocus(true);
+    // A busy progress bar's block moves while it is shown.
+    if (auto* bar = qobject_cast<QProgressBar*>(widget))
+        animateWhenBusy(bar);
 }
 
 QPixmap ScaledStyle::generatedIconPixmap(QIcon::Mode mode, const QPixmap& pixmap, const QStyleOption* option) const

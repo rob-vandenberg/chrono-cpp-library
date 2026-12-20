@@ -17,6 +17,8 @@
 
 #include "chrono/look/theme_painter.h"
 
+#include "chrono/look/busy_progress.h"
+
 #include "chrono/look/program_scale.h"
 #include "chrono/look/scaled_sizes.h"
 #include "chrono/look/colour_table.h"
@@ -41,9 +43,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// theme_painter.cpp 3.1.35
+// theme_painter.cpp 3.1.37
 
 // --- Version history ----------------------------------------------------
+// v3.1.37: The busy progress bar drawn by us: a block in the selection colour that moves
 // v3.1.35: Fields in the field background, a settings group inside its frame in the group background; the menu bar,
 //          the progress bar, the scroll corner, the size grip and the toolbar separator flat in their roles
 // v3.1.33: paintSelectedRow reads the state it is given; in cell mode each cell has its own border
@@ -510,15 +513,18 @@ void paintMenuBarItem(const ColourTable& colours, const QStyleOption& option, QP
 
 // The progress bar flat: a frame in the field border colour, the empty part in the field background, the done part in
 // the selection colour from the start; its text in the selection text over the done part and in the text colour over
-// the empty part. False for a busy bar, which has no done part.
-bool paintProgressBar(const ColourTable& colours, const QStyleOption& option, QPainter& painter)
+// the empty part. A busy bar, with no known end, has a block of a quarter of its length in the selection colour that
+// moves across it and starts again (busy_progress.h).
+bool paintProgressBar(const ColourTable& colours, const QStyleOption& option, QPainter& painter, const QWidget* widget)
 {
     const auto* bar = qstyleoption_cast<const QStyleOptionProgressBar*>(&option);
-    if (bar == nullptr || bar->maximum <= bar->minimum)
+    if (bar == nullptr)
         return false;
+    const bool busy = bar->maximum <= bar->minimum;
     const bool vertical = (bar->state & QStyle::State_Horizontal) == 0;
-    const qreal share = std::clamp(qreal(qint64(bar->progress) - bar->minimum) / (qint64(bar->maximum) - bar->minimum),
-                                   qreal(0), qreal(1));
+    const qreal share = busy ? 0
+                             : std::clamp(qreal(qint64(bar->progress) - bar->minimum) / (qint64(bar->maximum) - bar->minimum),
+                                          qreal(0), qreal(1));
     QRect done;
     QRect inside;
     {
@@ -530,7 +536,17 @@ bool paintProgressBar(const ColourTable& colours, const QStyleOption& option, QP
         painter.drawRect(whole.adjusted(0, 0, -1, -1));
         inside = whole.adjusted(1, 1, -1, -1);
         done = inside;
-        if (vertical) {
+        if (busy) {
+            // The block enters at the start, crosses, and leaves at the end; then it enters again.
+            const int length = vertical ? inside.height() : inside.width();
+            const int block = std::max(1, length / 4);
+            const int speed = std::max(1, length / 50);
+            const int at = (busyStep(widget) * speed) % (length + block) - block;
+            if (vertical)
+                done = QRect(inside.left(), inside.bottom() + 1 - at - block, inside.width(), block) & inside;
+            else
+                done = QRect(inside.left() + at, inside.top(), block, inside.height()) & inside;
+        } else if (vertical) {
             const int high = qRound(inside.height() * share);
             done.setTop(bar->invertedAppearance ? inside.top() : inside.bottom() + 1 - high);
             done.setHeight(high);
@@ -683,7 +699,7 @@ bool paintThemedControl(const ColourTable& colours, QStyle::ControlElement eleme
         return true;
     }
     if (element == QStyle::CE_ProgressBar) {
-        return paintProgressBar(colours, *option, *painter);
+        return paintProgressBar(colours, *option, *painter, widget);
     }
     if (element == QStyle::CE_SizeGrip) {
         paintSizeGrip(colours, *option, *painter);

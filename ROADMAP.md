@@ -6,6 +6,7 @@
 4. Done: the row repaint fault in row mode (3.1.34).
 4.A. Done: six separate backgrounds, flat drawing, Reset Defaults, Undo and Redo, the Clicked item view and Ctrl+A (3.1.35).
 4.B. Done: the Clicked item view names the element; the progress bar shows all its colours (3.1.36).
+4.C. Done: the busy progress bar drawn by us (3.1.37).
 5. Waiting for the owner: the "Theme" label and the XML/JSON work in the UI Theme Editor.
 6. Waiting for the owner: column resizing in the sample lists, which the owner reports not working.
 7. Later: the Windows twin of the library, set up together with Chrono Text's.

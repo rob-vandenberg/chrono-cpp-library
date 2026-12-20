@@ -46,3 +46,5 @@ Append-only: one entry per finished task.
     Redo (10 steps), the "Clicked item" view and Ctrl+A / Ctrl+Shift+A; D-022 to D-025.
 38. 2026-12-20, 3.1.36: The "Clicked item" title names what was clicked ("Clicked item: Progress bar"); a click
     on the progress bar shows all five of its colours, the part clicked framed.
+39. 2026-12-20, 3.1.37: A busy progress bar is drawn by us: frame, empty part and a moving block in their roles
+    (busy_progress.cpp moves the block while the bar is shown).

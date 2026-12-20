@@ -55,9 +55,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 3.1.36
+// element_roles.cpp 3.1.37
 
 // --- Version history ----------------------------------------------------
+// v3.1.37: A click on a busy progress bar's frame finds the frame
 // v3.1.36: The name of the clicked element; a progress bar gives all its colours, its part clicked framed
 // v3.1.35: Lists to List row background, the sidebar to Sidebar background, inside a settings group to Group
 //          background; the menu bar by its state; the progress bar by the part clicked; the scroll corner
@@ -131,13 +132,14 @@ Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place, QString*
 // counts as the part under it.
 ColourRole progressBarRole(const QProgressBar* bar, const QPoint& place)
 {
+    const QRect inside = bar->rect().adjusted(1, 1, -1, -1);
+    if (!inside.contains(place))
+        return ColourRole::FieldBorder;
+    // A busy bar's block moves: a click inside finds its empty part.
     if (bar->maximum() <= bar->minimum())
         return ColourRole::FieldBackground;
     const qreal share = std::clamp(qreal(qint64(bar->value()) - bar->minimum()) / (qint64(bar->maximum()) - bar->minimum()),
                                    qreal(0), qreal(1));
-    const QRect inside = bar->rect().adjusted(1, 1, -1, -1);
-    if (!inside.contains(place))
-        return ColourRole::FieldBorder;
     if (bar->orientation() == Qt::Vertical) {
         const int high = qRound(inside.height() * share);
         const bool done = bar->invertedAppearance() ? place.y() < inside.top() + high : place.y() > inside.bottom() - high;

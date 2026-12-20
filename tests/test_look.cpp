@@ -50,9 +50,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_look.cpp 3.1.35
+// test_look.cpp 3.1.37
 
 // --- Version history ----------------------------------------------------
+// v3.1.37: A busy progress bar in its roles, its block moving
 // v3.1.35: Fields, lists, groups, the menu bar, menus, the progress bar, the scroll corner, the size grip, the toolbar
 //          separator and the table grid in their own roles
 // v3.0.12: The theme colours are read from the colour table of the style
@@ -81,6 +82,7 @@ private slots:
     void theKeptSizeIsAt100Percent();
     void theUnderlinesShowOnlyWhileAltIsHeld();
     void theNewBackgroundsAndFlatPartsAreDrawnInTheirRoles();
+    void aBusyProgressBarIsDrawnInItsRolesAndMoves();
 
 private:
     QTemporaryDir m_folder;
@@ -358,6 +360,51 @@ void TestLook::theNewBackgroundsAndFlatPartsAreDrawnInTheirRoles()
     // A table's grid lines in the header border colour.
     QCOMPARE(QColor::fromRgba(static_cast<QRgb>(QApplication::style()->styleHint(QStyle::SH_Table_GridLineColor))),
              own.value(ColourRole::HeaderBorder));
+}
+
+void TestLook::aBusyProgressBarIsDrawnInItsRolesAndMoves()
+{
+    ColourTable colours = ColourTable::dark();
+    const QColor border(0x21, 0x31, 0x41);
+    const QColor empty(0x22, 0x32, 0x42);
+    const QColor block(0x23, 0x33, 0x43);
+    colours.setColour(ColourRole::FieldBorder, border);
+    colours.setColour(ColourRole::FieldBackground, empty);
+    colours.setColour(ColourRole::SelectionBackground, block);
+    useColours(colours);
+    const auto restore = qScopeGuard([] { useColours(ColourTable::light()); });
+    QProgressBar bar;
+    bar.setRange(0, 0);
+    bar.setTextVisible(false);
+    bar.resize(200, 24);
+    bar.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&bar));
+    // Every pixel one of the three colours: the frame, the empty part and the block.
+    const auto firstBlockPixel = [&bar, &block] {
+        const QImage image = bar.grab().toImage();
+        for (int x = 0; x < image.width(); ++x) {
+            if (image.pixelColor(x, image.height() / 2) == block)
+                return x;
+        }
+        return -1;
+    };
+    QTRY_VERIFY(firstBlockPixel() >= 0);
+    const QImage image = bar.grab().toImage();
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            const QColor pixel = image.pixelColor(x, y);
+            QVERIFY2(pixel == border || pixel == empty || pixel == block, qPrintable(pixel.name()));
+        }
+    }
+    QCOMPARE(image.pixelColor(0, 12), border);
+    // The block moves.
+    const int was = firstBlockPixel();
+    QTRY_VERIFY(firstBlockPixel() != was);
+    // Given an end, it shows its done part again.
+    bar.setRange(0, 100);
+    bar.setValue(50);
+    QCOMPARE(pixel(&bar, QPoint(20, 12)), block);
+    QCOMPARE(pixel(&bar, QPoint(180, 12)), empty);
 }
 
 QTEST_MAIN(TestLook)
