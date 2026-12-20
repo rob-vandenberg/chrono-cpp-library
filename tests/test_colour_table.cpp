@@ -22,9 +22,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_colour_table.cpp 3.1.26
+// test_colour_table.cpp 3.1.28
 
 // --- Version history ----------------------------------------------------
+// v3.1.28: Critical; Information starts as Link and Question as Accent
 // v3.1.26: No shades: a fixed base per role and own colours; the palette from the base colours
 // v3.0.12: Initial release: the colour table of UI theme part 2, base colours and the roles made from them
 
@@ -66,6 +67,7 @@ private slots:
     void theMergedColoursAreOne();
     void aProgramAddsItsOwnGroupOfRoles();
     void thePaletteTakesItsEdgesFromTheBaseColours();
+    void theMessageColoursStartAsLinkAndAccent();
 };
 
 void TestColourTable::everyRoleIsItsBaseOrItsOwnColour_data()
@@ -140,10 +142,21 @@ void TestColourTable::theMergedColoursAreOne()
     // The alarm text is the danger red, and in the dark theme the scroll bar handle, the slider groove and its tick
     // marks are the line colour.
     for (const ColourTable& table : {ColourTable::dark(), ColourTable::light()})
-        QCOMPARE(table.colour(ColourRole::TextAlarm), table.base(BaseColour::Danger));
+        QCOMPARE(table.colour(ColourRole::TextAlarm), table.base(BaseColour::Critical));
     const ColourTable dark = ColourTable::dark();
     for (const ColourRole role : {ColourRole::ScrollbarHandle, ColourRole::SliderGroove, ColourRole::SliderTick})
         QCOMPARE(dark.colour(role), dark.base(BaseColour::Line));
+}
+
+void TestColourTable::theMessageColoursStartAsLinkAndAccent()
+{
+    for (const ColourTable& table : {ColourTable::dark(), ColourTable::light()}) {
+        QCOMPARE(table.base(BaseColour::Information), table.base(BaseColour::Link));
+        QCOMPARE(table.base(BaseColour::Question), table.base(BaseColour::Accent));
+        QCOMPARE(table.base(BaseColour::Critical), QColor(0xd9, 0x30, 0x2c));
+    }
+    QCOMPARE(baseColourKey(BaseColour::Critical), QStringLiteral("critical"));
+    QCOMPARE(baseColourFromKey(QStringLiteral("danger")), BaseColour::Critical);
 }
 
 void TestColourTable::aProgramAddsItsOwnGroupOfRoles()

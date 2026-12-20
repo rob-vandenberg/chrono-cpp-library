@@ -22,9 +22,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 3.1.27
+// colour_table.cpp 3.1.28
 
 // --- Version history ----------------------------------------------------
+// v3.1.28: Base colour Danger is Critical, "danger" in older files still read; Information and Question
 // v3.1.27: The frame roles, following Gradient top and Surface
 // v3.1.26: No shades: a fixed base colour per role, own colours; Shadow and the gradient base colours; the
 //          palette from the base colours; no edge roles; the circle roles
@@ -53,7 +54,9 @@ constexpr std::array<const char*, baseColourCount> baseKeys{
     "link",
     "visited",
     "warning",
-    "danger",
+    "critical",
+    "information",
+    "question",
 };
 
 constexpr std::array<const char*, colourRoleCount> roleKeys{
@@ -126,7 +129,7 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::TextMuted,
     BaseColour::TextMuted,
     BaseColour::TextDisabled,
-    BaseColour::Danger,
+    BaseColour::Critical,
     BaseColour::Link,
     BaseColour::Visited,
     BaseColour::Accent,
@@ -162,9 +165,9 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::Surface,
     BaseColour::Accent,
     BaseColour::Text,
-    BaseColour::Danger,
+    BaseColour::Critical,
     BaseColour::Warning,
-    BaseColour::Danger,
+    BaseColour::Critical,
     BaseColour::GradientTop,
     BaseColour::Surface,
 };
@@ -227,6 +230,9 @@ std::optional<BaseColour> baseColourFromKey(const QString& key)
         if (key == QLatin1String(baseKeys.at(i)))
             return static_cast<BaseColour>(i);
     }
+    // The name in older files.
+    if (key == QLatin1String("danger"))
+        return BaseColour::Critical;
     return std::nullopt;
 }
 

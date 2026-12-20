@@ -25,6 +25,7 @@
 #include <QWidget>
 
 #include <functional>
+#include <optional>
 
 class QGridLayout;
 class QListWidget;
@@ -34,9 +35,10 @@ class QScrollArea;
 class QToolButton;
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.h 3.1.26
+// colour_editor_window.h 3.1.28
 
 // --- Version history ----------------------------------------------------
+// v3.1.28: Click to find: showBase highlights a base colour
 // v3.1.26: Base colours in group boxes; a tick box per role row
 // v3.1.21: The colour picker shows every change at once; Cancel puts the old colour back
 // v3.1.20: The cogwheel opens the editor's own Settings window
@@ -66,6 +68,10 @@ public:
     const QList<chrono::ColourRole>& shownRoles() const;
     // The row of a role in the open group, for the tests; none when the group does not hold it.
     QWidget* roleLabel(chrono::ColourRole role) const;
+    // Click to find for an element drawn in a base colour: the base colours open with its row highlighted.
+    void showBase(chrono::BaseColour base);
+    // The row of a base colour while the base colours are open, for the tests.
+    QWidget* baseLabel(chrono::BaseColour base) const;
     int openGroup() const;
 
     // The sample windows the Main window and Settings window buttons bring back, and that close with the editor.
@@ -110,6 +116,8 @@ private:
     QScrollArea* m_scroll = nullptr;
     QList<chrono::ColourRole> m_found;
     QHash<chrono::ColourRole, QWidget*> m_roleLabels;
+    std::optional<chrono::BaseColour> m_foundBase;
+    QHash<chrono::BaseColour, QWidget*> m_baseLabels;
     std::function<void(const chrono::ColourTable&)> m_whenChanged;
     QPushButton* m_mainWindowButton = nullptr;
     QPushButton* m_settingsWindowButton = nullptr;

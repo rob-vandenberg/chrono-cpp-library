@@ -49,6 +49,7 @@
 #include <QLayout>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMenuBar>
 #include <QScrollArea>
 #include <QCursor>
 #include <QTableWidget>
@@ -75,9 +76,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.27
+// test_ui_theme_editor.cpp 3.1.28
 
 // --- Version history ----------------------------------------------------
+// v3.1.28: The Dialogs menu; each icon in its Messages colour; a click on it opens Messages
 // v3.1.27: A sunken frame in the frame colours; a click on it opens Frames
 // v3.1.26: Base colours in four groups; a tick box per role row; a click opens a role section, also from the base
 //          colours; a row is ticked before its colour is picked
@@ -181,9 +183,10 @@ private slots:
     void theEditorButtonsBringBackTheSampleWindows();
     void closingTheEditorClosesTheProgram();
     void changesNotSavedAreAskedAboutOnClosing();
-    void theBaseColoursStandInFourGroups();
+    void theBaseColoursStandInSixGroups();
     void aRowsTickBoxChoosesItsOwnColoursOrItsBase();
     void aSunkenFrameHasTheFrameColoursAndOpensFrames();
+    void theDialogsShowTheirIconsInTheMessagesColours();
 
 private:
     QTemporaryDir m_folder;
@@ -1076,7 +1079,7 @@ void TestUiThemeEditor::changesNotSavedAreAskedAboutOnClosing()
     QVERIFY(!editor.isVisible());
 }
 
-void TestUiThemeEditor::theBaseColoursStandInFourGroups()
+void TestUiThemeEditor::theBaseColoursStandInSixGroups()
 {
     ColourEditorWindow editor(true);
     editor.show();
@@ -1087,7 +1090,15 @@ void TestUiThemeEditor::theBaseColoursStandInFourGroups()
     for (QGroupBox* box : editor.findChildren<QGroupBox*>())
         titles.append(box->title());
     QCOMPARE(titles, QStringList({QStringLiteral("Base colors"), QStringLiteral("Lines"), QStringLiteral("Text"),
-                                  QStringLiteral("The rest")}));
+                                  QStringLiteral("Accent"), QStringLiteral("Links"), QStringLiteral("Messages")}));
+    QGroupBox* messages = editor.findChildren<QGroupBox*>().at(5);
+    QStringList messageNames;
+    for (QLabel* label : messages->findChildren<QLabel*>()) {
+        if (!label->text().startsWith(QLatin1Char('#')))
+            messageNames.append(label->text());
+    }
+    QCOMPARE(messageNames, QStringList({QStringLiteral("Information"), QStringLiteral("Question"),
+                                        QStringLiteral("Warning"), QStringLiteral("Critical")}));
     // Base colours have no tick box; the gradient is one row with two patches, top first.
     QVERIFY(editor.findChildren<QCheckBox*>(QStringLiteral("ownColours")).isEmpty());
     QGroupBox* first = editor.findChildren<QGroupBox*>().at(0);
@@ -1203,6 +1214,68 @@ void TestUiThemeEditor::aSunkenFrameHasTheFrameColoursAndOpensFrames()
     QCOMPARE(roleGroups().at(editor.openGroup() - 1).name, QStringLiteral("Frames"));
     QVERIFY(editor.roleLabel(ColourRole::FrameLight)->autoFillBackground());
     QVERIFY(editor.roleLabel(ColourRole::FrameDark)->autoFillBackground());
+}
+
+void TestUiThemeEditor::theDialogsShowTheirIconsInTheMessagesColours()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("dialogs.ini")), QSettings::IniFormat);
+    SampleMainWindow mainWindow(settings);
+    SampleSettingsWindow settingsWindow(&settings);
+    ColourEditorWindow editor(true);
+    ClickToFind clickToFind(&editor, {&mainWindow, &settingsWindow});
+    editor.show();
+    mainWindow.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&mainWindow));
+    ColourTable colours = ColourTable::dark();
+    const QList<std::tuple<QString, CMessageBox::Icon, BaseColour, QColor>> kinds{
+        {QStringLiteral("&Information..."), CMessageBox::Information, BaseColour::Information, QColor(0x10, 0x20, 0x30)},
+        {QStringLiteral("&Question..."), CMessageBox::Question, BaseColour::Question, QColor(0x40, 0x50, 0x60)},
+        {QStringLiteral("&Warning..."), CMessageBox::Warning, BaseColour::Warning, QColor(0x70, 0x80, 0x90)},
+        {QStringLiteral("&Critical..."), CMessageBox::Critical, BaseColour::Critical, QColor(0xa0, 0xb0, 0xc0)}};
+    for (const auto& [name, icon, base, colour] : kinds)
+        colours.setBase(base, colour);
+    chrono::useColours(colours);
+    QMenu* dialogs = nullptr;
+    for (QAction* menu : mainWindow.menuBar()->actions()) {
+        if (menu->text() == QStringLiteral("&Dialogs"))
+            dialogs = menu->menu();
+    }
+    QVERIFY(dialogs != nullptr);
+    QStringList names;
+    for (QAction* action : dialogs->actions())
+        names << action->text();
+    QCOMPARE(names, QStringList({QStringLiteral("&Information..."), QStringLiteral("&Question..."),
+                                 QStringLiteral("&Warning..."), QStringLiteral("&Critical...")}));
+    for (const auto& [name, icon, base, colour] : kinds) {
+        // Each opens a real message box of its kind, its icon in its Messages colour; a click on the icon opens
+        // the base colours with that colour highlighted.
+        CMessageBox::Icon shownIcon = CMessageBox::NoIcon;
+        QColor drawn;
+        bool highlighted = false;
+        QTimer::singleShot(0, &mainWindow, [&, base = base] {
+            auto* box = qobject_cast<CMessageBox*>(QApplication::activeModalWidget());
+            if (box == nullptr)
+                return;
+            shownIcon = box->icon();
+            auto* iconLabel = box->findChild<QLabel*>(QStringLiteral("qt_msgboxex_icon_label"));
+            const QImage image = iconLabel->pixmap().toImage();
+            // Inside the circle or the triangle, above the white mark.
+            drawn = image.pixelColor(image.width() / 2, image.height() * 4 / 24);
+            editor.findChild<QListWidget*>()->setCurrentRow(1);
+            QTest::mouseClick(iconLabel, Qt::LeftButton, {}, iconLabel->rect().center());
+            highlighted = editor.openGroup() == 0 && editor.baseLabel(base) != nullptr
+                && editor.baseLabel(base)->autoFillBackground();
+            box->reject();
+        });
+        for (QAction* action : dialogs->actions()) {
+            if (action->text() == name)
+                action->trigger();
+        }
+        QCOMPARE(shownIcon, icon);
+        QCOMPARE(drawn, colour);
+        QVERIFY(highlighted);
+    }
+    chrono::useColours(ColourTable::dark());
 }
 
 QTEST_MAIN(TestUiThemeEditor)

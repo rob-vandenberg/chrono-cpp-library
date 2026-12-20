@@ -29,9 +29,10 @@
 #include <QFontDatabase>
 
 // --- Version ------------------------------------------------------------
-// library_look.cpp 3.0.12
+// library_look.cpp 3.1.28
 
 // --- Version history ----------------------------------------------------
+// v3.1.28: A message box's icon in its Messages colour, of the colours of its window
 // v3.0.12: The settings group border comes from the colours of its window
 // v1.0.0: Initial release
 
@@ -48,16 +49,17 @@ void useLibraryLook()
     font.setPointSizeF(programPoints);
     QApplication::setFont(font);
     CMessageBox::setScaling([](int pixels) { return scaledSize(pixels); });
-    CMessageBox::setIcons([](CMessageBox::Icon icon) {
+    CMessageBox::setIcons([](CMessageBox::Icon icon, const QWidget* box) {
+        const ColourTable& colours = coloursOf(box);
         switch (icon) {
         case CMessageBox::Information:
-            return toolbarIcon(QStringLiteral("message-information"));
+            return toolbarIconIn(QStringLiteral("message-information"), colours.base(BaseColour::Information));
         case CMessageBox::Warning:
-            return toolbarIcon(QStringLiteral("message-warning"));
+            return toolbarIconIn(QStringLiteral("message-warning"), colours.base(BaseColour::Warning));
         case CMessageBox::Critical:
-            return toolbarIcon(QStringLiteral("message-critical"));
+            return toolbarIconIn(QStringLiteral("message-critical"), colours.base(BaseColour::Critical));
         case CMessageBox::Question:
-            return toolbarIcon(QStringLiteral("message-question"));
+            return toolbarIconIn(QStringLiteral("message-question"), colours.base(BaseColour::Question));
         case CMessageBox::NoIcon:
             break;
         }

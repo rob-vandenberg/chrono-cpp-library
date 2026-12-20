@@ -28,9 +28,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// colour_table.h 3.1.27
+// colour_table.h 3.1.28
 
 // --- Version history ----------------------------------------------------
+// v3.1.28: Base colour Danger is Critical; the base colours Information and Question
 // v3.1.27: The frame roles, light and dark side
 // v3.1.26: No shades: every role has a fixed base colour and may have an own colour; Shadow and the gradient
 //          base colours, no Black; the edge roles are gone; the round buttons' circle background and border
@@ -58,9 +59,11 @@ enum class BaseColour {
     Link,
     Visited,
     Warning,
-    Danger,
+    Critical,
+    Information,
+    Question,
 };
-inline constexpr int baseColourCount = static_cast<int>(BaseColour::Danger) + 1;
+inline constexpr int baseColourCount = static_cast<int>(BaseColour::Question) + 1;
 
 // One entry per role, never one per place (UI-COLOURS-AND-UI-EDITOR.md, section 2). In groups, as a person sees them.
 enum class ColourRole {

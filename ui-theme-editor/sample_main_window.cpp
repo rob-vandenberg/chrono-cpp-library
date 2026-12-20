@@ -51,9 +51,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// sample_main_window.cpp 3.1.25
+// sample_main_window.cpp 3.1.28
 
 // --- Version history ----------------------------------------------------
+// v3.1.28: A Dialogs menu with each kind of message box
 // v3.1.25: The 3-dot menu button right of the (i)
 // v3.1.19: A click on the history list does not select a row
 // v3.1.15: The round (i) and View > Show details open the preview panel on both tabs, 12 pixels round the list
@@ -93,6 +94,21 @@ QAction* addMenus(QMainWindow* window)
         sizes->addAction(size);
     }
     sizes->actions().constFirst()->setChecked(true);
+    // Each kind of message box, as the program shows it.
+    QMenu* dialogs = window->menuBar()->addMenu(QStringLiteral("&Dialogs"));
+    const QString title = QStringLiteral("Sample message");
+    QObject::connect(dialogs->addAction(QStringLiteral("&Information...")), &QAction::triggered, window, [window, title] {
+        CMessageBox::information(window, title, QStringLiteral("The scan found 62 devices."));
+    });
+    QObject::connect(dialogs->addAction(QStringLiteral("&Question...")), &QAction::triggered, window, [window, title] {
+        CMessageBox::question(window, title, QStringLiteral("Remove the device from the list?"));
+    });
+    QObject::connect(dialogs->addAction(QStringLiteral("&Warning...")), &QAction::triggered, window, [window, title] {
+        CMessageBox::warning(window, title, QStringLiteral("The list has changes that are not saved."));
+    });
+    QObject::connect(dialogs->addAction(QStringLiteral("&Critical...")), &QAction::triggered, window, [window, title] {
+        CMessageBox::critical(window, title, QStringLiteral("The list cannot be saved: the disk is full."));
+    });
     window->menuBar()->addMenu(QStringLiteral("&Help"))->addAction(QStringLiteral("&About"));
     return details;
 }

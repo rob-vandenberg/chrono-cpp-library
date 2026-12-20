@@ -25,9 +25,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_file.cpp 3.1.26
+// test_ui_theme_file.cpp 3.1.28
 
 // --- Version history ----------------------------------------------------
+// v3.1.28: An older file's base.danger is read as Critical
 // v3.1.26: Base colours and own colours only; the shipped themes hold no shades; an older file is read; #rrggbbaa
 // v3.1.16: A role comes back as its plain colour
 // v3.1.13: Initial release
@@ -203,7 +204,8 @@ void TestUiThemeFile::anOlderFileIsRead()
     // A role colour that differs from its base becomes an own colour; a shade is left alone; base.black is unknown.
     const QString path = m_folder.filePath(QStringLiteral("older.ini"));
     write(path, "[ui-theme]\ntheme = dark\nrole.focus_ring = #123456\nrole.button_pressed = #ff0000\n"
-                "role.header_top = raised +6\nbase.accent = #123456\nbase.black = #000000\n");
+                "role.header_top = raised +6\nbase.accent = #123456\nbase.black = #000000\nbase.danger = #abcdef\n"
+                "role.text_alarm = danger -50\n");
     QString problem;
     const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
     QVERIFY2(loaded.has_value(), qPrintable(problem));
@@ -213,6 +215,8 @@ void TestUiThemeFile::anOlderFileIsRead()
     QVERIFY(!loaded->ownColour(ColourRole::HeaderTop).isValid());
     QCOMPARE(loaded->colour(ColourRole::HeaderTop), loaded->base(BaseColour::Raised));
     QVERIFY(!loaded->ownColour(ColourRole::WindowSeparator).isValid());
+    // Danger is now called Critical.
+    QCOMPARE(loaded->base(BaseColour::Critical), QColor(0xab, 0xcd, 0xef));
 }
 
 void TestUiThemeFile::aColourWithOpacityHasItsOpacityLast()

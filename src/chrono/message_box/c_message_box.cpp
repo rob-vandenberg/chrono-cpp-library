@@ -42,9 +42,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_message_box.cpp 1.0.0
+// c_message_box.cpp 3.1.28
 
 // --- Version history ----------------------------------------------------
+// v3.1.28: The program's icon is asked for the box, so it can be drawn in the box's colours
 // v1.0.0: Moved into the Chrono C++ library
 // v1.0.3: QMessageBox's gaps at the nearest multiple of 6: 18 between the icon and the text, 24 left of the text
 //         without an icon, 12 around the informative text; 24 above the buttons measured from the lowest text
@@ -81,9 +82,9 @@ std::function<int(int)>& scaling()
     return function;
 }
 
-std::function<QIcon(CMessageBox::Icon)>& icons()
+std::function<QIcon(CMessageBox::Icon, const QWidget*)>& icons()
 {
-    static std::function<QIcon(CMessageBox::Icon)> function;
+    static std::function<QIcon(CMessageBox::Icon, const QWidget*)> function;
     return function;
 }
 
@@ -154,7 +155,7 @@ void CMessageBox::setScaling(std::function<int(int)> scaled)
     scaling() = std::move(scaled);
 }
 
-void CMessageBox::setIcons(std::function<QIcon(Icon)> given)
+void CMessageBox::setIcons(std::function<QIcon(Icon, const QWidget*)> given)
 {
     icons() = std::move(given);
 }
@@ -164,12 +165,12 @@ int CMessageBox::scaled(int pixelsAtFullSize)
     return scaling() ? scaling()(pixelsAtFullSize) : pixelsAtFullSize;
 }
 
-QPixmap CMessageBox::iconFor(Icon icon, qreal devicePixelRatio)
+QPixmap CMessageBox::iconFor(Icon icon, const QWidget* box)
 {
     if (icon == NoIcon) {
         return {};
     }
-    QIcon picture = icons() ? icons()(icon) : QIcon();
+    QIcon picture = icons() ? icons()(icon, box) : QIcon();
     if (picture.isNull()) {
         static constexpr QStyle::StandardPixmap pictures[] = {QStyle::SP_MessageBoxInformation,
                                                                QStyle::SP_MessageBoxInformation,
@@ -179,7 +180,8 @@ QPixmap CMessageBox::iconFor(Icon icon, qreal devicePixelRatio)
         picture = QApplication::style()->standardIcon(pictures[icon]);
     }
     const int side = scaled(iconSize);
-    return picture.pixmap(QSize(side, side), devicePixelRatio);
+    const qreal ratio = box != nullptr ? box->devicePixelRatioF() : qApp != nullptr ? qApp->devicePixelRatio() : 1.0;
+    return picture.pixmap(QSize(side, side), ratio);
 }
 
 CMessageBox::CMessageBox(QWidget* parent)
@@ -459,7 +461,7 @@ void CMessageBox::setIcon(Icon icon)
 QPixmap CMessageBox::iconPixmap() const
 {
     // As QMessageBox, also before the box is shown: the picture of one's own, else the icon of the kind of box.
-    return m_customPixmap.isNull() ? iconFor(m_icon, devicePixelRatioF()) : m_customPixmap;
+    return m_customPixmap.isNull() ? iconFor(m_icon, this) : m_customPixmap;
 }
 
 void CMessageBox::setIconPixmap(const QPixmap& pixmap)
@@ -806,7 +808,7 @@ void CMessageBox::layOut()
     if (!m_customPixmap.isNull()) {
         m_iconLabel->setPixmap(m_customPixmap);
     } else if (m_icon != NoIcon) {
-        m_iconLabel->setPixmap(iconFor(m_icon, devicePixelRatioF()));
+        m_iconLabel->setPixmap(iconFor(m_icon, this));
     } else {
         m_iconLabel->setPixmap(QPixmap());
     }
@@ -1021,5 +1023,5 @@ void CMessageBox::aboutQt(QWidget* parent, const QString& title)
 
 QPixmap CMessageBox::standardIcon(Icon icon)
 {
-    return iconFor(icon, qApp != nullptr ? qApp->devicePixelRatio() : 1.0);
+    return iconFor(icon, nullptr);
 }

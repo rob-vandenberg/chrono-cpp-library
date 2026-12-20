@@ -45,9 +45,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 3.1.26
+// colour_editor_window.cpp 3.1.28
 
 // --- Version history ----------------------------------------------------
+// v3.1.28: Click to find: showBase opens the base colours with the row of one highlighted; six base boxes
 // v3.1.26: Base colours in four group boxes; gradient rows; a tick box per role row for its own colours; the picker
 //          shows opacity, a see-through patch on a chequerboard
 // v3.1.22: The four buttons back in the top row, from the section's left edge
@@ -69,6 +70,19 @@ using chrono::scaledSize;
 namespace {
 
 constexpr int baseGroup = 0;
+
+// A row the click to find found: bold, in the selection colours of the editor's own colours.
+void highlight(QLabel* name, const ColourTable& colours)
+{
+    QFont font = name->font();
+    font.setBold(true);
+    name->setFont(font);
+    QPalette look = name->palette();
+    look.setColor(QPalette::Window, colours.colour(ColourRole::SelectionBackground));
+    look.setColor(QPalette::WindowText, colours.colour(ColourRole::SelectionText));
+    name->setPalette(look);
+    name->setAutoFillBackground(true);
+}
 
 // The colour a row comes to, outlined like a field.
 // A cogwheel, drawn in the icon colour of the editor's own colours.
@@ -405,6 +419,7 @@ void ColourEditorWindow::changed()
 void ColourEditorWindow::showRoles(const QList<ColourRole>& roles)
 {
     m_found = roles;
+    m_foundBase.reset();
     // The groups that hold any of them are marked; the one that holds most opens.
     const QList<RoleGroup> groups = roleGroups();
     int best = -1;
@@ -435,6 +450,27 @@ const QList<ColourRole>& ColourEditorWindow::shownRoles() const
     return m_found;
 }
 
+void ColourEditorWindow::showBase(BaseColour base)
+{
+    m_found.clear();
+    m_foundBase = base;
+    for (int i = 0; i < m_groups->count(); ++i) {
+        QListWidgetItem* item = m_groups->item(i);
+        QFont font = item->font();
+        font.setBold(i == baseGroup);
+        item->setFont(font);
+    }
+    if (m_groups->currentRow() == baseGroup)
+        showGroup(baseGroup);
+    else
+        m_groups->setCurrentRow(baseGroup);
+}
+
+QWidget* ColourEditorWindow::baseLabel(BaseColour base) const
+{
+    return m_baseLabels.value(base, nullptr);
+}
+
 QWidget* ColourEditorWindow::roleLabel(ColourRole role) const
 {
     return m_roleLabels.value(role, nullptr);
@@ -448,6 +484,7 @@ int ColourEditorWindow::openGroup() const
 void ColourEditorWindow::showGroup(int group)
 {
     m_roleLabels.clear();
+    m_baseLabels.clear();
     while (QLayoutItem* item = m_rows->takeAt(0)) {
         delete item->widget();
         delete item;
@@ -457,7 +494,7 @@ void ColourEditorWindow::showGroup(int group)
     if (group < 0)
         return;
     if (group == baseGroup) {
-        // Four group boxes, each dark to light.
+        // Group boxes, each dark to light.
         const QList<BaseGroup> groups = baseGroups();
         for (int i = 0; i < groups.size(); ++i) {
             auto* box = new QGroupBox(groups.at(i).name, m_page);
@@ -466,6 +503,11 @@ void ColourEditorWindow::showGroup(int group)
                 addBaseRow(grid, row, groups.at(i).bases.at(row));
             grid->setColumnStretch(3, 1);
             m_rows->addWidget(box, i, 0);
+        }
+        // Scrolled to the highlighted row, once the page has its rows.
+        if (m_foundBase && m_baseLabels.contains(*m_foundBase)) {
+            m_rows->activate();
+            m_scroll->ensureWidgetVisible(m_baseLabels.value(*m_foundBase));
         }
     } else {
         const QList<ColourRole> roles = roleGroups().at(group - 1).roles;
@@ -504,7 +546,12 @@ void ColourEditorWindow::addBaseRow(QGridLayout* grid, int row, BaseColour base)
     QList<BaseColour> bases{base};
     if (const std::optional<BaseColour> bottom = pairedBase(base))
         bases.append(*bottom);
-    grid->addWidget(new QLabel(bases.size() > 1 ? QStringLiteral("Gradient") : baseColourName(base), box), row, 0);
+    auto* name = new QLabel(bases.size() > 1 ? QStringLiteral("Gradient") : baseColourName(base), box);
+    for (const BaseColour one : bases)
+        m_baseLabels.insert(one, name);
+    if (m_foundBase && bases.contains(*m_foundBase))
+        highlight(name, coloursOf(this));
+    grid->addWidget(name, row, 0);
     auto* swatches = new QWidget(box);
     auto* swatchRow = new QHBoxLayout(swatches);
     swatchRow->setContentsMargins(0, 0, 0, 0);
@@ -563,17 +610,8 @@ void ColourEditorWindow::addRoleRow(int row, ColourRole role)
         m_roleLabels.insert(one, name);
         found = found || m_found.contains(one);
     }
-    if (found) {
-        // Highlighted in the selection colours of the editor's own colours.
-        QFont font = name->font();
-        font.setBold(true);
-        name->setFont(font);
-        QPalette look = name->palette();
-        look.setColor(QPalette::Window, coloursOf(this).colour(ColourRole::SelectionBackground));
-        look.setColor(QPalette::WindowText, coloursOf(this).colour(ColourRole::SelectionText));
-        name->setPalette(look);
-        name->setAutoFillBackground(true);
-    }
+    if (found)
+        highlight(name, coloursOf(this));
     // Ticked: the row has its own colours. Not ticked: it follows its base colours.
     auto* own = new QCheckBox(m_page);
     own->setObjectName(QStringLiteral("ownColours"));

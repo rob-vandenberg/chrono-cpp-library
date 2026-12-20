@@ -19,9 +19,10 @@
 #include "colour_names.h"
 
 // --- Version ------------------------------------------------------------
-// colour_names.cpp 3.1.27
+// colour_names.cpp 3.1.28
 
 // --- Version history ----------------------------------------------------
+// v3.1.28: The base boxes Accent, Links and Messages; Critical, Information and Question
 // v3.1.27: The Frames section
 // v3.1.26: The base colour groups, Shadow and Gradient; the gradient rows; no edge roles; the circle roles
 // v3.1.18: The code names of the roles; which roles are foreground colours
@@ -255,7 +256,9 @@ QString baseColourName(BaseColour base)
     case BaseColour::Link: return QStringLiteral("Link");
     case BaseColour::Visited: return QStringLiteral("Visited");
     case BaseColour::Warning: return QStringLiteral("Warning");
-    case BaseColour::Danger: return QStringLiteral("Danger");
+    case BaseColour::Critical: return QStringLiteral("Critical");
+    case BaseColour::Information: return QStringLiteral("Information");
+    case BaseColour::Question: return QStringLiteral("Question");
     }
     return {};
 }
@@ -267,8 +270,10 @@ QList<BaseGroup> baseGroups()
          {BaseColour::Shadow, BaseColour::Surface, BaseColour::Background, BaseColour::Raised, BaseColour::GradientTop}},
         {QStringLiteral("Lines"), {BaseColour::LineSoft, BaseColour::Line}},
         {QStringLiteral("Text"), {BaseColour::TextDisabled, BaseColour::TextMuted, BaseColour::Text}},
-        {QStringLiteral("The rest"),
-         {BaseColour::Accent, BaseColour::Link, BaseColour::Visited, BaseColour::Warning, BaseColour::Danger}},
+        {QStringLiteral("Accent"), {BaseColour::Accent}},
+        {QStringLiteral("Links"), {BaseColour::Link, BaseColour::Visited}},
+        {QStringLiteral("Messages"),
+         {BaseColour::Information, BaseColour::Question, BaseColour::Warning, BaseColour::Critical}},
     };
 }
 

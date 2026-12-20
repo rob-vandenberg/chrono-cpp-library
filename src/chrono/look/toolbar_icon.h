@@ -22,9 +22,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// toolbar_icon.h 1.0.0
+// toolbar_icon.h 3.1.28
 
 // --- Version history ----------------------------------------------------
+// v3.1.28: An icon in a colour of choice
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.99: An icon for a background of its own
 // v0.0.6: Copied from Chrono IP Scanner 0.0.3
@@ -40,5 +41,7 @@ inline constexpr int iconPixels = 24;
 QIcon toolbarIcon(const QString& name);
 // The one for this background, light or dark, and in a chosen line the one for that.
 QIcon toolbarIconOn(const QColor& background, const QString& name, const QColor& chosen = {});
+// The one of the theme in use, its first filled shape in `colour`: a message box's icon in its Messages colour.
+QIcon toolbarIconIn(const QString& name, const QColor& colour);
 
 } // namespace chrono

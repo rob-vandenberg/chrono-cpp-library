@@ -26,9 +26,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// click_to_find.cpp 3.1.14
+// click_to_find.cpp 3.1.28
 
 // --- Version history ----------------------------------------------------
+// v3.1.28: A message box's icon shows its Messages colour
 // v3.1.14: Initial release: a click on an element of a sample window shows its colours in the colour editor
 
 ClickToFind::ClickToFind(ColourEditorWindow* editor, const QList<QWidget*>& samples, QObject* parent)
@@ -68,7 +69,10 @@ bool ClickToFind::eventFilter(QObject* watched, QEvent* event)
         return false;
     m_lastClick = press->timestamp();
     m_lastPlace = press->globalPosition();
-    m_editor->showRoles(rolesOf(widget, press->globalPosition().toPoint()));
+    if (const std::optional<chrono::BaseColour> base = messageColourOf(widget))
+        m_editor->showBase(*base);
+    else
+        m_editor->showRoles(rolesOf(widget, press->globalPosition().toPoint()));
     // The click goes on to the element.
     return false;
 }

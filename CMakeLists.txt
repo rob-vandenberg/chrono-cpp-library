@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 3.1.27 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 3.1.28 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 3.1.27
+# CMakeLists.txt 3.1.28
 
 # --- Version history ----------------------------------------------------
+# v3.1.28: The Messages colours: Critical (was Danger), Information and Question; message box icons in them; the Dialogs menu
 # v3.1.27: Sunken and raised frames drawn by the library in the new frame colours; the Frames section
 # v3.1.26: The colour system without percentages: fixed base colours, own colours with a tick box, base colours in
 #          four groups, Shadow and Gradient, colours with opacity (#rrggbbaa), the circle colours of the round buttons

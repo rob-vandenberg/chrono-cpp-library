@@ -21,6 +21,7 @@
 #include "round_button.h"
 #include "sample_tree.h"
 
+#include "chrono/message_box/c_message_box.h"
 #include "chrono/preview_panel/c_preview_panel.h"
 
 #include <QAbstractButton>
@@ -47,9 +48,10 @@
 #include <QVariant>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 3.1.27
+// element_roles.cpp 3.1.28
 
 // --- Version history ----------------------------------------------------
+// v3.1.28: The base colour of a message box's icon
 // v3.1.27: A sunken or raised frame shows the frame colours
 // v3.1.26: No edge roles: a framed element shows only its other roles; a round button shows its circle colours
 // v3.1.23: A click on the selected row of a list shows only its selection colours
@@ -181,6 +183,23 @@ void giveColourRoles(QWidget* element, const QList<ColourRole>& roles)
     for (const ColourRole role : roles)
         values.append(static_cast<int>(role));
     element->setProperty(rolesName, values);
+}
+
+std::optional<chrono::BaseColour> messageColourOf(const QWidget* clicked)
+{
+    if (clicked == nullptr || clicked->objectName() != QLatin1String("qt_msgboxex_icon_label"))
+        return std::nullopt;
+    const auto* box = qobject_cast<const CMessageBox*>(clicked->parentWidget());
+    if (box == nullptr)
+        return std::nullopt;
+    switch (box->icon()) {
+    case CMessageBox::Information: return chrono::BaseColour::Information;
+    case CMessageBox::Question: return chrono::BaseColour::Question;
+    case CMessageBox::Warning: return chrono::BaseColour::Warning;
+    case CMessageBox::Critical: return chrono::BaseColour::Critical;
+    case CMessageBox::NoIcon: break;
+    }
+    return std::nullopt;
 }
 
 QList<ColourRole> rolesOf(const QWidget* clicked, const QPoint& globalPlace)

@@ -36,9 +36,10 @@ class QPushButton;
 class QTextEdit;
 
 // --- Version ------------------------------------------------------------
-// c_message_box.h 1.0.0
+// c_message_box.h 3.1.28
 
 // --- Version history ----------------------------------------------------
+// v3.1.28: The program's icon is asked for the box, so it can be drawn in the box's colours
 // v1.0.0: Moved into the Chrono C++ library
 // v1.0.3: QMessageBox's gaps at the nearest multiple of 6
 // v1.0.2: Laid out by the Chrono spacing standard; no reference to one program
@@ -140,9 +141,9 @@ public:
     Q_FLAG(Options)
 
     // Each program, once at start: how large a size of 100% is at the program's UI scaling now, and the program's own
-    // icon for each kind of box.
+    // icon for each kind of box, for the box it is shown in.
     static void setScaling(std::function<int(int)> scaled);
-    static void setIcons(std::function<QIcon(Icon)> icons);
+    static void setIcons(std::function<QIcon(Icon, const QWidget* box)> icons);
 
     // The width of a box whose text wraps, in pixels at 100%: QMessageBox's. A Chrono addition.
     static constexpr int defaultTextWidth = 500;
@@ -259,7 +260,8 @@ private:
     static StandardButton ask(Icon icon, QWidget* parent, const QString& title, const QString& text,
                               StandardButtons buttons, StandardButton defaultButton);
     static int scaled(int pixelsAtFullSize);
-    static QPixmap iconFor(Icon icon, qreal devicePixelRatio);
+    // The icon for `box`, or for none (the program's colours).
+    static QPixmap iconFor(Icon icon, const QWidget* box);
 
     void buttonPressed(QAbstractButton* button);
     // QDialog's Accepted or Rejected for the button clicked, by its role; else the result, as QDialog has it.

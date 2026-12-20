@@ -28,9 +28,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_message_box.cpp 1.1.1
+// test_message_box.cpp 3.1.28
 
 // --- Version history ----------------------------------------------------
+// v3.1.28: The program's icon is asked for the box
 // v1.1.1: Initial release: the message box of the library, without a program around it
 
 namespace {
@@ -115,7 +116,7 @@ void TestMessageBox::aLongTextWrapsAtTheTextWidth()
 void TestMessageBox::theIconsComeFromTheProgram()
 {
     QList<CMessageBox::Icon> asked;
-    CMessageBox::setIcons([&asked](CMessageBox::Icon icon) {
+    CMessageBox::setIcons([&asked](CMessageBox::Icon icon, const QWidget*) {
         asked.append(icon);
         QPixmap red(16, 16);
         red.fill(Qt::red);
