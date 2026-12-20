@@ -44,3 +44,5 @@ Append-only: one entry per finished task.
     PreviewBackground, MenuBarBackground, GroupBackground); the menu bar, menus, progress bar, scroll corner, grid,
     size grip and toolbar separator flat in their roles; base fixes; in the UI Theme Editor Reset Defaults, Undo and
     Redo (10 steps), the "Clicked item" view and Ctrl+A / Ctrl+Shift+A; D-022 to D-025.
+38. 2026-12-20, 3.1.36: The "Clicked item" title names what was clicked ("Clicked item: Progress bar"); a click
+    on the progress bar shows all five of its colours, the part clicked framed.

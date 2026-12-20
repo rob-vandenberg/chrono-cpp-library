@@ -18,6 +18,7 @@
 
 #pragma once
 
+#include "element_roles.h"
 #include "chrono/look/colour_table.h"
 
 #include <QHash>
@@ -36,9 +37,10 @@ class QUndoStack;
 class QToolButton;
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.h 3.1.35
+// colour_editor_window.h 3.1.36
 
 // --- Version history ----------------------------------------------------
+// v3.1.36: showElement: the clicked element's name in the title; only its part framed
 // v3.1.35: Click to find shows one view of every row the item uses; Reset Defaults; Undo and Redo per theme;
 //          Ctrl+A and Ctrl+Shift+A tick and untick every row shown
 // v3.1.28: Click to find: showBase highlights a base colour
@@ -69,6 +71,9 @@ public:
     // order of the list on the left, each under its group's name; the colours it uses are highlighted, the groups that
     // hold them are marked in the list, and the list has no current row. A click in the list shows a group again.
     void showRoles(const QList<chrono::ColourRole>& roles);
+    // The same for a clicked element: the title names it, "Clicked item: Progress bar", and only the rows of the part
+    // clicked are framed.
+    void showElement(const ClickedElement& element);
     bool showsClickedItem() const;
     const QList<chrono::ColourRole>& shownRoles() const;
     // The row of a role in the open group, for the tests; none when the group does not hold it.
@@ -136,6 +141,8 @@ private:
     QGridLayout* m_rows = nullptr;
     QScrollArea* m_scroll = nullptr;
     QList<chrono::ColourRole> m_found;
+    QList<chrono::ColourRole> m_framed;
+    QString m_clickedName;
     QHash<chrono::ColourRole, QWidget*> m_roleLabels;
     std::optional<chrono::BaseColour> m_foundBase;
     QHash<chrono::BaseColour, QWidget*> m_baseLabels;

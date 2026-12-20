@@ -29,9 +29,10 @@
 #include <QPainterPath>
 
 // --- Version ------------------------------------------------------------
-// sample_tree.cpp 3.1.35
+// sample_tree.cpp 3.1.36
 
 // --- Version history ----------------------------------------------------
+// v3.1.36: The name of the expand and collapse button, for the Clicked item view
 // v3.1.35: A group row's indent in the group row background
 // v3.1.19: One row stays selected; a click does not change the selection
 // v3.1.14: Click to find: the header toggle names its colours
@@ -46,7 +47,8 @@ HeaderToggle::HeaderToggle(QTreeView* tree, QHeaderView* header)
     , m_tree(tree)
 {
     giveColourRoles(this, {ColourRole::HeaderTop, ColourRole::HeaderBottom, ColourRole::HeaderBorder, ColourRole::FocusRing,
-                           ColourRole::Icon});
+                           ColourRole::Icon},
+                    QStringLiteral("Expand and collapse button"));
     setToolTip(QStringLiteral("Expand or collapse every group"));
     setAttribute(Qt::WA_Hover);
     connect(this, &QAbstractButton::clicked, this, [this] {

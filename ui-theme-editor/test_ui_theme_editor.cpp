@@ -83,9 +83,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.35
+// test_ui_theme_editor.cpp 3.1.36
 
 // --- Version history ----------------------------------------------------
+// v3.1.36: A progress bar click gives all its colours, its part framed; every element has a name in the title
 // v3.1.35: The view of a clicked item; Reset Defaults; Undo and Redo; Ctrl+A and Ctrl+Shift+A; the new parts' roles;
 //          the group background's follows text; a group row's indent
 // v3.1.34: The whole row turns blue in the first paint after a click, its indent included; the focused row
@@ -233,6 +234,7 @@ private slots:
     void theNewPartsAnswerTheirOwnRoles();
     void theGroupBackgroundSaysItFollowsTheWindowBackground();
     void aGroupRowsIndentIsInTheGroupRowBackground();
+    void everyElementOfTheSampleWindowsHasAName();
 
 private:
     QTemporaryDir m_folder;
@@ -2014,14 +2016,40 @@ void TestUiThemeEditor::theNewPartsAnswerTheirOwnRoles()
     SampleMainWindow mainWindow(settings);
     mainWindow.show();
     QVERIFY(QTest::qWaitForWindowExposed(&mainWindow));
-    // The progress bar at 60%: one role for the part clicked, the text counting as the part under it.
+    // The progress bar at 60%: all its colours wherever it is clicked; the part clicked is the one framed, the text
+    // counting as the part under it.
     auto* progress = mainWindow.findChild<QProgressBar*>();
     QVERIFY(progress != nullptr);
-    const auto at = [progress](int x) { return rolesOf(progress, progress->mapToGlobal(QPoint(x, progress->height() / 2))); };
-    QCOMPARE(at(progress->width() / 4), QList<ColourRole>{ColourRole::SelectionBackground});
-    QCOMPARE(at(progress->width() * 9 / 10), QList<ColourRole>{ColourRole::FieldBackground});
-    QCOMPARE(at(progress->width() / 2), QList<ColourRole>{ColourRole::SelectionBackground});
-    QCOMPARE(at(0), QList<ColourRole>{ColourRole::FieldBackground});
+    const auto at = [progress](int x) { return elementAt(progress, progress->mapToGlobal(QPoint(x, progress->height() / 2))); };
+    const QList<ColourRole> all{ColourRole::FieldBorder, ColourRole::FieldBackground, ColourRole::SelectionBackground,
+                                ColourRole::SelectionText, ColourRole::Text};
+    for (const int x : {0, progress->width() / 4, progress->width() / 2, progress->width() * 9 / 10}) {
+        QCOMPARE(at(x).roles, all);
+        QCOMPARE(at(x).name, QStringLiteral("Progress bar"));
+    }
+    QCOMPARE(at(progress->width() / 4).part, QList<ColourRole>{ColourRole::SelectionBackground});
+    QCOMPARE(at(progress->width() * 9 / 10).part, QList<ColourRole>{ColourRole::FieldBackground});
+    QCOMPARE(at(progress->width() / 2).part, QList<ColourRole>{ColourRole::SelectionBackground});
+    QCOMPARE(at(0).part, QList<ColourRole>{ColourRole::FieldBorder});
+    // In the editor: all five rows, only the part clicked framed, and the title names the bar.
+    {
+        ColourEditorWindow editor(true);
+        editor.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&editor));
+        editor.showElement(at(progress->width() * 9 / 10));
+        QCOMPARE(editor.findChild<QLabel*>(QStringLiteral("clickedItemTitle"))->text(), QStringLiteral("Clicked item: Progress bar"));
+        for (const ColourRole role : all)
+            QVERIFY(editor.roleLabel(role) != nullptr);
+        QVERIFY(isFramed(editor.roleLabel(ColourRole::FieldBackground)));
+        QVERIFY(!isFramed(editor.roleLabel(ColourRole::SelectionBackground)));
+        QVERIFY(!isFramed(editor.roleLabel(ColourRole::FieldBorder)));
+        // The window's background is not among them: only a click beside the bar, on the status bar, gives it.
+        QVERIFY(editor.roleLabel(ColourRole::WindowBackground) == nullptr);
+        QStatusBar* status = mainWindow.statusBar();
+        const QPoint beside = progress->mapTo(status, QPoint(-3, progress->height() / 2));
+        QCOMPARE(elementAt(status, status->mapToGlobal(beside)).name, QStringLiteral("Status bar"));
+        QVERIFY(elementAt(status, status->mapToGlobal(beside)).roles.contains(ColourRole::WindowBackground));
+    }
     // The menu bar: its empty part, and an item under the mouse.
     QMenuBar* bar = mainWindow.menuBar();
     const QList<QAction*> menus = bar->actions();
@@ -2080,6 +2108,41 @@ void TestUiThemeEditor::aGroupRowsIndentIsInTheGroupRowBackground()
     const QPoint indent = tree.viewport()->mapTo(&tree, QPoint(1, row.center().y()));
     QCOMPARE(image.pixelColor(indent * ratio), QColor(0x12, 0x80, 0x34));
     chrono::useColours(ColourTable::dark());
+}
+
+void TestUiThemeEditor::everyElementOfTheSampleWindowsHasAName()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("names.ini")), QSettings::IniFormat);
+    SampleMainWindow mainWindow(settings);
+    SampleSettingsWindow settingsWindow(&settings);
+    mainWindow.show();
+    settingsWindow.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&mainWindow));
+    QVERIFY(QTest::qWaitForWindowExposed(&settingsWindow));
+    // Every widget a click can find colours for, at its middle, names what it is.
+    QStringList nameless;
+    QSet<QString> names;
+    for (QWidget* window : {static_cast<QWidget*>(&mainWindow), static_cast<QWidget*>(&settingsWindow)}) {
+        QList<QWidget*> widgets = window->findChildren<QWidget*>();
+        widgets.prepend(window);
+        for (QWidget* widget : widgets) {
+            const ClickedElement element = elementAt(widget, widget->mapToGlobal(widget->rect().center()));
+            if (element.roles.isEmpty())
+                continue;
+            if (element.name.isEmpty())
+                nameless.append(QString::fromLatin1(widget->metaObject()->className()) + u' ' + widget->objectName());
+            names.insert(element.name);
+        }
+    }
+    QVERIFY2(nameless.isEmpty(), qPrintable(nameless.join(u'|')));
+    for (const QString& expected : {QStringLiteral("Progress bar"), QStringLiteral("Field"), QStringLiteral("Dropdown"),
+                                    QStringLiteral("Button"), QStringLiteral("Menu bar"), QStringLiteral("Tick box"),
+                                    QStringLiteral("Slider"), QStringLiteral("Scroll bar"), QStringLiteral("Status bar")})
+        QVERIFY2(names.contains(expected), qPrintable(expected));
+    // A disabled element says so.
+    QLineEdit field;
+    field.setEnabled(false);
+    QCOMPARE(elementAt(&field, field.mapToGlobal(QPoint(2, 2))).name, QStringLiteral("Disabled field"));
 }
 
 QTEST_MAIN(TestUiThemeEditor)

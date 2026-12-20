@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 3.1.35 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 3.1.36 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 3.1.35
+# CMakeLists.txt 3.1.36
 
 # --- Version history ----------------------------------------------------
+# v3.1.36: The Clicked item view names the element; a progress bar click shows all its colours
 # v3.1.35: Six separate backgrounds; the menu bar, menus and progress bar flat; Reset Defaults, Undo and Redo,
 #          the Clicked item view and Ctrl+A in the UI Theme Editor; role_background.cpp
 # v3.1.34: In row mode a tree shows its focus on the whole row: a click repaints the whole old and new row at once

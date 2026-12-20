@@ -36,9 +36,12 @@ Click any element of a sample window: the colour editor highlights all the colou
 group that holds most of them and scrolls to them; the other groups that hold some are bold in the list. The click
 still does what it always does: a button still opens its message box, a tab still switches.
 
-The editor then shows one view, "Clicked item": every colour the element uses, in blocks in the order of the list,
+The editor then shows one view, "Clicked item: " with what was clicked, e.g. "Clicked item: Progress bar": every
+colour the element uses, in blocks in the order of the list,
 each under the name of its group. A colour that sits in two groups shows once, in the first. No group in the list
-is current then; the groups involved are bold. A click on a group in the list shows that group again.
+is current then; the groups involved are bold. A click on a group in the list shows that group again. A progress bar
+shows all its colours wherever it is clicked (frame, empty part, filled part, and the text over each); only the part
+clicked is framed.
 
 ## How to start it
 

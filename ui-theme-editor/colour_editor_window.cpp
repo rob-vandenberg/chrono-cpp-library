@@ -49,9 +49,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 3.1.35
+// colour_editor_window.cpp 3.1.36
 
 // --- Version history ----------------------------------------------------
+// v3.1.36: The title names the clicked element; a progress bar shows all its colours, its part clicked framed
 // v3.1.35: Click to find shows one view, "Clicked item", of every row the item uses, in blocks per group; Reset
 //          Defaults; Undo and Redo per theme (10 steps); Ctrl+A and Ctrl+Shift+A; a role that follows a role names it
 // v3.1.32: Hover's fill and border on one row, like Selected
@@ -613,7 +614,15 @@ void ColourEditorWindow::changed()
 
 void ColourEditorWindow::showRoles(const QList<ColourRole>& roles)
 {
+    showElement({QString(), roles, {}});
+}
+
+void ColourEditorWindow::showElement(const ClickedElement& element)
+{
+    const QList<ColourRole>& roles = element.roles;
     m_found = roles;
+    m_framed = element.part.isEmpty() ? roles : element.part;
+    m_clickedName = element.name;
     m_foundBase.reset();
     // The groups that hold any of them are marked.
     const QList<RoleGroup> groups = roleGroups();
@@ -647,7 +656,9 @@ bool ColourEditorWindow::showsClickedItem() const
 
 void ColourEditorWindow::showClickedItem()
 {
-    auto* title = new QLabel(QStringLiteral("Clicked item"), m_page);
+    auto* title = new QLabel(m_clickedName.isEmpty() ? QStringLiteral("Clicked item")
+                                                     : QStringLiteral("Clicked item: ") + m_clickedName,
+                             m_page);
     QFont bold = title->font();
     bold.setBold(true);
     title->setFont(bold);
@@ -705,6 +716,7 @@ void ColourEditorWindow::showBase(BaseColour base)
 {
     m_combined = false;
     m_found.clear();
+    m_framed.clear();
     m_foundBase = base;
     for (int i = 0; i < m_groups->count(); ++i) {
         QListWidgetItem* item = m_groups->item(i);
@@ -771,7 +783,7 @@ void ColourEditorWindow::showGroup(int group)
         m_rows->setColumnStretch(6, 1);
         // Scrolled to the first highlighted row, once the page has its rows.
         for (const ColourRole role : roles) {
-            if (m_found.contains(role)) {
+            if (m_framed.contains(role)) {
                 m_rows->activate();
                 m_scroll->ensureWidgetVisible(m_roleLabels.value(role));
                 break;
@@ -855,7 +867,7 @@ void ColourEditorWindow::addRoleRow(int row, ColourRole role)
     bool found = false;
     for (const ColourRole one : rowRoles) {
         m_roleLabels.insert(one, name);
-        found = found || m_found.contains(one);
+        found = found || m_framed.contains(one);
     }
     // Ticked: the row has its own colours. Not ticked: it follows its base colours.
     auto* own = new QCheckBox(m_page);

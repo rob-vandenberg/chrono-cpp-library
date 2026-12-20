@@ -55,9 +55,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 3.1.35
+// element_roles.cpp 3.1.36
 
 // --- Version history ----------------------------------------------------
+// v3.1.36: The name of the clicked element; a progress bar gives all its colours, its part clicked framed
 // v3.1.35: Lists to List row background, the sidebar to Sidebar background, inside a settings group to Group
 //          background; the menu bar by its state; the progress bar by the part clicked; the scroll corner
 // v3.1.32: A tab points to Tab or Selected tab, a toolbar to Toolbar background; a grey row also to Hover
@@ -73,6 +74,7 @@ using chrono::ColourRole;
 namespace {
 
 constexpr const char* rolesName = "chronoColourRoles";
+constexpr const char* elementName = "chronoElementName";
 
 using Roles = QList<ColourRole>;
 
@@ -92,12 +94,14 @@ void add(Roles& roles, const Roles& more)
 }
 
 // The roles of a row of a list, a table or a tree at `place` in its viewport.
-Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place)
+Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place, QString* name)
 {
     const QModelIndex index = view->indexAt(place);
+    const bool sidebar = view->objectName() == QLatin1String("sections");
     // The selected row: its selection colours, so the group "Selection and focus" opens.
     // A selected row that is not the focused row is grey: Selected.
     if (index.isValid() && view->selectionModel() != nullptr && view->selectionModel()->isSelected(index)) {
+        *name = sidebar ? QStringLiteral("Selected section") : QStringLiteral("Selected row");
         if (view->hasFocus() && view->currentIndex().row() == index.row() && view->currentIndex().parent() == index.parent())
             return {ColourRole::SelectionBackground, ColourRole::SelectionText};
         // A click has the mouse on the row, so it shows in Hover; Selected is its colour when the mouse leaves.
@@ -105,14 +109,17 @@ Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place)
                 ColourRole::TextInFields};
     }
     // The sidebar of a window of sections has a background of its own; every other list its rows' background.
-    Roles roles{view->objectName() == QLatin1String("sections") ? ColourRole::SidebarBackground : ColourRole::ListRowBackground,
-                ColourRole::TextInFields, ColourRole::ListBorder};
+    Roles roles{sidebar ? ColourRole::SidebarBackground : ColourRole::ListRowBackground, ColourRole::TextInFields,
+                ColourRole::ListBorder};
+    *name = sidebar ? QStringLiteral("Sidebar") : QStringLiteral("List row");
     if (index.isValid() && (index.flags() & Qt::ItemIsUserCheckable) != 0)
         add(roles, {ColourRole::IndicatorBorder, ColourRole::IndicatorInside, ColourRole::IndicatorMark});
     // The rows of the sample tree: a group row, and a device that does not answer in grey.
     if (index.isValid() && qobject_cast<const QTreeView*>(view) != nullptr && !index.parent().isValid()
-        && view->model()->hasChildren(index))
+        && view->model()->hasChildren(index)) {
         add(roles, {ColourRole::GroupRowBackground});
+        *name = QStringLiteral("Group row");
+    }
     if (index.data(SampleRowsDelegate::greyRole).toBool())
         add(roles, {ColourRole::TextSecondary});
     if (view->alternatingRowColors())
@@ -120,8 +127,8 @@ Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place)
     return roles;
 }
 
-// The one role of the part of a progress bar at `place`: the done part, or the frame and the empty part. A click on its
-// text counts as the part under it.
+// The role of the part of a progress bar at `place`: its frame, the done part or the empty part. A click on its text
+// counts as the part under it.
 ColourRole progressBarRole(const QProgressBar* bar, const QPoint& place)
 {
     if (bar->maximum() <= bar->minimum())
@@ -130,7 +137,7 @@ ColourRole progressBarRole(const QProgressBar* bar, const QPoint& place)
                                    qreal(0), qreal(1));
     const QRect inside = bar->rect().adjusted(1, 1, -1, -1);
     if (!inside.contains(place))
-        return ColourRole::FieldBackground;
+        return ColourRole::FieldBorder;
     if (bar->orientation() == Qt::Vertical) {
         const int high = qRound(inside.height() * share);
         const bool done = bar->invertedAppearance() ? place.y() < inside.top() + high : place.y() > inside.bottom() - high;
@@ -143,13 +150,17 @@ ColourRole progressBarRole(const QProgressBar* bar, const QPoint& place)
 }
 
 // The roles of the menu bar at `place`: its own background, an item under the mouse, or the item whose menu is open.
-Roles menuBarRoles(const QMenuBar* bar, const QPoint& place)
+Roles menuBarRoles(const QMenuBar* bar, const QPoint& place, QString* name)
 {
     QAction* action = bar->actionAt(place);
+    *name = QStringLiteral("Menu bar");
     if (action == nullptr)
         return {ColourRole::MenuBarBackground, ColourRole::WindowSeparator};
-    if (action == bar->activeAction() && action->menu() != nullptr && action->menu()->isVisible())
+    if (action == bar->activeAction() && action->menu() != nullptr && action->menu()->isVisible()) {
+        *name = QStringLiteral("Open menu bar item");
         return {ColourRole::SelectionBackground, ColourRole::SelectionText};
+    }
+    *name = QStringLiteral("Menu bar item");
     return {ColourRole::HoverFill, ColourRole::Text};
 }
 
@@ -182,98 +193,129 @@ bool insideGroupFrame(const QGroupBox* box, const QPoint& place)
     return box->style()->subControlRect(QStyle::CC_GroupBox, &option, QStyle::SC_GroupBoxFrame, box).contains(place);
 }
 
-// The roles of the widget for its kind; none for a kind that is not known.
-Roles kindRoles(const QWidget* widget, const QPoint& globalPlace)
+// The element for its kind: its name and roles; no roles for a kind that is not known.
+ClickedElement kindElement(const QWidget* widget, const QPoint& globalPlace)
 {
     const bool disabled = !widget->isEnabled();
     Roles roles;
+    Roles part;
+    QString name;
     const auto* area = qobject_cast<const QAbstractScrollArea*>(widget);
     if (area != nullptr && onScrollCorner(area, widget->mapFromGlobal(globalPlace))) {
         roles = {ColourRole::ScrollbarGroove};
+        name = QStringLiteral("Scroll bar corner");
     } else if (qobject_cast<const QSplitterHandle*>(widget) != nullptr) {
         roles = {ColourRole::SplitterBar, ColourRole::SplitterGrip};
+        name = QStringLiteral("Splitter bar");
     } else if (qobject_cast<const CPreviewHandleBar*>(widget) != nullptr) {
         roles = {ColourRole::PreviewTab, ColourRole::PreviewTabArrow};
+        name = QStringLiteral("Details panel tab");
     } else if (qobject_cast<const QScrollBar*>(widget) != nullptr) {
         roles = {ColourRole::ScrollbarGroove, ColourRole::ScrollbarHandle, ColourRole::ScrollbarHandleHover};
+        name = QStringLiteral("Scroll bar");
     } else if (qobject_cast<const QHeaderView*>(widget) != nullptr) {
         roles = {ColourRole::HeaderTop, ColourRole::HeaderBottom, ColourRole::HeaderBorder, ColourRole::ButtonText};
+        name = QStringLiteral("Header");
     } else if (qobject_cast<const QAbstractSlider*>(widget) != nullptr) {
         roles = {ColourRole::SliderGroove, ColourRole::SliderFill,   ColourRole::SliderHandle,
                  ColourRole::SliderTick,   ColourRole::ButtonBorder, ColourRole::FocusRing};
+        name = QStringLiteral("Slider");
     } else if (qobject_cast<const QCheckBox*>(widget) != nullptr || qobject_cast<const QRadioButton*>(widget) != nullptr) {
         roles = {ColourRole::IndicatorBorder, ColourRole::IndicatorInside, ColourRole::IndicatorMark, ColourRole::Text,
                  ColourRole::FocusRing};
+        name = qobject_cast<const QCheckBox*>(widget) != nullptr ? QStringLiteral("Tick box") : QStringLiteral("Choice button");
     } else if (qobject_cast<const QAbstractSpinBox*>(widget) != nullptr) {
         roles = fieldRoles;
         add(roles, {ColourRole::Icon});
+        name = QStringLiteral("Number box");
     } else if (const auto* box = qobject_cast<const QComboBox*>(widget)) {
         roles = box->isEditable() ? fieldRoles : buttonRoles;
         add(roles, {ColourRole::Icon, ColourRole::MenuBackground});
+        name = box->isEditable() ? QStringLiteral("Editable dropdown") : QStringLiteral("Dropdown");
     } else if (qobject_cast<const QLineEdit*>(widget) != nullptr) {
         // The field of a dropdown or a number box belongs to it.
         if (widget->parentWidget() != nullptr
             && (qobject_cast<const QComboBox*>(widget->parentWidget()) != nullptr
                 || qobject_cast<const QAbstractSpinBox*>(widget->parentWidget()) != nullptr))
-            return kindRoles(widget->parentWidget(), globalPlace);
+            return kindElement(widget->parentWidget(), globalPlace);
         roles = fieldRoles;
+        name = QStringLiteral("Field");
     } else if (const auto* button = qobject_cast<const QAbstractButton*>(widget)) {
         const auto* tool = qobject_cast<const QToolButton*>(widget);
-        roles = dynamic_cast<const RoundButton*>(widget) != nullptr
-                    ? Roles{ColourRole::CircleBackground, ColourRole::CircleBorder}
-                : tool != nullptr && tool->autoRaise() ? Roles{ColourRole::ButtonTop, ColourRole::ButtonBottom,
-                                                             ColourRole::ButtonBorder, ColourRole::ButtonText}
-                                                     : buttonRoles;
+        const bool round = dynamic_cast<const RoundButton*>(widget) != nullptr;
+        const bool flat = tool != nullptr && tool->autoRaise();
+        roles = round  ? Roles{ColourRole::CircleBackground, ColourRole::CircleBorder}
+                : flat ? Roles{ColourRole::ButtonTop, ColourRole::ButtonBottom, ColourRole::ButtonBorder, ColourRole::ButtonText}
+                       : buttonRoles;
+        name = round ? QStringLiteral("Round button") : flat ? QStringLiteral("Toolbar button") : QStringLiteral("Button");
         if (!button->icon().isNull() || (tool != nullptr && tool->arrowType() != Qt::NoArrow))
             add(roles, {ColourRole::Icon});
         if (tool != nullptr && tool->menu() != nullptr)
             add(roles, {ColourRole::MenuBackground});
     } else if (const auto* view = qobject_cast<const QAbstractItemView*>(widget)) {
-        roles = itemViewRoles(view, view->viewport()->mapFromGlobal(globalPlace));
+        roles = itemViewRoles(view, view->viewport()->mapFromGlobal(globalPlace), &name);
     } else if (const auto* tabs = qobject_cast<const QTabBar*>(widget)) {
         // The tab under the mouse: the selected tab or another one.
         const int tab = tabs->tabAt(tabs->mapFromGlobal(globalPlace));
-        roles = {tab >= 0 && tab == tabs->currentIndex() ? ColourRole::SelectedTab : ColourRole::Tab, ColourRole::Text,
-                 ColourRole::GroupBorder};
+        const bool selected = tab >= 0 && tab == tabs->currentIndex();
+        roles = {selected ? ColourRole::SelectedTab : ColourRole::Tab, ColourRole::Text, ColourRole::GroupBorder};
+        name = selected ? QStringLiteral("Selected tab") : QStringLiteral("Tab");
     } else if (const auto* progress = qobject_cast<const QProgressBar*>(widget)) {
-        // One role alone: the part under the click (D-022).
-        roles = {progressBarRole(progress, progress->mapFromGlobal(globalPlace))};
+        // Every colour of the bar; the part under the click is the one framed (D-022).
+        roles = {ColourRole::FieldBorder, ColourRole::FieldBackground, ColourRole::SelectionBackground,
+                 ColourRole::SelectionText, ColourRole::Text};
+        part = {progressBarRole(progress, progress->mapFromGlobal(globalPlace))};
+        name = QStringLiteral("Progress bar");
     } else if (qobject_cast<const QMenu*>(widget) != nullptr) {
         roles = {ColourRole::MenuBackground,      ColourRole::Text,          ColourRole::SelectionBackground,
                  ColourRole::SelectionText,       ColourRole::WindowSeparator, ColourRole::Icon};
+        name = QStringLiteral("Menu");
     } else if (const auto* menuBar = qobject_cast<const QMenuBar*>(widget)) {
-        roles = menuBarRoles(menuBar, menuBar->mapFromGlobal(globalPlace));
+        roles = menuBarRoles(menuBar, menuBar->mapFromGlobal(globalPlace), &name);
     } else if (qobject_cast<const QToolBar*>(widget) != nullptr || qobject_cast<const QStatusBar*>(widget) != nullptr) {
-        roles = {qobject_cast<const QToolBar*>(widget) != nullptr ? ColourRole::ToolbarBackground : ColourRole::WindowBackground,
-                 ColourRole::WindowSeparator, ColourRole::Text};
+        const bool toolbar = qobject_cast<const QToolBar*>(widget) != nullptr;
+        roles = {toolbar ? ColourRole::ToolbarBackground : ColourRole::WindowBackground, ColourRole::WindowSeparator,
+                 ColourRole::Text};
+        name = toolbar ? QStringLiteral("Toolbar") : QStringLiteral("Status bar");
     } else if (const auto* label = qobject_cast<const QLabel*>(widget)) {
-        roles = {label->textFormat() == Qt::RichText || label->text().contains(QLatin1String("<a ")) ? ColourRole::TextLink
-                                                                                                    : ColourRole::Text};
-        if (label->frameShadow() != QFrame::Plain && label->frameShape() != QFrame::NoFrame)
+        const bool link = label->textFormat() == Qt::RichText || label->text().contains(QLatin1String("<a "));
+        roles = {link ? ColourRole::TextLink : ColourRole::Text};
+        name = link ? QStringLiteral("Link") : QStringLiteral("Text");
+        if (label->frameShadow() != QFrame::Plain && label->frameShape() != QFrame::NoFrame) {
             add(roles, frameRoles);
+            name = QStringLiteral("Framed text");
+        }
     } else if (const auto* frame = qobject_cast<const QFrame*>(widget);
                frame != nullptr && frame->frameShape() != QFrame::NoFrame && frame->frameShadow() != QFrame::Plain) {
         roles = frameRoles;
+        name = frame->frameShadow() == QFrame::Sunken ? QStringLiteral("Sunken frame") : QStringLiteral("Raised frame");
     } else if (widget->objectName() == QLatin1String("settingsGroupFrame")) {
         // Inside a settings group's frame: its own background; the heading above it stands on the window.
         roles = {ColourRole::GroupBackground, ColourRole::GroupBorder, ColourRole::Text};
+        name = QStringLiteral("Settings group");
     } else if (const auto* group = qobject_cast<const QGroupBox*>(widget);
                group != nullptr && insideGroupFrame(group, group->mapFromGlobal(globalPlace))) {
         roles = {ColourRole::GroupBackground, ColourRole::GroupBorder, ColourRole::Text};
+        name = QStringLiteral("Settings group");
     } else if (widget->inherits("CSettingsSection")) {
         roles = {ColourRole::WindowBackground, ColourRole::GroupBorder, ColourRole::Text};
+        name = QStringLiteral("Settings page");
     } else if (widget->isWindow()) {
         roles = {ColourRole::WindowBackground, ColourRole::Text};
+        name = QStringLiteral("Window");
     }
-    if (disabled && !roles.isEmpty())
+    if (disabled && !roles.isEmpty()) {
         add(roles, {ColourRole::TextDisabled});
-    return roles;
+        name = QStringLiteral("Disabled ") + name.left(1).toLower() + name.mid(1);
+    }
+    return {name, roles, part};
 }
 
 } // namespace
 
-void giveColourRoles(QWidget* element, const QList<ColourRole>& roles)
+void giveColourRoles(QWidget* element, const QList<ColourRole>& roles, const QString& name)
 {
+    element->setProperty(elementName, name);
     QVariantList values;
     for (const ColourRole role : roles)
         values.append(static_cast<int>(role));
@@ -297,20 +339,27 @@ std::optional<chrono::BaseColour> messageColourOf(const QWidget* clicked)
     return std::nullopt;
 }
 
-QList<ColourRole> rolesOf(const QWidget* clicked, const QPoint& globalPlace)
+ClickedElement elementAt(const QWidget* clicked, const QPoint& globalPlace)
 {
     for (const QWidget* widget = clicked; widget != nullptr; widget = widget->parentWidget()) {
         // An element that paints itself names its colours; they are all it uses.
         const QVariantList own = widget->property(rolesName).toList();
-        Roles roles;
+        ClickedElement element;
         for (const QVariant& value : own)
-            add(roles, {static_cast<ColourRole>(value.toInt())});
-        if (roles.isEmpty())
-            roles = kindRoles(widget, globalPlace);
-        if (!roles.isEmpty())
-            return roles;
+            add(element.roles, {static_cast<ColourRole>(value.toInt())});
+        if (!element.roles.isEmpty())
+            element.name = widget->property(elementName).toString();
+        else
+            element = kindElement(widget, globalPlace);
+        if (!element.roles.isEmpty())
+            return element;
         if (widget->isWindow())
             break;
     }
     return {};
+}
+
+QList<ColourRole> rolesOf(const QWidget* clicked, const QPoint& globalPlace)
+{
+    return elementAt(clicked, globalPlace).roles;
 }

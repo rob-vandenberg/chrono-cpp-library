@@ -31,9 +31,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// preview_panel.cpp 3.1.35
+// preview_panel.cpp 3.1.36
 
 // --- Version history ----------------------------------------------------
+// v3.1.36: The names of the details text and panel, for the Clicked item view
 // v3.1.35: The sample panel in the preview background
 // v3.1.15: withPreview gives the panel in a section of its own, on a switch that may be shared
 // v3.1.14: The splitter bar and the handle bar are the library's preview panel part; click to find
@@ -48,7 +49,7 @@ RoleText::RoleText(const QString& text, ColourRole role, QWidget* parent)
     , m_text(text)
     , m_role(role)
 {
-    giveColourRoles(this, {role});
+    giveColourRoles(this, {role}, QStringLiteral("Details text"));
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
 }
 
@@ -114,7 +115,7 @@ RoleText* text(const QString& words, ColourRole role, QWidget* parent, bool bold
 PreviewPanel::PreviewPanel(QWidget* parent)
     : QWidget(parent)
 {
-    giveColourRoles(this, {ColourRole::PreviewBackground});
+    giveColourRoles(this, {ColourRole::PreviewBackground}, QStringLiteral("Details panel"));
     auto* column = new QVBoxLayout(this);
     column->setContentsMargins(scaledSize(12), scaledSize(12), scaledSize(12), scaledSize(12));
     column->setSpacing(scaledSize(6));

@@ -48,9 +48,10 @@
 #include <QToolButton>
 
 // --- Version ------------------------------------------------------------
-// sample_settings_window.cpp 3.1.25
+// sample_settings_window.cpp 3.1.36
 
 // --- Version history ----------------------------------------------------
+// v3.1.36: The names of the shortcut key and the colour button, for the Clicked item view
 // v3.1.25: The 3-dot menu button in the upper right corner, with the library icon
 // v3.1.15: The preview panel follows its page: arriving widens the window, leaving narrows it
 // v3.1.14: The library's preview panel; click to find
@@ -94,7 +95,7 @@ public:
                                 ColourRole::ButtonBorder, ColourRole::ButtonText, ColourRole::FocusRing};
         if (role.has_value())
             roles.append(*role);
-        giveColourRoles(this, roles);
+        giveColourRoles(this, roles, QStringLiteral("Shortcut key"));
     }
 
 protected:
@@ -121,7 +122,8 @@ public:
         , m_colour(colour)
     {
         giveColourRoles(this, {ColourRole::ButtonTop, ColourRole::ButtonBottom, ColourRole::ButtonPressed, ColourRole::ButtonBorder,
-                               ColourRole::FocusRing, ColourRole::FieldBorder});
+                               ColourRole::FocusRing, ColourRole::FieldBorder},
+                        QStringLiteral("Colour button"));
         setFixedWidth(scaledSize(60));
     }
 
