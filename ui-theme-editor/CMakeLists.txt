@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# ui-theme-editor/CMakeLists.txt 3.1.20
+# ui-theme-editor/CMakeLists.txt 3.1.25
 
 # --- Version history ----------------------------------------------------
+# v3.1.25: The 3-dot menu button of both sample windows (more_button.cpp)
 # v3.1.20: The editor's own General settings (editor_general.cpp)
 # v3.1.15: The round (i) button; on Wayland through Xwayland
 # v3.1.14: Click to find, the first layout, the library's preview panel
@@ -14,6 +15,7 @@ add_library(chrono_ui_theme_editor_parts STATIC
     colour_names.cpp
     editor_general.cpp
     element_roles.cpp
+    more_button.cpp
     preview_panel.cpp
     round_button.cpp
     qt_arguments.cpp

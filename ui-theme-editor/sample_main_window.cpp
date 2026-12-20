@@ -18,6 +18,7 @@
 
 #include "sample_main_window.h"
 
+#include "more_button.h"
 #include "preview_panel.h"
 #include "round_button.h"
 #include "sample_tree.h"
@@ -50,9 +51,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// sample_main_window.cpp 3.1.19
+// sample_main_window.cpp 3.1.25
 
 // --- Version history ----------------------------------------------------
+// v3.1.25: The 3-dot menu button right of the (i)
 // v3.1.19: A click on the history list does not select a row
 // v3.1.15: The round (i) and View > Show details open the preview panel on both tabs, 12 pixels round the list
 // v3.1.14: The library's preview panel; keeps its size and place
@@ -219,6 +221,10 @@ QWidget* SampleMainWindow::makeTabs(QSettings& settings)
     }
     buttons->addWidget(m_detailsButton);
     cornerButtons.append(m_detailsButton);
+    // Right of the (i), the 3-dot menu, as in the sample Settings window.
+    QToolButton* more = makeMoreButton(corner);
+    buttons->addWidget(more);
+    cornerButtons.append(more);
     chrono::whenScaled(corner, [buttons, cornerButtons] {
         buttons->setSpacing(scaledSize(2));
         for (QToolButton* button : cornerButtons)

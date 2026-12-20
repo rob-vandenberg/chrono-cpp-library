@@ -19,6 +19,7 @@
 #include "sample_settings_window.h"
 
 #include "element_roles.h"
+#include "more_button.h"
 #include "preview_panel.h"
 #include "sample_tree.h"
 
@@ -47,9 +48,10 @@
 #include <QToolButton>
 
 // --- Version ------------------------------------------------------------
-// sample_settings_window.cpp 3.1.15
+// sample_settings_window.cpp 3.1.25
 
 // --- Version history ----------------------------------------------------
+// v3.1.25: The 3-dot menu button in the upper right corner, with the library icon
 // v3.1.15: The preview panel follows its page: arriving widens the window, leaving narrows it
 // v3.1.14: The library's preview panel; click to find
 // v3.1.13: Initial release: the sample Settings window of the UI Theme Editor
@@ -158,15 +160,6 @@ SamplePage* buttonsAndFields()
     auto* off = new QPushButton(QStringLiteral("Disabled button"), page);
     off->setEnabled(false);
     buttons->addWidget(off);
-    auto* more = new QToolButton(page);
-    more->setText(QStringLiteral("\u22EE"));
-    more->setToolTip(QStringLiteral("More"));
-    more->setPopupMode(QToolButton::InstantPopup);
-    auto* moreMenu = new QMenu(more);
-    moreMenu->addAction(QStringLiteral("Export..."));
-    moreMenu->addAction(QStringLiteral("Import..."));
-    more->setMenu(moreMenu);
-    buttons->addWidget(more);
     buttons->addStretch();
     QVBoxLayout* fields = page->addGroup(QStringLiteral("Fields"));
     auto* name = new QLineEdit(page);
@@ -281,6 +274,11 @@ SampleSettingsWindow::SampleSettingsWindow(QSettings* settings, QWidget* parent)
     addSection(QStringLiteral("Keys and colours"), keysAndColours());
     addSection(QStringLiteral("Services"), services(*settings));
     enableSearch();
+    // In the upper right corner, level with the search field: the 3-dot menu.
+    QToolButton* more = makeMoreButton(this);
+    abovePage()->addStretch();
+    abovePage()->addWidget(more);
+    chrono::whenScaled(more, [more] { more->setIconSize(QSize(scaledSize(16), scaledSize(16))); });
     auto* buttons = new CSettingsButtons(this);
     buttons->applyButton()->setEnabled(false);
     rightButtons()->addWidget(buttons);

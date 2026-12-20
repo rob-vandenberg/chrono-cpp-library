@@ -34,6 +34,7 @@
 #include "chrono/look/window_colours.h"
 #include "chrono/message_box/c_message_box.h"
 #include "chrono/preview_panel/c_preview_panel.h"
+#include "chrono/sections_window/c_search_field.h"
 #include "chrono/sections_window/c_settings_window.h"
 
 #include <QApplication>
@@ -73,9 +74,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.24
+// test_ui_theme_editor.cpp 3.1.25
 
 // --- Version history ----------------------------------------------------
+// v3.1.25: The 3-dot menu in both sample windows
 // v3.1.24: The editor's own settings are kept for the next start
 // v3.1.23: A click on the selected row opens Selection and focus
 // v3.1.22: The four buttons in the top row
@@ -358,6 +360,39 @@ void TestUiThemeEditor::aClickShowsTheColoursOfTheElement()
     QCOMPARE(tick->isChecked(), !ticked);
     QCOMPARE(editor.openGroup(), groupOf(ColourRole::IndicatorMark));
     QVERIFY(editor.roleLabel(ColourRole::IndicatorMark)->autoFillBackground());
+    // The 3-dot menu: in the Settings window's upper right corner, level with the search field; in the main window
+    // right of the (i). A click shows its colours and opens its menu.
+    auto* settingsMore = settingsWindow.findChild<QToolButton*>(QStringLiteral("more"));
+    QVERIFY(settingsMore != nullptr && settingsMore->isVisible());
+    const QRect settingsPlace(settingsMore->mapTo(&settingsWindow, QPoint(0, 0)), settingsMore->size());
+    const QWidget* search = settingsWindow.searchField();
+    const QRect searchPlace(search->mapTo(&settingsWindow, QPoint(0, 0)), search->size());
+    QVERIFY(qAbs(settingsPlace.center().y() - searchPlace.center().y()) <= settingsMore->height() / 2);
+    QVERIFY(settingsPlace.left() > searchPlace.right());
+    QVERIFY(settingsWindow.width() - settingsPlace.right() <= chrono::scaledSize(24));
+    auto* mainMore = mainWindow.findChild<QToolButton*>(QStringLiteral("more"));
+    QVERIFY(mainMore != nullptr && mainMore->isVisible());
+    QCOMPARE(mainMore->parentWidget(), tabs->cornerWidget(Qt::TopRightCorner));
+    auto* details = mainWindow.findChild<QToolButton*>(QStringLiteral("details"));
+    QVERIFY(mainMore->x() > details->x());
+    QCOMPARE(mainMore->menu()->actions().size(), settingsMore->menu()->actions().size());
+    for (QToolButton* more : {settingsMore, mainMore}) {
+        QCOMPARE(more->toolTip(), QStringLiteral("More"));
+        QTimer shut;
+        bool opened = false;
+        QObject::connect(&shut, &QTimer::timeout, [&shut, &opened] {
+            if (auto* menu = qobject_cast<QMenu*>(QApplication::activePopupWidget())) {
+                shut.stop();
+                opened = true;
+                menu->close();
+            }
+        });
+        shut.start(20);
+        QTest::mouseClick(more, Qt::LeftButton);
+        QTRY_VERIFY(opened);
+        QVERIFY(editor.shownRoles().contains(ColourRole::Icon));
+        QVERIFY(editor.shownRoles().contains(ColourRole::MenuBackground));
+    }
 }
 
 void TestUiThemeEditor::aClickedButtonStillOpensItsMessageBox()
@@ -821,12 +856,12 @@ void TestUiThemeEditor::theDetailsButtonTheMenuAndTheHandleBarAreOneSwitch()
     QToolButton* details = mainWindow.detailsButton();
     QAction* menu = mainWindow.showDetails();
     CPreviewHandleBar* bar = mainWindow.previewPanel(0)->handleBar();
-    // The round (i) at the far right of the tab bar, as in Chrono IP Scanner.
+    // The round (i) at the right of the tab bar, as in Chrono IP Scanner; only the 3-dot menu stands right of it.
     QCOMPARE(details->toolTip(), QStringLiteral("Details"));
     QWidget* corner = mainWindow.tabs()->cornerWidget(Qt::TopRightCorner);
     QVERIFY(corner->isAncestorOf(details));
     for (QToolButton* other : corner->findChildren<QToolButton*>())
-        QVERIFY(other == details || other->x() < details->x());
+        QVERIFY(other == details || other->objectName() == QLatin1String("more") || other->x() < details->x());
     QCOMPARE(menu->text(), QStringLiteral("Show &details"));
     // Open at the first start: all three say so.
     QVERIFY(details->isChecked() && menu->isChecked());
