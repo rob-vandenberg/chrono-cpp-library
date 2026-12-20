@@ -20,6 +20,7 @@
 #include "chrono/look/scaled_sizes.h"
 #include "chrono/look/scaled_style.h"
 #include "chrono/look/theme.h"
+#include "chrono/look/window_colours.h"
 #include "chrono/look/toolbar_icon.h"
 #include "chrono/look/underlined_letters.h"
 #include "chrono/look/window_place.h"
@@ -39,9 +40,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_look.cpp 2.1.5
+// test_look.cpp 3.0.12
 
 // --- Version history ----------------------------------------------------
+// v3.0.12: The theme colours are read from the colour table of the style
 // v2.1.5: An enabled dropdown in the dark look is dark
 // v1.1.1: Initial release: the look and the UI scaling of the library, in windows of its own
 
@@ -82,7 +84,7 @@ void TestLook::initTestCase()
 void TestLook::cleanup()
 {
     setProgramScale(100);
-    useDarkColours(false);
+    qobject_cast<ScaledStyle *>(QApplication::style())->setColours(ColourTable::light());
 }
 
 void TestLook::theProgramFontIsNotoSansAtTenPoints()
@@ -134,10 +136,11 @@ void TestLook::theStyleScalesWhatItDraws()
 
 void TestLook::darkAndLightGiveTheirOwnColours()
 {
-    QVERIFY(themeColour(ThemeColour::Frame, true) != themeColour(ThemeColour::Frame, false));
-    useDarkColours(true);
-    QVERIFY(usesDarkColours());
-    QCOMPARE(themeColour(ThemeColour::Frame), themeColour(ThemeColour::Frame, true));
+    QVERIFY(ColourTable::dark().colour(ColourRole::GroupBorder) != ColourTable::light().colour(ColourRole::GroupBorder));
+    useTheme(Theme::Dark);
+    QVERIFY(coloursOf(nullptr).isDark());
+    QCOMPARE(coloursOf(nullptr).colour(ColourRole::GroupBorder), ColourTable::dark().colour(ColourRole::GroupBorder));
+    useTheme(Theme::Light);
     QVERIFY(darkPalette().color(QPalette::Window).lightness() < lightPalette().color(QPalette::Window).lightness());
 }
 
@@ -145,7 +148,7 @@ void TestLook::anEnabledDropdownInTheDarkLookIsDark()
 {
     const QPalette before = QApplication::palette();
     const auto restore = [&before] {
-        useDarkColours(false);
+        qobject_cast<ScaledStyle *>(QApplication::style())->setColours(ColourTable::light());
         QApplication::setPalette(before);
         // The menus and dropdown lists that useTheme gave their own palette take the window's again.
         for (const char *kind : {"QMenu", "QComboBoxPrivateContainer", "QComboBoxListView"})
@@ -161,7 +164,7 @@ void TestLook::anEnabledDropdownInTheDarkLookIsDark()
     const QColor face = drawn.pixelColor(drawn.width() / 2, drawn.height() / 2);
     QVERIFY2(face.lightness() < 100, qPrintable(face.name()));
     QVERIFY(dropdown.palette().color(QPalette::ButtonText).lightness() - face.lightness() > 100);
-    QCOMPARE(usesDarkColours(), true);
+    QVERIFY(coloursOf(&dropdown).isDark());
     // Afterwards nothing of the dark look is left for the next test.
     back.dismiss();
     restore();

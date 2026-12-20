@@ -30,9 +30,10 @@
 #include <initializer_list>
 
 // --- Version ------------------------------------------------------------
-// c_settings_section.cpp 1.0.0
+// c_settings_section.cpp 3.0.12
 
 // --- Version history ----------------------------------------------------
+// v3.0.12: The frame colour is asked for a widget, in the colours of its window
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.125: A whole group can be left out
 // v0.1.68: A group can have a dropdown as its heading
@@ -63,7 +64,7 @@ protected:
     {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        painter.setPen(QPen(CWindowLook::frameColour(), 1));
+        painter.setPen(QPen(CWindowLook::frameColour(this), 1));
         painter.setBrush(Qt::NoBrush);
         // Through the middle of the outer pixels, so the line covers whole pixels.
         painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), CWindowLook::scaledSize(rounding), CWindowLook::scaledSize(rounding));

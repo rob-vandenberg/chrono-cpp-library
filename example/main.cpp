@@ -20,6 +20,7 @@
 #include "chrono/look/program_scale.h"
 #include "chrono/look/scaled_style.h"
 #include "chrono/look/theme.h"
+#include "chrono/look/window_colours.h"
 #include "chrono/sections_window/c_settings_window.h"
 #include "chrono/sections_window/pages/c_general_section.h"
 #include "chrono/sections_window/pages/c_keyboard_shortcuts_section.h"
@@ -44,9 +45,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// main.cpp 2.2.9
+// main.cpp 3.0.12
 
 // --- Version history ----------------------------------------------------
+// v3.0.12: The dark check asks the colours of the window (coloursOf) instead of usesDarkColours
 // v2.2.9: The check tests that the window shows Dutch texts after choosing Nederlands
 // v2.2.8: Regional Formats shows every group, the currency and the long date; the legend against the right edge;
 //         13 languages, shown at once (the library's catalog where it has the language, else English; the names of
@@ -249,7 +251,7 @@ int showSettingsWindow(QSettings &settings, bool isCheck)
         return QApplication::exec();
     int result = 1;
     QTimer::singleShot(0, &window, [&] {
-        const bool isDark = chrono::usesDarkColours() && QApplication::palette().color(QPalette::Window).lightness() < 128;
+        const bool isDark = chrono::coloursOf(&window).isDark() && QApplication::palette().color(QPalette::Window).lightness() < 128;
         const bool isScaled = chrono::programScale() == checkScale;
         const bool hasLongDate = formats->longDateFormat() != nullptr && formats->currency() != nullptr;
         // Started in the saved German; Dutch, chosen on the General page, is shown at once and kept with Apply.

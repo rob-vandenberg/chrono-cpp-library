@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include "chrono/look/colour_table.h"
+
 #include <QColor>
 #include <QProxyStyle>
 
@@ -24,9 +26,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.h 2.2.11
+// scaled_style.h 3.0.12
 
 // --- Version history ----------------------------------------------------
+// v3.0.12: Each style holds its own colour table (colours, setColours)
 // v2.2.11: heightAtFullSize, pixelMetricAtFullSize and listRoomAtFullSizeProperty: list rows divide the room the list's window states
 // v2.2.10: rowSize
 // v1.0.0: Moved into the Chrono C++ library
@@ -56,6 +59,11 @@ class ScaledStyle : public QProxyStyle
 
 public:
     explicit ScaledStyle(QStyle* underneath);
+
+    // The colours this style paints with (colour_table.h): those of the program's theme (useTheme) for the program's
+    // style, a window's own for the style of a window with colours of its own (giveOwnColours). Light until set.
+    const ColourTable& colours() const;
+    void setColours(const ColourTable& colours);
 
     // A dropdown's list opens below it, not over it around the chosen item (the owner, 2 December 2026).
     int styleHint(StyleHint hint, const QStyleOption* option = nullptr, const QWidget* widget = nullptr,
@@ -104,6 +112,8 @@ private:
     QSize rowSize(const QStyleOption* option, const QSize& contents, const QWidget* widget) const;
     QSize scaledSizeFromContents(ContentsType type, const QStyleOption* option, const QSize& contents,
                                  const QWidget* widget) const;
+
+    ColourTable m_colours = ColourTable::light();
 };
 
 // A program that decides some hints itself answers them here, before the style does: nothing when it leaves the hint to

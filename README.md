@@ -20,7 +20,7 @@ Regional Formats is the new name of what used to be called Localization: how dat
 | `src/chrono/sections_window/pages/` | Keyboard shortcuts, with key pairs | [keyboard shortcuts](docs/keyboard-shortcuts.md) |
 | `src/chrono/message_box/` | CMessageBox | [message box](docs/message-box.md) |
 | `src/chrono/about_box/` | CAboutBox | [about box](docs/about-box.md) |
-| `src/chrono/look/` | The 51 window colours, their painting, UI scaling, exact font sizes, window places, Alt underlines | [look and scaling](docs/look-and-scaling.md) |
+| `src/chrono/look/` | The colour table and per-window colours, their painting, UI scaling, exact font sizes, window places, Alt underlines | [look and scaling](docs/look-and-scaling.md) |
 | `src/chrono/popup_placement/` | Menus and lists open inside their window | [pop-up placement](docs/popup-placement.md) |
 | `src/chrono/regional_formats/` | Regional Formats: how dates, times, numbers and measurements are written | [regional formats](docs/regional-formats.md) |
 | `src/chrono/program_restart/` | Starting the program again | [restart](docs/restart.md) |
@@ -127,11 +127,10 @@ The changelist for the switch has these items, in this order. Each one names the
    chrono::ScaledStyle(QStyleFactory::create("Fusion")))`, `chrono::useLibraryLook()`, and
    `chrono::UnderlinedLetters::follow()` if the program shows Alt underlines; then the scaling and theme the user
    chose (`chrono::setProgramScale`, `chrono::useTheme`). Qt gets `-nograb` ([-nograb](#-nograb-every-qt-program)).
-   `chrono::useTheme(theme)` shows a theme: the named colours, the palette, and the colour of the menus and dropdown
-   lists, always together. Call it wherever the program shows a theme: at the start, when the user chooses another one,
-   and, with System, when the desktop switches between light and dark (`QStyleHints::colorSchemeChanged`). Never call
-   `useDarkColours` alone: what the library paints itself then has the other theme's colours, as a light dropdown with
-   light text in the dark look. The example in `example/main.cpp` shows how.
+   `chrono::useTheme(theme)` shows a theme: the colour table of the program's style, the palette, and the colour of
+   the menus and dropdown lists, always together. Call it wherever the program shows a theme: at the start, when the
+   user chooses another one, and, with System, when the desktop switches between light and dark
+   (`QStyleHints::colorSchemeChanged`). The example in `example/main.cpp` shows how.
    Last in `main()`, after `QApplication::exec()`, `CProgramRestart::run()` ([restart](docs/restart.md)).
 3. **Each own copy, group by group**, in this order, because the later groups build on the earlier ones: look and
    scaling, message box, pop-up placement, restart, About box, regional formats, the Settings window with its General
@@ -189,6 +188,61 @@ shortcuts pages: when a step is unclear, it shows how the parts fit together. Re
 currency and the long date. Its Language list has the 13 languages of the Chrono programs (da, de, en_GB, en_US, es,
 fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
 library's translation, and the names of days and months) and kept for the next start.
+
+## Moving to library 3 (the colour table)
+
+Library 3 replaces the 51 named colours of library 2 with a colour table ([look and scaling](docs/look-and-scaling.md)):
+13 base colours, and 46 roles that are each a base colour or a shade of one. A program on library 2 changes these
+lines:
+
+1. `#include "chrono/look/theme.h"` stays for `Theme` and `useTheme`; add `#include "chrono/look/colour_table.h"`
+   for the table and `#include "chrono/look/window_colours.h"` for `coloursOf` and `giveOwnColours`.
+2. `themeColour(ThemeColour::X)` becomes `coloursOf(widget).colour(ColourRole::Y)`, where `widget` is the widget
+   being painted, so a window with colours of its own gets its own. Without a widget, `coloursOf(nullptr)` gives the
+   program's.
+3. `themeColour(ThemeColour::X, dark)` becomes `ColourTable::dark().colour(ColourRole::Y)` or
+   `ColourTable::light().colour(ColourRole::Y)`.
+4. `usesDarkColours()` becomes `coloursOf(widget).isDark()`.
+5. `useDarkColours(dark)` goes: `useTheme(theme)` sets the program's colours.
+6. `CWindowLook::Parts::frameColour` and `CWindowLook::frameColour` take the widget being painted.
+7. The names, library 2 on the left:
+
+| Library 2 (`ThemeColour::`) | Library 3 (`ColourRole::`) |
+|---|---|
+| `Window` | `WindowBackground` |
+| `Separator` | `WindowSeparator` |
+| `Frame` | `GroupBorder` |
+| `WindowText` | `Text` |
+| `Text` | `TextInFields` |
+| `Placeholder` | `TextPlaceholder` |
+| `DisabledText` | `TextDisabled` |
+| `BrightText` | `TextAlarm` (now the danger red) |
+| `Link` | `TextLink` |
+| `LinkVisited` | `TextVisited` |
+| `Highlight` | `SelectionBackground` |
+| `HighlightedText` | `SelectionText` |
+| `Focus` | `FocusRing` |
+| `Button` | `ButtonBackground` |
+| `ButtonTop`, `ButtonBottom`, `ButtonPressed`, `ButtonBorder`, `ButtonText` | the same |
+| `Base` | `FieldBackground` |
+| `AlternateBase` | `FieldAlternateRow` |
+| `FieldBorder` | the same |
+| `ViewBorder` | `ListBorder` |
+| `HeaderTop`, `HeaderBottom`, `HeaderBorder` | the same |
+| `TooltipBase` | `TooltipBackground` |
+| `TooltipText` | the same |
+| `MenuBase` | `MenuBackground` |
+| `ScrollbarGroove`, `ScrollbarHandle`, `ScrollbarHandleHover` | the same |
+| `SliderGroove`, `SliderFill`, `SliderHandle`, `SliderTick` | the same |
+| `IndicatorBorder`, `IndicatorMark` | the same |
+| `IndicatorFill` | `IndicatorInside` |
+| `Icon` | the same |
+| `Danger` | `MessageDanger` |
+| `Light`, `Midlight`, `Mid`, `Dark`, `Shadow` | `EdgeLight`, `EdgeMidlight`, `EdgeMid`, `EdgeDark`, `EdgeShadow` |
+| `IconFolder`, `IconInformation`, `IconWarning`, `IconCritical`, `IconOnColour` | removed, nothing used them |
+
+A program's own colours that are no role of the library become a group of its own (`addColourGroup`), each a base
+colour or a shade of one, so a theme reaches them too.
 
 ## Windows
 

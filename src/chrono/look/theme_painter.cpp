@@ -19,7 +19,7 @@
 
 #include "chrono/look/program_scale.h"
 #include "chrono/look/scaled_sizes.h"
-#include "chrono/look/theme.h"
+#include "chrono/look/colour_table.h"
 
 #include <QAbstractItemView>
 #include <QLinearGradient>
@@ -32,9 +32,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// theme_painter.cpp 2.2.11
+// theme_painter.cpp 3.0.12
 
 // --- Version history ----------------------------------------------------
+// v3.0.12: Paints with the colour table of the style that asks, not with a global theme colour
 // v2.2.11: The tick loop draws the larger tick mark too, at the place of its value's mark
 // v1.0.0: Moved into the Chrono C++ library
 // v0.0.30: CHANGED FROM THE SHARED COPY: the outline of a button, field and list stays inside it above 100%
@@ -47,11 +48,6 @@ namespace {
 constexpr int buttonRounding = 3;
 constexpr int fieldRounding = 3;
 constexpr int indicatorRounding = 2;
-
-QColor colour(ThemeColour name)
-{
-    return themeColour(name);
-}
 
 bool enabled(const QStyleOption& option)
 {
@@ -108,53 +104,53 @@ void fillAndOutline(QPainter& painter, const QRectF& outline, qreal rounding, co
     painter.drawRoundedRect(outline, rounding, rounding);
 }
 
-void paintButton(const QStyleOption& option, QPainter& painter)
+void paintButton(const ColourTable& colours, const QStyleOption& option, QPainter& painter)
 {
     const RealPixels real(painter, option.rect);
     const QRectF outline = real.outline();
     QBrush fill;
     if ((option.state & (QStyle::State_Sunken | QStyle::State_On)) != 0) {
-        fill = colour(ThemeColour::ButtonPressed);
+        fill = colours.colour(ColourRole::ButtonPressed);
     } else {
         QLinearGradient gradient(outline.topLeft(), outline.bottomLeft());
-        gradient.setColorAt(0, colour(ThemeColour::ButtonTop));
-        gradient.setColorAt(1, colour(ThemeColour::ButtonBottom));
+        gradient.setColorAt(0, colours.colour(ColourRole::ButtonTop));
+        gradient.setColorAt(1, colours.colour(ColourRole::ButtonBottom));
         fill = gradient;
     }
-    const QColor line = hasFocusOrHover(option) ? colour(ThemeColour::Focus) : colour(ThemeColour::ButtonBorder);
+    const QColor line = hasFocusOrHover(option) ? colours.colour(ColourRole::FocusRing) : colours.colour(ColourRole::ButtonBorder);
     fillAndOutline(painter, outline, scaledSize(buttonRounding), fill, line);
 }
 
-void paintField(const QStyleOption& option, QPainter& painter, bool withFill)
+void paintField(const ColourTable& colours, const QStyleOption& option, QPainter& painter, bool withFill)
 {
     const RealPixels real(painter, option.rect);
-    const QColor line = (option.state & QStyle::State_HasFocus) != 0 && enabled(option) ? colour(ThemeColour::Focus)
-                                                                                         : colour(ThemeColour::FieldBorder);
+    const QColor line = (option.state & QStyle::State_HasFocus) != 0 && enabled(option) ? colours.colour(ColourRole::FocusRing)
+                                                                                         : colours.colour(ColourRole::FieldBorder);
     fillAndOutline(painter, real.outline(), scaledSize(fieldRounding),
                    withFill ? QBrush(option.palette.base()) : QBrush(Qt::NoBrush), line);
 }
 
-void paintFrame(const QStyleOption& option, QPainter& painter, ThemeColour name)
+void paintFrame(const ColourTable& colours, const QStyleOption& option, QPainter& painter, ColourRole name)
 {
     const RealPixels real(painter, option.rect);
-    painter.setPen(QPen(colour(name), 1));
+    painter.setPen(QPen(colours.colour(name), 1));
     painter.setBrush(Qt::NoBrush);
     painter.drawRect(real.outline());
 }
 
-void paintIndicator(QStyle::PrimitiveElement element, const QStyleOption& option, QPainter& painter)
+void paintIndicator(const ColourTable& colours, QStyle::PrimitiveElement element, const QStyleOption& option, QPainter& painter)
 {
     const RealPixels real(painter, option.rect);
     const QRectF outline = real.outline();
     const bool round = element == QStyle::PE_IndicatorRadioButton;
-    painter.setPen(QPen(colour(ThemeColour::IndicatorBorder), 1));
-    painter.setBrush(colour(ThemeColour::IndicatorFill));
+    painter.setPen(QPen(colours.colour(ColourRole::IndicatorBorder), 1));
+    painter.setBrush(colours.colour(ColourRole::IndicatorInside));
     if (round) {
         painter.drawEllipse(outline);
     } else {
         painter.drawRoundedRect(outline, scaledSize(indicatorRounding), scaledSize(indicatorRounding));
     }
-    const QColor mark = enabled(option) ? colour(ThemeColour::IndicatorMark) : colour(ThemeColour::DisabledText);
+    const QColor mark = enabled(option) ? colours.colour(ColourRole::IndicatorMark) : colours.colour(ColourRole::TextDisabled);
     const QRectF inside = QRectF(real.rect());
     if (round) {
         if ((option.state & QStyle::State_On) != 0) {
@@ -180,30 +176,30 @@ void paintIndicator(QStyle::PrimitiveElement element, const QStyleOption& option
     }
 }
 
-void paintHeaderSection(const QStyleOption& option, QPainter& painter)
+void paintHeaderSection(const ColourTable& colours, const QStyleOption& option, QPainter& painter)
 {
     const RealPixels real(painter, option.rect);
     const QRectF area(real.rect());
     QLinearGradient gradient(area.topLeft(), area.bottomLeft());
-    gradient.setColorAt(0, colour(ThemeColour::HeaderTop));
-    gradient.setColorAt(1, colour(ThemeColour::HeaderBottom));
+    gradient.setColorAt(0, colours.colour(ColourRole::HeaderTop));
+    gradient.setColorAt(1, colours.colour(ColourRole::HeaderBottom));
     painter.setPen(Qt::NoPen);
     painter.setBrush(gradient);
     painter.drawRect(area);
     // The line under every header and the line between two of them, through the middle of whole pixels.
-    painter.setPen(QPen(colour(ThemeColour::HeaderBorder), 1));
+    painter.setPen(QPen(colours.colour(ColourRole::HeaderBorder), 1));
     const qreal bottom = area.bottom() - 0.5;
     const qreal right = area.right() - 0.5;
     painter.drawLine(QPointF(area.left(), bottom), QPointF(area.right(), bottom));
     painter.drawLine(QPointF(right, area.top()), QPointF(right, area.bottom()));
 }
 
-void paintMenuSeparator(const QStyleOption& option, QPainter& painter)
+void paintMenuSeparator(const ColourTable& colours, const QStyleOption& option, QPainter& painter)
 {
     const RealPixels real(painter, option.rect);
     const QRectF area(real.rect());
     const qreal middle = qFloor(area.center().y()) + 0.5;
-    painter.setPen(QPen(colour(ThemeColour::Separator), 1));
+    painter.setPen(QPen(colours.colour(ColourRole::WindowSeparator), 1));
     painter.drawLine(QPointF(area.left() + scaledSize(6), middle), QPointF(area.right() - scaledSize(6), middle));
 }
 
@@ -231,7 +227,7 @@ void paintArrow(QPainter& painter, const QRectF& area, Qt::ArrowType direction, 
     painter.drawPolygon(arrow);
 }
 
-void paintScrollBar(const QStyle& style, const QStyleOptionSlider& bar, QPainter& painter, const QWidget* widget)
+void paintScrollBar(const ColourTable& colours, const QStyle& style, const QStyleOptionSlider& bar, QPainter& painter, const QWidget* widget)
 {
     // Section 2.6: no border and no arrows; the groove over the whole bar with 4 px rounded end corners; the handle a
     // pill 2 px in from the sides and none at the ends, in scrollbar_handle, under the mouse or dragged in the hover
@@ -242,7 +238,7 @@ void paintScrollBar(const QStyle& style, const QStyleOptionSlider& bar, QPainter
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setPen(Qt::NoPen);
     const qreal corner = scaledSize(4);
-    painter.setBrush(colour(ThemeColour::ScrollbarGroove));
+    painter.setBrush(colours.colour(ColourRole::ScrollbarGroove));
     painter.drawRoundedRect(QRectF(bar.rect), corner, corner);
     if (!handle.isEmpty() && bar.maximum > bar.minimum) {
         const qreal side = scaledSize(2);
@@ -250,14 +246,14 @@ void paintScrollBar(const QStyle& style, const QStyleOptionSlider& bar, QPainter
                                         : QRectF(handle).adjusted(side, 0, -side, 0);
         const bool active = (bar.activeSubControls & QStyle::SC_ScrollBarSlider) != 0
                             && (bar.state & (QStyle::State_MouseOver | QStyle::State_Sunken)) != 0;
-        painter.setBrush(active ? colour(ThemeColour::ScrollbarHandleHover) : colour(ThemeColour::ScrollbarHandle));
+        painter.setBrush(active ? colours.colour(ColourRole::ScrollbarHandleHover) : colours.colour(ColourRole::ScrollbarHandle));
         const qreal rounding = qMin(shown.width(), shown.height()) / 2;
         painter.drawRoundedRect(shown, rounding, rounding);
     }
     painter.restore();
 }
 
-void paintSlider(const QStyle& style, const QStyleOptionSlider& slider, QPainter& painter, const QWidget* widget)
+void paintSlider(const ColourTable& colours, const QStyle& style, const QStyleOptionSlider& slider, QPainter& painter, const QWidget* widget)
 {
     // The groove, its filled part up to the handle, the tick marks and the handle (application-requirements.md,
     // section 9.3 item 3, and the palette's slider_groove, slider_fill, slider_handle and slider_tick).
@@ -273,7 +269,7 @@ void paintSlider(const QStyle& style, const QStyleOptionSlider& slider, QPainter
         const QRectF track = horizontal ? QRectF(area.left(), middle - thickness / 2, area.width(), thickness)
                                         : QRectF(middle - thickness / 2, area.top(), thickness, area.height());
         painter.setPen(Qt::NoPen);
-        painter.setBrush(colour(ThemeColour::SliderGroove));
+        painter.setBrush(colours.colour(ColourRole::SliderGroove));
         painter.drawRoundedRect(track, thickness / 2, thickness / 2);
         // The filled part, from the start of the groove to the middle of the handle.
         const QRectF realHandle = QRectF(real.map(handle));
@@ -283,7 +279,7 @@ void paintSlider(const QStyle& style, const QStyleOptionSlider& slider, QPainter
         } else {
             (slider.upsideDown ? filled.setBottom(realHandle.center().y()) : filled.setTop(realHandle.center().y()));
         }
-        painter.setBrush(enabled(slider) ? colour(ThemeColour::SliderFill) : colour(ThemeColour::SliderGroove));
+        painter.setBrush(enabled(slider) ? colours.colour(ColourRole::SliderFill) : colours.colour(ColourRole::SliderGroove));
         painter.drawRoundedRect(filled, thickness / 2, thickness / 2);
     }
     // The tick marks: one at every tick interval, above (or below) the groove, through the middle of whole pixels.
@@ -301,7 +297,7 @@ void paintSlider(const QStyle& style, const QStyleOptionSlider& slider, QPainter
         const QVariant larger = widget != nullptr ? widget->property(largerTickProperty) : QVariant();
         const qreal largerExtra = scaledSize(3);
         // Flat ends: exactly as long as the mark, never half a pixel past them (as in Chrono Thumbnails 3.1.152).
-        QPen tickPen(colour(ThemeColour::SliderTick), 1);
+        QPen tickPen(colours.colour(ColourRole::SliderTick), 1);
         tickPen.setCapStyle(Qt::FlatCap);
         painter.setPen(tickPen);
         for (int value = slider.minimum; value <= slider.maximum; value += slider.tickInterval) {
@@ -330,16 +326,16 @@ void paintSlider(const QStyle& style, const QStyleOptionSlider& slider, QPainter
     {
         const RealPixels real(painter, handle);
         // Its corners rounded by 4 pixels (as in Chrono Thumbnails, changelist DI).
-        fillAndOutline(painter, real.outline(), scaledSize(4), colour(ThemeColour::SliderHandle),
-                       hasFocusOrHover(slider) ? colour(ThemeColour::Focus) : colour(ThemeColour::ButtonBorder));
+        fillAndOutline(painter, real.outline(), scaledSize(4), colours.colour(ColourRole::SliderHandle),
+                       hasFocusOrHover(slider) ? colours.colour(ColourRole::FocusRing) : colours.colour(ColourRole::ButtonBorder));
     }
 }
 
-void paintSpinBox(const QStyle& style, const QStyleOptionSpinBox& box, QPainter& painter, const QWidget* widget)
+void paintSpinBox(const ColourTable& colours, const QStyle& style, const QStyleOptionSpinBox& box, QPainter& painter, const QWidget* widget)
 {
     // A field: a base fill and a field_border outline (focus while it has the keyboard); the arrows in icon colour.
-    paintField(box, painter, true);
-    const QColor arrows = enabled(box) ? colour(ThemeColour::Icon) : colour(ThemeColour::DisabledText);
+    paintField(colours, box, painter, true);
+    const QColor arrows = enabled(box) ? colours.colour(ColourRole::Icon) : colours.colour(ColourRole::TextDisabled);
     const QRect up = style.subControlRect(QStyle::CC_SpinBox, &box, QStyle::SC_SpinBoxUp, widget);
     const QRect down = style.subControlRect(QStyle::CC_SpinBox, &box, QStyle::SC_SpinBoxDown, widget);
     if (!up.isEmpty()) {
@@ -354,7 +350,7 @@ void paintSpinBox(const QStyle& style, const QStyleOptionSpinBox& box, QPainter&
 
 } // namespace
 
-bool paintThemedPrimitive(QStyle::PrimitiveElement element, const QStyleOption* option, QPainter* painter,
+bool paintThemedPrimitive(const ColourTable& colours, QStyle::PrimitiveElement element, const QStyleOption* option, QPainter* painter,
                           const QWidget* widget)
 {
     if (option == nullptr || painter == nullptr) {
@@ -363,7 +359,7 @@ bool paintThemedPrimitive(QStyle::PrimitiveElement element, const QStyleOption* 
     switch (element) {
     case QStyle::PE_PanelButtonCommand:
     case QStyle::PE_PanelButtonBevel:
-        paintButton(*option, *painter);
+        paintButton(colours, *option, *painter);
         return true;
     case QStyle::PE_PanelLineEdit:
         // A field inside a dropdown or a number box keeps the outline its parent draws.
@@ -371,58 +367,58 @@ bool paintThemedPrimitive(QStyle::PrimitiveElement element, const QStyleOption* 
             && (widget->parentWidget()->inherits("QComboBox") || widget->parentWidget()->inherits("QAbstractSpinBox"))) {
             return false;
         }
-        paintField(*option, *painter, true);
+        paintField(colours, *option, *painter, true);
         return true;
     case QStyle::PE_FrameLineEdit:
-        paintField(*option, *painter, false);
+        paintField(colours, *option, *painter, false);
         return true;
     case QStyle::PE_Frame:
-        paintFrame(*option, *painter,
-                   qobject_cast<const QAbstractItemView*>(widget) != nullptr ? ThemeColour::ViewBorder : ThemeColour::Frame);
+        paintFrame(colours, *option, *painter,
+                   qobject_cast<const QAbstractItemView*>(widget) != nullptr ? ColourRole::ListBorder : ColourRole::GroupBorder);
         return true;
     case QStyle::PE_FrameGroupBox:
     case QStyle::PE_FrameTabWidget:
     case QStyle::PE_FrameMenu:
-        paintFrame(*option, *painter, ThemeColour::Frame);
+        paintFrame(colours, *option, *painter, ColourRole::GroupBorder);
         return true;
     case QStyle::PE_IndicatorCheckBox:
     case QStyle::PE_IndicatorRadioButton:
     case QStyle::PE_IndicatorItemViewItemCheck:
-        paintIndicator(element, *option, *painter);
+        paintIndicator(colours, element, *option, *painter);
         return true;
     default:
         return false;
     }
 }
 
-bool paintThemedControl(QStyle::ControlElement element, const QStyleOption* option, QPainter* painter,
+bool paintThemedControl(const ColourTable& colours, QStyle::ControlElement element, const QStyleOption* option, QPainter* painter,
                         const QWidget* /*widget*/)
 {
     if (option == nullptr || painter == nullptr) {
         return false;
     }
     if (element == QStyle::CE_HeaderSection) {
-        paintHeaderSection(*option, *painter);
+        paintHeaderSection(colours, *option, *painter);
         return true;
     }
     if (element == QStyle::CE_MenuItem) {
         const auto* item = qstyleoption_cast<const QStyleOptionMenuItem*>(option);
         if (item != nullptr && item->menuItemType == QStyleOptionMenuItem::Separator) {
-            paintMenuSeparator(*option, *painter);
+            paintMenuSeparator(colours, *option, *painter);
             return true;
         }
     }
     return false;
 }
 
-bool paintThemedComplex(const QStyle* style, QStyle::ComplexControl control, const QStyleOptionComplex* option,
+bool paintThemedComplex(const ColourTable& colours, const QStyle* style, QStyle::ComplexControl control, const QStyleOptionComplex* option,
                         QPainter* painter, const QWidget* widget)
 {
     if (style == nullptr || option == nullptr || painter == nullptr) {
         return false;
     }
     if (const auto* box = qstyleoption_cast<const QStyleOptionSpinBox*>(option); control == QStyle::CC_SpinBox && box != nullptr) {
-        paintSpinBox(*style, *box, *painter, widget);
+        paintSpinBox(colours, *style, *box, *painter, widget);
         return true;
     }
     const auto* slider = qstyleoption_cast<const QStyleOptionSlider*>(option);
@@ -430,11 +426,11 @@ bool paintThemedComplex(const QStyle* style, QStyle::ComplexControl control, con
         return false;
     }
     if (control == QStyle::CC_ScrollBar) {
-        paintScrollBar(*style, *slider, *painter, widget);
+        paintScrollBar(colours, *style, *slider, *painter, widget);
         return true;
     }
     if (control == QStyle::CC_Slider) {
-        paintSlider(*style, *slider, *painter, widget);
+        paintSlider(colours, *style, *slider, *painter, widget);
         return true;
     }
     return false;

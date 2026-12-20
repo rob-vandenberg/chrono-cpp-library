@@ -29,9 +29,10 @@ class QSettings;
 class QWidget;
 
 // --- Version ------------------------------------------------------------
-// c_window_look.h 1.0.0
+// c_window_look.h 3.0.12
 
 // --- Version history ----------------------------------------------------
+// v3.0.12: The frame colour is asked for a widget, in the colours of its window
 // v1.0.0: Moved into the Chrono C++ library
 // v0.0.29: Initial release
 
@@ -46,7 +47,8 @@ public:
         std::function<int(double size)> scaledSize;
         // Runs `apply` now and at every change of the UI scaling, for as long as `owner` lives.
         std::function<void(QObject *owner, const std::function<void()> &apply)> whenScaled;
-        std::function<QColor()> frameColour;
+        // The colour of a settings group's border, in the colours of the widget's window.
+        std::function<QColor(const QWidget *widget)> frameColour;
         // The program's icon of this name ("ok", "cancel"), in the colours of the theme in use.
         std::function<QIcon(const QString &name)> icon;
         // Remembers the window's size and place under `key`; the sizes are at 100%.
@@ -57,7 +59,7 @@ public:
 
     static int scaledSize(double size);
     static void whenScaled(QObject *owner, const std::function<void()> &apply);
-    static QColor frameColour();
+    static QColor frameColour(const QWidget *widget);
     static QIcon icon(const QString &name);
     static void keepPlace(QWidget *window, QSettings &settings, const QString &key, QSize first, QSize smallest);
 };

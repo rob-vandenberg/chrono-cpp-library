@@ -2,35 +2,49 @@
 
 Everything in `src/chrono/look/`, in namespace `chrono`.
 
-1. **The 51 window colours** (`theme.h`): `ThemeColour`, the same in every Chrono program, each with a light and a
-   dark value. `themeColour(ThemeColour::Frame)` is the one of the theme in use; `useDarkColours(bool)` switches;
-   `lightPalette()` and `darkPalette()` are the Qt palettes made of them. `useTheme(Theme)` shows a theme: it sets the
-   named colours (`useDarkColours`), the palette of every window, and `menu_base` for every menu and dropdown list, all
-   from the same light or dark. A program calls it at the start, when the user chooses another theme, and, with
-   `Theme::System`, when the desktop switches (`QStyleHints::colorSchemeChanged`); never `useDarkColours` alone, or
-   the parts the library paints (item 2) and the rest of a widget have different themes.
-2. **Their painting** (`theme_painter.h`): buttons, fields, frames, column headers, sliders and scroll bars in those
-   colours. `ScaledStyle` calls it.
-3. **UI scaling** (`program_scale.h`, `scaled_sizes.h`, `scaled_style.h`): `setProgramScale(percent)` sets the scaling;
+1. **The colour table** (`colour_table.h`): `ColourTable`, the same in every Chrono program, with a dark
+   (`ColourTable::dark()`) and a light (`ColourTable::light()`) table.
+   1. 13 base colours (`BaseColour`): background, surface, raised, text, text_muted, text_disabled, line, line_soft,
+      accent, link, visited, danger, black.
+   2. 46 roles (`ColourRole`) in 14 groups: window, settings group, text, selection and focus, button, field and list,
+      list header, tooltip and menu, scroll bar, slider, tick box and radio, icon, messages, and Qt's 3D edges. Each
+      role is a base colour or a shade of one (`Shade`: the base, mixed towards white or black by a percentage).
+   3. `setBase` changes a base colour and every role made from it; `setColour(role, colour)` changes that role alone,
+      and an invalid colour makes it follow its shade again.
+   4. A program adds its own group of roles with `addColourGroup(group, roles)`, each with its shade in both themes,
+      and reads them with `colour(group, name)`.
+   5. `palette()` and `menuPalette()` are the Qt palettes of a window and of its menus and dropdown lists;
+      `lightPalette()` and `darkPalette()` in `theme.h` are those of the two tables.
+2. **The theme** (`theme.h`): `useTheme(Theme)` shows a theme: it gives the program's style (`ScaledStyle`) the
+   theme's table, every window its palette, and every menu and dropdown list the menu background, all from the same
+   table. A program calls it at the start, when the user chooses another theme, and, with `Theme::System`, when the
+   desktop switches (`QStyleHints::colorSchemeChanged`).
+3. **Per-window colours** (`window_colours.h`): every `ScaledStyle` holds its own table (`colours()`,
+   `setColours()`). `giveOwnColours(window, table)` gives a window a style of its own with that table, for the window,
+   its palette, its menus and dropdown lists, and its children, also those added later; a change of theme leaves it
+   alone. `coloursOf(widget)` is the table a widget is painted with: use it for every colour a program paints itself.
+4. **Their painting** (`theme_painter.h`): buttons, fields, frames, column headers, sliders and scroll bars in the
+   colours of the table it is given. `ScaledStyle` calls it with its own table.
+5. **UI scaling** (`program_scale.h`, `scaled_sizes.h`, `scaled_style.h`): `setProgramScale(percent)` sets the scaling;
    `scaledSize(size)` gives a size at 100% at the scaling in use; `whenScaled(owner, apply)` runs `apply` now and at
    every change. `scaled_sizes.h` has the setters for margins, spacing, widths and icon sizes at 100%. `ScaledStyle`
    wraps Fusion and scales everything it draws: a program sets it with `QApplication::setStyle()`.
-4. **Exact font sizes** (`exact_font.h`): fonts whose size at a scaling is exact, also in small steps; it uses the
+6. **Exact font sizes** (`exact_font.h`): fonts whose size at a scaling is exact, also in small steps; it uses the
    library's Noto Sans fonts.
-5. **Windows** (`window_place.h`, `fixed_dialog.h`): a window keeps its size and place (`WindowPlace`; a place kept
+7. **Windows** (`window_place.h`, `fixed_dialog.h`): a window keeps its size and place (`WindowPlace`; a place kept
    the old way as Qt's geometry is taken over with `takeOverGeometry`); a dialog box has a fixed size that follows the
    scaling (`FixedDialog`).
-6. **Icons** (`toolbar_icon.h`): `toolbarIcon(name)` is the program's `:/art/icons-dark|light/<name>.svg` for the
+8. **Icons** (`toolbar_icon.h`): `toolbarIcon(name)` is the program's `:/art/icons-dark|light/<name>.svg` for the
    theme in use, or the library's own of that name.
-7. **The one call** (`library_look.h`): `useLibraryLook()` hands all of this to the windows, the message box and the
+9. **The one call** (`library_look.h`): `useLibraryLook()` hands all of this to the windows, the message box and the
    pop-up placement, and sets the program font.
-8. **Alt underlines** (`underlined_letters.h`): `UnderlinedLetters::follow()`, once, shows the underlined letters of
+10. **Alt underlines** (`underlined_letters.h`): `UnderlinedLetters::follow()`, once, shows the underlined letters of
    buttons, boxes and labels in the window in use while Alt is held, and hides them otherwise.
-9. **Indented menu items** (`indented_menu_style.h`): `indentMenuItem(action, level)` indents a menu item by levels.
-10. **The rule of scaling: a photocopier.** The program at a scale is the program at 100%, copied larger or smaller
+11. **Indented menu items** (`indented_menu_style.h`): `indentMenuItem(action, level)` indents a menu item by levels.
+12. **The rule of scaling: a photocopier.** The program at a scale is the program at 100%, copied larger or smaller
     as a whole. What fits at 100% fits at every scale. Every window except the main window keeps its size at 100% and
     is shown at that size times the scale; its content scales with it, in proportion, so it never needs more room.
-11. **Rows of lists and trees** (`ScaledStyle::rowSize`). A row is as wide as its words in the real font, which it is
+13. **Rows of lists and trees** (`ScaledStyle::rowSize`). A row is as wide as its words in the real font, which it is
     drawn in. Its height is not the line height of that font: the real font is the nearest size there is, often
     taller than the exact one, so rows that take its line height grow faster than the window around them.
     1. In a list (`QListView` in list mode, rows of their own size) every row ends where it ends exactly, rounded
@@ -63,7 +77,7 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
        too, at the place of its value's mark, with the same sum; a slider only names the value, with the property
        `largerTickProperty` (`CArrowSlider::setLargerTick`). A second drawing with a sum of its own drifted about 35
        pixels from the handle. `test_larger_tick` checks the place at all 31 scales.
-12. **A known trap for every program that copies the scaling code.** A row that takes the line height of the font it
+14. **A known trap for every program that copies the scaling code.** A row that takes the line height of the font it
     is drawn in, rounded on its own, makes a list taller than in proportion: in a Settings window of 26 rows the list
     was 29 pixels too tall at 105% (520 against 491.4), so a scroll bar appeared at every scale above 100% while the
-    window itself scaled exactly. A short list hides it. The fix is item 11, in `ScaledStyle`, never a larger window.
+    window itself scaled exactly. A short list hides it. The fix is item 13, in `ScaledStyle`, never a larger window.

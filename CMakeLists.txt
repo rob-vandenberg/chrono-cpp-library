@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 2.2.11 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 3.0.12 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 2.2.11
+# CMakeLists.txt 3.0.12
 
 # --- Version history ----------------------------------------------------
+# v3.0.12: UI theme part 2: the colour table and per-window colours; test_colour_table, test_window_colours
 # v2.2.11: One loop draws every tick mark (decision 268); list rows divide the room their window states (decision 270)
 # v2.2.10: List and tree rows scale exactly with the program; test_row_heights
 # v2.2.9: The library's texts translated in 12 languages; test_translations
@@ -45,6 +46,8 @@ add_library(chrono_cpp STATIC
     src/chrono/look/theme_painter.cpp
     src/chrono/look/toolbar_icon.cpp
     src/chrono/look/underlined_letters.cpp
+    src/chrono/look/colour_table.cpp
+    src/chrono/look/window_colours.cpp
     src/chrono/look/window_place.cpp
     src/chrono/message_box/c_message_box.cpp
     src/chrono/popup_placement/c_popup_placement.cpp

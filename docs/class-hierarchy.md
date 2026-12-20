@@ -31,7 +31,7 @@ QObject
 ├── WindowPlace                        a window's size and place
 └── ProgramScaleNotifier
 
-QProxyStyle          └── ScaledStyle         the look and the scaling
+QProxyStyle          └── ScaledStyle         the look and the scaling, with its own colour table
 QLineEdit            └── CSearchField
 QDialogButtonBox     └── CSettingsButtons
 QStyledItemDelegate  └── CRowEnds
@@ -42,6 +42,7 @@ Stand-alone (no base class)
 ├── CRegionalFormats
 ├── CProgramRestart
 ├── CWindowLook
+├── ColourTable                        a theme's base colours and the roles made from them
 ├── CPageSearch
 ├── CKeyQuestion
 ├── CPassingSettings
@@ -52,12 +53,14 @@ Stand-alone (no base class)
 Functions only (no class)
 ├── CUpdateCheck                       when to check, versions, package names
 ├── CSettingsFile                      Export and Import of the settings file
-└── chrono:: look functions            exact fonts, theme painting, useLibraryLook()
+└── chrono:: look functions            exact fonts, theme painting, per-window colours, useLibraryLook()
 
 Plain data (struct)
 ├── CImportedSettings                  what an Import read
 ├── CSettingsFileDialogs               the titles and filter of Export and Import
 ├── CRowEnd                            what stands at the right of a row
+├── Shade                              a role's base colour and how much lighter or darker
+├── ProgramRole                        a role a program adds, with its shade in both themes
 └── CUpdateCheck::Release, ReleaseFile, Offer
 ```
 

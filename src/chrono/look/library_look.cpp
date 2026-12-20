@@ -18,7 +18,7 @@
 #include "chrono/look/library_look.h"
 
 #include "chrono/look/program_scale.h"
-#include "chrono/look/theme.h"
+#include "chrono/look/window_colours.h"
 #include "chrono/look/toolbar_icon.h"
 #include "chrono/look/window_place.h"
 #include "chrono/message_box/c_message_box.h"
@@ -29,9 +29,10 @@
 #include <QFontDatabase>
 
 // --- Version ------------------------------------------------------------
-// library_look.cpp 1.0.0
+// library_look.cpp 3.0.12
 
 // --- Version history ----------------------------------------------------
+// v3.0.12: The settings group border comes from the colours of its window
 // v1.0.0: Initial release
 
 namespace chrono {
@@ -65,7 +66,7 @@ void useLibraryLook()
     CWindowLook::setParts({
         .scaledSize = [](double size) { return scaledSize(size); },
         .whenScaled = [](QObject *owner, const std::function<void()> &apply) { whenScaled(owner, apply); },
-        .frameColour = [] { return themeColour(ThemeColour::Frame); },
+        .frameColour = [](const QWidget *widget) { return coloursOf(widget).colour(ColourRole::GroupBorder); },
         .icon = [](const QString &name) { return toolbarIcon(name); },
         .keepPlace = [](QWidget *window, QSettings &settings, const QString &key, QSize first, QSize smallest) {
             new WindowPlace(window, settings, key, first, smallest);

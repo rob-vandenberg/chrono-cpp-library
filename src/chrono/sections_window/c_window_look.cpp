@@ -24,9 +24,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_window_look.cpp 1.0.0
+// c_window_look.cpp 3.0.12
 
 // --- Version history ----------------------------------------------------
+// v3.0.12: The frame colour is asked for a widget, in the colours of its window
 // v1.0.0: Moved into the Chrono C++ library
 // v0.0.29: Initial release
 
@@ -58,9 +59,9 @@ void CWindowLook::whenScaled(QObject *owner, const std::function<void()> &apply)
         apply();
 }
 
-QColor CWindowLook::frameColour()
+QColor CWindowLook::frameColour(const QWidget *widget)
 {
-    return partsInUse().frameColour ? partsInUse().frameColour() : QApplication::palette().color(QPalette::Mid);
+    return partsInUse().frameColour ? partsInUse().frameColour(widget) : QApplication::palette().color(QPalette::Mid);
 }
 
 QIcon CWindowLook::icon(const QString &name)

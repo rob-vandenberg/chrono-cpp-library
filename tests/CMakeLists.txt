@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# tests/CMakeLists.txt 2.2.11
+# tests/CMakeLists.txt 3.0.12
 
 # --- Version history ----------------------------------------------------
+# v3.0.12: test_colour_table and test_window_colours: the colour table and per-window colours
 # v2.2.11: test_larger_tick: the larger tick mark where its value's mark stands, at all 31 scales
 # v2.2.10: test_row_heights: the rows of the Settings list at all 31 scales
 # v2.2.9: test_translations: every text translated in each language
@@ -34,6 +35,8 @@ chrono_cpp_test(test_about_box)
 chrono_cpp_test(test_program_restart)
 chrono_cpp_test(test_popup_placement)
 chrono_cpp_test(test_look)
+chrono_cpp_test(test_colour_table)
+chrono_cpp_test(test_window_colours)
 chrono_cpp_test(test_sections_window)
 chrono_cpp_test(test_keyboard_shortcuts)
 # An offscreen screen of 1920 x 1080, so large scales are not clamped (application-requirements.md, 10.8 trap 19)

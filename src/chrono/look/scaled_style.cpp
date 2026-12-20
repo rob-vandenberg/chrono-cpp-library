@@ -49,9 +49,10 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 2.2.11
+// scaled_style.cpp 3.0.12
 
 // --- Version history ----------------------------------------------------
+// v3.0.12: Each style holds its own colour table and paints with it
 // v2.2.11: List rows divide the room their window states (heightAtFullSize, listRoomAtFullSizeProperty)
 // v2.2.10: List and tree rows are their height at 100% scaled; list rows end at their exact place, rounded down
 // v1.0.0: Moved into the Chrono C++ library
@@ -442,6 +443,16 @@ double drawnScale()
 ScaledStyle::ScaledStyle(QStyle* underneath)
     : QProxyStyle(underneath)
 {
+}
+
+const ColourTable& ScaledStyle::colours() const
+{
+    return m_colours;
+}
+
+void ScaledStyle::setColours(const ColourTable& colours)
+{
+    m_colours = colours;
 }
 
 int ScaledStyle::pixelMetric(PixelMetric metric, const QStyleOption* option, const QWidget* widget) const
@@ -852,9 +863,9 @@ int ScaledStyle::styleHint(StyleHint hint, const QStyleOption* option, const QWi
 void ScaledStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* option, QPainter* painter,
                                 const QWidget* widget) const
 {
-    // The parts Fusion would shade itself are drawn from the theme's named colours (application-requirements.md,
+    // The parts Fusion would shade itself are drawn from the style's colour table (application-requirements.md,
     // section 9.3 item 3), at their real size.
-    if (paintThemedPrimitive(element, option, painter, widget)) {
+    if (paintThemedPrimitive(m_colours, element, option, painter, widget)) {
         return;
     }
     const double factor = scaleFactor();
@@ -902,7 +913,7 @@ void ScaledStyle::drawStyledControl(ControlElement element, const QStyleOption* 
     if (element == CE_MenuItem && indentedMenuItem(*this, option, widget, &indented)) {
         option = &indented;
     }
-    if (paintThemedControl(element, option, painter, widget)) {
+    if (paintThemedControl(m_colours, element, option, painter, widget)) {
         return;
     }
     if (element == CE_ToolButtonLabel && scaledWords != nullptr && scaledFactor != 1.0 && painter != nullptr) {
@@ -953,8 +964,8 @@ void ScaledStyle::drawComplexControl(ComplexControl control, const QStyleOptionC
     // its title would otherwise fade out like any one-pixel outline in a
     // reduced painter. Its frame is a line, its title words, and both are
     // as large as the program draws them already.
-    // The scroll bar, the slider and the number boxes from the theme's named colours.
-    if (paintThemedComplex(this, control, option, painter, widget)) {
+    // The scroll bar, the slider and the number boxes from the style's colour table.
+    if (paintThemedComplex(m_colours, this, control, option, painter, widget)) {
         return;
     }
     const double factor = scaleFactor();
