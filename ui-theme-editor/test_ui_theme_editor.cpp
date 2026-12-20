@@ -70,9 +70,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.18
+// test_ui_theme_editor.cpp 3.1.19
 
 // --- Version history ----------------------------------------------------
+// v3.1.19: A click on a sample row keeps the selection
 // v3.1.18: The Foreground and Background columns; the code names in the captions
 // v3.1.17: A text and its background on one row; the preview of a text
 // v3.1.16: A click on a role's patch chooses its colour
@@ -154,6 +155,7 @@ private slots:
     void aTextShowsAPreviewOnItsBackground();
     void thePatchesStandUnderForegroundAndBackground();
     void aCaptionShowsTheRolesCodeNames();
+    void aClickOnASampleRowKeepsTheSelection();
     void theWindowsOpenInTheFirstLayoutAndKeepTheirPlaces();
     void theDetailsButtonTheMenuAndTheHandleBarAreOneSwitch();
     void theHandleBarStandsRightOfTheListInBothWindows();
@@ -644,6 +646,31 @@ void TestUiThemeEditor::aCaptionShowsTheRolesCodeNames()
              QStringLiteral("Tooltip (TooltipText, TooltipBackground)"));
     QCOMPARE(qobject_cast<QLabel*>(editor.roleLabel(ColourRole::MenuBackground))->text(),
              QStringLiteral("Menu and dropdown list background (MenuBackground)"));
+}
+
+void TestUiThemeEditor::aClickOnASampleRowKeepsTheSelection()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("selection.ini")), QSettings::IniFormat);
+    SampleMainWindow window(settings);
+    ColourEditorWindow editor(true);
+    ClickToFind finder(&editor, {&window});
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto* tree = window.findChild<QTreeWidget*>();
+    QCOMPARE(tree->selectedItems().size(), 1);
+    QTreeWidgetItem* selected = tree->selectedItems().at(0);
+    QCOMPARE(selected->text(0), QStringLiteral("192.0.2.20"));
+    // A click on another row: the selection stays, and the row shows its normal colours.
+    QTreeWidgetItem* other = tree->itemBelow(selected);
+    tree->scrollToItem(other);
+    QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualItemRect(other).center());
+    QCOMPARE(tree->selectedItems(), QList<QTreeWidgetItem*>{selected});
+    QVERIFY(editor.shownRoles().contains(ColourRole::FieldBackground));
+    QVERIFY(!editor.shownRoles().contains(ColourRole::SelectionBackground));
+    // A click on the selected row shows the selection colours.
+    QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualItemRect(selected).center());
+    QCOMPARE(tree->selectedItems(), QList<QTreeWidgetItem*>{selected});
+    QVERIFY(editor.shownRoles().contains(ColourRole::SelectionBackground));
 }
 
 void TestUiThemeEditor::theDetailsButtonTheMenuAndTheHandleBarAreOneSwitch()

@@ -29,9 +29,10 @@
 #include <QPainterPath>
 
 // --- Version ------------------------------------------------------------
-// sample_tree.cpp 3.1.14
+// sample_tree.cpp 3.1.19
 
 // --- Version history ----------------------------------------------------
+// v3.1.19: One row stays selected; a click does not change the selection
 // v3.1.14: Click to find: the header toggle names its colours
 // v3.1.13: Initial release: the tree of the sample windows, with group rows, grey rows and the header toggle
 
@@ -173,7 +174,8 @@ SampleTree::SampleTree(bool withTickBoxes, QWidget* parent)
     if (withTickBoxes) {
         setHeaderLabels({QStringLiteral("Service"), QStringLiteral("Port")});
         QTreeWidgetItem* web = group(this, QStringLiteral("Web"), true);
-        row(web, {QStringLiteral("Web page"), QStringLiteral("80")}, false, true, true);
+        QTreeWidgetItem* chosen = row(web, {QStringLiteral("Web page"), QStringLiteral("80")}, false, true, true);
+        setCurrentItem(chosen);
         row(web, {QStringLiteral("Secure web page"), QStringLiteral("443")}, false, true, false);
         QTreeWidgetItem* files = group(this, QStringLiteral("Files"), true);
         row(files, {QStringLiteral("Shared folders"), QStringLiteral("445")}, false, true, true);
@@ -193,6 +195,8 @@ SampleTree::SampleTree(bool withTickBoxes, QWidget* parent)
         sortByColumn(0, Qt::AscendingOrder);
         setCurrentItem(chosen);
     }
+    // One row stays selected: a click shows the colours of a row, it does not change which row is selected.
+    setSelectionMode(QAbstractItemView::NoSelection);
     expandAll();
     for (int column = 0; column < columnCount(); ++column)
         resizeColumnToContents(column);

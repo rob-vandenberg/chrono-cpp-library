@@ -50,9 +50,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// sample_main_window.cpp 3.1.15
+// sample_main_window.cpp 3.1.19
 
 // --- Version history ----------------------------------------------------
+// v3.1.19: A click on the history list does not select a row
 // v3.1.15: The round (i) and View > Show details open the preview panel on both tabs, 12 pixels round the list
 // v3.1.14: The library's preview panel; keeps its size and place
 // v3.1.13: Initial release: the sample main window of the UI Theme Editor
@@ -197,6 +198,8 @@ QWidget* SampleMainWindow::makeTabs(QSettings& settings)
     });
     auto* history = new QListWidget;
     history->addItems({QStringLiteral("Today 10:12, 62 devices"), QStringLiteral("Yesterday 18:40, 41 devices")});
+    // A click shows the colours of a row, it does not select it.
+    history->setSelectionMode(QAbstractItemView::NoSelection);
     // At the far right of the tab bar the round (i) that opens and closes the preview panel on both tabs.
     m_detailsButton = new RoundButton;
     m_detailsButton->setObjectName(QStringLiteral("details"));
