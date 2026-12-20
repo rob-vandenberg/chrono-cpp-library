@@ -19,9 +19,11 @@
 #include "colour_names.h"
 
 // --- Version ------------------------------------------------------------
-// colour_names.cpp 3.1.31
+// colour_names.cpp 3.1.32
 
 // --- Version history ----------------------------------------------------
+// v3.1.32: Toolbar background, Tab and Selected tab in "Window"; Button background removed;
+//          Hover and Hover border in "Field and list", on one row
 // v3.1.31: Selected and Selected border in "Field and list", on one row
 // v3.1.29: The base boxes in the order Base colors, Lines, Text, Messages, Links, Accent
 // v3.1.28: The base boxes Accent, Links and Messages; Critical, Information and Question
@@ -44,6 +46,9 @@ QString roleCodeName(ColourRole role)
     case ColourRole::SplitterGrip: return QStringLiteral("SplitterGrip");
     case ColourRole::PreviewTab: return QStringLiteral("PreviewTab");
     case ColourRole::PreviewTabArrow: return QStringLiteral("PreviewTabArrow");
+    case ColourRole::ToolbarBackground: return QStringLiteral("ToolbarBackground");
+    case ColourRole::Tab: return QStringLiteral("Tab");
+    case ColourRole::SelectedTab: return QStringLiteral("SelectedTab");
     case ColourRole::GroupBorder: return QStringLiteral("GroupBorder");
     case ColourRole::Text: return QStringLiteral("Text");
     case ColourRole::TextInFields: return QStringLiteral("TextInFields");
@@ -56,7 +61,6 @@ QString roleCodeName(ColourRole role)
     case ColourRole::SelectionBackground: return QStringLiteral("SelectionBackground");
     case ColourRole::SelectionText: return QStringLiteral("SelectionText");
     case ColourRole::FocusRing: return QStringLiteral("FocusRing");
-    case ColourRole::ButtonBackground: return QStringLiteral("ButtonBackground");
     case ColourRole::ButtonTop: return QStringLiteral("ButtonTop");
     case ColourRole::ButtonBottom: return QStringLiteral("ButtonBottom");
     case ColourRole::ButtonPressed: return QStringLiteral("ButtonPressed");
@@ -73,6 +77,8 @@ QString roleCodeName(ColourRole role)
     case ColourRole::GroupRowBackground: return QStringLiteral("GroupRowBackground");
     case ColourRole::SelectedFill: return QStringLiteral("SelectedFill");
     case ColourRole::SelectedBorder: return QStringLiteral("SelectedBorder");
+    case ColourRole::HoverFill: return QStringLiteral("HoverFill");
+    case ColourRole::HoverBorder: return QStringLiteral("HoverBorder");
     case ColourRole::HeaderTop: return QStringLiteral("HeaderTop");
     case ColourRole::HeaderBottom: return QStringLiteral("HeaderBottom");
     case ColourRole::HeaderBorder: return QStringLiteral("HeaderBorder");
@@ -117,7 +123,6 @@ std::optional<ColourRole> pairedBackground(ColourRole text)
     switch (text) {
     case ColourRole::SelectionText: return ColourRole::SelectionBackground;
     case ColourRole::TooltipText: return ColourRole::TooltipBackground;
-    case ColourRole::ButtonText: return ColourRole::ButtonBackground;
     default: return std::nullopt;
     }
 }
@@ -127,7 +132,6 @@ QString pairName(ColourRole text)
     switch (text) {
     case ColourRole::SelectionText: return QStringLiteral("Selection");
     case ColourRole::TooltipText: return QStringLiteral("Tooltip");
-    case ColourRole::ButtonText: return QStringLiteral("Text and background");
     default: return roleName(text);
     }
 }
@@ -145,6 +149,9 @@ std::optional<ColourRole> backgroundOfText(ColourRole role)
     case ColourRole::TextInFields:
     case ColourRole::TextPlaceholder:
         return ColourRole::FieldBackground;
+    // The text of a button, shown on the button's top colour.
+    case ColourRole::ButtonText:
+        return ColourRole::ButtonTop;
     default:
         return pairedBackground(role);
     }
@@ -154,7 +161,8 @@ QList<RoleGroup> roleGroups()
 {
     return {
         {QStringLiteral("Window"), {ColourRole::WindowBackground, ColourRole::WindowSeparator, ColourRole::SplitterBar, ColourRole::SplitterGrip,
-          ColourRole::PreviewTab, ColourRole::PreviewTabArrow}},
+          ColourRole::PreviewTab, ColourRole::PreviewTabArrow, ColourRole::ToolbarBackground, ColourRole::Tab,
+          ColourRole::SelectedTab}},
         {QStringLiteral("Settings group"), {ColourRole::GroupBorder}},
         {QStringLiteral("Text"),
          {ColourRole::Text, ColourRole::TextInFields, ColourRole::TextPlaceholder, ColourRole::TextSecondary,
@@ -162,11 +170,12 @@ QList<RoleGroup> roleGroups()
         {QStringLiteral("Selection and focus"),
          {ColourRole::SelectionBackground, ColourRole::SelectionText, ColourRole::FocusRing}},
         {QStringLiteral("Button"),
-         {ColourRole::ButtonBackground, ColourRole::ButtonTop, ColourRole::ButtonBottom, ColourRole::ButtonPressed,
+         {ColourRole::ButtonTop, ColourRole::ButtonBottom, ColourRole::ButtonPressed,
           ColourRole::ButtonBorder, ColourRole::ButtonText, ColourRole::CircleBackground, ColourRole::CircleBorder}},
         {QStringLiteral("Field and list"),
          {ColourRole::FieldBackground, ColourRole::FieldAlternateRow, ColourRole::FieldBorder, ColourRole::ListBorder,
-          ColourRole::GroupRowBackground, ColourRole::SelectedFill, ColourRole::SelectedBorder}},
+          ColourRole::GroupRowBackground, ColourRole::SelectedFill, ColourRole::SelectedBorder,
+          ColourRole::HoverFill, ColourRole::HoverBorder}},
         {QStringLiteral("List header"), {ColourRole::HeaderTop, ColourRole::HeaderBottom, ColourRole::HeaderBorder}},
         {QStringLiteral("Tooltip and menu"),
          {ColourRole::TooltipBackground, ColourRole::TooltipText, ColourRole::MenuBackground}},
@@ -191,6 +200,9 @@ QString roleName(ColourRole role)
     case ColourRole::SplitterGrip: return QStringLiteral("Splitter dots");
     case ColourRole::PreviewTab: return QStringLiteral("Preview tab");
     case ColourRole::PreviewTabArrow: return QStringLiteral("Preview tab arrow");
+    case ColourRole::ToolbarBackground: return QStringLiteral("Toolbar background");
+    case ColourRole::Tab: return QStringLiteral("Tab");
+    case ColourRole::SelectedTab: return QStringLiteral("Selected tab");
     case ColourRole::GroupBorder: return QStringLiteral("Border");
     case ColourRole::Text: return QStringLiteral("Normal");
     case ColourRole::TextInFields: return QStringLiteral("In fields and lists");
@@ -203,7 +215,6 @@ QString roleName(ColourRole role)
     case ColourRole::SelectionBackground: return QStringLiteral("Selection background");
     case ColourRole::SelectionText: return QStringLiteral("Selection text");
     case ColourRole::FocusRing: return QStringLiteral("Focus and hover outline");
-    case ColourRole::ButtonBackground: return QStringLiteral("Background");
     case ColourRole::ButtonTop: return QStringLiteral("Top");
     case ColourRole::ButtonBottom: return QStringLiteral("Bottom");
     case ColourRole::ButtonPressed: return QStringLiteral("Pressed");
@@ -220,6 +231,8 @@ QString roleName(ColourRole role)
     case ColourRole::GroupRowBackground: return QStringLiteral("Group row background");
     case ColourRole::SelectedFill: return QStringLiteral("Selected");
     case ColourRole::SelectedBorder: return QStringLiteral("Selected border");
+    case ColourRole::HoverFill: return QStringLiteral("Hover");
+    case ColourRole::HoverBorder: return QStringLiteral("Hover border");
     case ColourRole::HeaderTop: return QStringLiteral("Top");
     case ColourRole::HeaderBottom: return QStringLiteral("Bottom");
     case ColourRole::HeaderBorder: return QStringLiteral("Border");
@@ -296,6 +309,7 @@ std::optional<ColourRole> pairedRole(ColourRole top)
     case ColourRole::ButtonTop: return ColourRole::ButtonBottom;
     case ColourRole::HeaderTop: return ColourRole::HeaderBottom;
     case ColourRole::SelectedFill: return ColourRole::SelectedBorder;
+    case ColourRole::HoverFill: return ColourRole::HoverBorder;
     default: return std::nullopt;
     }
 }

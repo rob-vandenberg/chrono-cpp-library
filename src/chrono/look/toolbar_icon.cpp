@@ -16,6 +16,8 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "chrono/look/toolbar_icon.h"
+#include "chrono/look/colour_table.h"
+#include "chrono/look/window_colours.h"
 
 #include <QApplication>
 #include <QFile>
@@ -26,9 +28,10 @@
 #include <QSvgRenderer>
 
 // --- Version ------------------------------------------------------------
-// toolbar_icon.cpp 3.1.28
+// toolbar_icon.cpp 3.1.32
 
 // --- Version history ----------------------------------------------------
+// v3.1.32: A disabled icon is its shape in the disabled text colour, also a message box icon
 // v3.1.28: An icon in a colour of choice, drawn sharp at every size
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.99: An icon for a background of its own
@@ -52,8 +55,12 @@ class SvgTextIconEngine : public QIconEngine
 public:
     explicit SvgTextIconEngine(QByteArray svg) : m_svg(std::move(svg)) {}
 
-    void paint(QPainter* painter, const QRect& rect, QIcon::Mode, QIcon::State) override
+    void paint(QPainter* painter, const QRect& rect, QIcon::Mode mode, QIcon::State state) override
     {
+        if (mode == QIcon::Disabled) {
+            painter->drawPixmap(rect, scaledPixmap(rect.size(), mode, state, painter->device()->devicePixelRatioF()));
+            return;
+        }
         QSvgRenderer renderer(m_svg);
         renderer.render(painter, rect);
     }
@@ -70,8 +77,13 @@ public:
         QPixmap picture(size * scale);
         picture.fill(Qt::transparent);
         picture.setDevicePixelRatio(scale);
-        QPainter painter(&picture);
-        paint(&painter, QRect(QPoint(0, 0), size), mode, state);
+        {
+            QPainter painter(&picture);
+            // The icon itself; a disabled one is then made one colour below.
+            paint(&painter, QRect(QPoint(0, 0), size), QIcon::Normal, state);
+        }
+        if (mode == QIcon::Disabled)
+            return disabledIconPixmap(picture, coloursOf(nullptr).colour(ColourRole::TextDisabled));
         return picture;
     }
 
@@ -80,6 +92,16 @@ private:
 };
 
 } // namespace
+
+QPixmap disabledIconPixmap(const QPixmap& pixmap, const QColor& colour)
+{
+    // Every pixel of the shape in the one colour, its edge as soft as before.
+    QPixmap shape = pixmap;
+    QPainter painter(&shape);
+    painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+    painter.fillRect(QRect(QPoint(0, 0), pixmap.size()), colour);
+    return shape;
+}
 
 QIcon toolbarIcon(const QString& name)
 {

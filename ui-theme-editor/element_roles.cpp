@@ -48,9 +48,10 @@
 #include <QVariant>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 3.1.31
+// element_roles.cpp 3.1.32
 
 // --- Version history ----------------------------------------------------
+// v3.1.32: A tab points to Tab or Selected tab, a toolbar to Toolbar background; a grey row also to Hover
 // v3.1.31: A selected row that is not the focused row points to Selected
 // v3.1.28: The base colour of a message box's icon
 // v3.1.27: A sunken or raised frame shows the frame colours
@@ -90,7 +91,9 @@ Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place)
     if (index.isValid() && view->selectionModel() != nullptr && view->selectionModel()->isSelected(index)) {
         if (view->hasFocus() && view->currentIndex().row() == index.row() && view->currentIndex().parent() == index.parent())
             return {ColourRole::SelectionBackground, ColourRole::SelectionText};
-        return {ColourRole::SelectedFill, ColourRole::SelectedBorder, ColourRole::TextInFields};
+        // A click has the mouse on the row, so it shows in Hover; Selected is its colour when the mouse leaves.
+        return {ColourRole::HoverFill, ColourRole::HoverBorder, ColourRole::SelectedFill, ColourRole::SelectedBorder,
+                ColourRole::TextInFields};
     }
     Roles roles{ColourRole::FieldBackground, ColourRole::TextInFields, ColourRole::ListBorder};
     if (index.isValid() && (index.flags() & Qt::ItemIsUserCheckable) != 0)
@@ -151,8 +154,11 @@ Roles kindRoles(const QWidget* widget, const QPoint& globalPlace)
             add(roles, {ColourRole::MenuBackground});
     } else if (const auto* view = qobject_cast<const QAbstractItemView*>(widget)) {
         roles = itemViewRoles(view, view->viewport()->mapFromGlobal(globalPlace));
-    } else if (qobject_cast<const QTabBar*>(widget) != nullptr) {
-        roles = {ColourRole::WindowBackground, ColourRole::ButtonBackground, ColourRole::Text, ColourRole::GroupBorder};
+    } else if (const auto* tabs = qobject_cast<const QTabBar*>(widget)) {
+        // The tab under the mouse: the selected tab or another one.
+        const int tab = tabs->tabAt(tabs->mapFromGlobal(globalPlace));
+        roles = {tab >= 0 && tab == tabs->currentIndex() ? ColourRole::SelectedTab : ColourRole::Tab, ColourRole::Text,
+                 ColourRole::GroupBorder};
     } else if (qobject_cast<const QProgressBar*>(widget) != nullptr) {
         roles = {ColourRole::FieldBackground, ColourRole::SelectionBackground, ColourRole::Text};
     } else if (qobject_cast<const QMenu*>(widget) != nullptr) {
@@ -161,7 +167,8 @@ Roles kindRoles(const QWidget* widget, const QPoint& globalPlace)
     } else if (qobject_cast<const QMenuBar*>(widget) != nullptr) {
         roles = {ColourRole::WindowBackground, ColourRole::Text, ColourRole::SelectionBackground, ColourRole::SelectionText};
     } else if (qobject_cast<const QToolBar*>(widget) != nullptr || qobject_cast<const QStatusBar*>(widget) != nullptr) {
-        roles = {ColourRole::WindowBackground, ColourRole::WindowSeparator, ColourRole::Text};
+        roles = {qobject_cast<const QToolBar*>(widget) != nullptr ? ColourRole::ToolbarBackground : ColourRole::WindowBackground,
+                 ColourRole::WindowSeparator, ColourRole::Text};
     } else if (const auto* label = qobject_cast<const QLabel*>(widget)) {
         roles = {label->textFormat() == Qt::RichText || label->text().contains(QLatin1String("<a ")) ? ColourRole::TextLink
                                                                                                     : ColourRole::Text};

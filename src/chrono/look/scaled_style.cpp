@@ -17,6 +17,7 @@
 
 
 #include "chrono/look/scaled_style.h"
+#include <QAbstractItemView>
 #include "chrono/look/indented_menu_style.h"
 #include "chrono/look/toolbar_icon.h"
 
@@ -49,9 +50,11 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 3.1.31
+// scaled_style.cpp 3.1.32
 
 // --- Version history ----------------------------------------------------
+// v3.1.32: A disabled icon is its shape in the disabled text colour; a row is a row: no focus box on one
+//          column where the whole row is the target; a list's rows learn when the mouse is on them
 // v3.1.31: A selected row that is not the focused row is drawn grey by the theme painter
 // v3.0.12: Each style holds its own colour table and paints with it
 // v2.2.11: List rows divide the room their window states (heightAtFullSize, listRoomAtFullSizeProperty)
@@ -326,6 +329,15 @@ bool isDrawnDirectly(QStyle::PrimitiveElement element)
     default:
         return false;
     }
+}
+
+// A list whose rows, not single cells, are chosen: every list, and a table or tree that selects whole rows.
+bool isRowTarget(const QWidget* widget)
+{
+    if (qobject_cast<const QListView*>(widget) != nullptr)
+        return true;
+    const auto* view = qobject_cast<const QAbstractItemView*>(widget);
+    return view != nullptr && view->selectionBehavior() == QAbstractItemView::SelectRows;
 }
 
 bool isDrawnDirectly(QStyle::ControlElement element)
@@ -926,6 +938,14 @@ void ScaledStyle::drawStyledControl(ControlElement element, const QStyleOption* 
         unselected.state &= ~State_Selected;
         option = &unselected;
     }
+    // A row is a row: where the whole row is the target, no focus box on one column; the focused row shows as a whole.
+    QStyleOptionViewItem wholeRow;
+    if (const auto* item = qstyleoption_cast<const QStyleOptionViewItem*>(option);
+        element == CE_ItemViewItem && item != nullptr && (item->state & State_HasFocus) != 0 && isRowTarget(widget)) {
+        wholeRow = *item;
+        wholeRow.state &= ~State_HasFocus;
+        option = &wholeRow;
+    }
     if (paintThemedControl(m_colours, element, option, painter, widget)) {
         return;
     }
@@ -988,6 +1008,21 @@ void ScaledStyle::drawComplexControl(ComplexControl control, const QStyleOptionC
     }
     const DrawnScaled scaled(option, painter, factor, widget);
     QProxyStyle::drawComplexControl(control, option, painter, widget);
+}
+
+void ScaledStyle::polish(QWidget* widget)
+{
+    QProxyStyle::polish(widget);
+    // Qt marks a row as under the mouse only where its viewport gets hover events.
+    if (auto* view = qobject_cast<QAbstractItemView*>(widget))
+        view->viewport()->setAttribute(Qt::WA_Hover);
+}
+
+QPixmap ScaledStyle::generatedIconPixmap(QIcon::Mode mode, const QPixmap& pixmap, const QStyleOption* option) const
+{
+    if (mode == QIcon::Disabled)
+        return disabledIconPixmap(pixmap, m_colours.colour(ColourRole::TextDisabled));
+    return QProxyStyle::generatedIconPixmap(mode, pixmap, option);
 }
 
 QIcon ScaledStyle::standardIcon(StandardPixmap icon, const QStyleOption* option, const QWidget* widget) const

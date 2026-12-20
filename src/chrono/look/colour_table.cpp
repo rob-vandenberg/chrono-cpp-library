@@ -22,9 +22,11 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 3.1.31
+// colour_table.cpp 3.1.32
 
 // --- Version history ----------------------------------------------------
+// v3.1.32: The keys toolbar_background, tab and selected_tab; button_background removed, Qt's Button from base Raised;
+//          hover_fill and hover_border
 // v3.1.31: The keys selected_fill and selected_border
 // v3.1.28: Base colour Danger is Critical, "danger" in older files still read; Information and Question
 // v3.1.27: The frame roles, following Gradient top and Surface
@@ -67,6 +69,9 @@ constexpr std::array<const char*, colourRoleCount> roleKeys{
     "splitter_grip",
     "preview_tab",
     "preview_tab_arrow",
+    "toolbar_background",
+    "tab",
+    "selected_tab",
     "group_border",
     "text",
     "text_in_fields",
@@ -79,7 +84,6 @@ constexpr std::array<const char*, colourRoleCount> roleKeys{
     "selection_background",
     "selection_text",
     "focus_ring",
-    "button_background",
     "button_top",
     "button_bottom",
     "button_pressed",
@@ -94,6 +98,8 @@ constexpr std::array<const char*, colourRoleCount> roleKeys{
     "group_row_background",
     "selected_fill",
     "selected_border",
+    "hover_fill",
+    "hover_border",
     "header_top",
     "header_bottom",
     "header_border",
@@ -126,6 +132,9 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::TextMuted,
     BaseColour::Line,
     BaseColour::TextMuted,
+    BaseColour::Background,
+    BaseColour::Raised,
+    BaseColour::Raised,
     BaseColour::LineSoft,
     BaseColour::Text,
     BaseColour::Text,
@@ -138,7 +147,6 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::Accent,
     BaseColour::Text,
     BaseColour::Accent,
-    BaseColour::Raised,
     BaseColour::GradientTop,
     BaseColour::GradientBottom,
     BaseColour::Accent,
@@ -151,6 +159,8 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::Line,
     BaseColour::Surface,
     BaseColour::Raised,
+    BaseColour::Raised,
+    BaseColour::Line,
     BaseColour::Raised,
     BaseColour::Line,
     BaseColour::Raised,
@@ -350,11 +360,12 @@ QPalette ColourTable::palette() const
         {QPalette::LinkVisited, ColourRole::TextVisited},
         {QPalette::ToolTipBase, ColourRole::TooltipBackground},
         {QPalette::ToolTipText, ColourRole::TooltipText},
-        {QPalette::Button, ColourRole::ButtonBackground},
         {QPalette::Accent, ColourRole::SelectionBackground},
     };
     for (const auto& [paletteRole, role] : roles)
         palette.setColor(paletteRole, colour(role));
+    // Qt's own button colour: no role, for nothing the library draws uses it; from the base colour of raised parts.
+    palette.setColor(QPalette::Button, base(BaseColour::Raised));
     // Qt's 3D edges, from the base colours.
     const std::pair<QPalette::ColorRole, BaseColour> edges[] = {
         {QPalette::Light, BaseColour::GradientTop},

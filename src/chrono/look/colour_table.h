@@ -28,9 +28,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// colour_table.h 3.1.31
+// colour_table.h 3.1.32
 
 // --- Version history ----------------------------------------------------
+// v3.1.32: ToolbarBackground, Tab and SelectedTab; ButtonBackground removed; HoverFill and HoverBorder
 // v3.1.31: SelectedFill and SelectedBorder
 // v3.1.28: Base colour Danger is Critical; the base colours Information and Question
 // v3.1.27: The frame roles, light and dark side
@@ -75,6 +76,10 @@ enum class ColourRole {
     SplitterGrip,
     PreviewTab,
     PreviewTabArrow,
+    // The toolbar, flat; a tab and the selected tab, flat
+    ToolbarBackground,
+    Tab,
+    SelectedTab,
     // Settings group
     GroupBorder,
     // Text
@@ -91,7 +96,6 @@ enum class ColourRole {
     SelectionText,
     FocusRing,
     // Button
-    ButtonBackground,
     ButtonTop,
     ButtonBottom,
     ButtonPressed,
@@ -109,6 +113,9 @@ enum class ColourRole {
     // A selected row that is not the focused row: grey, as on Windows; the focused row keeps SelectionBackground
     SelectedFill,
     SelectedBorder,
+    // A grey selected row under the mouse: a slightly lighter grey with its border, around the whole row
+    HoverFill,
+    HoverBorder,
     // List header
     HeaderTop,
     HeaderBottom,

@@ -29,15 +29,18 @@
 #include <QSlider>
 #include <QTransform>
 #include <QTreeView>
+#include <QTabBar>
 #include <QHeaderView>
 #include <QVariant>
 #include <QStyleOption>
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// theme_painter.cpp 3.1.31
+// theme_painter.cpp 3.1.32
 
 // --- Version history ----------------------------------------------------
+// v3.1.32: The menu panel in exactly the menu background; the toolbar and the tabs flat in their own colours;
+//          a grey selected row under the mouse in Hover
 // v3.1.31: A selected row that is not the focused row is grey with a border
 // v3.1.27: Sunken and raised frames in the frame colours, in whole pixels at every scale
 // v3.0.12: Paints with the colour table of the style that asks, not with a global theme colour
@@ -141,6 +144,59 @@ void paintFrame(const ColourTable& colours, const QStyleOption& option, QPainter
     painter.setPen(QPen(colours.colour(name), 1));
     painter.setBrush(Qt::NoBrush);
     painter.drawRect(real.outline());
+}
+
+// The toolbar flat in its own colour, with a line in the window separator colour on the side of the window's content.
+void paintToolBar(const ColourTable& colours, const QStyleOption& option, QPainter& painter)
+{
+    const RealPixels real(painter, option.rect);
+    const QRect bar = real.rect();
+    painter.fillRect(bar, colours.colour(ColourRole::ToolbarBackground));
+    const auto* tool = qstyleoption_cast<const QStyleOptionToolBar*>(&option);
+    const Qt::ToolBarArea area = tool != nullptr ? tool->toolBarArea : Qt::TopToolBarArea;
+    QRect line(bar.left(), bar.bottom(), bar.width(), 1);
+    if (area == Qt::BottomToolBarArea)
+        line = QRect(bar.left(), bar.top(), bar.width(), 1);
+    else if (area == Qt::LeftToolBarArea)
+        line = QRect(bar.right(), bar.top(), 1, bar.height());
+    else if (area == Qt::RightToolBarArea)
+        line = QRect(bar.left(), bar.top(), 1, bar.height());
+    painter.fillRect(line, colours.colour(ColourRole::WindowSeparator));
+}
+
+// A tab at the top, flat: the selected tab in its own colour and open towards its page, another tab lower and in the
+// tab colour; the outline in the colour of the tab page's frame. False for a tab on another side.
+bool paintTabShape(const ColourTable& colours, const QStyleOption& option, QPainter& painter)
+{
+    const auto* tab = qstyleoption_cast<const QStyleOptionTab*>(&option);
+    if (tab == nullptr || (tab->shape != QTabBar::RoundedNorth && tab->shape != QTabBar::TriangularNorth))
+        return false;
+    const bool selected = (option.state & QStyle::State_Selected) != 0;
+    const RealPixels real(painter, option.rect);
+    QRect shape = real.rect();
+    if (!selected)
+        shape.setTop(shape.top() + 2);
+    painter.fillRect(shape, colours.colour(selected ? ColourRole::SelectedTab : ColourRole::Tab));
+    const QColor outline = colours.colour(ColourRole::GroupBorder);
+    painter.fillRect(QRect(shape.left(), shape.top(), shape.width(), 1), outline);
+    // Where two tabs meet the line is drawn once: by the selected tab, else by the tab on the left.
+    const bool first = tab->position == QStyleOptionTab::Beginning || tab->position == QStyleOptionTab::OnlyOneTab;
+    if (selected || first)
+        painter.fillRect(QRect(shape.left(), shape.top(), 1, shape.height()), outline);
+    if (selected || tab->selectedPosition != QStyleOptionTab::NextIsSelected)
+        painter.fillRect(QRect(shape.right(), shape.top(), 1, shape.height()), outline);
+    if (!selected)
+        painter.fillRect(QRect(shape.left(), shape.bottom(), shape.width(), 1), outline);
+    return true;
+}
+
+void paintMenuPanel(const ColourTable& colours, const QStyleOption& option, QPainter& painter)
+{
+    {
+        const RealPixels real(painter, option.rect);
+        painter.fillRect(real.rect(), colours.colour(ColourRole::MenuBackground));
+    }
+    paintFrame(colours, option, painter, ColourRole::GroupBorder);
 }
 
 // A sunken or raised frame, line or panel, in whole device pixels at every scale: sunken is dark at the top and left
@@ -420,6 +476,10 @@ bool paintThemedPrimitive(const ColourTable& colours, QStyle::PrimitiveElement e
         paintFrame(colours, *option, *painter,
                    qobject_cast<const QAbstractItemView*>(widget) != nullptr ? ColourRole::ListBorder : ColourRole::GroupBorder);
         return true;
+    case QStyle::PE_PanelMenu:
+        // The menu panel in exactly the menu background, with the outline of every menu frame.
+        paintMenuPanel(colours, *option, *painter);
+        return true;
     case QStyle::PE_FrameGroupBox:
     case QStyle::PE_FrameTabWidget:
     case QStyle::PE_FrameMenu:
@@ -448,6 +508,13 @@ bool paintThemedControl(const ColourTable& colours, QStyle::ControlElement eleme
     if (element == QStyle::CE_ShapedFrame) {
         return paintShapedFrame(colours, *option, *painter);
     }
+    if (element == QStyle::CE_ToolBar) {
+        paintToolBar(colours, *option, *painter);
+        return true;
+    }
+    if (element == QStyle::CE_TabBarTabShape) {
+        return paintTabShape(colours, *option, *painter);
+    }
     if (element == QStyle::CE_MenuItem) {
         const auto* item = qstyleoption_cast<const QStyleOptionMenuItem*>(option);
         if (item != nullptr && item->menuItemType == QStyleOptionMenuItem::Separator) {
@@ -474,11 +541,13 @@ bool paintSelectedRow(const ColourTable& colours, const QStyleOption* option, QP
             return false;
         }
     }
+    // Under the mouse the slightly lighter grey of Hover, around the whole row as well.
+    const bool hovered = (item->state & QStyle::State_MouseOver) != 0;
     const RealPixels real(*painter, item->rect);
     const QRect row = real.rect();
-    painter->fillRect(row, colours.colour(ColourRole::SelectedFill));
+    painter->fillRect(row, colours.colour(hovered ? ColourRole::HoverFill : ColourRole::SelectedFill));
     // A row of several columns is one framed band: the inner column edges get no line.
-    const QColor border = colours.colour(ColourRole::SelectedBorder);
+    const QColor border = colours.colour(hovered ? ColourRole::HoverBorder : ColourRole::SelectedBorder);
     const auto position = item->viewItemPosition;
     bool first = position != QStyleOptionViewItem::Middle && position != QStyleOptionViewItem::End;
     // In a tree the panel under the branches starts the band, so its first column has no left line.

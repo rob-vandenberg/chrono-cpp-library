@@ -1,10 +1,12 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 3.1.31 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 3.1.32 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 3.1.31
+# CMakeLists.txt 3.1.32
 
 # --- Version history ----------------------------------------------------
+# v3.1.32: Toolbar, tabs and menus flat in their own colours; disabled icons in the disabled text colour;
+#          a row is a row, with Hover for a grey row under the mouse; no button background role
 # v3.1.31: Selected rows that are not the focused row are grey; a found editor row is framed
 # v3.1.30: The sample message buttons hold the five of the Dialogs menu, in its order
 # v3.1.29: CMessageBox::discard; Discard... in the Dialogs menu; the editor's unsaved question uses it; base boxes reordered

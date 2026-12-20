@@ -26,9 +26,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.h 3.0.12
+// scaled_style.h 3.1.32
 
 // --- Version history ----------------------------------------------------
+// v3.1.32: generatedIconPixmap; polish
 // v3.0.12: Each style holds its own colour table (colours, setColours)
 // v2.2.11: heightAtFullSize, pixelMetricAtFullSize and listRoomAtFullSizeProperty: list rows divide the room the list's window states
 // v2.2.10: rowSize
@@ -91,6 +92,11 @@ public:
                       const QString& text, QPalette::ColorRole textRole = QPalette::NoRole) const override;
     QIcon standardIcon(StandardPixmap icon, const QStyleOption* option = nullptr,
                        const QWidget* widget = nullptr) const override;
+    // A list's rows learn when the mouse is on them, so a grey selected row can show it; the rest as the base style.
+    void polish(QWidget* widget) override;
+    using QProxyStyle::polish;
+    // A disabled icon in the disabled text colour of the style's colour table; the other modes as the base style.
+    QPixmap generatedIconPixmap(QIcon::Mode mode, const QPixmap& pixmap, const QStyleOption* option) const override;
 
     // The height a field, a button, a dropdown or a line of words would have at 100%: asked of the style at 100%, with
     // its words in their font at 100%, as Qt measures the widget. Any other widget: its height now, scaled back.

@@ -31,6 +31,7 @@
 #include "chrono/look/scaled_style.h"
 #include "chrono/look/theme.h"
 #include "chrono/look/ui_theme_file.h"
+#include "chrono/look/toolbar_icon.h"
 #include "chrono/look/window_colours.h"
 #include "chrono/message_box/c_message_box.h"
 #include "chrono/preview_panel/c_preview_panel.h"
@@ -70,15 +71,19 @@
 #include <QScrollBar>
 #include <QToolTip>
 #include <QTreeWidget>
+#include <QToolBar>
 #include <QSettings>
 #include <QStyleFactory>
 #include <QTemporaryDir>
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.31
+// test_ui_theme_editor.cpp 3.1.32
 
 // --- Version history ----------------------------------------------------
+// v3.1.32: The menu is exactly the menu background; the toolbar and the tabs are flat in their own colours;
+//          the buttons have no background role, and an older file with one still loads; a disabled icon is
+//          its shape in the disabled text colour; a row is a row, focused or under the mouse
 // v3.1.31: A found row is framed, blue when ticked and grey when not, at the same height
 //          A selected row is grey and the focused row blue
 // v3.1.30: The message buttons: the five of the Dialogs menu, in its order, each opening its kind
@@ -112,7 +117,7 @@ namespace {
 const QColor probe(0xff, 0x00, 0xc8);
 
 // What the screens of the samples look like: the main window, every section of the Settings window, a menu, a
-// tooltip, and a button and a scroll bar under the mouse.
+// tooltip, and a button, a scroll bar and the selected row of the list under the mouse.
 QList<QImage> screens(SampleMainWindow& mainWindow, SampleSettingsWindow& settingsWindow)
 {
     QCoreApplication::sendPostedEvents();
@@ -147,6 +152,12 @@ QList<QImage> screens(SampleMainWindow& mainWindow, SampleSettingsWindow& settin
     QTest::mouseMove(bar, QPoint(bar->width() / 2, bar->width()));
     QCoreApplication::processEvents();
     images << bar->grab().toImage();
+    auto* tree = mainWindow.findChild<QTreeWidget*>();
+    if (!tree->selectedItems().isEmpty()) {
+        QTest::mouseMove(tree->viewport(), tree->visualItemRect(tree->selectedItems().constFirst()).center());
+        QCoreApplication::processEvents();
+        images << tree->grab().toImage();
+    }
     // The mouse leaves for the status bar, so the next look starts as this one did.
     QTest::mouseMove(mainWindow.statusBar(), QPoint(2, 2));
     QCoreApplication::processEvents();
@@ -193,6 +204,11 @@ private slots:
     void theDialogsShowTheirIconsInTheMessagesColours();
     void aFoundRowIsFramedAtTheSameHeight();
     void aSelectedRowIsGreyAndTheFocusedRowBlue();
+    void aMenuIsExactlyTheMenuBackground();
+    void theToolbarAndTheTabsAreFlatInTheirOwnColours();
+    void theButtonsHaveNoBackgroundOfTheirOwn();
+    void aDisabledIconIsItsShapeInTheDisabledTextColour();
+    void aRowIsARowFocusedOrUnderTheMouse();
 
 private:
     QTemporaryDir m_folder;
@@ -356,7 +372,8 @@ void TestUiThemeEditor::aClickShowsTheColoursOfTheElement()
     QTabBar* bar = tabs->tabBar();
     QTest::mouseClick(bar, Qt::LeftButton, {}, bar->tabRect(1).center());
     QCOMPARE(tabs->currentIndex(), 1);
-    QVERIFY(editor.shownRoles().contains(ColourRole::ButtonBackground));
+    // At the press it was not yet the selected tab.
+    QVERIFY(editor.shownRoles().contains(ColourRole::Tab));
     QVERIFY(editor.shownRoles().contains(ColourRole::Text));
     // The scroll bar of the list: its group opens, its rows are highlighted, also from the base colours.
     editor.findChild<QListWidget*>()->setCurrentRow(0);
@@ -1416,6 +1433,170 @@ void TestUiThemeEditor::aSelectedRowIsGreyAndTheFocusedRowBlue()
     image = tree->viewport()->grab().toImage();
     QCOMPARE(image.pixelColor(x, row.center().y()), colours.colour(ColourRole::SelectionBackground));
     QCOMPARE(image.pixelColor(row.left() / 2, row.center().y()), colours.colour(ColourRole::SelectionBackground));
+}
+
+void TestUiThemeEditor::aMenuIsExactlyTheMenuBackground()
+{
+    for (const ColourTable& colours : {ColourTable::dark(), ColourTable::light()}) {
+        chrono::useColours(colours);
+        QMenu menu;
+        menu.addAction(QStringLiteral("One"));
+        menu.addAction(QStringLiteral("Two"));
+        menu.popup(QPoint(50, 50));
+        QVERIFY(QTest::qWaitForWindowExposed(&menu));
+        const QImage image = menu.grab().toImage();
+        // The panel in exactly the menu background, not made lighter, with the outline of every menu frame.
+        QCOMPARE(image.pixelColor(3, 3), colours.colour(ColourRole::MenuBackground));
+        QCOMPARE(image.pixelColor(image.width() - 4, image.height() - 4), colours.colour(ColourRole::MenuBackground));
+        QCOMPARE(image.pixelColor(0, image.height() / 2), colours.colour(ColourRole::GroupBorder));
+    }
+    chrono::useColours(ColourTable::dark());
+}
+
+void TestUiThemeEditor::theToolbarAndTheTabsAreFlatInTheirOwnColours()
+{
+    for (const ColourTable& colours : {ColourTable::dark(), ColourTable::light()}) {
+        chrono::useColours(colours);
+        QSettings settings(m_folder.filePath(QStringLiteral("flat.ini")), QSettings::IniFormat);
+        SampleMainWindow window(settings);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        // The toolbar: one colour from top to bottom, and the window separator line below it.
+        auto* bar = window.findChild<QToolBar*>();
+        const QImage toolbar = bar->grab().toImage();
+        const int x = toolbar.width() - 5;
+        for (int y = 0; y < toolbar.height() - 1; ++y)
+            QCOMPARE(toolbar.pixelColor(x, y), colours.colour(ColourRole::ToolbarBackground));
+        QCOMPARE(toolbar.pixelColor(x, toolbar.height() - 1), colours.colour(ColourRole::WindowSeparator));
+        // The tabs: each one colour inside its outline, which has the frame colour of the tab page.
+        auto* tabs = window.findChild<QTabWidget*>()->tabBar();
+        QVERIFY(tabs->count() >= 2);
+        const QImage image = tabs->grab().toImage();
+        for (int i = 0; i < 2; ++i) {
+            const QRect tab = tabs->tabRect(i);
+            const bool selected = i == tabs->currentIndex();
+            const int top = selected ? tab.top() : tab.top() + 2;
+            QCOMPARE(image.pixelColor(tab.left() + 3, top), colours.colour(ColourRole::GroupBorder));
+            // Where two tabs meet there is one line: the right line of the tab on the left.
+            const int edge = i == 0 ? tab.left() : tab.left() - 1;
+            QCOMPARE(image.pixelColor(edge, tab.center().y()), colours.colour(ColourRole::GroupBorder));
+            const ColourRole fill = selected ? ColourRole::SelectedTab : ColourRole::Tab;
+            for (int y = top + 1; y < tab.bottom() - 1; ++y)
+                QCOMPARE(image.pixelColor(tab.left() + 3, y), colours.colour(fill));
+        }
+    }
+    chrono::useColours(ColourTable::dark());
+}
+
+void TestUiThemeEditor::theButtonsHaveNoBackgroundOfTheirOwn()
+{
+    // The Buttons row of the text: the text alone.
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::ButtonText));
+    QCoreApplication::processEvents();
+    QCOMPARE(qobject_cast<QLabel*>(editor.roleLabel(ColourRole::ButtonText))->text(), QStringLiteral("Text (ButtonText)"));
+    // An older theme file that still holds a button background loads; the value is ignored.
+    const QString file = m_folder.filePath(QStringLiteral("old-button.ini"));
+    QString problem;
+    QVERIFY(chrono::saveUiTheme(file, ColourTable::dark(), QStringLiteral("test"), QStringLiteral("1"), &problem));
+    QFile old(file);
+    QVERIFY(old.open(QIODevice::Append | QIODevice::Text));
+    old.write("own.button_background = #123456\n");
+    old.close();
+    const std::optional<ColourTable> loaded = chrono::loadUiTheme(file, &problem);
+    QVERIFY2(loaded.has_value(), qPrintable(problem));
+    QCOMPARE(loaded->palette().color(QPalette::Button), loaded->base(BaseColour::Raised));
+}
+
+void TestUiThemeEditor::aDisabledIconIsItsShapeInTheDisabledTextColour()
+{
+    for (const ColourTable& colours : {ColourTable::dark(), ColourTable::light()}) {
+        chrono::useColours(colours);
+        const QColor disabled = colours.colour(ColourRole::TextDisabled);
+        // The (i), a toolbar icon and a message box icon: every pixel of the shape in the one colour, none calculated.
+        const QList<QIcon> icons{chrono::toolbarIcon(QStringLiteral("message-information")),
+                                 chrono::toolbarIcon(QStringLiteral("folder-new")),
+                                 chrono::toolbarIconIn(QStringLiteral("message-information"), colours.base(BaseColour::Information))};
+        for (const QIcon& icon : icons) {
+            const QImage image = icon.pixmap(QSize(24, 24), QIcon::Disabled).toImage().convertToFormat(QImage::Format_ARGB32);
+            int shape = 0;
+            for (int y = 0; y < image.height(); ++y) {
+                for (int x = 0; x < image.width(); ++x) {
+                    const QColor pixel = image.pixelColor(x, y);
+                    if (pixel.alpha() == 0)
+                        continue;
+                    ++shape;
+                    if (pixel.alpha() == 255)
+                        QCOMPARE(pixel, disabled);
+                }
+            }
+            QVERIFY(shape > 0);
+        }
+    }
+    chrono::useColours(ColourTable::dark());
+}
+
+void TestUiThemeEditor::aRowIsARowFocusedOrUnderTheMouse()
+{
+    chrono::useColours(ColourTable::dark());
+    const ColourTable colours = ColourTable::dark();
+    const QColor blue = colours.colour(ColourRole::SelectionBackground);
+    // A list: the focused row is flat blue from top to bottom, no focus box of Qt's.
+    QListWidget list;
+    list.addItems({QStringLiteral("one"), QStringLiteral("two"), QStringLiteral("three")});
+    list.resize(200, 120);
+    list.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&list));
+    list.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&list));
+    list.setFocus();
+    list.setCurrentRow(1);
+    QImage image = list.viewport()->grab().toImage();
+    const QRect item = list.visualItemRect(list.item(1));
+    for (int y = item.top(); y <= item.bottom(); ++y) {
+        QCOMPARE(image.pixelColor(item.right() - 3, y), blue);
+        QCOMPARE(image.pixelColor(item.left(), y), blue);
+    }
+    // The sample tree: the focused row is flat blue in every column and in the indent, also in the first column.
+    QSettings settings(m_folder.filePath(QStringLiteral("row.ini")), QSettings::IniFormat);
+    SampleMainWindow window(settings);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    window.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    auto* tree = window.findChild<QTreeWidget*>();
+    QTreeWidgetItem* selected = tree->selectedItems().at(0);
+    tree->scrollToItem(selected);
+    tree->setFocus();
+    QVERIFY(QTest::qWaitFor([tree] { return tree->hasFocus(); }));
+    tree->setCurrentItem(selected, 0, QItemSelectionModel::NoUpdate);
+    const QRect row = tree->visualItemRect(selected);
+    image = tree->viewport()->grab().toImage();
+    for (int y = row.top(); y <= row.bottom(); ++y) {
+        QCOMPARE(image.pixelColor(row.left() / 2, y), blue);
+        QCOMPARE(image.pixelColor(row.left() + 1, y), blue);
+        QCOMPARE(image.pixelColor(tree->viewport()->width() - 4, y), blue);
+    }
+    // Another row focused, the mouse on the selected row: Hover around the whole row.
+    tree->setCurrentItem(tree->itemBelow(selected), 0, QItemSelectionModel::NoUpdate);
+    QTest::mouseMove(tree->viewport(), QPoint(tree->viewport()->width() - 20, row.center().y()));
+    QVERIFY(QTest::qWaitFor([tree, row] {
+        const QImage now = tree->viewport()->grab().toImage();
+        return now.pixelColor(tree->viewport()->width() - 4, row.center().y()) == ColourTable::dark().colour(ColourRole::HoverFill);
+    }));
+    image = tree->viewport()->grab().toImage();
+    QCOMPARE(image.pixelColor(row.left() / 2, row.center().y()), colours.colour(ColourRole::HoverFill));
+    QCOMPARE(image.pixelColor(row.left() + 1, row.center().y()), colours.colour(ColourRole::HoverFill));
+    QCOMPARE(image.pixelColor(tree->viewport()->width() - 4, row.top()), colours.colour(ColourRole::HoverBorder));
+    QCOMPARE(image.pixelColor(0, row.center().y()), colours.colour(ColourRole::HoverBorder));
+    // The mouse elsewhere: the row is the grey of Selected again.
+    QTest::mouseMove(tree->viewport(), QPoint(tree->viewport()->width() - 20, row.center().y() + 3 * row.height()));
+    QVERIFY(QTest::qWaitFor([tree, row] {
+        const QImage now = tree->viewport()->grab().toImage();
+        return now.pixelColor(tree->viewport()->width() - 4, row.center().y()) == ColourTable::dark().colour(ColourRole::SelectedFill);
+    }));
 }
 
 QTEST_MAIN(TestUiThemeEditor)

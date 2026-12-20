@@ -224,7 +224,7 @@ lines:
 | `Highlight` | `SelectionBackground` |
 | `HighlightedText` | `SelectionText` |
 | `Focus` | `FocusRing` |
-| `Button` | `ButtonBackground` |
+| `Button` | no role: `coloursOf(widget).base(BaseColour::Raised)` |
 | `ButtonTop`, `ButtonBottom`, `ButtonPressed`, `ButtonBorder`, `ButtonText` | the same |
 | `Base` | `FieldBackground` |
 | `AlternateBase` | `FieldAlternateRow` |

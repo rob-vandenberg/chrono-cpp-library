@@ -19,12 +19,14 @@
 
 #include <QColor>
 #include <QIcon>
+#include <QPixmap>
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// toolbar_icon.h 3.1.28
+// toolbar_icon.h 3.1.32
 
 // --- Version history ----------------------------------------------------
+// v3.1.32: disabledIconPixmap
 // v3.1.28: An icon in a colour of choice
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.99: An icon for a background of its own
@@ -43,5 +45,7 @@ QIcon toolbarIcon(const QString& name);
 QIcon toolbarIconOn(const QColor& background, const QString& name, const QColor& chosen = {});
 // The one of the theme in use, its first filled shape in `colour`: a message box's icon in its Messages colour.
 QIcon toolbarIconIn(const QString& name, const QColor& colour);
+// A disabled icon: its shape in one colour, the theme's disabled text, instead of a shade Qt calculates.
+QPixmap disabledIconPixmap(const QPixmap& pixmap, const QColor& colour);
 
 } // namespace chrono

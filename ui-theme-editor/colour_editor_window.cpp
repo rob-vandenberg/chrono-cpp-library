@@ -45,9 +45,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 3.1.31
+// colour_editor_window.cpp 3.1.32
 
 // --- Version history ----------------------------------------------------
+// v3.1.32: Hover's fill and border on one row, like Selected
 // v3.1.31: A found row is framed in 1 px inside its name, blue when ticked, grey when not; no fill, no bold
 //          The selected row's fill and border stand on one row, "Selected"
 // v3.1.29: The question about changes not saved is CMessageBox::discard: OK saves, Discard leaves them
@@ -620,8 +621,8 @@ void ColourEditorWindow::addRoleRow(int row, ColourRole role)
         if (!follows.contains(baseColourName(chrono::baseOf(one))))
             follows.append(baseColourName(chrono::baseOf(one)));
     }
-    // A selected row's fill and border stand on one row as "Selected"; any other pair is a gradient.
-    const bool selected = role == ColourRole::SelectedFill;
+    // A row's fill and border stand on one row as "Selected" or "Hover"; any other pair is a gradient.
+    const bool selected = role == ColourRole::SelectedFill || role == ColourRole::HoverFill;
     const QString title = background ? pairName(role) : bottom && !selected ? QStringLiteral("Gradient") : roleName(role);
     auto* name = new RowName(QStringLiteral("%1 (%2)").arg(title, codes.join(QStringLiteral(", "))), m_page);
     bool found = false;

@@ -22,9 +22,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_colour_table.cpp 3.1.31
+// test_colour_table.cpp 3.1.32
 
 // --- Version history ----------------------------------------------------
+// v3.1.32: The toolbar and the tabs start on today's colours; Hover starts on its own colours
 // v3.1.31: A selected row starts grey, in its own colours
 // v3.1.28: Critical; Information starts as Link and Question as Accent
 // v3.1.26: No shades: a fixed base per role and own colours; the palette from the base colours
@@ -70,6 +71,7 @@ private slots:
     void thePaletteTakesItsEdgesFromTheBaseColours();
     void theMessageColoursStartAsLinkAndAccent();
     void aSelectedRowStartsGreyInItsOwnColours();
+    void theToolbarAndTheTabsStartOnTodaysColours();
 };
 
 void TestColourTable::everyRoleIsItsBaseOrItsOwnColour_data()
@@ -174,6 +176,32 @@ void TestColourTable::aSelectedRowStartsGreyInItsOwnColours()
     }
     QCOMPARE(colourRoleKey(ColourRole::SelectedFill), QStringLiteral("selected_fill"));
     QCOMPARE(colourRoleKey(ColourRole::SelectedBorder), QStringLiteral("selected_border"));
+    // The slightly lighter grey of a selected row under the mouse, also its own colour.
+    QCOMPARE(ColourTable::dark().colour(ColourRole::HoverFill), QColor(0x2a, 0x2d, 0x31));
+    QCOMPARE(ColourTable::dark().colour(ColourRole::HoverBorder), QColor(0x3a, 0x3d, 0x41));
+    QCOMPARE(ColourTable::light().colour(ColourRole::HoverFill), QColor(0xe8, 0xec, 0xef));
+    QCOMPARE(ColourTable::light().colour(ColourRole::HoverBorder), QColor(0xd5, 0xda, 0xdd));
+    for (const ColourTable& table : {ColourTable::dark(), ColourTable::light()}) {
+        QVERIFY(table.ownColour(ColourRole::HoverFill).isValid());
+        QVERIFY(table.ownColour(ColourRole::HoverBorder).isValid());
+    }
+}
+
+void TestColourTable::theToolbarAndTheTabsStartOnTodaysColours()
+{
+    // The toolbar on the window colour, the tabs on the colours shown before they were flat; each its own colour.
+    for (const ColourTable& table : {ColourTable::dark(), ColourTable::light()}) {
+        QCOMPARE(table.colour(ColourRole::ToolbarBackground), table.colour(ColourRole::WindowBackground));
+        for (const ColourRole role : {ColourRole::ToolbarBackground, ColourRole::Tab, ColourRole::SelectedTab})
+            QVERIFY(table.ownColour(role).isValid());
+    }
+    QCOMPARE(ColourTable::dark().colour(ColourRole::Tab), QColor(0x33, 0x35, 0x39));
+    QCOMPARE(ColourTable::dark().colour(ColourRole::SelectedTab), QColor(0x38, 0x3b, 0x3f));
+    QCOMPARE(ColourTable::light().colour(ColourRole::Tab), QColor(0xec, 0xec, 0xec));
+    QCOMPARE(ColourTable::light().colour(ColourRole::SelectedTab), QColor(0xff, 0xff, 0xff));
+    QCOMPARE(colourRoleKey(ColourRole::ToolbarBackground), QStringLiteral("toolbar_background"));
+    QCOMPARE(colourRoleKey(ColourRole::Tab), QStringLiteral("tab"));
+    QCOMPARE(colourRoleKey(ColourRole::SelectedTab), QStringLiteral("selected_tab"));
 }
 
 void TestColourTable::aProgramAddsItsOwnGroupOfRoles()
@@ -200,8 +228,7 @@ void TestColourTable::thePaletteTakesItsEdgesFromTheBaseColours()
         QCOMPARE(palette.color(QPalette::Shadow), table.base(BaseColour::Shadow));
         QCOMPARE(palette.color(QPalette::Dark), table.base(BaseColour::Surface));
         QCOMPARE(palette.color(QPalette::Mid), table.base(BaseColour::Background));
-        QCOMPARE(palette.color(QPalette::Button), table.colour(ColourRole::ButtonBackground));
-        QCOMPARE(table.colour(ColourRole::ButtonBackground), table.base(BaseColour::Raised));
+        QCOMPARE(palette.color(QPalette::Button), table.base(BaseColour::Raised));
         QCOMPARE(palette.color(QPalette::Midlight), table.base(BaseColour::GradientBottom));
         QCOMPARE(palette.color(QPalette::Light), table.base(BaseColour::GradientTop));
         // The buttons follow the gradient.
