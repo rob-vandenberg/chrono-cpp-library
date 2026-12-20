@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# ui-theme-editor/CMakeLists.txt 3.1.25
+# ui-theme-editor/CMakeLists.txt 3.1.38
 
 # --- Version history ----------------------------------------------------
+# v3.1.38: The sample message boxes that do not block (sample_message.cpp)
 # v3.1.25: The 3-dot menu button of both sample windows (more_button.cpp)
 # v3.1.20: The editor's own General settings (editor_general.cpp)
 # v3.1.15: The round (i) button; on Wayland through Xwayland
@@ -21,6 +22,7 @@ add_library(chrono_ui_theme_editor_parts STATIC
     qt_arguments.cpp
     qt_platform.cpp
     sample_main_window.cpp
+    sample_message.cpp
     sample_settings_window.cpp
     sample_tree.cpp
     window_layout.cpp)

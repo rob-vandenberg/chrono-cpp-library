@@ -50,9 +50,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_look.cpp 3.1.37
+// test_look.cpp 3.1.38
 
 // --- Version history ----------------------------------------------------
+// v3.1.38: A disabled button or dropdown has the disabled border
 // v3.1.37: A busy progress bar in its roles, its block moving
 // v3.1.35: Fields, lists, groups, the menu bar, menus, the progress bar, the scroll corner, the size grip, the toolbar
 //          separator and the table grid in their own roles
@@ -83,6 +84,7 @@ private slots:
     void theUnderlinesShowOnlyWhileAltIsHeld();
     void theNewBackgroundsAndFlatPartsAreDrawnInTheirRoles();
     void aBusyProgressBarIsDrawnInItsRolesAndMoves();
+    void aDisabledButtonOrDropdownHasTheDisabledBorder();
 
 private:
     QTemporaryDir m_folder;
@@ -405,6 +407,50 @@ void TestLook::aBusyProgressBarIsDrawnInItsRolesAndMoves()
     bar.setValue(50);
     QCOMPARE(pixel(&bar, QPoint(20, 12)), block);
     QCOMPARE(pixel(&bar, QPoint(180, 12)), empty);
+}
+
+void TestLook::aDisabledButtonOrDropdownHasTheDisabledBorder()
+{
+    ColourTable colours = ColourTable::dark();
+    const QColor normal(0x31, 0x41, 0x51);
+    const QColor disabled(0x32, 0x42, 0x52);
+    const QColor field(0x33, 0x43, 0x53);
+    colours.setColour(ColourRole::ButtonBorder, normal);
+    colours.setColour(ColourRole::DisabledBorder, disabled);
+    colours.setColour(ColourRole::FieldBorder, field);
+    useColours(colours);
+    const auto restore = qScopeGuard([] { useColours(ColourTable::light()); });
+    QWidget window;
+    auto* column = new QVBoxLayout(&window);
+    auto* button = new QPushButton(QStringLiteral("Button"));
+    auto* dropdown = new QComboBox;
+    dropdown->addItem(QStringLiteral("One"));
+    auto* editable = new QComboBox;
+    editable->setEditable(true);
+    auto* line = new QLineEdit;
+    for (QWidget* widget : {static_cast<QWidget*>(button), static_cast<QWidget*>(dropdown), static_cast<QWidget*>(editable),
+                            static_cast<QWidget*>(line)})
+        column->addWidget(widget);
+    // No focus outline: the border shows its own colour.
+    button->setFocusPolicy(Qt::NoFocus);
+    dropdown->setFocusPolicy(Qt::NoFocus);
+    window.resize(200, 160);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    // The colour of the border at the middle of the bottom edge.
+    const auto border = [](QWidget* widget) {
+        const QImage image = widget->grab().toImage();
+        const qreal ratio = image.devicePixelRatio();
+        return image.pixelColor(int(widget->width() / 2 * ratio), int(widget->height() * ratio) - 1);
+    };
+    QCOMPARE(border(button), normal);
+    QCOMPARE(border(dropdown), normal);
+    window.setEnabled(false);
+    QCOMPARE(border(button), disabled);
+    QCOMPARE(border(dropdown), disabled);
+    QCOMPARE(border(editable), disabled);
+    // A disabled field keeps the field border.
+    QCOMPARE(border(line), field);
 }
 
 QTEST_MAIN(TestLook)

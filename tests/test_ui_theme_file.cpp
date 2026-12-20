@@ -25,9 +25,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_file.cpp 3.1.35
+// test_ui_theme_file.cpp 3.1.38
 
 // --- Version history ----------------------------------------------------
+// v3.1.38: The disabled border is saved and read; an older file without it loads
 // v3.1.35: The new backgrounds are saved and read; the header follows the gradient
 // v3.1.28: An older file's base.danger is read as Critical
 // v3.1.26: Base colours and own colours only; the shipped themes hold no shades; an older file is read; #rrggbbaa
@@ -231,6 +232,7 @@ void TestUiThemeFile::theNewBackgroundsAreSavedAndRead()
         {ColourRole::PreviewBackground, "own.preview_background = #010205\n"},
         {ColourRole::MenuBarBackground, "own.menu_bar_background = #010206\n"},
         {ColourRole::GroupBackground, "own.group_background = #010207\n"},
+        {ColourRole::DisabledBorder, "own.disabled_border = #010208\n"},
     };
     int blue = 3;
     for (const auto& [role, line] : roles)
@@ -253,6 +255,7 @@ void TestUiThemeFile::theNewBackgroundsAreSavedAndRead()
     QVERIFY(!old->ownColour(ColourRole::ListRowBackground).isValid());
     QCOMPARE(old->colour(ColourRole::ListRowBackground), old->base(BaseColour::Surface));
     QCOMPARE(old->colour(ColourRole::GroupBackground), old->colour(ColourRole::WindowBackground));
+    QCOMPARE(old->colour(ColourRole::DisabledBorder), old->base(BaseColour::LineSoft));
 }
 
 void TestUiThemeFile::aColourWithOpacityHasItsOpacityLast()

@@ -55,9 +55,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 3.1.37
+// element_roles.cpp 3.1.38
 
 // --- Version history ----------------------------------------------------
+// v3.1.38: A disabled button or dropdown gives the disabled border (D-026)
 // v3.1.37: A click on a busy progress bar's frame finds the frame
 // v3.1.36: The name of the clicked element; a progress bar gives all its colours, its part clicked framed
 // v3.1.35: Lists to List row background, the sidebar to Sidebar background, inside a settings group to Group
@@ -195,6 +196,15 @@ bool insideGroupFrame(const QGroupBox* box, const QPoint& place)
     return box->style()->subControlRect(QStyle::CC_GroupBox, &option, QStyle::SC_GroupBoxFrame, box).contains(place);
 }
 
+// The border roles of a disabled button or dropdown: the disabled border in place of its own.
+void useDisabledBorder(Roles& roles)
+{
+    for (ColourRole& role : roles) {
+        if (role == ColourRole::ButtonBorder || role == ColourRole::FieldBorder)
+            role = ColourRole::DisabledBorder;
+    }
+}
+
 // The element for its kind: its name and roles; no roles for a kind that is not known.
 ClickedElement kindElement(const QWidget* widget, const QPoint& globalPlace)
 {
@@ -307,6 +317,9 @@ ClickedElement kindElement(const QWidget* widget, const QPoint& globalPlace)
         name = QStringLiteral("Window");
     }
     if (disabled && !roles.isEmpty()) {
+        // A disabled button or dropdown has a border of its own (D-026).
+        if (name == QLatin1String("Button") || name == QLatin1String("Dropdown") || name == QLatin1String("Editable dropdown"))
+            useDisabledBorder(roles);
         add(roles, {ColourRole::TextDisabled});
         name = QStringLiteral("Disabled ") + name.left(1).toLower() + name.mid(1);
     }
@@ -349,8 +362,14 @@ ClickedElement elementAt(const QWidget* clicked, const QPoint& globalPlace)
         ClickedElement element;
         for (const QVariant& value : own)
             add(element.roles, {static_cast<ColourRole>(value.toInt())});
-        if (!element.roles.isEmpty())
+        if (!element.roles.isEmpty()) {
             element.name = widget->property(elementName).toString();
+            if (!widget->isEnabled() && qobject_cast<const QAbstractButton*>(widget) != nullptr) {
+                useDisabledBorder(element.roles);
+                add(element.roles, {ColourRole::TextDisabled});
+                element.name = QStringLiteral("Disabled ") + element.name.left(1).toLower() + element.name.mid(1);
+            }
+        }
         else
             element = kindElement(widget, globalPlace);
         if (!element.roles.isEmpty())

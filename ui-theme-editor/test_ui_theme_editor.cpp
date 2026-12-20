@@ -25,6 +25,7 @@
 #include "qt_arguments.h"
 #include "qt_platform.h"
 #include "sample_main_window.h"
+#include "sample_message.h"
 #include "sample_settings_window.h"
 #include "window_layout.h"
 
@@ -73,6 +74,7 @@
 #include <QMenuBar>
 #include <QStatusBar>
 #include <QPushButton>
+#include <QVBoxLayout>
 #include <QScrollBar>
 #include <QToolTip>
 #include <QTreeWidget>
@@ -83,9 +85,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.36
+// test_ui_theme_editor.cpp 3.1.38
 
 // --- Version history ----------------------------------------------------
+// v3.1.38: The disabled border of a disabled button or dropdown; the sample message boxes do not block
 // v3.1.36: A progress bar click gives all its colours, its part framed; every element has a name in the title
 // v3.1.35: The view of a clicked item; Reset Defaults; Undo and Redo; Ctrl+A and Ctrl+Shift+A; the new parts' roles;
 //          the group background's follows text; a group row's indent
@@ -235,6 +238,8 @@ private slots:
     void theGroupBackgroundSaysItFollowsTheWindowBackground();
     void aGroupRowsIndentIsInTheGroupRowBackground();
     void everyElementOfTheSampleWindowsHasAName();
+    void aDisabledButtonOrDropdownFindsTheDisabledBorder();
+    void theSampleMessageBoxesDoNotBlockAndStayOpen();
 
 private:
     QTemporaryDir m_folder;
@@ -478,20 +483,12 @@ void TestUiThemeEditor::aClickedButtonStillOpensItsMessageBox()
             warning = button;
     }
     QVERIFY(warning != nullptr);
-    QString opened;
-    // The message box is answered as soon as it is open.
-    QTimer answer;
-    answer.setInterval(20);
-    connect(&answer, &QTimer::timeout, &answer, [&opened] {
-        if (QWidget* box = QApplication::activeModalWidget()) {
-            opened = box->windowTitle();
-            box->close();
-        }
-    });
-    answer.start();
     QTest::mouseClick(warning, Qt::LeftButton);
-    answer.stop();
-    QCOMPARE(opened, QStringLiteral("Sample message"));
+    // The message box opens, without blocking (D-027).
+    auto* opened = mainWindow.findChild<CMessageBox*>(QStringLiteral("sampleMessageWarning"));
+    QVERIFY(opened != nullptr);
+    QCOMPARE(opened->windowTitle(), QStringLiteral("Sample message"));
+    opened->close();
     QVERIFY(editor.shownRoles().contains(ColourRole::ButtonText));
     QVERIFY(editor.showsClickedItem());
     QVERIFY(editor.roleLabel(ColourRole::ButtonText) != nullptr);
@@ -1341,20 +1338,19 @@ void TestUiThemeEditor::theDialogsShowTheirIconsInTheMessagesColours()
     QCOMPARE(buttonNames, QStringList({QStringLiteral("Information..."), QStringLiteral("Question..."),
                                        QStringLiteral("Discard..."), QStringLiteral("Warning..."),
                                        QStringLiteral("Critical...")}));
+    const QStringList boxNames{QStringLiteral("sampleMessageInformation"), QStringLiteral("sampleMessageQuestion"),
+                               QStringLiteral("sampleMessageDiscard"), QStringLiteral("sampleMessageWarning"),
+                               QStringLiteral("sampleMessageCritical")};
     for (int i = 0; i < row.size(); ++i) {
-        CMessageBox::Icon shown = CMessageBox::NoIcon;
-        int buttonCount = 0;
-        QTimer::singleShot(0, &mainWindow, [&shown, &buttonCount] {
-            if (auto* box = qobject_cast<CMessageBox*>(QApplication::activeModalWidget())) {
-                shown = box->icon();
-                buttonCount = int(box->buttons().size());
-                box->reject();
-            }
-        });
         row.at(i)->click();
-        QCOMPARE(shown, std::get<1>(kinds.at(i)));
+        auto* box = mainWindow.findChild<CMessageBox*>(boxNames.at(i));
+        QVERIFY(box != nullptr);
+        QCOMPARE(box->icon(), std::get<1>(kinds.at(i)));
         // Only Discard... asks with three buttons.
-        QCOMPARE(buttonCount == 3, i == 2);
+        QCOMPARE(box->buttons().size() == 3, i == 2);
+        const QPointer<CMessageBox> gone(box);
+        box->close();
+        QTRY_VERIFY(gone.isNull());
     }
     for (const auto& [name, icon, base, colour] : kinds) {
         // Each opens a real message box of its kind, its icon in its Messages colour; a click on the icon opens
@@ -1362,10 +1358,17 @@ void TestUiThemeEditor::theDialogsShowTheirIconsInTheMessagesColours()
         CMessageBox::Icon shownIcon = CMessageBox::NoIcon;
         QColor drawn;
         bool highlighted = false;
-        QTimer::singleShot(0, &mainWindow, [&, base = base] {
-            auto* box = qobject_cast<CMessageBox*>(QApplication::activeModalWidget());
-            if (box == nullptr)
-                return;
+        for (QAction* action : dialogs->actions()) {
+            if (action->text() == name)
+                action->trigger();
+        }
+        {
+            CMessageBox* box = nullptr;
+            for (CMessageBox* open : mainWindow.findChildren<CMessageBox*>()) {
+                if (open->isVisible())
+                    box = open;
+            }
+            QVERIFY(box != nullptr);
             shownIcon = box->icon();
             auto* iconLabel = box->findChild<QLabel*>(QStringLiteral("qt_msgboxex_icon_label"));
             const QImage image = iconLabel->pixmap().toImage();
@@ -1375,11 +1378,9 @@ void TestUiThemeEditor::theDialogsShowTheirIconsInTheMessagesColours()
             QTest::mouseClick(iconLabel, Qt::LeftButton, {}, iconLabel->rect().center());
             highlighted = editor.openGroup() == 0 && editor.baseLabel(base) != nullptr
                 && isFramed(editor.baseLabel(base));
-            box->reject();
-        });
-        for (QAction* action : dialogs->actions()) {
-            if (action->text() == name)
-                action->trigger();
+            const QPointer<CMessageBox> gone(box);
+            box->close();
+            QTRY_VERIFY(gone.isNull());
         }
         QCOMPARE(shownIcon, icon);
         QCOMPARE(drawn, colour);
@@ -2143,6 +2144,107 @@ void TestUiThemeEditor::everyElementOfTheSampleWindowsHasAName()
     QLineEdit field;
     field.setEnabled(false);
     QCOMPARE(elementAt(&field, field.mapToGlobal(QPoint(2, 2))).name, QStringLiteral("Disabled field"));
+}
+
+void TestUiThemeEditor::aDisabledButtonOrDropdownFindsTheDisabledBorder()
+{
+    // The row: in the Button section, right after Border.
+    const QList<ColourRole>& button = roleGroups().at(groupOf(ColourRole::ButtonBorder) - 1).roles;
+    QCOMPARE(button.indexOf(ColourRole::DisabledBorder), button.indexOf(ColourRole::ButtonBorder) + 1);
+    QCOMPARE(roleName(ColourRole::DisabledBorder), QStringLiteral("Disabled border"));
+    // A click on a disabled button or dropdown finds it, in place of the normal border.
+    QWidget window;
+    auto* column = new QVBoxLayout(&window);
+    auto* push = new QPushButton(QStringLiteral("Button"));
+    auto* dropdown = new QComboBox;
+    auto* editable = new QComboBox;
+    editable->setEditable(true);
+    auto* field = new QLineEdit;
+    for (QWidget* widget : {static_cast<QWidget*>(push), static_cast<QWidget*>(dropdown), static_cast<QWidget*>(editable),
+                            static_cast<QWidget*>(field)})
+        column->addWidget(widget);
+    window.setEnabled(false);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    const auto at = [](QWidget* widget) { return elementAt(widget, widget->mapToGlobal(widget->rect().center())); };
+    QCOMPARE(at(push).name, QStringLiteral("Disabled button"));
+    QCOMPARE(at(dropdown).name, QStringLiteral("Disabled dropdown"));
+    QCOMPARE(at(editable).name, QStringLiteral("Disabled editable dropdown"));
+    for (QWidget* widget : {static_cast<QWidget*>(push), static_cast<QWidget*>(dropdown), static_cast<QWidget*>(editable)}) {
+        QVERIFY(at(widget).roles.contains(ColourRole::DisabledBorder));
+        QVERIFY(!at(widget).roles.contains(ColourRole::ButtonBorder));
+        QVERIFY(!at(widget).roles.contains(ColourRole::FieldBorder));
+    }
+    // A disabled field keeps its own border.
+    QVERIFY(at(field).roles.contains(ColourRole::FieldBorder));
+    QVERIFY(!at(field).roles.contains(ColourRole::DisabledBorder));
+    // The editor frames the row.
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    editor.showElement(at(push));
+    QVERIFY(isFramed(editor.roleLabel(ColourRole::DisabledBorder)));
+}
+
+void TestUiThemeEditor::theSampleMessageBoxesDoNotBlockAndStayOpen()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("messages.ini")), QSettings::IniFormat);
+    SampleMainWindow mainWindow(settings);
+    ColourEditorWindow editor(true);
+    ClickToFind clickToFind(&editor, {&mainWindow});
+    editor.show();
+    mainWindow.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&mainWindow));
+    // Opened from the Dialogs menu: shown at once, without blocking.
+    QAction* information = nullptr;
+    for (QAction* menu : mainWindow.menuBar()->actions()) {
+        if (menu->text() == QStringLiteral("&Dialogs"))
+            information = menu->menu()->actions().constFirst();
+    }
+    QVERIFY(information != nullptr);
+    information->trigger();
+    auto* box = mainWindow.findChild<CMessageBox*>(QStringLiteral("sampleMessageInformation"));
+    QVERIFY(box != nullptr);
+    QVERIFY(QTest::qWaitForWindowExposed(box));
+    QVERIFY(!box->isModal());
+    QCOMPARE(box->windowModality(), Qt::NonModal);
+    QCOMPARE(QApplication::activeModalWidget(), nullptr);
+    // The editor and the sample window go on: a click on the main window finds its colours.
+    QVERIFY(editor.isEnabled() && mainWindow.isEnabled());
+    // A click on its OK button shows the button colours, and the box stays open.
+    QAbstractButton* ok = box->button(CMessageBox::Ok);
+    QVERIFY(ok != nullptr);
+    QTest::mouseClick(ok, Qt::LeftButton, {}, ok->rect().center());
+    QVERIFY(editor.showsClickedItem());
+    QVERIFY(editor.shownRoles().contains(ColourRole::ButtonTop));
+    QVERIFY(box->isVisible());
+    // Esc and Enter leave it open.
+    QTest::keyClick(box, Qt::Key_Escape);
+    QTest::keyClick(box, Qt::Key_Return);
+    QVERIFY(box->isVisible());
+    // Choosing it again opens no second box.
+    information->trigger();
+    QCOMPARE(mainWindow.findChildren<CMessageBox*>(QStringLiteral("sampleMessageInformation")).size(), 1);
+    // Each kind has its own box, with the buttons the program gives it.
+    showSampleMessage(&mainWindow, SampleMessage::Discard);
+    auto* discard = mainWindow.findChild<CMessageBox*>(QStringLiteral("sampleMessageDiscard"));
+    QVERIFY(discard != nullptr);
+    QVERIFY(discard->button(CMessageBox::Ok) != nullptr && discard->button(CMessageBox::Cancel) != nullptr);
+    QCOMPARE(discard->buttons().size(), 3);
+    // The close button of its title bar closes it.
+    const QPointer<CMessageBox> gone(box);
+    QVERIFY(box->close());
+    QTRY_VERIFY(gone.isNull());
+    // It follows colour changes at once.
+    ColourTable colours = ColourTable::dark();
+    colours.setColour(ColourRole::WindowBackground, QColor(0x12, 0x34, 0x56));
+    chrono::useColours(colours);
+    QCOMPARE(chrono::coloursOf(discard).colour(ColourRole::WindowBackground), QColor(0x12, 0x34, 0x56));
+    chrono::useColours(ColourTable::dark());
+    // It closes with the sample main window.
+    const QPointer<CMessageBox> second(discard);
+    mainWindow.close();
+    QTRY_VERIFY(second.isNull());
 }
 
 QTEST_MAIN(TestUiThemeEditor)

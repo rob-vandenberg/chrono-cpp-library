@@ -43,9 +43,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// theme_painter.cpp 3.1.37
+// theme_painter.cpp 3.1.38
 
 // --- Version history ----------------------------------------------------
+// v3.1.38: A disabled button or dropdown in the disabled border (D-026)
 // v3.1.37: The busy progress bar drawn by us: a block in the selection colour that moves
 // v3.1.35: Fields in the field background, a settings group inside its frame in the group background; the menu bar,
 //          the progress bar, the scroll corner, the size grip and the toolbar separator flat in their roles
@@ -138,14 +139,19 @@ void paintButton(const ColourTable& colours, const QStyleOption& option, QPainte
         gradient.setColorAt(1, colours.colour(ColourRole::ButtonBottom));
         fill = gradient;
     }
-    const QColor line = hasFocusOrHover(option) ? colours.colour(ColourRole::FocusRing) : colours.colour(ColourRole::ButtonBorder);
+    // A disabled button or dropdown has a border of its own (D-026).
+    const QColor line = hasFocusOrHover(option) ? colours.colour(ColourRole::FocusRing)
+                        : enabled(option)       ? colours.colour(ColourRole::ButtonBorder)
+                                                : colours.colour(ColourRole::DisabledBorder);
     fillAndOutline(painter, outline, scaledSize(buttonRounding), fill, line);
 }
 
-void paintField(const ColourTable& colours, const QStyleOption& option, QPainter& painter, bool withFill)
+// A field: its background and its border; the border of a disabled editable dropdown is the disabled border (D-026).
+void paintField(const ColourTable& colours, const QStyleOption& option, QPainter& painter, bool withFill, bool dropdown = false)
 {
     const RealPixels real(painter, option.rect);
     const QColor line = (option.state & QStyle::State_HasFocus) != 0 && enabled(option) ? colours.colour(ColourRole::FocusRing)
+                        : dropdown && !enabled(option)                                   ? colours.colour(ColourRole::DisabledBorder)
                                                                                          : colours.colour(ColourRole::FieldBorder);
     fillAndOutline(painter, real.outline(), scaledSize(fieldRounding),
                    withFill ? QBrush(colours.colour(ColourRole::FieldBackground)) : QBrush(Qt::NoBrush), line);
@@ -630,10 +636,10 @@ bool paintThemedPrimitive(const ColourTable& colours, QStyle::PrimitiveElement e
             && (widget->parentWidget()->inherits("QComboBox") || widget->parentWidget()->inherits("QAbstractSpinBox"))) {
             return false;
         }
-        paintField(colours, *option, *painter, true);
+        paintField(colours, *option, *painter, true, widget != nullptr && widget->inherits("QComboBox"));
         return true;
     case QStyle::PE_FrameLineEdit:
-        paintField(colours, *option, *painter, false);
+        paintField(colours, *option, *painter, false, widget != nullptr && widget->inherits("QComboBox"));
         return true;
     case QStyle::PE_Frame:
         paintFrame(colours, *option, *painter,

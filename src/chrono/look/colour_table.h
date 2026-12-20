@@ -28,9 +28,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// colour_table.h 3.1.35
+// colour_table.h 3.1.38
 
 // --- Version history ----------------------------------------------------
+// v3.1.38: DisabledBorder: the border of a disabled button or dropdown (D-026)
 // v3.1.35: SidebarBackground, PreviewBackground, GroupBackground (follows WindowBackground), ListRowBackground,
 //          MenuBarBackground; roleFollowed
 // v3.1.32: ToolbarBackground, Tab and SelectedTab; ButtonBackground removed; HoverFill and HoverBorder
@@ -105,6 +106,8 @@ enum class ColourRole {
     ButtonBottom,
     ButtonPressed,
     ButtonBorder,
+    // The border of a disabled button or dropdown
+    DisabledBorder,
     ButtonText,
     // The round buttons, (i) and the 3-dot menu: the circle's background and its border
     CircleBackground,

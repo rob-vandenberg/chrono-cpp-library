@@ -43,6 +43,15 @@ is current then; the groups involved are bold. A click on a group in the list sh
 shows all its colours wherever it is clicked (frame, empty part, filled part, and the text over each); only the part
 clicked is framed.
 
+The sample message boxes (Dialogs menu, and the message buttons of the sample main window) do not block: the editor
+and both sample windows stay usable, and a click on any part of a box shows its colours. Their buttons, Esc and Enter
+leave the box open; only the close button of its title bar closes it, and it closes with the sample main window. One
+box of each kind can be open; choosing it again brings it to the front. The title bar is drawn by the desktop, so a
+click there finds nothing. The editor's own dialogs (Load, Save, its questions and the colour picker) block as usual.
+
+A disabled button or dropdown has a border of its own, "Disabled border" in the Button section; disabled fields,
+number boxes and tick boxes keep their own border.
+
 ## How to start it
 
 From the library's folder:

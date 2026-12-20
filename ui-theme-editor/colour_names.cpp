@@ -19,9 +19,10 @@
 #include "colour_names.h"
 
 // --- Version ------------------------------------------------------------
-// colour_names.cpp 3.1.35
+// colour_names.cpp 3.1.38
 
 // --- Version history ----------------------------------------------------
+// v3.1.38: Disabled border, in the Button section after Border (D-026)
 // v3.1.35: Sidebar, Preview, Group, List row and Menu bar background; Field background and List alternate row;
 //          followedName
 // v3.1.32: Toolbar background, Tab and Selected tab in "Window"; Button background removed;
@@ -72,6 +73,7 @@ QString roleCodeName(ColourRole role)
     case ColourRole::ButtonBottom: return QStringLiteral("ButtonBottom");
     case ColourRole::ButtonPressed: return QStringLiteral("ButtonPressed");
     case ColourRole::ButtonBorder: return QStringLiteral("ButtonBorder");
+    case ColourRole::DisabledBorder: return QStringLiteral("DisabledBorder");
     case ColourRole::ButtonText: return QStringLiteral("ButtonText");
     case ColourRole::CircleBackground: return QStringLiteral("CircleBackground");
     case ColourRole::CircleBorder: return QStringLiteral("CircleBorder");
@@ -178,7 +180,8 @@ QList<RoleGroup> roleGroups()
          {ColourRole::SelectionBackground, ColourRole::SelectionText, ColourRole::FocusRing}},
         {QStringLiteral("Button"),
          {ColourRole::ButtonTop, ColourRole::ButtonBottom, ColourRole::ButtonPressed,
-          ColourRole::ButtonBorder, ColourRole::ButtonText, ColourRole::CircleBackground, ColourRole::CircleBorder}},
+          ColourRole::ButtonBorder, ColourRole::DisabledBorder, ColourRole::ButtonText, ColourRole::CircleBackground,
+          ColourRole::CircleBorder}},
         {QStringLiteral("Field and list"),
          {ColourRole::FieldBackground, ColourRole::ListRowBackground, ColourRole::FieldAlternateRow, ColourRole::FieldBorder, ColourRole::ListBorder,
           ColourRole::GroupRowBackground, ColourRole::SelectedFill, ColourRole::SelectedBorder,
@@ -231,6 +234,7 @@ QString roleName(ColourRole role)
     case ColourRole::ButtonBottom: return QStringLiteral("Bottom");
     case ColourRole::ButtonPressed: return QStringLiteral("Pressed");
     case ColourRole::ButtonBorder: return QStringLiteral("Border");
+    case ColourRole::DisabledBorder: return QStringLiteral("Disabled border");
     case ColourRole::ButtonText: return QStringLiteral("Text");
     case ColourRole::CircleBackground: return QStringLiteral("Circle background");
     case ColourRole::CircleBorder: return QStringLiteral("Circle border");

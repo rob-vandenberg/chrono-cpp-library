@@ -21,12 +21,12 @@
 #include "more_button.h"
 #include "preview_panel.h"
 #include "round_button.h"
+#include "sample_message.h"
 #include "sample_tree.h"
 
 #include "chrono/look/program_scale.h"
 #include "chrono/look/toolbar_icon.h"
 #include "chrono/look/window_place.h"
-#include "chrono/message_box/c_message_box.h"
 #include "chrono/preview_panel/c_preview_panel.h"
 #include "chrono/sections_window/c_search_field.h"
 
@@ -51,9 +51,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// sample_main_window.cpp 3.1.30
+// sample_main_window.cpp 3.1.38
 
 // --- Version history ----------------------------------------------------
+// v3.1.38: The sample message boxes do not block (D-027)
 // v3.1.30: The message buttons hold the five of the Dialogs menu, in its order
 // v3.1.29: Discard... in the Dialogs menu
 // v3.1.28: A Dialogs menu with each kind of message box
@@ -98,21 +99,20 @@ QAction* addMenus(QMainWindow* window)
     sizes->actions().constFirst()->setChecked(true);
     // Each kind of message box, as the program shows it.
     QMenu* dialogs = window->menuBar()->addMenu(QStringLiteral("&Dialogs"));
-    const QString title = QStringLiteral("Sample message");
-    QObject::connect(dialogs->addAction(QStringLiteral("&Information...")), &QAction::triggered, window, [window, title] {
-        CMessageBox::information(window, title, QStringLiteral("The scan found 62 devices."));
+    QObject::connect(dialogs->addAction(QStringLiteral("&Information...")), &QAction::triggered, window, [window] {
+        showSampleMessage(window, SampleMessage::Information);
     });
-    QObject::connect(dialogs->addAction(QStringLiteral("&Question...")), &QAction::triggered, window, [window, title] {
-        CMessageBox::question(window, title, QStringLiteral("Remove the device from the list?"));
+    QObject::connect(dialogs->addAction(QStringLiteral("&Question...")), &QAction::triggered, window, [window] {
+        showSampleMessage(window, SampleMessage::Question);
     });
-    QObject::connect(dialogs->addAction(QStringLiteral("&Discard...")), &QAction::triggered, window, [window, title] {
-        CMessageBox::discard(window, title, QStringLiteral("Save the changes to the list?"));
+    QObject::connect(dialogs->addAction(QStringLiteral("&Discard...")), &QAction::triggered, window, [window] {
+        showSampleMessage(window, SampleMessage::Discard);
     });
-    QObject::connect(dialogs->addAction(QStringLiteral("&Warning...")), &QAction::triggered, window, [window, title] {
-        CMessageBox::warning(window, title, QStringLiteral("The list has changes that are not saved."));
+    QObject::connect(dialogs->addAction(QStringLiteral("&Warning...")), &QAction::triggered, window, [window] {
+        showSampleMessage(window, SampleMessage::Warning);
     });
-    QObject::connect(dialogs->addAction(QStringLiteral("&Critical...")), &QAction::triggered, window, [window, title] {
-        CMessageBox::critical(window, title, QStringLiteral("The list cannot be saved: the disk is full."));
+    QObject::connect(dialogs->addAction(QStringLiteral("&Critical...")), &QAction::triggered, window, [window] {
+        showSampleMessage(window, SampleMessage::Critical);
     });
     window->menuBar()->addMenu(QStringLiteral("&Help"))->addAction(QStringLiteral("&About"));
     return details;
@@ -156,26 +156,25 @@ QWidget* messageButtons(QWidget* parent)
     auto* row = new QWidget(parent);
     auto* buttons = new QHBoxLayout(row);
     buttons->setContentsMargins(0, 0, 0, 0);
-    const QString title = QStringLiteral("Sample message");
     const auto add = [&](const QString& text, const std::function<void()>& open) {
         auto* button = new QPushButton(text, row);
         QObject::connect(button, &QPushButton::clicked, row, open);
         buttons->addWidget(button);
     };
-    add(QStringLiteral("Information..."), [row, title] {
-        CMessageBox::information(row->window(), title, QStringLiteral("The scan found 62 devices."));
+    add(QStringLiteral("Information..."), [row] {
+        showSampleMessage(row->window(), SampleMessage::Information);
     });
-    add(QStringLiteral("Question..."), [row, title] {
-        CMessageBox::question(row->window(), title, QStringLiteral("Remove the device from the list?"));
+    add(QStringLiteral("Question..."), [row] {
+        showSampleMessage(row->window(), SampleMessage::Question);
     });
-    add(QStringLiteral("Discard..."), [row, title] {
-        CMessageBox::discard(row->window(), title, QStringLiteral("Save the changes to the list?"));
+    add(QStringLiteral("Discard..."), [row] {
+        showSampleMessage(row->window(), SampleMessage::Discard);
     });
-    add(QStringLiteral("Warning..."), [row, title] {
-        CMessageBox::warning(row->window(), title, QStringLiteral("The list has changes that are not saved."));
+    add(QStringLiteral("Warning..."), [row] {
+        showSampleMessage(row->window(), SampleMessage::Warning);
     });
-    add(QStringLiteral("Critical..."), [row, title] {
-        CMessageBox::critical(row->window(), title, QStringLiteral("The list cannot be saved: the disk is full."));
+    add(QStringLiteral("Critical..."), [row] {
+        showSampleMessage(row->window(), SampleMessage::Critical);
     });
     buttons->addStretch();
     return row;

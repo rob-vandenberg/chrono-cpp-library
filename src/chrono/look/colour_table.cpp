@@ -22,9 +22,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 3.1.35
+// colour_table.cpp 3.1.38
 
 // --- Version history ----------------------------------------------------
+// v3.1.38: The key disabled_border, base Line soft
 // v3.1.35: The keys sidebar_background, preview_background, group_background, list_row_background and
 //          menu_bar_background; Group background follows Window background; Qt's Base is the list row background;
 //          field_background follows Raised, the header Gradient top and bottom, window_separator and list_border Line,
@@ -95,6 +96,7 @@ constexpr std::array<const char*, colourRoleCount> roleKeys{
     "button_bottom",
     "button_pressed",
     "button_border",
+    "disabled_border",
     "button_text",
     "circle_background",
     "circle_border",
@@ -163,6 +165,7 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::GradientBottom,
     BaseColour::Accent,
     BaseColour::Line,
+    BaseColour::LineSoft,
     BaseColour::Text,
     BaseColour::Raised,
     BaseColour::Line,

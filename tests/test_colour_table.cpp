@@ -23,9 +23,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_colour_table.cpp 3.1.35
+// test_colour_table.cpp 3.1.38
 
 // --- Version history ----------------------------------------------------
+// v3.1.38: The disabled border's base
 // v3.1.35: The four backgrounds start different; Group background follows Window background; the bases of their
 //          kind; Qt's Base is the list row background
 // v3.1.32: The toolbar and the tabs start on today's colours; Hover starts on its own colours
@@ -108,6 +109,11 @@ void TestColourTable::theFourBackgroundsStartDifferent()
     QCOMPARE(baseOf(ColourRole::SidebarBackground), BaseColour::Background);
     QCOMPARE(baseOf(ColourRole::PreviewBackground), BaseColour::GradientBottom);
     QCOMPARE(baseOf(ColourRole::MenuBarBackground), BaseColour::Raised);
+    // The disabled border starts softer than the border of an enabled button (D-026).
+    QCOMPARE(baseOf(ColourRole::DisabledBorder), BaseColour::LineSoft);
+    QCOMPARE(baseOf(ColourRole::ButtonBorder), BaseColour::Line);
+    QVERIFY(ColourTable::dark().colour(ColourRole::DisabledBorder) != ColourTable::dark().colour(ColourRole::ButtonBorder));
+    QVERIFY(ColourTable::light().colour(ColourRole::DisabledBorder) != ColourTable::light().colour(ColourRole::ButtonBorder));
     QVERIFY(table.colour(ColourRole::MenuBarBackground) != table.colour(ColourRole::WindowBackground));
 }
 

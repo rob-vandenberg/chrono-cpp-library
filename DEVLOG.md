@@ -48,3 +48,5 @@ Append-only: one entry per finished task.
     on the progress bar shows all five of its colours, the part clicked framed.
 39. 2026-12-20, 3.1.37: A busy progress bar is drawn by us: frame, empty part and a moving block in their roles
     (busy_progress.cpp moves the block while the bar is shown).
+40. 2026-12-20, 3.1.38: DisabledBorder for disabled buttons and dropdowns (D-026); the sample message boxes do not
+    block, their buttons do not close them, only the title bar's close button does (D-027).
