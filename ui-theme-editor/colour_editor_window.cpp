@@ -43,9 +43,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 3.1.21
+// colour_editor_window.cpp 3.1.22
 
 // --- Version history ----------------------------------------------------
+// v3.1.22: The four buttons back in the top row, from the section's left edge
 // v3.1.21: The colour picker shows every change at once; Cancel puts the old colour back
 // v3.1.20: The four buttons above the section; the cogwheel opens the editor's own Settings window
 // v3.1.18: Foreground and Background columns, named once; the code names in each caption
@@ -180,23 +181,22 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     setWindowTitle(QStringLiteral("Colours - UI Theme Editor"));
     auto* column = new QVBoxLayout(this);
     auto* top = new QHBoxLayout;
-    top->addWidget(new QLabel(QStringLiteral("UI theme:"), this));
+    // Above the list of groups, the choice of UI theme; the buttons start where the section starts.
+    auto* themeChoice = new QWidget(this);
+    themeChoice->setFixedWidth(scaledSize(190));
+    auto* themeRow = new QHBoxLayout(themeChoice);
+    themeRow->setContentsMargins(0, 0, 0, 0);
+    themeRow->addWidget(new QLabel(QStringLiteral("UI theme:"), themeChoice));
     auto* choices = new QButtonGroup(this);
     choices->addButton(m_darkChoice);
     choices->addButton(m_lightChoice);
     (startDark ? m_darkChoice : m_lightChoice)->setChecked(true);
-    top->addWidget(m_darkChoice);
-    top->addWidget(m_lightChoice);
-    top->addStretch();
-    // In the upper right corner, the cogwheel: the editor's own settings.
-    m_editorSettingsButton = new CogwheelButton(this);
-    m_editorSettingsButton->setObjectName(QStringLiteral("editorSettings"));
-    m_editorSettingsButton->setToolTip(QStringLiteral("Settings"));
-    top->addWidget(m_editorSettingsButton);
-    connect(m_editorSettingsButton, &QToolButton::clicked, this, [this] { bringBack(m_editorSettings); });
-    column->addLayout(top);
-    // Above the section: the file buttons, then those that bring a sample window back.
-    auto* buttons = new QHBoxLayout;
+    themeRow->addWidget(m_darkChoice);
+    themeRow->addWidget(m_lightChoice);
+    themeRow->addStretch();
+    top->addWidget(themeChoice);
+    // The file buttons, then those that bring a sample window back.
+    QHBoxLayout* buttons = top;
     auto* load = new QPushButton(QStringLiteral("L&oad..."), this);
     auto* save = new QPushButton(QStringLiteral("&Save..."), this);
     buttons->addWidget(load);
@@ -206,8 +206,15 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     m_settingsWindowButton = new QPushButton(QStringLiteral("Se&ttings window"), this);
     buttons->addWidget(m_mainWindowButton);
     buttons->addWidget(m_settingsWindowButton);
-    buttons->addStretch();
-    // The row fits above the section at the editor's first width: a button narrows to its text, never below it.
+    top->addStretch();
+    // In the upper right corner, the cogwheel: the editor's own settings.
+    m_editorSettingsButton = new CogwheelButton(this);
+    m_editorSettingsButton->setObjectName(QStringLiteral("editorSettings"));
+    m_editorSettingsButton->setToolTip(QStringLiteral("Settings"));
+    top->addWidget(m_editorSettingsButton);
+    connect(m_editorSettingsButton, &QToolButton::clicked, this, [this] { bringBack(m_editorSettings); });
+    column->addLayout(top);
+    // The row fits at the editor's first width: a button narrows to its text, never below it.
     for (QPushButton* button : {load, save, m_mainWindowButton, m_settingsWindowButton}) {
         button->setSizePolicy(QSizePolicy::Preferred, button->sizePolicy().verticalPolicy());
         button->setMinimumWidth(button->fontMetrics().horizontalAdvance(button->text().remove(QLatin1Char('&')))
@@ -226,10 +233,7 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     m_rows = new QGridLayout(m_page);
     m_rows->setAlignment(Qt::AlignTop);
     scroll->setWidget(m_page);
-    auto* section = new QVBoxLayout;
-    section->addLayout(buttons);
-    section->addWidget(scroll, 1);
-    middle->addLayout(section, 1);
+    middle->addWidget(scroll, 1);
     column->addLayout(middle, 1);
     auto* hint = new QLabel(QStringLiteral("Click a colour to choose it. Every change shows at once in the sample windows."),
                             this);

@@ -73,9 +73,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.21
+// test_ui_theme_editor.cpp 3.1.22
 
 // --- Version history ----------------------------------------------------
+// v3.1.22: The four buttons in the top row
 // v3.1.21: The picker shows each colour at once; Cancel puts it back
 // v3.1.20: The buttons above the section; the cogwheel opens the editor's Settings
 // v3.1.19: A click on a sample row keeps the selection
@@ -161,7 +162,7 @@ private slots:
     void thePatchesStandUnderForegroundAndBackground();
     void aCaptionShowsTheRolesCodeNames();
     void aClickOnASampleRowKeepsTheSelection();
-    void theFileAndWindowButtonsStandAboveTheSection();
+    void theFileAndWindowButtonsStandInTheTopRow();
     void theCogwheelOpensTheEditorsSettings();
     void thePickerShowsEachColourAtOnceAndCancelPutsItBack();
     void theWindowsOpenInTheFirstLayoutAndKeepTheirPlaces();
@@ -681,7 +682,7 @@ void TestUiThemeEditor::aClickOnASampleRowKeepsTheSelection()
     QVERIFY(editor.shownRoles().contains(ColourRole::SelectionBackground));
 }
 
-void TestUiThemeEditor::theFileAndWindowButtonsStandAboveTheSection()
+void TestUiThemeEditor::theFileAndWindowButtonsStandInTheTopRow()
 {
     ColourEditorWindow editor(true);
     editor.show();
@@ -697,13 +698,17 @@ void TestUiThemeEditor::theFileAndWindowButtonsStandAboveTheSection()
     QCOMPARE(buttons.size(), 4);
     auto* section = editor.findChild<QScrollArea*>();
     const QPoint sectionTop = section->mapTo(&editor, QPoint(0, 0));
-    // In one row in this order, the first at the section's left edge, the row right above the section.
+    // In the top row with the choice of UI theme, in this order, the first at the section's left edge.
+    QRadioButton* dark = editor.findChild<QRadioButton*>();
+    const int rowMiddle = dark->mapTo(&editor, QPoint(0, dark->height() / 2)).y();
     QCOMPARE(buttons.at(0)->mapTo(&editor, QPoint(0, 0)).x(), sectionTop.x());
+    // The choice of UI theme keeps its full width before them.
+    for (QRadioButton* choice : editor.findChildren<QRadioButton*>())
+        QVERIFY(choice->width() >= choice->sizeHint().width());
     for (int i = 0; i < buttons.size(); ++i) {
         const QRect place(buttons.at(i)->mapTo(&editor, QPoint(0, 0)), buttons.at(i)->size());
-        QCOMPARE(place.top(), buttons.at(0)->mapTo(&editor, QPoint(0, 0)).y());
+        QVERIFY(place.top() < rowMiddle && place.bottom() > rowMiddle);
         QVERIFY(place.bottom() < sectionTop.y());
-        QVERIFY(sectionTop.y() - place.bottom() <= chrono::scaledSize(12));
         if (i > 0)
             QVERIFY(place.left() > buttons.at(i - 1)->mapTo(&editor, QPoint(0, 0)).x());
     }
