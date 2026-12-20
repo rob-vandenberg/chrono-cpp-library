@@ -10,6 +10,7 @@
 4.D. Done: the disabled border, and sample message boxes that do not block (3.1.38).
 4.E. Done: one click shows all the colours of a row, a tab or a menu bar item (3.1.39).
 4.F. Done: the sample main window's tree is a fixed showcase (3.1.40).
+4.G. Done: the editor's own colour picker, with #rrggbbaa and the new and old preview (3.1.41).
 5. Waiting for the owner: the "Theme" label and the XML/JSON work in the UI Theme Editor.
 6. Waiting for the owner: column resizing in the sample lists, which the owner reports not working.
 7. Later: the Windows twin of the library, set up together with Chrono Text's.

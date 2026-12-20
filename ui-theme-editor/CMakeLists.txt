@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# ui-theme-editor/CMakeLists.txt 3.1.38
+# ui-theme-editor/CMakeLists.txt 3.1.41
 
 # --- Version history ----------------------------------------------------
+# v3.1.41: The editor's own colour picker (colour_picker.cpp and its parts)
 # v3.1.38: The sample message boxes that do not block (sample_message.cpp)
 # v3.1.25: The 3-dot menu button of both sample windows (more_button.cpp)
 # v3.1.20: The editor's own General settings (editor_general.cpp)
@@ -23,6 +24,13 @@ add_library(chrono_ui_theme_editor_parts STATIC
     qt_platform.cpp
     sample_main_window.cpp
     sample_message.cpp
+    colour_picker.cpp
+    colour_grid.cpp
+    custom_colours.cpp
+    colour_field.cpp
+    colour_preview.cpp
+    colour_code_field.cpp
+    screen_colour_picking.cpp
     sample_settings_window.cpp
     sample_tree.cpp
     window_layout.cpp)

@@ -31,3 +31,4 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 27. [D-027](decisions/D-027.md) The sample message boxes of the UI Theme Editor do not block
 28. [D-028](decisions/D-028.md) One click shows all the colours of a row, a tab or a menu bar item
 29. [D-029](decisions/D-029.md) The tree of the sample main window is a fixed showcase
+30. [D-030](decisions/D-030.md) The UI Theme Editor has its own colour picker

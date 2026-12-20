@@ -19,6 +19,12 @@
 #include "click_to_find.h"
 #include "colour_editor_window.h"
 #include "colour_names.h"
+#include "colour_code_field.h"
+#include "colour_field.h"
+#include "colour_grid.h"
+#include "colour_picker.h"
+#include "colour_preview.h"
+#include "custom_colours.h"
 #include "element_roles.h"
 #include "sample_tree.h"
 #include "editor_general.h"
@@ -48,7 +54,11 @@
 #include <functional>
 #include <QCheckBox>
 #include <QGroupBox>
+#include <QClipboard>
+#include <QDialogButtonBox>
 #include <QColorDialog>
+#include <QMimeData>
+#include <QSpinBox>
 #include <QComboBox>
 #include <QFileDialog>
 #include <QLabel>
@@ -87,9 +97,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.40
+// test_ui_theme_editor.cpp 3.1.41
 
 // --- Version history ----------------------------------------------------
+// v3.1.41: The editor's own colour picker: the old picker tests answer it; its parts, the new and old preview, #rrggbbaa
 // v3.1.40: The fixed sample tree: five selected rows, one always blue, nothing changes, a gap below the rows
 // v3.1.39: One click on a row, a tab or a menu bar item shows all its colours (D-028)
 // v3.1.38: The disabled border of a disabled button or dropdown; the sample message boxes do not block
@@ -245,6 +256,15 @@ private slots:
     void aDisabledButtonOrDropdownFindsTheDisabledBorder();
     void aGroupRowATabAndAMenuBarItemShowAllTheirColours();
     void theSampleMessageBoxesDoNotBlockAndStayOpen();
+    void theColourPickerHasEveryPartAndAFixedSize();
+    void theColourGridsPickMoveAndTakeDrops();
+    void theColourFieldAndTheValueStripSetTheColour();
+    void theNumberFieldsStayInStep();
+    void thePreviewShowsTheNewColourAboveTheOld();
+    void theHtmlFieldTakesTheThemeFilesCodes();
+    void addToCustomColorsFillsTheCellsInTurn();
+    void pickScreenColorEndsWithEscAndPutsTheColourBack();
+    void escClosesThePickerAndPutsTheOldColourBack();
 
 private:
     QTemporaryDir m_folder;
@@ -656,6 +676,15 @@ QCheckBox* tickBoxOf(QPushButton* patch)
     return nullptr;
 }
 
+// `code` typed into the colour picker's HTML field, as a person types it.
+void typeCode(ColourPicker& picker, const QString& code)
+{
+    auto* field = picker.findChild<ColourCodeField*>(QStringLiteral("htmlCode"));
+    field->setFocus();
+    field->selectAll();
+    QTest::keyClicks(field, code);
+}
+
 // A click on `patch`, and `colour` chosen in the colour picker it opens; its row is ticked first.
 void pickColour(QPushButton* patch, const QColor& colour)
 {
@@ -663,9 +692,9 @@ void pickColour(QPushButton* patch, const QColor& colour)
         box->setChecked(true);
     QTimer answer;
     QObject::connect(&answer, &QTimer::timeout, [&answer, colour] {
-        if (auto* picker = qobject_cast<QColorDialog*>(QApplication::activeModalWidget())) {
+        if (auto* picker = qobject_cast<ColourPicker*>(QApplication::activeModalWidget())) {
             answer.stop();
-            picker->setCurrentColor(colour);
+            typeCode(*picker, chrono::uiThemeColourText(colour));
             QMetaObject::invokeMethod(picker, &QDialog::accept, Qt::QueuedConnection);
         }
     });
@@ -988,9 +1017,9 @@ void TestUiThemeEditor::thePickerShowsEachColourAtOnceAndCancelPutsItBack()
     QColor whileOpen;
     QTimer answer;
     QObject::connect(&answer, &QTimer::timeout, [&] {
-        if (auto* picker = qobject_cast<QColorDialog*>(QApplication::activeModalWidget())) {
+        if (auto* picker = qobject_cast<ColourPicker*>(QApplication::activeModalWidget())) {
             answer.stop();
-            picker->setCurrentColor(QColor(0x21, 0x43, 0x65));
+            typeCode(*picker, QStringLiteral("#214365"));
             whileOpen = shown.colour(role);
             QMetaObject::invokeMethod(picker, &QDialog::reject, Qt::QueuedConnection);
         }
@@ -2372,6 +2401,302 @@ void TestUiThemeEditor::aGroupRowATabAndAMenuBarItemShowAllTheirColours()
     QCOMPARE(item.name, QStringLiteral("Menu bar item"));
     QVERIFY(item.roles.contains(ColourRole::HoverFill) && item.roles.contains(ColourRole::SelectionBackground));
     QCOMPARE(item.part, (QList<ColourRole>{ColourRole::SelectionBackground, ColourRole::SelectionText}));
+}
+
+namespace {
+
+// Every custom colour white again: they are shared by every picker of the program.
+void whiteCustomColours()
+{
+    for (int cell = 0; cell < customColourCount(); ++cell)
+        setCustomColour(cell, Qt::white);
+}
+
+template<typename Part>
+Part* partOf(ColourPicker& picker, const char* name)
+{
+    return picker.findChild<Part*>(QLatin1String(name));
+}
+
+QSpinBox* numberOf(ColourPicker& picker, const char* name)
+{
+    return partOf<QSpinBox>(picker, name);
+}
+
+void showPicker(ColourPicker& picker)
+{
+    picker.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&picker));
+}
+
+} // namespace
+
+void TestUiThemeEditor::theColourPickerHasEveryPartAndAFixedSize()
+{
+    ColourPicker picker(QColor(0x10, 0x20, 0x30), QStringLiteral("Selection"));
+    showPicker(picker);
+    QCOMPARE(picker.windowTitle(), QStringLiteral("Selection"));
+    QStringList labels;
+    for (const QLabel* label : picker.findChildren<QLabel*>())
+        labels << label->text();
+    for (const char* text : {"&Basic colors", "&Custom colors", "Hu&e:", "&Sat:", "&Val:", "&Red:", "&Green:", "Bl&ue:",
+                             "A&lpha channel:", "&HTML:"})
+        QVERIFY2(labels.contains(QLatin1String(text)), text);
+    for (const char* name : {"basicColours", "customColours", "pickScreenColour", "addToCustomColours",
+                             "hueSaturationField", "valueStrip", "colourPreview", "htmlCode"})
+        QVERIFY2(picker.findChild<QWidget*>(QLatin1String(name)) != nullptr, name);
+    QCOMPARE(partOf<ColourGrid>(picker, "basicColours")->cellCount(), 48);
+    QCOMPARE(partOf<ColourGrid>(picker, "customColours")->cellCount(), 16);
+    // The size follows the contents and cannot be changed.
+    QCOMPARE(picker.layout()->sizeConstraint(), QLayout::SetFixedSize);
+    QCOMPARE(picker.minimumSize(), picker.maximumSize());
+    // The field and the strip are as high as each other; the strip is right of the field.
+    auto* field = partOf<HueSaturationField>(picker, "hueSaturationField");
+    auto* strip = partOf<ValueStrip>(picker, "valueStrip");
+    QCOMPARE(strip->height(), field->height());
+    QVERIFY(strip->x() > field->x() + field->width());
+}
+
+void TestUiThemeEditor::theColourGridsPickMoveAndTakeDrops()
+{
+    whiteCustomColours();
+    QColor opening = QColorDialog::standardColor(5);
+    opening.setAlpha(100);
+    ColourPicker picker(opening, QStringLiteral("Test"));
+    showPicker(picker);
+    auto* basic = partOf<ColourGrid>(picker, "basicColours");
+    auto* custom = partOf<ColourGrid>(picker, "customColours");
+    // Qt's standard colours, numbered column by column.
+    for (int cell = 0; cell < basic->cellCount(); ++cell)
+        QCOMPARE(basic->colourOf(cell), QColorDialog::standardColor(cell));
+    QCOMPARE(basic->cellRect(1).left(), basic->cellRect(0).left());
+    QVERIFY(basic->cellRect(1).top() > basic->cellRect(0).top());
+    // Opening on a basic colour selects its cell.
+    QCOMPARE(basic->current(), 5);
+    QCOMPARE(basic->selected(), 5);
+    // A click picks red, green and blue; the alpha stays.
+    QTest::mouseClick(basic, Qt::LeftButton, {}, basic->cellRect(7).center());
+    QCOMPARE(picker.colour().rgb(), QColorDialog::standardColor(7).rgb());
+    QCOMPARE(picker.colour().alpha(), 100);
+    // The arrow keys stop at the edges; Space selects.
+    basic->setFocus();
+    basic->setCurrent(0);
+    QTest::keyClick(basic, Qt::Key_Up);
+    QTest::keyClick(basic, Qt::Key_Left);
+    QCOMPARE(basic->current(), 0);
+    QTest::keyClick(basic, Qt::Key_Right);
+    QCOMPARE(basic->current(), 6);
+    QTest::keyClick(basic, Qt::Key_Down);
+    QCOMPARE(basic->current(), 7);
+    QTest::keyClick(basic, Qt::Key_Space);
+    QCOMPARE(basic->selected(), 7);
+    // Selecting in one grid clears the other.
+    QTest::mouseClick(custom, Qt::LeftButton, {}, custom->cellRect(2).center());
+    QCOMPARE(custom->selected(), 2);
+    QCOMPARE(basic->selected(), -1);
+    // A colour dropped on the custom grid goes into the cell under the mouse; the basic grid takes no drops.
+    QVERIFY(!basic->acceptDrops());
+    QMimeData data;
+    data.setColorData(QColor(0x12, 0x34, 0x56));
+    const QPoint cell3 = custom->cellRect(3).center();
+    QDragEnterEvent enter(cell3, Qt::CopyAction, &data, Qt::LeftButton, {});
+    QApplication::sendEvent(custom, &enter);
+    QDropEvent drop(QPointF(cell3), Qt::CopyAction, &data, Qt::LeftButton, {});
+    QApplication::sendEvent(custom, &drop);
+    QCOMPARE(customColour(3), QColor(0x12, 0x34, 0x56));
+    whiteCustomColours();
+}
+
+void TestUiThemeEditor::theColourFieldAndTheValueStripSetTheColour()
+{
+    ColourPicker picker(QColor::fromHsv(10, 20, 150), QStringLiteral("Test"));
+    showPicker(picker);
+    auto* field = partOf<HueSaturationField>(picker, "hueSaturationField");
+    auto* strip = partOf<ValueStrip>(picker, "valueStrip");
+    QTest::mouseClick(field, Qt::LeftButton, {}, field->placeOf(120, 200));
+    QVERIFY(qAbs(numberOf(picker, "hue")->value() - 120) <= 2);
+    QVERIFY(qAbs(numberOf(picker, "saturation")->value() - 200) <= 2);
+    // The value stays as it is.
+    QCOMPARE(numberOf(picker, "value")->value(), 150);
+    // The right edge is hue 0; points outside are clamped to the edges.
+    QTest::mouseClick(field, Qt::LeftButton, {}, QPoint(field->width() - 2, field->height() / 2));
+    QCOMPARE(numberOf(picker, "hue")->value(), 0);
+    QTest::mouseClick(field, Qt::LeftButton, {}, QPoint(-30, -30));
+    QCOMPARE(numberOf(picker, "hue")->value(), 359);
+    QCOMPARE(numberOf(picker, "saturation")->value(), 255);
+    // The strip sets the value; hue and saturation stay.
+    QTest::mouseClick(strip, Qt::LeftButton, {}, QPoint(strip->width() / 3, strip->heightOf(100)));
+    QVERIFY(qAbs(numberOf(picker, "value")->value() - 100) <= 2);
+    QCOMPARE(numberOf(picker, "hue")->value(), 359);
+    QCOMPARE(numberOf(picker, "saturation")->value(), 255);
+}
+
+void TestUiThemeEditor::theNumberFieldsStayInStep()
+{
+    ColourPicker picker(QColor(0x10, 0x20, 0x30), QStringLiteral("Test"));
+    QList<QColor> changes;
+    connect(&picker, &ColourPicker::colourChanged, this, [&changes](const QColor& colour) { changes << colour; });
+    showPicker(picker);
+    numberOf(picker, "saturation")->setValue(255);
+    numberOf(picker, "value")->setValue(255);
+    numberOf(picker, "hue")->setValue(120);
+    QCOMPARE(numberOf(picker, "red")->value(), 0);
+    QCOMPARE(numberOf(picker, "green")->value(), 255);
+    QCOMPARE(numberOf(picker, "blue")->value(), 0);
+    QCOMPARE(partOf<QLineEdit>(picker, "htmlCode")->text(), QStringLiteral("#00ff00"));
+    numberOf(picker, "red")->setValue(255);
+    QCOMPARE(numberOf(picker, "hue")->value(), 60);
+    // A grey has no hue: hue 0.
+    numberOf(picker, "green")->setValue(255);
+    numberOf(picker, "blue")->setValue(255);
+    QCOMPARE(numberOf(picker, "hue")->value(), 0);
+    QCOMPARE(numberOf(picker, "saturation")->value(), 0);
+    // Alpha changes only the alpha.
+    numberOf(picker, "alpha")->setValue(64);
+    QCOMPARE(picker.colour(), QColor(255, 255, 255, 64));
+    QCOMPARE(partOf<QLineEdit>(picker, "htmlCode")->text(), QStringLiteral("#ffffff40"));
+    // Every change was reported, the last one being the colour shown.
+    QCOMPARE(changes.last(), QColor(255, 255, 255, 64));
+}
+
+void TestUiThemeEditor::thePreviewShowsTheNewColourAboveTheOld()
+{
+    const QColor old(0x10, 0x20, 0x30);
+    ColourPicker picker(old, QStringLiteral("Test"));
+    QColor reported;
+    connect(&picker, &ColourPicker::colourChanged, this, [&reported](const QColor& colour) { reported = colour; });
+    showPicker(picker);
+    auto* preview = partOf<ColourPreview>(picker, "colourPreview");
+    typeCode(picker, QStringLiteral("#c0d0e0"));
+    QImage image = preview->grab().toImage();
+    const qreal ratio = image.devicePixelRatio();
+    const auto pixel = [&image, ratio](const QPoint& place) { return image.pixelColor((QPointF(place) * ratio).toPoint()); };
+    QCOMPARE(pixel(preview->newHalf().center()), QColor(0xc0, 0xd0, 0xe0));
+    QCOMPARE(pixel(preview->oldHalf().center()), old);
+    // A see-through colour shows the checkerboard behind it: light and dark squares.
+    typeCode(picker, QStringLiteral("#00000000"));
+    image = preview->grab().toImage();
+    const QPoint corner = preview->newHalf().topLeft() + QPoint(2, 2);
+    const QPoint nextSquare = corner + QPoint(chrono::scaledSize(8), 0);
+    QVERIFY(pixel(corner) != pixel(nextSquare));
+    QCOMPARE(pixel(preview->oldHalf().center()), old);
+    // A click on the bottom half puts the old colour back, everywhere.
+    QTest::mouseClick(preview, Qt::LeftButton, {}, preview->oldHalf().center());
+    QCOMPARE(picker.colour(), old);
+    QCOMPARE(reported, old);
+    QCOMPARE(partOf<QLineEdit>(picker, "htmlCode")->text(), QStringLiteral("#102030"));
+    // A click on the top half changes nothing.
+    typeCode(picker, QStringLiteral("#405060"));
+    QTest::mouseClick(preview, Qt::LeftButton, {}, preview->newHalf().center());
+    QCOMPARE(picker.colour(), QColor(0x40, 0x50, 0x60));
+}
+
+void TestUiThemeEditor::theHtmlFieldTakesTheThemeFilesCodes()
+{
+    ColourPicker picker(QColor(0x10, 0x20, 0x30), QStringLiteral("Test"));
+    showPicker(picker);
+    auto* field = partOf<QLineEdit>(picker, "htmlCode");
+    QCOMPARE(field->text(), QStringLiteral("#102030"));
+    typeCode(picker, QStringLiteral("#11223380"));
+    QCOMPARE(picker.colour(), QColor(0x11, 0x22, 0x33, 128));
+    QCOMPARE(numberOf(picker, "alpha")->value(), 128);
+    typeCode(picker, QStringLiteral("AABBCC"));
+    QCOMPARE(picker.colour(), QColor(0xaa, 0xbb, 0xcc));
+    typeCode(picker, QStringLiteral("#123456"));
+    typeCode(picker, QStringLiteral("#abc"));
+    QCOMPARE(picker.colour(), QColor(0xaa, 0xbb, 0xcc));
+    // Shown lower case, with the alpha when it is not 255.
+    typeCode(picker, QStringLiteral("#112233"));
+    numberOf(picker, "alpha")->setValue(64);
+    QCOMPARE(field->text(), QStringLiteral("#11223340"));
+    // An incomplete code changes nothing; Enter puts the code back and does not close the picker.
+    typeCode(picker, QStringLiteral("#12"));
+    QCOMPARE(picker.colour(), QColor(0x11, 0x22, 0x33, 64));
+    QTest::keyClick(field, Qt::Key_Return);
+    QCOMPARE(field->text(), QStringLiteral("#11223340"));
+    QVERIFY(picker.isVisible());
+    QCOMPARE(picker.result(), 0);
+    // No other letter can be typed.
+    QTest::keyClick(field, Qt::Key_End);
+    QTest::keyClicks(field, QStringLiteral("g"));
+    QCOMPARE(field->text(), QStringLiteral("#11223340"));
+    // A pasted code with spaces around it is taken.
+    QApplication::clipboard()->setText(QStringLiteral("  #ABCDEF  "));
+    field->selectAll();
+    QTest::keyClick(field, Qt::Key_V, Qt::ControlModifier);
+    QCOMPARE(picker.colour(), QColor(0xab, 0xcd, 0xef));
+}
+
+void TestUiThemeEditor::addToCustomColorsFillsTheCellsInTurn()
+{
+    whiteCustomColours();
+    ColourPicker picker(QColor(0x10, 0x20, 0x30, 0x40), QStringLiteral("Test"));
+    showPicker(picker);
+    auto* add = partOf<QPushButton>(picker, "addToCustomColours");
+    auto* custom = partOf<ColourGrid>(picker, "customColours");
+    add->click();
+    QCOMPARE(customColour(0), QColor(0x10, 0x20, 0x30, 0x40));
+    typeCode(picker, QStringLiteral("#405060"));
+    add->click();
+    QCOMPARE(customColour(1), QColor(0x40, 0x50, 0x60));
+    // A cell made current is next; after the 16th comes the 1st.
+    QTest::mouseClick(custom, Qt::LeftButton, {}, custom->cellRect(15).center());
+    typeCode(picker, QStringLiteral("#708090"));
+    add->click();
+    add->click();
+    QCOMPARE(customColour(15), QColor(0x70, 0x80, 0x90));
+    QCOMPARE(customColour(0), QColor(0x70, 0x80, 0x90));
+    whiteCustomColours();
+}
+
+void TestUiThemeEditor::pickScreenColorEndsWithEscAndPutsTheColourBack()
+{
+    ColourPicker picker(QColor(0x10, 0x20, 0x30), QStringLiteral("Test"));
+    showPicker(picker);
+    auto* pick = partOf<QPushButton>(picker, "pickScreenColour");
+    if (!pick->isVisible())
+        QSKIP("This desktop does not let a program read the screen.");
+    auto* text = partOf<QLabel>(picker, "pickScreenText");
+    QVERIFY(text->text().isEmpty());
+    pick->click();
+    QVERIFY(!pick->isEnabled());
+    QVERIFY(!partOf<QPushButton>(picker, "addToCustomColours")->isEnabled());
+    for (const QAbstractButton* button : picker.findChild<QDialogButtonBox*>()->buttons())
+        QVERIFY(!button->isEnabled());
+    QVERIFY(text->text().startsWith(QStringLiteral("Cursor at ")));
+    QVERIFY(text->text().endsWith(QStringLiteral("\nPress ESC to cancel")));
+    QTest::keyClick(&picker, Qt::Key_Escape);
+    QCOMPARE(picker.colour(), QColor(0x10, 0x20, 0x30));
+    QVERIFY(picker.isVisible());
+    QVERIFY(pick->isEnabled());
+    QVERIFY(text->text().isEmpty());
+}
+
+void TestUiThemeEditor::escClosesThePickerAndPutsTheOldColourBack()
+{
+    ColourEditorWindow editor(true);
+    ColourTable shown = ColourTable::dark();
+    editor.setWhenChanged([&shown](const ColourTable& colours) { shown = colours; });
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    QPushButton* patch = firstRolePatch(editor);
+    if (QCheckBox* box = tickBoxOf(patch))
+        box->setChecked(true);
+    const ColourTable before = shown;
+    QColor whileOpen;
+    QTimer answer;
+    QObject::connect(&answer, &QTimer::timeout, [&] {
+        if (auto* picker = qobject_cast<ColourPicker*>(QApplication::activeModalWidget())) {
+            answer.stop();
+            typeCode(*picker, QStringLiteral("#21436580"));
+            whileOpen = picker->colour();
+            QTest::keyClick(picker, Qt::Key_Escape);
+        }
+    });
+    answer.start(20);
+    patch->click();
+    QCOMPARE(whileOpen, QColor(0x21, 0x43, 0x65, 0x80));
+    QVERIFY(shown == before);
 }
 
 QTEST_MAIN(TestUiThemeEditor)

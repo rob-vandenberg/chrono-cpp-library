@@ -1,6 +1,7 @@
 # Status of Chrono Cpp Library
 
-Version 3.1.40 is pushed: the tree of the sample main window in the UI Theme Editor is a fixed showcase, with one
+Version 3.1.41 is pushed: the UI Theme Editor has its own colour picker, whose HTML field takes #rrggbbaa
+and whose preview box shows the new colour above the old one. Before it, 3.1.40: the tree of the sample main window in the UI Theme Editor is a fixed showcase, with one
 row always blue, four grey selected rows and an empty part below the rows. Before it, 3.1.39: in the UI Theme Editor, one click on a row, a tab or a menu bar item shows all its colours,
 with the state after the click framed. Before it, 3.1.38: disabled buttons and dropdowns have a border colour of their own, and the sample message
 boxes of the UI Theme Editor no longer block. Before it, 3.1.37: a busy progress bar is drawn in its own colours too, with a moving block. Before it,

@@ -54,6 +54,14 @@ The tree of the sample main window is a fixed showcase: 192.0.2.20 is always the
 no selection, focus, open or closed group or sort order; the mouse still shows Hover. Its rows end two rows above the
 bottom of the list, so a click on the empty background below them shows the list's background.
 
+A click on a colour patch opens the editor's own colour picker (D-030). Its parts are those of the usual Qt colour
+picker: basic and custom colours, Pick Screen Color, the hue and saturation field with the value strip, the number
+fields and the HTML field. The HTML field takes the theme files' codes: #rrggbbaa, #rrggbb or #rgb, with or without
+"#"; a complete code shows at once, and Enter puts back the code of the colour shown without closing the picker. The
+preview box shows the new colour in its top half and the old one in its bottom half, over a checkerboard; a click on
+the bottom half puts the old colour back. The custom colours keep their alpha while the program runs. Every change
+shows at once in the editor and the sample windows; Cancel, Esc and the close button put the old colour back.
+
 One click on a row of a list, tree or table shows every colour a row can have: its background (and alternate or
 group row), text, border, Hover, Selected and Selection, and the tick box where it has one. The frame goes on the
 state the row has after the click, so the answer never depends on which window had the focus before. A tab shows Tab

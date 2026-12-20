@@ -19,6 +19,7 @@
 #include "colour_editor_window.h"
 
 #include "colour_names.h"
+#include "colour_picker.h"
 
 #include "chrono/look/program_scale.h"
 #include "chrono/look/ui_theme_file.h"
@@ -28,7 +29,6 @@
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QCloseEvent>
-#include <QColorDialog>
 #include <QDir>
 #include <QFileDialog>
 #include <QGroupBox>
@@ -49,9 +49,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 3.1.36
+// colour_editor_window.cpp 3.1.41
 
 // --- Version history ----------------------------------------------------
+// v3.1.41: The colour patches open the editor's own colour picker (D-030)
 // v3.1.36: The title names the clicked element; a progress bar shows all its colours, its part clicked framed
 // v3.1.35: Click to find shows one view, "Clicked item", of every row the item uses, in blocks per group; Reset
 //          Defaults; Undo and Redo per theme (10 steps); Ctrl+A and Ctrl+Shift+A; a role that follows a role names it
@@ -588,17 +589,15 @@ void ColourEditorWindow::changedByHand()
 QColor ColourEditorWindow::chooseColour(const QColor& old, const QString& title,
                                         const std::function<void(const QColor&)>& show)
 {
-    QColorDialog picker(old, this);
-    picker.setWindowTitle(title);
-    // Any colour may be partly see-through.
-    picker.setOption(QColorDialog::ShowAlphaChannel);
+    // The editor's own picker (D-030): any colour may be partly see-through.
+    ColourPicker picker(old, title, this);
     // Every colour the picker shows, shown at once in the editor and the sample windows.
-    connect(&picker, &QColorDialog::currentColorChanged, this, [this, &show](const QColor& colour) {
+    connect(&picker, &ColourPicker::colourChanged, this, [this, &show](const QColor& colour) {
         show(colour);
         changed();
     });
     if (picker.exec() == QDialog::Accepted)
-        return picker.selectedColor();
+        return picker.colour();
     // Cancel, or the picker closed: the old colour back everywhere.
     show(old);
     changed();

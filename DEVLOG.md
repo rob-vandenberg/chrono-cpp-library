@@ -55,3 +55,6 @@ Append-only: one entry per finished task.
 42. 2026-12-20, 3.1.40: The sample main window's tree is a fixed showcase (D-029): 192.0.2.20 always blue through the
     view property chronoShowsFocus that ScaledStyle reads; five selected rows; no clicks or keys change it; 21 devices,
     two rows of empty background below them.
+43. 2026-12-20, 3.1.41: The editor's own colour picker (D-030), built clean room from a specification in our own
+    words: the HTML field takes #rrggbbaa, the preview box shows new above old over a checkerboard, a click on the old
+    half puts it back. Qt's shared custom colours keep no alpha, so the custom colours are kept by the editor itself.
