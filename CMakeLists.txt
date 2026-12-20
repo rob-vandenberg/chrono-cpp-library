@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 3.1.17 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 3.1.18 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 3.1.17
+# CMakeLists.txt 3.1.18
 
 # --- Version history ----------------------------------------------------
+# v3.1.18: The colour editor: Foreground and Background columns; the code names in each caption
 # v3.1.17: The colour editor: a text and its background on one row, a preview of each text
 # v3.1.16: The colour editor: every role a plain colour patch; roles saved as plain colours
 # v3.1.15: The preview panel behaves as Chrono IP Scanner's; the UI Theme Editor round 3

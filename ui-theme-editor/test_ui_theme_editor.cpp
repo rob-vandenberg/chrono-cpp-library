@@ -70,9 +70,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.17
+// test_ui_theme_editor.cpp 3.1.18
 
 // --- Version history ----------------------------------------------------
+// v3.1.18: The Foreground and Background columns; the code names in the captions
 // v3.1.17: A text and its background on one row; the preview of a text
 // v3.1.16: A click on a role's patch chooses its colour
 // v3.1.15: The (i), the menu and the handle bar in step; the handle bar right of the list; a Settings page widens; the
@@ -151,6 +152,8 @@ private slots:
     void aClickOnARolesPatchChoosesItsColour();
     void aTextAndItsBackgroundShareOneRow();
     void aTextShowsAPreviewOnItsBackground();
+    void thePatchesStandUnderForegroundAndBackground();
+    void aCaptionShowsTheRolesCodeNames();
     void theWindowsOpenInTheFirstLayoutAndKeepTheirPlaces();
     void theDetailsButtonTheMenuAndTheHandleBarAreOneSwitch();
     void theHandleBarStandsRightOfTheListInBothWindows();
@@ -477,7 +480,7 @@ QPushButton* firstRolePatch(ColourEditorWindow& editor)
 {
     editor.findChild<QListWidget*>()->setCurrentRow(1);
     for (QPushButton* button : editor.findChildren<QPushButton*>()) {
-        if (button->toolTip() == QStringLiteral("Choose the colour"))
+        if (button->toolTip() == QStringLiteral("Foreground colour") || button->toolTip() == QStringLiteral("Background colour"))
             return button;
     }
     return nullptr;
@@ -560,7 +563,7 @@ void TestUiThemeEditor::aTextAndItsBackgroundShareOneRow()
     QWidget* row = editor.roleLabel(ColourRole::SelectionText);
     QVERIFY(row != nullptr);
     QCOMPARE(editor.roleLabel(ColourRole::SelectionBackground), row);
-    QCOMPARE(qobject_cast<QLabel*>(row)->text(), QStringLiteral("Selection"));
+    QCOMPARE(qobject_cast<QLabel*>(row)->text(), QStringLiteral("Selection (SelectionText, SelectionBackground)"));
     const QList<QPushButton*> patches = patchesBeside(editor, row);
     QCOMPARE(patches.size(), 2);
     // The text first, then its background.
@@ -597,6 +600,50 @@ void TestUiThemeEditor::aTextShowsAPreviewOnItsBackground()
     editor.findChild<QListWidget*>()->setCurrentRow(9);
     QCoreApplication::processEvents();
     QVERIFY(editor.findChildren<QWidget*>(QStringLiteral("textPreview")).isEmpty());
+}
+
+void TestUiThemeEditor::thePatchesStandUnderForegroundAndBackground()
+{
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    // The group "Window": its background and its preview tab's arrow.
+    editor.findChild<QListWidget*>()->setCurrentRow(1);
+    QCoreApplication::processEvents();
+    QLabel* foreground = nullptr;
+    QLabel* background = nullptr;
+    int headings = 0;
+    for (QLabel* label : editor.findChildren<QLabel*>()) {
+        if (label->text() == QStringLiteral("Foreground"))
+            foreground = label, ++headings;
+        if (label->text() == QStringLiteral("Background"))
+            background = label, ++headings;
+    }
+    // Once each, at the top, and no other heading in front of a patch.
+    QCOMPARE(headings, 2);
+    QVERIFY(foreground->y() < editor.roleLabel(ColourRole::WindowBackground)->y());
+    const QList<QPushButton*> windowBackground = patchesBeside(editor, editor.roleLabel(ColourRole::WindowBackground));
+    QCOMPARE(windowBackground.size(), 1);
+    QCOMPARE(windowBackground.at(0)->toolTip(), QStringLiteral("Background colour"));
+    QVERIFY(qAbs(windowBackground.at(0)->geometry().center().x() - background->geometry().center().x()) <= 2);
+    const QList<QPushButton*> arrow = patchesBeside(editor, editor.roleLabel(ColourRole::PreviewTabArrow));
+    QCOMPARE(arrow.size(), 1);
+    QCOMPARE(arrow.at(0)->toolTip(), QStringLiteral("Foreground colour"));
+    QVERIFY(qAbs(arrow.at(0)->geometry().center().x() - foreground->geometry().center().x()) <= 2);
+}
+
+void TestUiThemeEditor::aCaptionShowsTheRolesCodeNames()
+{
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    // The group "Tooltip and menu".
+    editor.findChild<QListWidget*>()->setCurrentRow(8);
+    QCoreApplication::processEvents();
+    QCOMPARE(qobject_cast<QLabel*>(editor.roleLabel(ColourRole::TooltipText))->text(),
+             QStringLiteral("Tooltip (TooltipText, TooltipBackground)"));
+    QCOMPARE(qobject_cast<QLabel*>(editor.roleLabel(ColourRole::MenuBackground))->text(),
+             QStringLiteral("Menu and dropdown list background (MenuBackground)"));
 }
 
 void TestUiThemeEditor::theDetailsButtonTheMenuAndTheHandleBarAreOneSwitch()

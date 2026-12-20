@@ -25,9 +25,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// colour_names.h 3.1.17
+// colour_names.h 3.1.18
 
 // --- Version history ----------------------------------------------------
+// v3.1.18: The code names of the roles; which roles are foreground colours
 // v3.1.17: Text and background on one row; the background a text sits on, for its preview
 // v3.1.13: Initial release: the names of the colours as the UI Theme Editor shows them
 
@@ -41,6 +42,10 @@ QList<RoleGroup> roleGroups();
 QString roleName(chrono::ColourRole role);
 QString baseColourName(chrono::BaseColour base);
 
+// The role's name in the code (chrono::ColourRole), as the colour editor shows it after the name.
+QString roleCodeName(chrono::ColourRole role);
+// A colour drawn on top of something (a text, an icon, a mark), shown in the Foreground column.
+bool isForeground(chrono::ColourRole role);
 // A text role shown on one row with its background (selection, tooltip, button): that background.
 std::optional<chrono::ColourRole> pairedBackground(chrono::ColourRole text);
 // The name of such a row.

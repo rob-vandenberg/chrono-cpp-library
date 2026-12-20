@@ -56,7 +56,9 @@ It builds the library and the editor when needed, then starts with the dark UI t
 3. Every other group holds **roles**: what an element on screen is painted with. Each role is its name and one colour
    patch: click the patch to choose its colour, and the samples change at once. A text with a background of its own
    (selection, tooltip, button) has both patches on one row, the text first; every text shows "Sample text" in its
-   colour on the background it sits on. Hover the sample windows to see the hover colours.
+   colour on the background it sits on. The patches stand in two columns, **Foreground** and **Background**, and
+   each caption ends with the role's name in the code, e.g. "Tooltip (TooltipText, TooltipBackground)". Hover the
+   sample windows to see the hover colours.
 4. **Save...** writes the UI theme to a file of your choice, every role as a plain colour; **Load...** reads one back.
 
 ## The UI theme file

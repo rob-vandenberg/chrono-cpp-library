@@ -22,12 +22,89 @@
 // colour_names.cpp 3.1.14
 
 // --- Version history ----------------------------------------------------
+// v3.1.18: The code names of the roles; which roles are foreground colours
 // v3.1.17: Text and background on one row; the background a text sits on, for its preview
 // v3.1.14: The splitter dots and the preview tab and its arrow
 // v3.1.13: Initial release: the names of the colours as the UI Theme Editor shows them
 
 using chrono::BaseColour;
 using chrono::ColourRole;
+
+QString roleCodeName(ColourRole role)
+{
+    switch (role) {
+    case ColourRole::WindowBackground: return QStringLiteral("WindowBackground");
+    case ColourRole::WindowSeparator: return QStringLiteral("WindowSeparator");
+    case ColourRole::SplitterBar: return QStringLiteral("SplitterBar");
+    case ColourRole::SplitterGrip: return QStringLiteral("SplitterGrip");
+    case ColourRole::PreviewTab: return QStringLiteral("PreviewTab");
+    case ColourRole::PreviewTabArrow: return QStringLiteral("PreviewTabArrow");
+    case ColourRole::GroupBorder: return QStringLiteral("GroupBorder");
+    case ColourRole::Text: return QStringLiteral("Text");
+    case ColourRole::TextInFields: return QStringLiteral("TextInFields");
+    case ColourRole::TextPlaceholder: return QStringLiteral("TextPlaceholder");
+    case ColourRole::TextSecondary: return QStringLiteral("TextSecondary");
+    case ColourRole::TextDisabled: return QStringLiteral("TextDisabled");
+    case ColourRole::TextAlarm: return QStringLiteral("TextAlarm");
+    case ColourRole::TextLink: return QStringLiteral("TextLink");
+    case ColourRole::TextVisited: return QStringLiteral("TextVisited");
+    case ColourRole::SelectionBackground: return QStringLiteral("SelectionBackground");
+    case ColourRole::SelectionText: return QStringLiteral("SelectionText");
+    case ColourRole::FocusRing: return QStringLiteral("FocusRing");
+    case ColourRole::ButtonBackground: return QStringLiteral("ButtonBackground");
+    case ColourRole::ButtonTop: return QStringLiteral("ButtonTop");
+    case ColourRole::ButtonBottom: return QStringLiteral("ButtonBottom");
+    case ColourRole::ButtonPressed: return QStringLiteral("ButtonPressed");
+    case ColourRole::ButtonBorder: return QStringLiteral("ButtonBorder");
+    case ColourRole::ButtonText: return QStringLiteral("ButtonText");
+    case ColourRole::FieldBackground: return QStringLiteral("FieldBackground");
+    case ColourRole::FieldAlternateRow: return QStringLiteral("FieldAlternateRow");
+    case ColourRole::FieldBorder: return QStringLiteral("FieldBorder");
+    case ColourRole::ListBorder: return QStringLiteral("ListBorder");
+    case ColourRole::GroupRowBackground: return QStringLiteral("GroupRowBackground");
+    case ColourRole::HeaderTop: return QStringLiteral("HeaderTop");
+    case ColourRole::HeaderBottom: return QStringLiteral("HeaderBottom");
+    case ColourRole::HeaderBorder: return QStringLiteral("HeaderBorder");
+    case ColourRole::TooltipBackground: return QStringLiteral("TooltipBackground");
+    case ColourRole::TooltipText: return QStringLiteral("TooltipText");
+    case ColourRole::MenuBackground: return QStringLiteral("MenuBackground");
+    case ColourRole::ScrollbarGroove: return QStringLiteral("ScrollbarGroove");
+    case ColourRole::ScrollbarHandle: return QStringLiteral("ScrollbarHandle");
+    case ColourRole::ScrollbarHandleHover: return QStringLiteral("ScrollbarHandleHover");
+    case ColourRole::SliderGroove: return QStringLiteral("SliderGroove");
+    case ColourRole::SliderFill: return QStringLiteral("SliderFill");
+    case ColourRole::SliderHandle: return QStringLiteral("SliderHandle");
+    case ColourRole::SliderTick: return QStringLiteral("SliderTick");
+    case ColourRole::IndicatorBorder: return QStringLiteral("IndicatorBorder");
+    case ColourRole::IndicatorInside: return QStringLiteral("IndicatorInside");
+    case ColourRole::IndicatorMark: return QStringLiteral("IndicatorMark");
+    case ColourRole::Icon: return QStringLiteral("Icon");
+    case ColourRole::MessageDanger: return QStringLiteral("MessageDanger");
+    case ColourRole::KeyFree: return QStringLiteral("KeyFree");
+    case ColourRole::KeyTaken: return QStringLiteral("KeyTaken");
+    case ColourRole::EdgeLight: return QStringLiteral("EdgeLight");
+    case ColourRole::EdgeMidlight: return QStringLiteral("EdgeMidlight");
+    case ColourRole::EdgeMid: return QStringLiteral("EdgeMid");
+    case ColourRole::EdgeDark: return QStringLiteral("EdgeDark");
+    case ColourRole::EdgeShadow: return QStringLiteral("EdgeShadow");
+    }
+    return {};
+}
+
+bool isForeground(ColourRole role)
+{
+    // A text, or a mark drawn on top of something: an icon, an arrow, dots, tick marks.
+    switch (role) {
+    case ColourRole::Icon:
+    case ColourRole::IndicatorMark:
+    case ColourRole::PreviewTabArrow:
+    case ColourRole::SplitterGrip:
+    case ColourRole::SliderTick:
+        return true;
+    default:
+        return backgroundOfText(role).has_value();
+    }
+}
 
 std::optional<ColourRole> pairedBackground(ColourRole text)
 {

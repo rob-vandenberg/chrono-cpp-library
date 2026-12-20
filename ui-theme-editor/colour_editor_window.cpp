@@ -41,9 +41,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 3.1.17
+// colour_editor_window.cpp 3.1.18
 
 // --- Version history ----------------------------------------------------
+// v3.1.18: Foreground and Background columns, named once; the code names in each caption
 // v3.1.17: A text and its background on one row; a preview of each text
 // v3.1.16: Every role row is its name and one colour patch; a click chooses its colour
 // v3.1.15: Buttons that bring back the sample windows; closing closes the program, asking to save changes first
@@ -103,7 +104,6 @@ public:
     void setColour(const QColor& colour)
     {
         m_colour = colour;
-        setToolTip(colour.name());
         update();
     }
 
@@ -347,8 +347,11 @@ void ColourEditorWindow::showGroup(int group)
             if (!rows.contains(text))
                 rows.append(text);
         }
+        // The two patch columns, named once at the top.
+        m_rows->addWidget(new QLabel(QStringLiteral("Foreground"), m_page), 0, 1, Qt::AlignHCenter);
+        m_rows->addWidget(new QLabel(QStringLiteral("Background"), m_page), 0, 2, Qt::AlignHCenter);
         for (int i = 0; i < rows.size(); ++i)
-            addRoleRow(i, rows.at(i));
+            addRoleRow(i + 1, rows.at(i));
         // Scrolled to the first highlighted row, once the page has its rows.
         for (const ColourRole role : roles) {
             if (m_found.contains(role)) {
@@ -385,7 +388,10 @@ void ColourEditorWindow::addBaseRow(int row, BaseColour base)
 void ColourEditorWindow::addRoleRow(int row, ColourRole role)
 {
     const std::optional<ColourRole> background = pairedBackground(role);
-    auto* name = new QLabel(background ? pairName(role) : roleName(role), m_page);
+    // The name, and after it the role's name in the code.
+    const QString codes = background ? roleCodeName(role) + QStringLiteral(", ") + roleCodeName(*background)
+                                     : roleCodeName(role);
+    auto* name = new QLabel(QStringLiteral("%1 (%2)").arg(background ? pairName(role) : roleName(role), codes), m_page);
     m_roleLabels.insert(role, name);
     if (background)
         m_roleLabels.insert(*background, name);
@@ -413,16 +419,17 @@ void ColourEditorWindow::addRoleRow(int row, ColourRole role)
         if (preview != nullptr)
             preview->setColours(edited().colour(role), edited().colour(*sitsOn));
     };
-    // One colour patch per colour, the text first: a click chooses that role's own colour.
-    QList<ColourRole> patches{role};
+    // One colour patch per colour, each in its column: a click chooses that role's own colour.
+    QList<std::pair<ColourRole, bool>> patches;
     if (background)
-        patches.append(*background);
-    for (int column = 0; column < patches.size(); ++column) {
-        const ColourRole patched = patches.at(column);
+        patches = {{role, true}, {*background, false}};
+    else
+        patches = {{role, isForeground(role)}};
+    for (const auto& [patched, foreground] : patches) {
         auto* swatch = new Swatch(m_page);
         swatch->setColour(edited().colour(patched));
-        swatch->setToolTip(QStringLiteral("Choose the colour"));
-        m_rows->addWidget(swatch, row, 1 + column);
+        swatch->setToolTip(foreground ? QStringLiteral("Foreground colour") : QStringLiteral("Background colour"));
+        m_rows->addWidget(swatch, row, foreground ? 1 : 2, Qt::AlignHCenter);
         connect(swatch, &QPushButton::clicked, this, [this, patched, swatch, showPreview] {
             const QColor chosen = QColorDialog::getColor(edited().colour(patched), this, roleName(patched));
             if (!chosen.isValid())
