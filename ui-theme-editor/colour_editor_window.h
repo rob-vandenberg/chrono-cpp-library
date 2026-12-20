@@ -37,9 +37,10 @@ class QUndoStack;
 class QToolButton;
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.h 3.1.36
+// colour_editor_window.h 3.1.43
 
 // --- Version history ----------------------------------------------------
+// v3.1.43: The file name in the title; the code names and "follows …" can be hidden (D-032)
 // v3.1.36: showElement: the clicked element's name in the title; only its part framed
 // v3.1.35: Click to find shows one view of every row the item uses; Reset Defaults; Undo and Redo per theme;
 //          Ctrl+A and Ctrl+Shift+A tick and untick every row shown
@@ -65,7 +66,11 @@ public:
 
     // Load and Save without their file dialogs; false with the reason in words.
     bool load(const QString& path, QString* problem);
-    bool save(const QString& path, QString* problem) const;
+    // Whether every section shows the code names after a row's name, and the "follows …" text of a row that follows
+    // its base colours (D-032).
+    void showRowTexts(bool codeNames, bool follows);
+    // Writes the theme being edited to `path`; the title then names that file.
+    bool save(const QString& path, QString* problem);
 
     // Click to find: one view, "Clicked item", shows every row the element of a sample window uses, in blocks in the
     // order of the list on the left, each under its group's name; the colours it uses are highlighted, the groups that
@@ -123,6 +128,8 @@ private:
     QUndoStack* history() const;
     bool unsaved(bool dark) const;
     void updateResetButton();
+    // The title names the file of the theme being edited, or the built-in theme (D-032).
+    void updateTitle();
     // The colour picker: every colour it shows is shown at once everywhere (`show`); Cancel puts `old` back. The colour
     // chosen with OK, or none.
     QColor chooseColour(const QColor& old, const QString& title, const std::function<void(const QColor&)>& show);
@@ -143,6 +150,11 @@ private:
     QList<chrono::ColourRole> m_found;
     QList<chrono::ColourRole> m_framed;
     QString m_clickedName;
+    // The name of the file each theme was last loaded from or saved to; empty for the built-in theme.
+    QString m_darkFile;
+    bool m_showCodeNames = true;
+    bool m_showFollows = true;
+    QString m_lightFile;
     QHash<chrono::ColourRole, QWidget*> m_roleLabels;
     std::optional<chrono::BaseColour> m_foundBase;
     QHash<chrono::BaseColour, QWidget*> m_baseLabels;

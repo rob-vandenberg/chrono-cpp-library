@@ -42,9 +42,10 @@
 
 
 // --- Version ------------------------------------------------------------
-// main.cpp 3.1.20
+// main.cpp 3.1.43
 
 // --- Version history ----------------------------------------------------
+// v3.1.43: The editor shows or hides the code names and the "follows …" texts as its settings say (D-032)
 // v3.1.20: The cogwheel opens the editor's own Settings window; a factory reset starts the editor again
 // v3.1.15: The editor brings back the sample windows and closes them with it; on Wayland through Xwayland
 // v3.1.14: The first layout, every window keeps its place, click to find
@@ -90,7 +91,9 @@ int main(int argc, char* argv[])
                                    [&startAgain] {
                                        startAgain = true;
                                        QApplication::exit(0);
-                                   }});
+                                   },
+                               .showRowTexts =
+                                   [&editor](bool codeNames, bool follows) { editor.showRowTexts(codeNames, follows); }});
         editorSettings.reset(makeEditorSettings(&settings, general));
         chrono::giveOwnColours(editorSettings.get(), chrono::coloursOf(&editor));
         editor.setEditorSettings(editorSettings.get());

@@ -20,6 +20,7 @@
 
 #include "colour_names.h"
 #include "colour_picker.h"
+#include "code_name_tip.h"
 
 #include "chrono/look/program_scale.h"
 #include "chrono/look/ui_theme_file.h"
@@ -31,6 +32,7 @@
 #include <QCloseEvent>
 #include <QDir>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QGroupBox>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -49,9 +51,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 3.1.41
+// colour_editor_window.cpp 3.1.43
 
 // --- Version history ----------------------------------------------------
+// v3.1.43: Base colour patches in one column; the file name in the title; code names and "follows …" can be hidden, the code names then in a tooltip a click copies (D-032)
 // v3.1.41: The colour patches open the editor's own colour picker (D-030)
 // v3.1.36: The title names the clicked element; a progress bar shows all its colours, its part clicked framed
 // v3.1.35: Click to find shows one view, "Clicked item", of every row the item uses, in blocks per group; Reset
@@ -309,7 +312,7 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
 {
     m_darkHistory->setUndoLimit(undoSteps);
     m_lightHistory->setUndoLimit(undoSteps);
-    setWindowTitle(QStringLiteral("Colours - UI Theme Editor"));
+    updateTitle();
     auto* column = new QVBoxLayout(this);
     auto* top = new QHBoxLayout;
     // Above the list of groups, the choice of UI theme; the buttons start where the section starts.
@@ -380,6 +383,7 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     });
     connect(m_darkChoice, &QRadioButton::toggled, this, [this](bool dark) {
         m_isDark = dark;
+        updateTitle();
         showGroup(m_groups->currentRow());
         changed();
     });
@@ -758,6 +762,7 @@ void ColourEditorWindow::showGroup(int group)
     if (group == baseGroup) {
         // Group boxes, each dark to light.
         const QList<BaseGroup> groups = baseGroups();
+        QList<QGridLayout*> grids;
         for (int i = 0; i < groups.size(); ++i) {
             auto* box = new QGroupBox(groups.at(i).name, m_page);
             auto* grid = new QGridLayout(box);
@@ -765,7 +770,14 @@ void ColourEditorWindow::showGroup(int group)
                 addBaseRow(grid, row, groups.at(i).bases.at(row));
             grid->setColumnStretch(3, 1);
             m_rows->addWidget(box, i, 0);
+            grids.append(grid);
         }
+        // The names of every group as wide as the widest of all, so all colour patches stand in one column.
+        int widest = 0;
+        for (const QWidget* name : std::as_const(m_baseLabels))
+            widest = std::max(widest, name->sizeHint().width());
+        for (QGridLayout* grid : grids)
+            grid->setColumnMinimumWidth(0, widest);
         // Scrolled to the highlighted row, once the page has its rows.
         if (m_foundBase && m_baseLabels.contains(*m_foundBase)) {
             m_rows->activate();
@@ -862,7 +874,11 @@ void ColourEditorWindow::addRoleRow(int row, ColourRole role)
     // A row's fill and border stand on one row as "Selected" or "Hover"; any other pair is a gradient.
     const bool selected = role == ColourRole::SelectedFill || role == ColourRole::HoverFill;
     const QString title = background ? pairName(role) : bottom && !selected ? QStringLiteral("Gradient") : roleName(role);
-    auto* name = new RowName(QStringLiteral("%1 (%2)").arg(title, codes.join(QStringLiteral(", "))), m_page);
+    // The code names after the name, or, when they are not shown, in a tooltip a click copies (D-032).
+    const QString codeText = codes.join(QStringLiteral(", "));
+    auto* name = new RowName(m_showCodeNames ? QStringLiteral("%1 (%2)").arg(title, codeText) : title, m_page);
+    if (!m_showCodeNames)
+        giveCodeNameTip(name, codeText);
     bool found = false;
     for (const ColourRole one : rowRoles) {
         m_roleLabels.insert(one, name);
@@ -928,7 +944,7 @@ void ColourEditorWindow::addRoleRow(int row, ColourRole role)
             preview->setEnabled(own->isChecked());
         }
         name->setEnabled(own->isChecked());
-        caption->setVisible(!own->isChecked());
+        caption->setVisible(m_showFollows && !own->isChecked());
     };
     refresh();
     connect(own, &QCheckBox::toggled, this, [this, rowRoles, refresh](bool ticked) {
@@ -962,6 +978,8 @@ bool ColourEditorWindow::load(const QString& path, QString* problem)
     // As it is in the file: nothing to save, a fresh Undo history, and Reset Defaults comes back to it.
     (loaded->isDark() ? m_lastDark : m_lastLight) = *loaded;
     (loaded->isDark() ? m_defaultDark : m_defaultLight) = *loaded;
+    (loaded->isDark() ? m_darkFile : m_lightFile) = QFileInfo(path).fileName();
+    updateTitle();
     (loaded->isDark() ? m_darkHistory : m_lightHistory)->clear();
     const bool switches = loaded->isDark() != m_isDark;
     (loaded->isDark() ? m_darkChoice : m_lightChoice)->setChecked(true);
@@ -972,10 +990,14 @@ bool ColourEditorWindow::load(const QString& path, QString* problem)
     return true;
 }
 
-bool ColourEditorWindow::save(const QString& path, QString* problem) const
+bool ColourEditorWindow::save(const QString& path, QString* problem)
 {
-    return chrono::saveUiTheme(path, colours(), QStringLiteral("Chrono UI Theme Editor"),
-                               QStringLiteral(UI_THEME_EDITOR_VERSION), problem);
+    if (!chrono::saveUiTheme(path, colours(), QStringLiteral("Chrono UI Theme Editor"),
+                             QStringLiteral(UI_THEME_EDITOR_VERSION), problem))
+        return false;
+    (m_isDark ? m_darkFile : m_lightFile) = QFileInfo(path).fileName();
+    updateTitle();
+    return true;
 }
 
 void ColourEditorWindow::askLoad()
@@ -1006,4 +1028,26 @@ bool ColourEditorWindow::askSave()
     history()->setClean();
     updateResetButton();
     return true;
+}
+
+void ColourEditorWindow::showRowTexts(bool codeNames, bool follows)
+{
+    if (codeNames == m_showCodeNames && follows == m_showFollows)
+        return;
+    m_showCodeNames = codeNames;
+    m_showFollows = follows;
+    // Every section is built when it is shown: the one on screen, built again.
+    const int scrolled = m_scroll->verticalScrollBar()->value();
+    showGroup(m_groups->currentRow());
+    m_rows->activate();
+    m_scroll->verticalScrollBar()->setValue(scrolled);
+}
+
+void ColourEditorWindow::updateTitle()
+{
+    const QString file = m_isDark ? m_darkFile : m_lightFile;
+    const QString theme = !file.isEmpty() ? file
+                          : m_isDark      ? QStringLiteral("Built-in dark theme")
+                                          : QStringLiteral("Built-in light theme");
+    setWindowTitle(theme + QStringLiteral(" - Colours - UI Theme Editor"));
 }

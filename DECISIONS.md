@@ -33,3 +33,4 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 29. [D-029](decisions/D-029.md) The tree of the sample main window is a fixed showcase
 30. [D-030](decisions/D-030.md) The UI Theme Editor has its own colour picker
 31. [D-031](decisions/D-031.md) A table row in the sample windows is a row
+32. [D-032](decisions/D-032.md) The UI Theme Editor names its file and can hide the code names and "follows …"

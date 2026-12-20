@@ -89,7 +89,7 @@ It builds the library and the editor when needed, then starts with the dark UI t
 1. Choose **Dark** or **Light** at the top of the colour editor. Each keeps its own colours while the editor is open;
    the switch shows the other one in the samples.
 2. **Base colours** come first: the 14 colours the theme is made of. Click a colour to choose another one. Every
-   role made from it follows.
+   role made from it follows. The colour patches of all groups stand in one column.
 3. Every other group holds **roles**: what an element on screen is painted with. Each role is its name and one colour
    patch: click the patch to choose its colour, and the samples change at once. A text with a background of its own
    (selection, tooltip, button) has both patches on one row, the text first; every text shows "Sample text" in its
@@ -107,7 +107,22 @@ It builds the library and the editor when needed, then starts with the dark UI t
    them. Each is one Undo step. In the base colours they do nothing.
 
 A role that is unticked follows another: its caption says which, e.g. "Group background" says "follows Window
-background". The six backgrounds are separate roles: Field background (fields, number boxes, text boxes), List row
+background".
+
+The title bar names the file of the theme being edited, e.g. "my-dark-ui-theme.ini - Colours - UI Theme Editor", or
+"Built-in dark theme" or "Built-in light theme" when its colours come from no file. Dark and Light each remember
+their own file: Load and Save set it.
+
+The editor's settings window (the cogwheel) has a group **Colour editor** on its General page, with two tick boxes,
+both ticked at first and kept with the editor's settings:
+1. **Show code names**: the code names after each role's name. Without them, resting the mouse on the name shows them
+   in a tooltip, and a click on that tooltip copies them, exactly as shown, to the clipboard.
+2. **Show "follows …"**: the text of an unticked row that says what it follows.
+
+They apply to every section at once, the Clicked item view included, and are kept, put back or restored like the
+page's other settings (D-032).
+
+The six backgrounds are separate roles: Field background (fields, number boxes, text boxes), List row
 background (lists), Sidebar background (the list of sections), Preview background (the preview panel), Menu bar
 background and Group background (the settings groups).
 

@@ -60,3 +60,7 @@ Append-only: one entry per finished task.
     half puts it back. Qt's shared custom colours keep no alpha, so the custom colours are kept by the editor itself.
 44. 2026-12-20, 3.1.42: The sample "Open ports" table selects whole rows, one at a time (D-031); a click on it shows
     all the row's colours as "Table row". The old local branch held-3.1.34-workaround was deleted (owner).
+45. 2026-12-20, 3.1.43: The UI Theme Editor names the theme's file in its title, or the built-in theme; the base colour
+    patches stand in one column; "Show code names" and "Show "follows …"" on the General page of its settings
+    window, the code names then in a tooltip a click copies (D-032). The Factory Reset button was dropped: the
+    settings window's factory reset already does it (owner).

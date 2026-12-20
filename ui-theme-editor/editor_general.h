@@ -28,9 +28,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// editor_general.h 3.1.20
+// editor_general.h 3.1.43
 
 // --- Version history ----------------------------------------------------
+// v3.1.43: Whether the colour editor shows the code names and the "follows …" texts (D-032)
 // v3.1.20: Initial release: the UI Theme Editor's own Language, Theme, UI scaling and Factory reset
 
 class CSettingsWindow;
@@ -47,6 +48,8 @@ public:
         std::function<bool()> mayReset;
         // Ends the program, to start it again without its settings.
         std::function<void()> restart;
+        // Shows or hides, in every section of the colour editor, the code names and the "follows …" texts (D-032).
+        std::function<void(bool codeNames, bool follows)> showRowTexts;
     };
     // Puts the kept language, theme and scaling in use.
     EditorGeneral(QSettings& settings, Hooks hooks);
@@ -63,6 +66,12 @@ public:
     QString factoryResetText() const override;
     void factoryReset() override;
 
+    // Whether the colour editor's rows show their code names and their "follows …" texts; both by default (D-032).
+    bool showsCodeNames() const { return m_showCodeNames; }
+    bool showsFollows() const { return m_showFollows; }
+    // Puts them in use at once; save() keeps them.
+    void setRowTexts(bool codeNames, bool follows);
+
 private:
     bool isKnown(const QString& code) const;
     void showTheme() const;
@@ -73,6 +82,8 @@ private:
     QTranslator m_libraryTexts;
     QTranslator m_qtTexts;
     QString m_language = QStringLiteral("en_US");
+    bool m_showCodeNames = true;
+    bool m_showFollows = true;
     Theme m_theme = Theme::System;
     int m_scale = 100;
 };

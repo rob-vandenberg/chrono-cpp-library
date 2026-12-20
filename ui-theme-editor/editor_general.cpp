@@ -18,6 +18,8 @@
 
 #include "editor_general.h"
 
+#include "editor_general_section.h"
+
 #include "chrono/look/program_scale.h"
 #include "chrono/look/theme.h"
 #include "chrono/sections_window/c_settings_window.h"
@@ -31,9 +33,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// editor_general.cpp 3.1.24
+// editor_general.cpp 3.1.43
 
 // --- Version history ----------------------------------------------------
+// v3.1.43: Show code names and Show "follows …", kept with the editor's settings (D-032)
 // v3.1.24: Kept under "editor/": "general/" never came back from the INI file; its stale sections go
 // v3.1.20: Initial release: the UI Theme Editor's own Language, Theme, UI scaling and Factory reset
 
@@ -52,6 +55,8 @@ EditorGeneral::EditorGeneral(QSettings& settings, Hooks hooks)
     const QString keptLanguage = m_settings.value(QStringLiteral("editor/language")).toString();
     if (isKnown(keptLanguage) && keptLanguage != m_language)
         setLanguage(keptLanguage);
+    setRowTexts(m_settings.value(QStringLiteral("editor/show-code-names"), true).toBool(),
+                m_settings.value(QStringLiteral("editor/show-follows"), true).toBool());
     // With System the editor follows the desktop when it switches between light and dark.
     QObject::connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, &m_receiver, [this] {
         if (m_theme == Theme::System)
@@ -111,6 +116,16 @@ void EditorGeneral::save()
     m_settings.setValue(QStringLiteral("editor/scale"), m_scale);
     m_settings.setValue(QStringLiteral("editor/theme"), static_cast<int>(m_theme));
     m_settings.setValue(QStringLiteral("editor/language"), m_language);
+    m_settings.setValue(QStringLiteral("editor/show-code-names"), m_showCodeNames);
+    m_settings.setValue(QStringLiteral("editor/show-follows"), m_showFollows);
+}
+
+void EditorGeneral::setRowTexts(bool codeNames, bool follows)
+{
+    m_showCodeNames = codeNames;
+    m_showFollows = follows;
+    if (m_hooks.showRowTexts)
+        m_hooks.showRowTexts(codeNames, follows);
 }
 
 QString EditorGeneral::factoryResetText() const
@@ -148,6 +163,6 @@ void EditorGeneral::showTheme() const
 CSettingsWindow* makeEditorSettings(QSettings* settings, EditorGeneral& general, QWidget* parent)
 {
     auto* window = new CSettingsWindow(QStringLiteral("UI Theme Editor"), settings, QSize(760, 520), QSize(760, 420), parent);
-    window->addSection(new CGeneralSection(general));
+    window->addSection(new EditorGeneralSection(general));
     return window;
 }

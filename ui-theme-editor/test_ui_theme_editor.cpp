@@ -27,7 +27,9 @@
 #include "custom_colours.h"
 #include "element_roles.h"
 #include "sample_tree.h"
+#include "code_name_tip.h"
 #include "editor_general.h"
+#include "editor_general_section.h"
 #include "qt_arguments.h"
 #include "qt_platform.h"
 #include "sample_main_window.h"
@@ -66,6 +68,7 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenuBar>
+#include <QHelpEvent>
 #include <QScrollArea>
 #include <QCursor>
 #include <QTableWidget>
@@ -97,9 +100,11 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.42
+// test_ui_theme_editor.cpp 3.1.43
 
 // --- Version history ----------------------------------------------------
+// v3.1.43: Base colour patches in one column; the file name in the title; Show code names and Show "follows …"; the
+//          code-name tooltip a click copies; no horizontal scroll bar at 960 px (D-032)
 // v3.1.42: A click on a table row selects the row and shows all its colours (D-031)
 // v3.1.41: The editor's own colour picker: the old picker tests answer it; its parts, the new and old preview, #rrggbbaa
 // v3.1.40: The fixed sample tree: five selected rows, one always blue, nothing changes, a gap below the rows
@@ -267,6 +272,12 @@ private slots:
     void addToCustomColorsFillsTheCellsInTurn();
     void pickScreenColorEndsWithEscAndPutsTheColourBack();
     void escClosesThePickerAndPutsTheOldColourBack();
+    void theBaseColourPatchesStandInOneColumn();
+    void theTitleNamesTheThemesFile();
+    void theCodeNamesAndTheFollowsTextsCanBeHidden();
+    void theTwoTickBoxesAreKeptWithTheEditorsSettings();
+    void aClickOnTheCodeNameTooltipCopiesTheCodeNames();
+    void withoutCodeNamesAndFollowsNoSectionScrollsSideways();
 
 private:
     QTemporaryDir m_folder;
@@ -2741,6 +2752,205 @@ void TestUiThemeEditor::escClosesThePickerAndPutsTheOldColourBack()
     patch->click();
     QCOMPARE(whileOpen, QColor(0x21, 0x43, 0x65, 0x80));
     QVERIFY(shown == before);
+}
+
+void TestUiThemeEditor::theBaseColourPatchesStandInOneColumn()
+{
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    editor.findChild<QListWidget*>()->setCurrentRow(0);
+    QCoreApplication::processEvents();
+    // The first patch of every row of every group.
+    QHash<QWidget*, int> firstOfRow;
+    for (QGroupBox* box : editor.findChildren<QGroupBox*>()) {
+        for (QPushButton* patch : box->findChildren<QPushButton*>()) {
+            const int x = patch->mapTo(&editor, QPoint(0, 0)).x();
+            QWidget* row = patch->parentWidget();
+            firstOfRow[row] = firstOfRow.contains(row) ? std::min(firstOfRow.value(row), x) : x;
+        }
+    }
+    QVERIFY(firstOfRow.size() > 6);
+    const int column = firstOfRow.begin().value();
+    for (const int x : std::as_const(firstOfRow))
+        QCOMPARE(x, column);
+}
+
+void TestUiThemeEditor::theTitleNamesTheThemesFile()
+{
+    const QString lightFile = m_folder.filePath(QStringLiteral("title-light.ini"));
+    {
+        ColourEditorWindow light(false);
+        QString problem;
+        QVERIFY2(light.save(lightFile, &problem), qPrintable(problem));
+    }
+    ColourEditorWindow editor(true);
+    const QList<QRadioButton*> choices = editor.findChildren<QRadioButton*>();
+    QCOMPARE(editor.windowTitle(), QStringLiteral("Built-in dark theme - Colours - UI Theme Editor"));
+    choices.at(1)->click();
+    QCOMPARE(editor.windowTitle(), QStringLiteral("Built-in light theme - Colours - UI Theme Editor"));
+    QString problem;
+    QVERIFY2(editor.load(lightFile, &problem), qPrintable(problem));
+    QCOMPARE(editor.windowTitle(), QStringLiteral("title-light.ini - Colours - UI Theme Editor"));
+    // Each theme its own file.
+    choices.at(0)->click();
+    QCOMPARE(editor.windowTitle(), QStringLiteral("Built-in dark theme - Colours - UI Theme Editor"));
+    QVERIFY2(editor.save(m_folder.filePath(QStringLiteral("title-dark.ini")), &problem), qPrintable(problem));
+    QCOMPARE(editor.windowTitle(), QStringLiteral("title-dark.ini - Colours - UI Theme Editor"));
+    choices.at(1)->click();
+    QCOMPARE(editor.windowTitle(), QStringLiteral("title-light.ini - Colours - UI Theme Editor"));
+    QVERIFY2(editor.save(m_folder.filePath(QStringLiteral("title-light-2.ini")), &problem), qPrintable(problem));
+    QCOMPARE(editor.windowTitle(), QStringLiteral("title-light-2.ini - Colours - UI Theme Editor"));
+}
+
+namespace {
+
+// The "follows …" texts the section on screen shows.
+int followsShown(ColourEditorWindow& editor)
+{
+    int shown = 0;
+    for (QLabel* caption : editor.findChildren<QLabel*>(QStringLiteral("follows")))
+        shown += caption->isVisibleTo(&editor) ? 1 : 0;
+    return shown;
+}
+
+} // namespace
+
+void TestUiThemeEditor::theCodeNamesAndTheFollowsTextsCanBeHidden()
+{
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    // The group "Tooltip and menu", every row following its base colours.
+    editor.findChild<QListWidget*>()->setCurrentRow(8);
+    QCoreApplication::processEvents();
+    press(editor, Qt::Key_A, Qt::ControlModifier | Qt::ShiftModifier);
+    QVERIFY(followsShown(editor) > 0);
+    editor.showRowTexts(false, false);
+    QCOMPARE(qobject_cast<QLabel*>(editor.roleLabel(ColourRole::TooltipText))->text(), QStringLiteral("Tooltip"));
+    QCOMPARE(followsShown(editor), 0);
+    // Unticked rows keep it hidden too.
+    press(editor, Qt::Key_A, Qt::ControlModifier);
+    press(editor, Qt::Key_A, Qt::ControlModifier | Qt::ShiftModifier);
+    QCOMPARE(followsShown(editor), 0);
+    // In the view of a clicked item too.
+    editor.showRoles({ColourRole::TooltipText});
+    QCoreApplication::processEvents();
+    QVERIFY(!qobject_cast<QLabel*>(editor.roleLabel(ColourRole::TooltipText))->text().contains(QLatin1Char('(')));
+    editor.findChild<QListWidget*>()->setCurrentRow(8);
+    QCoreApplication::processEvents();
+    editor.showRowTexts(true, true);
+    QCOMPARE(qobject_cast<QLabel*>(editor.roleLabel(ColourRole::TooltipText))->text(),
+             QStringLiteral("Tooltip (TooltipText, TooltipBackground)"));
+    QVERIFY(followsShown(editor) > 0);
+    editor.showRowTexts(true, false);
+    QCOMPARE(followsShown(editor), 0);
+    editor.showRowTexts(true, true);
+}
+
+void TestUiThemeEditor::theTwoTickBoxesAreKeptWithTheEditorsSettings()
+{
+    const QString file = m_folder.filePath(QStringLiteral("row-texts.ini"));
+    QList<std::pair<bool, bool>> told;
+    {
+        QSettings settings(file, QSettings::IniFormat);
+        EditorGeneral general(settings, {.showRowTexts = [&told](bool codeNames, bool follows) {
+                                  told.append({codeNames, follows});
+                              }});
+        QVERIFY(general.showsCodeNames() && general.showsFollows());
+        EditorGeneralSection section(general);
+        QCheckBox* codeNames = section.codeNamesBox();
+        QCheckBox* follows = section.followsBox();
+        QCOMPARE(codeNames->text(), QStringLiteral("Show code names"));
+        QCOMPARE(follows->text(), QStringLiteral("Show \"follows …\""));
+        QVERIFY(codeNames->isChecked() && follows->isChecked());
+        // In its own group, before Factory reset.
+        QCOMPARE(section.groupHeading(section.groupCount() - 2)->text(), QStringLiteral("Colour editor"));
+        // At once.
+        told.clear();
+        codeNames->click();
+        QCOMPARE(told.last(), std::make_pair(false, true));
+        QVERIFY(section.hasChanges());
+        // Revert puts the saved ones back, Restore defaults ticks both.
+        section.revert();
+        QVERIFY(codeNames->isChecked());
+        QCOMPARE(told.last(), std::make_pair(true, true));
+        follows->click();
+        codeNames->click();
+        section.restoreDefaults();
+        QVERIFY(codeNames->isChecked() && follows->isChecked());
+        QCOMPARE(told.last(), std::make_pair(true, true));
+        codeNames->click();
+        follows->click();
+        section.save();
+        QVERIFY(!section.hasChanges());
+        settings.sync();
+    }
+    // The next start.
+    QSettings settings(file, QSettings::IniFormat);
+    told.clear();
+    EditorGeneral general(settings, {.showRowTexts = [&told](bool codeNames, bool follows) {
+                              told.append({codeNames, follows});
+                          }});
+    QVERIFY(!general.showsCodeNames() && !general.showsFollows());
+    QCOMPARE(told.last(), std::make_pair(false, false));
+    EditorGeneralSection section(general);
+    QVERIFY(!section.codeNamesBox()->isChecked() && !section.followsBox()->isChecked());
+}
+
+void TestUiThemeEditor::aClickOnTheCodeNameTooltipCopiesTheCodeNames()
+{
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    editor.findChild<QListWidget*>()->setCurrentRow(8);
+    QCoreApplication::processEvents();
+    editor.showRowTexts(false, true);
+    QWidget* name = editor.roleLabel(ColourRole::TooltipText);
+    QHelpEvent rest(QEvent::ToolTip, QPoint(4, 4), name->mapToGlobal(QPoint(4, 4)));
+    QCoreApplication::sendEvent(name, &rest);
+    CodeNameTip* tip = CodeNameTip::shown();
+    QVERIFY(tip != nullptr);
+    QCOMPARE(tip->text(), QStringLiteral("TooltipText, TooltipBackground"));
+    QApplication::clipboard()->setText(QStringLiteral("before"));
+    QTest::mouseClick(tip, Qt::LeftButton);
+    QCOMPARE(QApplication::clipboard()->text(), QStringLiteral("TooltipText, TooltipBackground"));
+    QCOMPARE(CodeNameTip::shown(), nullptr);
+    // With the code names shown, no such tip.
+    editor.showRowTexts(true, true);
+    name = editor.roleLabel(ColourRole::TooltipText);
+    QHelpEvent again(QEvent::ToolTip, QPoint(4, 4), name->mapToGlobal(QPoint(4, 4)));
+    QCoreApplication::sendEvent(name, &again);
+    QCOMPARE(CodeNameTip::shown(), nullptr);
+}
+
+void TestUiThemeEditor::withoutCodeNamesAndFollowsNoSectionScrollsSideways()
+{
+    for (const int scale : {100, 115}) {
+        chrono::setProgramScale(scale);
+        for (const bool dark : {true, false}) {
+            ColourEditorWindow editor(dark);
+            editor.showRowTexts(false, false);
+            editor.resize(960, 700);
+            editor.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&editor));
+            QCOMPARE(editor.width(), 960);
+            auto* groups = editor.findChild<QListWidget*>();
+            auto* scroll = editor.findChild<QScrollArea*>();
+            for (int group = 0; group < groups->count(); ++group) {
+                groups->setCurrentRow(group);
+                for (const Qt::KeyboardModifiers ticks : {Qt::KeyboardModifiers(Qt::ControlModifier),
+                                                          Qt::ControlModifier | Qt::ShiftModifier}) {
+                    press(editor, Qt::Key_A, ticks);
+                    QCoreApplication::processEvents();
+                    QVERIFY2(!scroll->horizontalScrollBar()->isVisible(),
+                             qPrintable(QStringLiteral("%1% %2, %3").arg(scale).arg(dark ? "dark" : "light",
+                                                                                    groups->item(group)->text())));
+                }
+            }
+        }
+    }
+    chrono::setProgramScale(100);
 }
 
 QTEST_MAIN(TestUiThemeEditor)
