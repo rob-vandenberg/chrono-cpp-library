@@ -49,6 +49,11 @@ leave the box open; only the close button of its title bar closes it, and it clo
 box of each kind can be open; choosing it again brings it to the front. The title bar is drawn by the desktop, so a
 click there finds nothing. The editor's own dialogs (Load, Save, its questions and the colour picker) block as usual.
 
+One click on a row of a list, tree or table shows every colour a row can have: its background (and alternate or
+group row), text, border, Hover, Selected and Selection, and the tick box where it has one. The frame goes on the
+state the row has after the click, so the answer never depends on which window had the focus before. A tab shows Tab
+and Selected tab with Selected tab framed; a menu bar item shows Hover and Selection with Selection framed.
+
 A disabled button or dropdown has a border of its own, "Disabled border" in the Button section; disabled fields,
 number boxes and tick boxes keep their own border.
 

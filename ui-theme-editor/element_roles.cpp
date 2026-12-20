@@ -55,9 +55,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 3.1.38
+// element_roles.cpp 3.1.39
 
 // --- Version history ----------------------------------------------------
+// v3.1.39: A row, a tab and a menu bar item show all their colours; the state after the click is framed (D-028)
 // v3.1.38: A disabled button or dropdown gives the disabled border (D-026)
 // v3.1.37: A click on a busy progress bar's frame finds the frame
 // v3.1.36: The name of the clicked element; a progress bar gives all its colours, its part clicked framed
@@ -95,30 +96,26 @@ void add(Roles& roles, const Roles& more)
     }
 }
 
-// The roles of a row of a list, a table or a tree at `place` in its viewport.
-Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place, QString* name)
+// The roles of a row of a list, a table or a tree at `place` in its viewport: every colour a row can have, and in
+// `part` those of the state the row has after the click (D-028). The finder runs as the mouse goes down, before the
+// click selects the row or gives the view the focus, so nothing here depends on the selection or focus of before.
+Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place, QString* name, Roles* part)
 {
     const QModelIndex index = view->indexAt(place);
     const bool sidebar = view->objectName() == QLatin1String("sections");
-    // The selected row: its selection colours, so the group "Selection and focus" opens.
-    // A selected row that is not the focused row is grey: Selected.
-    if (index.isValid() && view->selectionModel() != nullptr && view->selectionModel()->isSelected(index)) {
-        *name = sidebar ? QStringLiteral("Selected section") : QStringLiteral("Selected row");
-        if (view->hasFocus() && view->currentIndex().row() == index.row() && view->currentIndex().parent() == index.parent())
-            return {ColourRole::SelectionBackground, ColourRole::SelectionText};
-        // A click has the mouse on the row, so it shows in Hover; Selected is its colour when the mouse leaves.
-        return {ColourRole::HoverFill, ColourRole::HoverBorder, ColourRole::SelectedFill, ColourRole::SelectedBorder,
-                ColourRole::TextInFields};
-    }
     // The sidebar of a window of sections has a background of its own; every other list its rows' background.
-    Roles roles{sidebar ? ColourRole::SidebarBackground : ColourRole::ListRowBackground, ColourRole::TextInFields,
-                ColourRole::ListBorder};
+    const ColourRole background = sidebar ? ColourRole::SidebarBackground : ColourRole::ListRowBackground;
+    Roles roles{background, ColourRole::TextInFields, ColourRole::ListBorder};
     *name = sidebar ? QStringLiteral("Sidebar") : QStringLiteral("List row");
-    if (index.isValid() && (index.flags() & Qt::ItemIsUserCheckable) != 0)
-        add(roles, {ColourRole::IndicatorBorder, ColourRole::IndicatorInside, ColourRole::IndicatorMark});
+    if (!index.isValid()) {
+        if (view->alternatingRowColors())
+            add(roles, {ColourRole::FieldAlternateRow});
+        return roles;
+    }
     // The rows of the sample tree: a group row, and a device that does not answer in grey.
-    if (index.isValid() && qobject_cast<const QTreeView*>(view) != nullptr && !index.parent().isValid()
-        && view->model()->hasChildren(index)) {
+    const bool group = qobject_cast<const QTreeView*>(view) != nullptr && !index.parent().isValid()
+                       && view->model()->hasChildren(index);
+    if (group) {
         add(roles, {ColourRole::GroupRowBackground});
         *name = QStringLiteral("Group row");
     }
@@ -126,6 +123,23 @@ Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place, QString*
         add(roles, {ColourRole::TextSecondary});
     if (view->alternatingRowColors())
         add(roles, {ColourRole::FieldAlternateRow});
+    // Every state of a row: under the mouse, selected without the focus (grey), selected with the focus (blue).
+    add(roles, {ColourRole::HoverFill, ColourRole::HoverBorder, ColourRole::SelectedFill, ColourRole::SelectedBorder,
+                ColourRole::SelectionBackground, ColourRole::SelectionText});
+    if ((index.flags() & Qt::ItemIsUserCheckable) != 0)
+        add(roles, {ColourRole::IndicatorBorder, ColourRole::IndicatorInside, ColourRole::IndicatorMark});
+    // After the click the row is the current row and selected: by the click, or, in a view a click does not select
+    // in, as it was. A selected current row is blue when the view has the focus after the click, else grey.
+    const bool selected = view->selectionMode() == QAbstractItemView::NoSelection
+                              ? view->selectionModel() != nullptr && view->selectionModel()->isSelected(index)
+                              : (index.flags() & Qt::ItemIsSelectable) != 0;
+    const bool focused = view->hasFocus() || (view->focusPolicy() & Qt::ClickFocus) != 0;
+    if (selected && focused)
+        *part = {ColourRole::SelectionBackground, ColourRole::SelectionText};
+    else if (selected)
+        *part = {ColourRole::SelectedFill, ColourRole::SelectedBorder, ColourRole::TextInFields};
+    else
+        *part = {group ? ColourRole::GroupRowBackground : background, ColourRole::TextInFields};
     return roles;
 }
 
@@ -152,19 +166,20 @@ ColourRole progressBarRole(const QProgressBar* bar, const QPoint& place)
     return done ? ColourRole::SelectionBackground : ColourRole::FieldBackground;
 }
 
-// The roles of the menu bar at `place`: its own background, an item under the mouse, or the item whose menu is open.
-Roles menuBarRoles(const QMenuBar* bar, const QPoint& place, QString* name)
+// The roles of the menu bar at `place`: its own background, or an item with both its states, under the mouse and
+// with its menu open; in `part` the state after the click: open when it has a menu (D-028).
+Roles menuBarRoles(const QMenuBar* bar, const QPoint& place, QString* name, Roles* part)
 {
     QAction* action = bar->actionAt(place);
     *name = QStringLiteral("Menu bar");
     if (action == nullptr)
         return {ColourRole::MenuBarBackground, ColourRole::WindowSeparator};
-    if (action == bar->activeAction() && action->menu() != nullptr && action->menu()->isVisible()) {
-        *name = QStringLiteral("Open menu bar item");
-        return {ColourRole::SelectionBackground, ColourRole::SelectionText};
-    }
     *name = QStringLiteral("Menu bar item");
-    return {ColourRole::HoverFill, ColourRole::Text};
+    if (action->menu() != nullptr)
+        *part = {ColourRole::SelectionBackground, ColourRole::SelectionText};
+    else
+        *part = {ColourRole::HoverFill, ColourRole::Text};
+    return {ColourRole::HoverFill, ColourRole::Text, ColourRole::SelectionBackground, ColourRole::SelectionText};
 }
 
 // Whether `place` is on the square where a scroll area's two scroll bars meet.
@@ -265,13 +280,13 @@ ClickedElement kindElement(const QWidget* widget, const QPoint& globalPlace)
         if (tool != nullptr && tool->menu() != nullptr)
             add(roles, {ColourRole::MenuBackground});
     } else if (const auto* view = qobject_cast<const QAbstractItemView*>(widget)) {
-        roles = itemViewRoles(view, view->viewport()->mapFromGlobal(globalPlace), &name);
+        roles = itemViewRoles(view, view->viewport()->mapFromGlobal(globalPlace), &name, &part);
     } else if (const auto* tabs = qobject_cast<const QTabBar*>(widget)) {
-        // The tab under the mouse: the selected tab or another one.
-        const int tab = tabs->tabAt(tabs->mapFromGlobal(globalPlace));
-        const bool selected = tab >= 0 && tab == tabs->currentIndex();
-        roles = {selected ? ColourRole::SelectedTab : ColourRole::Tab, ColourRole::Text, ColourRole::GroupBorder};
-        name = selected ? QStringLiteral("Selected tab") : QStringLiteral("Tab");
+        // A tab with both its states; a click selects it, so Selected tab is the state after the click (D-028).
+        roles = {ColourRole::Tab, ColourRole::SelectedTab, ColourRole::Text, ColourRole::GroupBorder};
+        name = QStringLiteral("Tab");
+        if (tabs->tabAt(tabs->mapFromGlobal(globalPlace)) >= 0)
+            part = {ColourRole::SelectedTab, ColourRole::Text};
     } else if (const auto* progress = qobject_cast<const QProgressBar*>(widget)) {
         // Every colour of the bar; the part under the click is the one framed (D-022).
         roles = {ColourRole::FieldBorder, ColourRole::FieldBackground, ColourRole::SelectionBackground,
@@ -283,7 +298,7 @@ ClickedElement kindElement(const QWidget* widget, const QPoint& globalPlace)
                  ColourRole::SelectionText,       ColourRole::WindowSeparator, ColourRole::Icon};
         name = QStringLiteral("Menu");
     } else if (const auto* menuBar = qobject_cast<const QMenuBar*>(widget)) {
-        roles = menuBarRoles(menuBar, menuBar->mapFromGlobal(globalPlace), &name);
+        roles = menuBarRoles(menuBar, menuBar->mapFromGlobal(globalPlace), &name, &part);
     } else if (qobject_cast<const QToolBar*>(widget) != nullptr || qobject_cast<const QStatusBar*>(widget) != nullptr) {
         const bool toolbar = qobject_cast<const QToolBar*>(widget) != nullptr;
         roles = {toolbar ? ColourRole::ToolbarBackground : ColourRole::WindowBackground, ColourRole::WindowSeparator,

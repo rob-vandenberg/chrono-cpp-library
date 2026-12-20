@@ -8,6 +8,7 @@
 4.B. Done: the Clicked item view names the element; the progress bar shows all its colours (3.1.36).
 4.C. Done: the busy progress bar drawn by us (3.1.37).
 4.D. Done: the disabled border, and sample message boxes that do not block (3.1.38).
+4.E. Done: one click shows all the colours of a row, a tab or a menu bar item (3.1.39).
 5. Waiting for the owner: the "Theme" label and the XML/JSON work in the UI Theme Editor.
 6. Waiting for the owner: column resizing in the sample lists, which the owner reports not working.
 7. Later: the Windows twin of the library, set up together with Chrono Text's.

@@ -1,6 +1,7 @@
 # Status of Chrono Cpp Library
 
-Version 3.1.38 is pushed: disabled buttons and dropdowns have a border colour of their own, and the sample message
+Version 3.1.39 is pushed: in the UI Theme Editor, one click on a row, a tab or a menu bar item shows all its colours,
+with the state after the click framed. Before it, 3.1.38: disabled buttons and dropdowns have a border colour of their own, and the sample message
 boxes of the UI Theme Editor no longer block. Before it, 3.1.37: a busy progress bar is drawn in its own colours too, with a moving block. Before it,
 3.1.36: the "Clicked item" view names what was clicked, and a progress bar click shows all
 its colours. Before it, 3.1.35: six separate backgrounds (field, list row, sidebar, preview, menu bar, settings group);

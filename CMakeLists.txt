@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 3.1.38 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 3.1.39 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 3.1.38
+# CMakeLists.txt 3.1.39
 
 # --- Version history ----------------------------------------------------
+# v3.1.39: One click shows all the colours of a row, a tab or a menu bar item
 # v3.1.38: The disabled border of disabled buttons and dropdowns; sample message boxes that do not block
 # v3.1.37: A busy progress bar drawn by us, its block moving; busy_progress.cpp
 # v3.1.36: The Clicked item view names the element; a progress bar click shows all its colours

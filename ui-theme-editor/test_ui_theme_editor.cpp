@@ -85,9 +85,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.38
+// test_ui_theme_editor.cpp 3.1.39
 
 // --- Version history ----------------------------------------------------
+// v3.1.39: One click on a row, a tab or a menu bar item shows all its colours (D-028)
 // v3.1.38: The disabled border of a disabled button or dropdown; the sample message boxes do not block
 // v3.1.36: A progress bar click gives all its colours, its part framed; every element has a name in the title
 // v3.1.35: The view of a clicked item; Reset Defaults; Undo and Redo; Ctrl+A and Ctrl+Shift+A; the new parts' roles;
@@ -239,6 +240,7 @@ private slots:
     void aGroupRowsIndentIsInTheGroupRowBackground();
     void everyElementOfTheSampleWindowsHasAName();
     void aDisabledButtonOrDropdownFindsTheDisabledBorder();
+    void aGroupRowATabAndAMenuBarItemShowAllTheirColours();
     void theSampleMessageBoxesDoNotBlockAndStayOpen();
 
 private:
@@ -802,26 +804,39 @@ void TestUiThemeEditor::aClickOnASampleRowKeepsTheSelection()
     QTreeWidgetItem* selected = tree->selectedItems().at(0);
     QCOMPARE(selected->text(0), QStringLiteral("192.0.2.20"));
     QCOMPARE(tree->currentItem(), selected);
-    // A click on another row: the selection stays, and the row shows its normal colours.
+    // One click on another row shows every colour a row can have at once; a click does not select it here, so its
+    // own colours after the click are framed.
     QTreeWidgetItem* other = tree->itemBelow(selected);
     tree->scrollToItem(other);
+    const QList<ColourRole> all{ColourRole::ListRowBackground, ColourRole::TextInFields, ColourRole::ListBorder,
+                    ColourRole::HoverFill, ColourRole::HoverBorder, ColourRole::SelectedFill,
+                    ColourRole::SelectedBorder, ColourRole::SelectionBackground, ColourRole::SelectionText};
+    const auto showsAll = [&editor, &all] {
+        for (const ColourRole role : all) {
+            if (!editor.shownRoles().contains(role))
+                return false;
+        }
+        return true;
+    };
     QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualItemRect(other).center());
-    QCOMPARE(tree->selectedItems(), QList<QTreeWidgetItem*>{selected});
-    QVERIFY(editor.shownRoles().contains(ColourRole::ListRowBackground));
-    QVERIFY(!editor.shownRoles().contains(ColourRole::SelectionBackground));
-    // A click on the selected row while another row is the focused row: it is grey, Selected.
-    QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualItemRect(selected).center());
-    QCOMPARE(tree->selectedItems(), QList<QTreeWidgetItem*>{selected});
-    QVERIFY(editor.shownRoles().contains(ColourRole::SelectedFill));
-    QVERIFY(editor.shownRoles().contains(ColourRole::SelectedBorder));
-    // Now it is the focused row: a click on it shows the selection colours.
-    QCOMPARE(tree->currentItem(), selected);
-    QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualItemRect(selected).center());
-    QVERIFY(editor.shownRoles().contains(ColourRole::SelectionBackground));
-    // The view of the clicked item shows the selection's colours highlighted.
+    QVERIFY(showsAll());
+    QCOMPARE(editor.findChild<QLabel*>(QStringLiteral("clickedItemTitle"))->text(), QStringLiteral("Clicked item: List row"));
     QVERIFY(editor.showsClickedItem());
+    QVERIFY(isFramed(editor.roleLabel(ColourRole::ListRowBackground)));
+    QVERIFY(!isFramed(editor.roleLabel(ColourRole::SelectionBackground)));
+    QVERIFY(!isFramed(editor.roleLabel(ColourRole::SelectedFill)));
+    // The selected row, while another row is the current row and the list has no focus: one click shows every
+    // colour, and the blue it has after the click is framed.
+    tree->clearFocus();
+    QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualItemRect(selected).center());
+    QVERIFY(showsAll());
     QVERIFY(isFramed(editor.roleLabel(ColourRole::SelectionBackground)));
     QVERIFY(isFramed(editor.roleLabel(ColourRole::SelectionText)));
+    QVERIFY(!isFramed(editor.roleLabel(ColourRole::SelectedFill)));
+    // A second click gives the same answer as the first.
+    QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualItemRect(selected).center());
+    QVERIFY(showsAll());
+    QVERIFY(isFramed(editor.roleLabel(ColourRole::SelectionBackground)));
 }
 
 void TestUiThemeEditor::theFileAndWindowButtonsStandInTheTopRow()
@@ -2245,6 +2260,42 @@ void TestUiThemeEditor::theSampleMessageBoxesDoNotBlockAndStayOpen()
     const QPointer<CMessageBox> second(discard);
     mainWindow.close();
     QTRY_VERIFY(second.isNull());
+}
+
+void TestUiThemeEditor::aGroupRowATabAndAMenuBarItemShowAllTheirColours()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("all-states.ini")), QSettings::IniFormat);
+    SampleMainWindow window(settings);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    // A group row: every colour of a row, and its own background.
+    auto* tree = window.findChild<QTreeWidget*>();
+    QTreeWidgetItem* group = tree->topLevelItem(0);
+    QVERIFY(group->childCount() > 0);
+    const QPoint groupPlace = tree->visualItemRect(group).center();
+    const ClickedElement groupRow = elementAt(tree->viewport(), tree->viewport()->mapToGlobal(groupPlace));
+    QCOMPARE(groupRow.name, QStringLiteral("Group row"));
+    for (const ColourRole role : {ColourRole::GroupRowBackground, ColourRole::HoverFill, ColourRole::SelectedFill,
+                                  ColourRole::SelectionBackground, ColourRole::TextInFields})
+        QVERIFY(groupRow.roles.contains(role));
+    QVERIFY(!groupRow.part.isEmpty());
+    // A tab, selected or not: both its states, Selected tab framed.
+    auto* tabs = window.findChild<QTabBar*>();
+    QVERIFY(tabs != nullptr && tabs->count() > 1);
+    for (int tab = 0; tab < 2; ++tab) {
+        const ClickedElement element = elementAt(tabs, tabs->mapToGlobal(tabs->tabRect(tab).center()));
+        QCOMPARE(element.name, QStringLiteral("Tab"));
+        QVERIFY(element.roles.contains(ColourRole::Tab) && element.roles.contains(ColourRole::SelectedTab));
+        QVERIFY(element.part.contains(ColourRole::SelectedTab));
+        QVERIFY(!element.part.contains(ColourRole::Tab));
+    }
+    // A menu bar item: under the mouse and open, the open state framed.
+    QMenuBar* bar = window.menuBar();
+    const QRect file = bar->actionGeometry(bar->actions().constFirst());
+    const ClickedElement item = elementAt(bar, bar->mapToGlobal(file.center()));
+    QCOMPARE(item.name, QStringLiteral("Menu bar item"));
+    QVERIFY(item.roles.contains(ColourRole::HoverFill) && item.roles.contains(ColourRole::SelectionBackground));
+    QCOMPARE(item.part, (QList<ColourRole>{ColourRole::SelectionBackground, ColourRole::SelectionText}));
 }
 
 QTEST_MAIN(TestUiThemeEditor)

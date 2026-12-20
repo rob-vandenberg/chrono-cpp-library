@@ -29,3 +29,4 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 25. [D-025](decisions/D-025.md) Ctrl+A and Ctrl+Shift+A tick and untick the view shown
 26. [D-026](decisions/D-026.md) A disabled button or dropdown has a border of its own
 27. [D-027](decisions/D-027.md) The sample message boxes of the UI Theme Editor do not block
+28. [D-028](decisions/D-028.md) One click shows all the colours of a row, a tab or a menu bar item

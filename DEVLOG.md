@@ -50,3 +50,5 @@ Append-only: one entry per finished task.
     (busy_progress.cpp moves the block while the bar is shown).
 40. 2026-12-20, 3.1.38: DisabledBorder for disabled buttons and dropdowns (D-026); the sample message boxes do not
     block, their buttons do not close them, only the title bar's close button does (D-027).
+41. 2026-12-20, 3.1.39: The click finder ran before the click took effect, so a row first showed its old state. A row,
+    a tab and a menu bar item now show all their colours, with the state after the click framed (D-028).
