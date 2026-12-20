@@ -17,6 +17,8 @@
 
 
 #include "element_roles.h"
+
+#include "round_button.h"
 #include "sample_tree.h"
 
 #include "chrono/preview_panel/c_preview_panel.h"
@@ -45,9 +47,10 @@
 #include <QVariant>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 3.1.23
+// element_roles.cpp 3.1.26
 
 // --- Version history ----------------------------------------------------
+// v3.1.26: No edge roles: a framed element shows only its other roles; a round button shows its circle colours
 // v3.1.23: A click on the selected row of a list shows only its selection colours
 // v3.1.14: Initial release: the colours an element of the sample windows uses, for click to find
 
@@ -64,8 +67,6 @@ const Roles buttonRoles{ColourRole::ButtonTop,    ColourRole::ButtonBottom, Colo
 const Roles fieldRoles{ColourRole::FieldBackground,     ColourRole::TextInFields,  ColourRole::TextPlaceholder,
                        ColourRole::FieldBorder,         ColourRole::FocusRing,     ColourRole::SelectionBackground,
                        ColourRole::SelectionText};
-const Roles edgeRoles{ColourRole::EdgeLight, ColourRole::EdgeMidlight, ColourRole::EdgeMid, ColourRole::EdgeDark,
-                      ColourRole::EdgeShadow};
 
 void add(Roles& roles, const Roles& more)
 {
@@ -130,7 +131,9 @@ Roles kindRoles(const QWidget* widget, const QPoint& globalPlace)
         roles = fieldRoles;
     } else if (const auto* button = qobject_cast<const QAbstractButton*>(widget)) {
         const auto* tool = qobject_cast<const QToolButton*>(widget);
-        roles = tool != nullptr && tool->autoRaise() ? Roles{ColourRole::ButtonTop, ColourRole::ButtonBottom,
+        roles = dynamic_cast<const RoundButton*>(widget) != nullptr
+                    ? Roles{ColourRole::CircleBackground, ColourRole::CircleBorder}
+                : tool != nullptr && tool->autoRaise() ? Roles{ColourRole::ButtonTop, ColourRole::ButtonBottom,
                                                              ColourRole::ButtonBorder, ColourRole::ButtonText}
                                                      : buttonRoles;
         if (!button->icon().isNull() || (tool != nullptr && tool->arrowType() != Qt::NoArrow))
@@ -153,11 +156,10 @@ Roles kindRoles(const QWidget* widget, const QPoint& globalPlace)
     } else if (const auto* label = qobject_cast<const QLabel*>(widget)) {
         roles = {label->textFormat() == Qt::RichText || label->text().contains(QLatin1String("<a ")) ? ColourRole::TextLink
                                                                                                     : ColourRole::Text};
-        if (label->frameShadow() != QFrame::Plain && label->frameShape() != QFrame::NoFrame)
-            add(roles, edgeRoles);
     } else if (const auto* frame = qobject_cast<const QFrame*>(widget);
                frame != nullptr && frame->frameShape() != QFrame::NoFrame && frame->frameShadow() != QFrame::Plain) {
-        roles = edgeRoles;
+        // Its 3D edges are drawn in base colours, which no role section holds.
+        roles = {};
     } else if (widget->inherits("CSettingsSection")) {
         roles = {ColourRole::WindowBackground, ColourRole::GroupBorder, ColourRole::Text};
     } else if (widget->isWindow()) {

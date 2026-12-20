@@ -18,25 +18,18 @@
 
 #include "round_button.h"
 
+#include "chrono/look/window_colours.h"
+
 #include <QPainter>
 
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// round_button.cpp 3.1.15
+// round_button.cpp 3.1.26
 
 // --- Version history ----------------------------------------------------
+// v3.1.26: The circle's background and border are the CircleBackground and CircleBorder colours; no percentages
 // v3.1.15: Initial release: the round (i) of Chrono IP Scanner's tab bar
-
-namespace {
-
-// A shade off the background: darker on a light one, lighter on a dark one, so it is seen in both themes.
-QColor shade(const QColor& background, int steps)
-{
-    return background.lightness() >= 128 ? background.darker(100 + 12 * steps) : background.lighter(100 + 35 * steps);
-}
-
-} // namespace
 
 RoundButton::RoundButton(QWidget* parent)
     : QToolButton(parent)
@@ -51,18 +44,17 @@ void RoundButton::paintEvent(QPaintEvent*)
     painter.setRenderHint(QPainter::Antialiasing);
     const int side = std::min(width(), height());
     const QRectF circle(QPointF((width() - side) / 2.0, (height() - side) / 2.0), QSizeF(side, side));
-    const QColor background = palette().color(QPalette::Window);
     const bool hovered = underMouse() && isEnabled();
     // Focus reached with the keyboard shows as the mouse does, so a person who tabs here sees where they are.
     const bool focused = hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange);
     if (hovered || focused || isDown()) {
         painter.setPen(Qt::NoPen);
-        painter.setBrush(shade(background, isDown() ? 2 : 1));
+        painter.setBrush(chrono::coloursOf(this).colour(chrono::ColourRole::CircleBackground));
         painter.drawEllipse(circle.adjusted(0.5, 0.5, -0.5, -0.5));
     }
     if (isChecked()) {
         painter.setBrush(Qt::NoBrush);
-        painter.setPen(QPen(shade(background, 3), std::max(1.0, side / 18.0)));
+        painter.setPen(QPen(chrono::coloursOf(this).colour(chrono::ColourRole::CircleBorder), std::max(1.0, side / 18.0)));
         painter.drawEllipse(circle.adjusted(1, 1, -1, -1));
     }
     const QSize size = iconSize();

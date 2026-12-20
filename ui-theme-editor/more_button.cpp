@@ -18,20 +18,24 @@
 
 #include "more_button.h"
 
+#include "round_button.h"
+
 #include "chrono/look/toolbar_icon.h"
 
 #include <QMenu>
 #include <QToolButton>
 
 // --- Version ------------------------------------------------------------
-// more_button.cpp 3.1.25
+// more_button.cpp 3.1.26
 
 // --- Version history ----------------------------------------------------
+// v3.1.26: A round button, in the circle colours of the (i)
 // v3.1.25: Initial release: the 3-dot menu button of both sample windows
 
 QToolButton* makeMoreButton(QWidget* parent)
 {
-    auto* more = new QToolButton(parent);
+    // Round like the (i), in the same circle colours.
+    auto* more = new RoundButton(parent);
     more->setObjectName(QStringLiteral("more"));
     more->setIcon(chrono::toolbarIcon(QStringLiteral("toolbar-more")));
     more->setAutoRaise(true);

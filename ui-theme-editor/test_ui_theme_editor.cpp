@@ -41,6 +41,7 @@
 
 #include <algorithm>
 #include <QCheckBox>
+#include <QGroupBox>
 #include <QColorDialog>
 #include <QComboBox>
 #include <QFileDialog>
@@ -74,9 +75,11 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.25
+// test_ui_theme_editor.cpp 3.1.26
 
 // --- Version history ----------------------------------------------------
+// v3.1.26: Base colours in four groups; a tick box per role row; a click opens a role section, also from the base
+//          colours; a row is ticked before its colour is picked
 // v3.1.25: The 3-dot menu in both sample windows
 // v3.1.24: The editor's own settings are kept for the next start
 // v3.1.23: A click on the selected row opens Selection and focus
@@ -177,6 +180,8 @@ private slots:
     void theEditorButtonsBringBackTheSampleWindows();
     void closingTheEditorClosesTheProgram();
     void changesNotSavedAreAskedAboutOnClosing();
+    void theBaseColoursStandInFourGroups();
+    void aRowsTickBoxChoosesItsOwnColoursOrItsBase();
 
 private:
     QTemporaryDir m_folder;
@@ -200,6 +205,8 @@ void TestUiThemeEditor::everyRoleShowsInTheSamples()
     QVERIFY(QTest::qWaitForWindowExposed(&settingsWindow));
     QVERIFY(QTest::qWaitForWindowExposed(&mainWindow));
     chrono::useColours(ColourTable::dark());
+    // The round (i) held down, so its circle shows its background as well as its border.
+    mainWindow.detailsButton()->setDown(true);
     screens(mainWindow, settingsWindow);  // the first look lets the windows take their focus and the mouse
     const QList<QImage> before = screens(mainWindow, settingsWindow);
     QCOMPARE(screens(mainWindow, settingsWindow), before);  // nothing changes by itself between two looks
@@ -334,7 +341,8 @@ void TestUiThemeEditor::aClickShowsTheColoursOfTheElement()
     QCOMPARE(tabs->currentIndex(), 1);
     QVERIFY(editor.shownRoles().contains(ColourRole::ButtonBackground));
     QVERIFY(editor.shownRoles().contains(ColourRole::Text));
-    // The scroll bar of the list: its group opens, its rows are highlighted.
+    // The scroll bar of the list: its group opens, its rows are highlighted, also from the base colours.
+    editor.findChild<QListWidget*>()->setCurrentRow(0);
     tabs->setCurrentIndex(0);
     QScrollBar* scroll = mainWindow.findChild<QTreeWidget*>()->verticalScrollBar();
     QTest::mouseClick(scroll, Qt::LeftButton, {}, QPoint(scroll->width() / 2, scroll->height() - 2));
@@ -535,9 +543,23 @@ QPushButton* firstRolePatch(ColourEditorWindow& editor)
     return nullptr;
 }
 
-// A click on `patch`, and `colour` chosen in the colour picker it opens.
+// The tick box on the row of `patch`: ticked, the row has its own colours.
+QCheckBox* tickBoxOf(QPushButton* patch)
+{
+    QCoreApplication::processEvents();  // the rows have their places
+    const int middle = patch->mapTo(patch->window(), patch->rect().center()).y();
+    for (QCheckBox* box : patch->window()->findChildren<QCheckBox*>(QStringLiteral("ownColours"))) {
+        if (qAbs(box->mapTo(box->window(), box->rect().center()).y() - middle) < patch->height() / 2)
+            return box;
+    }
+    return nullptr;
+}
+
+// A click on `patch`, and `colour` chosen in the colour picker it opens; its row is ticked first.
 void pickColour(QPushButton* patch, const QColor& colour)
 {
+    if (QCheckBox* box = tickBoxOf(patch))
+        box->setChecked(true);
     QTimer answer;
     QObject::connect(&answer, &QTimer::timeout, [&answer, colour] {
         if (auto* picker = qobject_cast<QColorDialog*>(QApplication::activeModalWidget())) {
@@ -589,6 +611,7 @@ void TestUiThemeEditor::aClickOnARolesPatchChoosesItsColour()
 // The colour patches on the row of `label`, from left to right.
 QList<QPushButton*> patchesBeside(ColourEditorWindow& editor, QWidget* label)
 {
+    QCoreApplication::processEvents();  // the rows have their places
     QList<QPushButton*> patches;
     for (QPushButton* button : editor.findChildren<QPushButton*>()) {
         if (button->parentWidget() == label->parentWidget() && button->toolTip() != QString()
@@ -786,8 +809,11 @@ void TestUiThemeEditor::thePickerShowsEachColourAtOnceAndCancelPutsItBack()
     editor.setWhenChanged([&shown](const ColourTable& colours) { shown = colours; });
     editor.show();
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
-    QPushButton* patch = firstRolePatch(editor);
-    const ColourRole role = roleGroups().at(0).roles.at(0);
+    // The separator has its own colour in the dark theme: its row is ticked.
+    firstRolePatch(editor);
+    const ColourRole role = ColourRole::WindowSeparator;
+    QPushButton* patch = patchesBeside(editor, editor.roleLabel(role)).at(0);
+    QVERIFY(tickBoxOf(patch)->isChecked());
     const QColor old = ColourTable::dark().colour(role);
     // While the picker is open, its colour shows at once; Cancel puts the old one back.
     QColor whileOpen;
@@ -1046,6 +1072,92 @@ void TestUiThemeEditor::changesNotSavedAreAskedAboutOnClosing()
     QVERIFY(editor.close());
     QCOMPARE(answers.asked, QStringList({question}));
     QVERIFY(!editor.isVisible());
+}
+
+void TestUiThemeEditor::theBaseColoursStandInFourGroups()
+{
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    editor.findChild<QListWidget*>()->setCurrentRow(0);
+    QCoreApplication::processEvents();
+    QStringList titles;
+    for (QGroupBox* box : editor.findChildren<QGroupBox*>())
+        titles.append(box->title());
+    QCOMPARE(titles, QStringList({QStringLiteral("Base colors"), QStringLiteral("Lines"), QStringLiteral("Text"),
+                                  QStringLiteral("The rest")}));
+    // Base colours have no tick box; the gradient is one row with two patches, top first.
+    QVERIFY(editor.findChildren<QCheckBox*>(QStringLiteral("ownColours")).isEmpty());
+    QGroupBox* first = editor.findChildren<QGroupBox*>().at(0);
+    QStringList names;
+    for (QLabel* label : first->findChildren<QLabel*>()) {
+        if (!label->text().startsWith(QLatin1Char('#')))
+            names.append(label->text());
+    }
+    QCOMPARE(names, QStringList({QStringLiteral("Shadow"), QStringLiteral("Surface"), QStringLiteral("Background"),
+                                 QStringLiteral("Raised"), QStringLiteral("Gradient")}));
+    QList<QPushButton*> patches = first->findChildren<QPushButton*>();
+    QCOMPARE(patches.size(), 6);
+    QCOMPARE(first->findChildren<QLabel*>().constLast()->text(), ColourTable::dark().base(BaseColour::GradientBottom).name());
+}
+
+void TestUiThemeEditor::aRowsTickBoxChoosesItsOwnColoursOrItsBase()
+{
+    ColourEditorWindow editor(true);
+    ColourTable shown = ColourTable::dark();
+    editor.setWhenChanged([&shown](const ColourTable& colours) { shown = colours; });
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::ButtonPressed));
+    QCoreApplication::processEvents();
+    // Pressed has its own colour in the dark theme: ticked.
+    QPushButton* pressed = patchesBeside(editor, editor.roleLabel(ColourRole::ButtonPressed)).at(0);
+    QCheckBox* box = tickBoxOf(pressed);
+    QVERIFY(box->isChecked());
+    QVERIFY(pressed->isEnabled());
+    // Not ticked: it follows Accent, greyed, and says so.
+    box->setChecked(false);
+    QCOMPARE(shown.colour(ColourRole::ButtonPressed), shown.base(BaseColour::Accent));
+    QVERIFY(!shown.ownColour(ColourRole::ButtonPressed).isValid());
+    QVERIFY(!pressed->isEnabled());
+    QVERIFY(!editor.roleLabel(ColourRole::ButtonPressed)->isEnabled());
+    QLabel* follows = nullptr;
+    for (QLabel* caption : editor.findChildren<QLabel*>(QStringLiteral("follows"))) {
+        if (qAbs(caption->geometry().center().y() - box->geometry().center().y()) < caption->height())
+            follows = caption;
+    }
+    QVERIFY(follows != nullptr);
+    QCOMPARE(follows->text(), QStringLiteral("follows Accent"));
+    // Ticked again: it starts on what it shows, no jump.
+    box->setChecked(true);
+    QCOMPARE(shown.ownColour(ColourRole::ButtonPressed), shown.base(BaseColour::Accent));
+    QVERIFY(follows->isHidden());
+    // The gradient of the button: one row, top then bottom, following the gradient base colours.
+    QWidget* gradient = editor.roleLabel(ColourRole::ButtonTop);
+    QCOMPARE(editor.roleLabel(ColourRole::ButtonBottom), gradient);
+    QCOMPARE(qobject_cast<QLabel*>(gradient)->text(), QStringLiteral("Gradient (ButtonTop, ButtonBottom)"));
+    QStringList tips;
+    for (QPushButton* patch : editor.findChildren<QPushButton*>()) {
+        if (patch->toolTip() == QStringLiteral("Top colour") || patch->toolTip() == QStringLiteral("Bottom colour"))
+            tips.append(patch->toolTip());
+    }
+    QCOMPARE(tips, QStringList({QStringLiteral("Top colour"), QStringLiteral("Bottom colour")}));
+    // On load, ticked exactly where the file has an own colour.
+    ColourTable saved = ColourTable::dark();
+    for (int i = 0; i < chrono::colourRoleCount; ++i)
+        saved.setColour(static_cast<ColourRole>(i), QColor());
+    saved.setColour(ColourRole::ButtonBorder, QColor(0x10, 0x20, 0x30));
+    const QString file = m_folder.filePath(QStringLiteral("one-own.ini"));
+    QString problem;
+    QVERIFY(chrono::saveUiTheme(file, saved, QStringLiteral("test"), QStringLiteral("1"), &problem));
+    QVERIFY2(editor.load(file, &problem), qPrintable(problem));
+    QStringList ticked;
+    for (QCheckBox* one : editor.findChildren<QCheckBox*>(QStringLiteral("ownColours"))) {
+        if (one->isChecked())
+            ticked.append(QStringLiteral("ticked"));
+    }
+    QCOMPARE(ticked.size(), 1);
+    QVERIFY(tickBoxOf(patchesBeside(editor, editor.roleLabel(ColourRole::ButtonBorder)).at(0))->isChecked());
 }
 
 QTEST_MAIN(TestUiThemeEditor)

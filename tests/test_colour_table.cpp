@@ -18,12 +18,14 @@
 
 #include "chrono/look/colour_table.h"
 
+#include <QPalette>
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_colour_table.cpp 3.0.12
+// test_colour_table.cpp 3.1.26
 
 // --- Version history ----------------------------------------------------
+// v3.1.26: No shades: a fixed base per role and own colours; the palette from the base colours
 // v3.0.12: Initial release: the colour table of UI theme part 2, base colours and the roles made from them
 
 using namespace chrono;
@@ -55,37 +57,37 @@ class TestColourTable : public QObject
     Q_OBJECT
 
 private slots:
-    void everyRoleIsABaseOrAShadeOfOne_data();
-    void everyRoleIsABaseOrAShadeOfOne();
+    void everyRoleIsItsBaseOrItsOwnColour_data();
+    void everyRoleIsItsBaseOrItsOwnColour();
     void changingABaseChangesExactlyItsRoles_data();
     void changingABaseChangesExactlyItsRoles();
     void aRoleAloneChangesOnlyItself();
     void darkAndLightAreComplete();
     void theMergedColoursAreOne();
     void aProgramAddsItsOwnGroupOfRoles();
+    void thePaletteTakesItsEdgesFromTheBaseColours();
 };
 
-void TestColourTable::everyRoleIsABaseOrAShadeOfOne_data()
+void TestColourTable::everyRoleIsItsBaseOrItsOwnColour_data()
 {
     QTest::addColumn<bool>("dark");
     QTest::newRow("dark") << true;
     QTest::newRow("light") << false;
 }
 
-void TestColourTable::everyRoleIsABaseOrAShadeOfOne()
+void TestColourTable::everyRoleIsItsBaseOrItsOwnColour()
 {
     QFETCH(bool, dark);
     const ColourTable table = dark ? ColourTable::dark() : ColourTable::light();
     for (const ColourRole role : everyRole()) {
-        const Shade shade = table.shade(role);
-        QVERIFY(shade.lighter > -100 && shade.lighter < 100);
-        QCOMPARE(table.colour(role), shaded(table.base(shade.base), shade.lighter));
+        const QColor own = table.ownColour(role);
+        QCOMPARE(table.colour(role), own.isValid() ? own : table.base(baseOf(role)));
     }
 }
 
 void TestColourTable::changingABaseChangesExactlyItsRoles_data()
 {
-    everyRoleIsABaseOrAShadeOfOne_data();
+    everyRoleIsItsBaseOrItsOwnColour_data();
 }
 
 void TestColourTable::changingABaseChangesExactlyItsRoles()
@@ -97,7 +99,7 @@ void TestColourTable::changingABaseChangesExactlyItsRoles()
         changed.setBase(base, unusual);
         QCOMPARE(changed.base(base), unusual);
         for (const ColourRole role : everyRole()) {
-            const bool madeFromIt = before.shade(role).base == base;
+            const bool madeFromIt = baseOf(role) == base && !before.ownColour(role).isValid();
             QCOMPARE(changed.colour(role) != before.colour(role), madeFromIt);
         }
     }
@@ -111,11 +113,11 @@ void TestColourTable::aRoleAloneChangesOnlyItself()
         changed.setColour(role, unusual);
         for (const ColourRole other : everyRole())
             QCOMPARE(changed.colour(other), other == role ? unusual : before.colour(other));
-        // The role keeps its own colour when its base changes, and follows its shade again once given none.
-        changed.setBase(before.shade(role).base, Qt::white);
+        // The role keeps its own colour when its base changes, and follows its base again once given none.
+        changed.setBase(baseOf(role), Qt::white);
         QCOMPARE(changed.colour(role), unusual);
         changed.setColour(role, QColor());
-        QCOMPARE(changed.colour(role), shaded(Qt::white, before.shade(role).lighter));
+        QCOMPARE(changed.colour(role), QColor(Qt::white));
     }
 }
 
@@ -146,11 +148,11 @@ void TestColourTable::theMergedColoursAreOne()
 
 void TestColourTable::aProgramAddsItsOwnGroupOfRoles()
 {
-    addColourGroup(QStringLiteral("search"), {{QStringLiteral("found"), {BaseColour::Accent, 0}, {BaseColour::Accent, -20}}});
+    addColourGroup(QStringLiteral("search"), {{QStringLiteral("found"), BaseColour::Accent, QColor(), QColor(0x20, 0x40, 0x60)}});
     ColourTable dark = ColourTable::dark();
     const ColourTable light = ColourTable::light();
     QCOMPARE(dark.colour(QStringLiteral("search"), QStringLiteral("found")), dark.base(BaseColour::Accent));
-    QCOMPARE(light.colour(QStringLiteral("search"), QStringLiteral("found")), shaded(light.base(BaseColour::Accent), -20));
+    QCOMPARE(light.colour(QStringLiteral("search"), QStringLiteral("found")), QColor(0x20, 0x40, 0x60));
     QVERIFY(!dark.colour(QStringLiteral("search"), QStringLiteral("lost")).isValid());
     QVERIFY(!dark.colour(QStringLiteral("other"), QStringLiteral("found")).isValid());
     // It follows its base, and can be given a colour alone.
@@ -159,6 +161,28 @@ void TestColourTable::aProgramAddsItsOwnGroupOfRoles()
     dark.setColour(QStringLiteral("search"), QStringLiteral("found"), Qt::red);
     QCOMPARE(dark.colour(QStringLiteral("search"), QStringLiteral("found")), QColor(Qt::red));
     QCOMPARE(dark.colour(ColourRole::FocusRing), unusual);
+}
+
+void TestColourTable::thePaletteTakesItsEdgesFromTheBaseColours()
+{
+    for (const ColourTable& table : {ColourTable::dark(), ColourTable::light()}) {
+        const QPalette palette = table.palette();
+        QCOMPARE(palette.color(QPalette::Shadow), table.base(BaseColour::Shadow));
+        QCOMPARE(palette.color(QPalette::Dark), table.base(BaseColour::Surface));
+        QCOMPARE(palette.color(QPalette::Mid), table.base(BaseColour::Background));
+        QCOMPARE(palette.color(QPalette::Button), table.colour(ColourRole::ButtonBackground));
+        QCOMPARE(table.colour(ColourRole::ButtonBackground), table.base(BaseColour::Raised));
+        QCOMPARE(palette.color(QPalette::Midlight), table.base(BaseColour::GradientBottom));
+        QCOMPARE(palette.color(QPalette::Light), table.base(BaseColour::GradientTop));
+        // The buttons follow the gradient.
+        QCOMPARE(table.colour(ColourRole::ButtonTop), table.base(BaseColour::GradientTop));
+        QCOMPARE(table.colour(ColourRole::ButtonBottom), table.base(BaseColour::GradientBottom));
+    }
+    QCOMPARE(ColourTable::dark().base(BaseColour::Shadow), QColor(0x00, 0x00, 0x00));
+    QCOMPARE(ColourTable::dark().base(BaseColour::GradientTop), QColor(0x3c, 0x3f, 0x43));
+    QCOMPARE(ColourTable::dark().base(BaseColour::GradientBottom), QColor(0x34, 0x37, 0x3a));
+    QCOMPARE(ColourTable::light().base(BaseColour::GradientTop), QColor(0xfc, 0xfc, 0xfc));
+    QCOMPARE(ColourTable::light().base(BaseColour::GradientBottom), QColor(0xf2, 0xf2, 0xf2));
 }
 
 QTEST_GUILESS_MAIN(TestColourTable)

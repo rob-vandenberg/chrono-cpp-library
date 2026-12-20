@@ -20,13 +20,15 @@
 #include "chrono/look/ui_theme_file.h"
 
 #include <QFile>
+#include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_file.cpp 3.1.16
+// test_ui_theme_file.cpp 3.1.26
 
 // --- Version history ----------------------------------------------------
+// v3.1.26: Base colours and own colours only; the shipped themes hold no shades; an older file is read; #rrggbbaa
 // v3.1.16: A role comes back as its plain colour
 // v3.1.13: Initial release
 
@@ -47,7 +49,7 @@ QByteArray read(const QString& path)
     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
 }
 
-// Two tables are the same when every base, shade and colour is.
+// Two tables are the same when every base, own colour and colour is.
 bool sameTable(const ColourTable& one, const ColourTable& other)
 {
     if (one.isDark() != other.isDark() || one.programColoursGivenAlone() != other.programColoursGivenAlone())
@@ -57,8 +59,8 @@ bool sameTable(const ColourTable& one, const ColourTable& other)
             return false;
     for (int i = 0; i < colourRoleCount; ++i) {
         const auto role = static_cast<ColourRole>(i);
-        // A role is saved as the plain colour it shows, so its colour comes back, not its shade.
-        if (one.colour(role) != other.colour(role))
+        // A role comes back with its colour, and with an own colour exactly when it had one.
+        if (one.colour(role) != other.colour(role) || one.ownColour(role) != other.ownColour(role))
             return false;
     }
     return true;
@@ -80,6 +82,9 @@ private slots:
     void aFileWithoutAThemeIsRefused();
     void aMissingFileIsRefused();
     void aFileThatCannotBeWrittenIsLeftAsItWas();
+    void theShippedThemesHoldOnlyBaseAndOwnColours();
+    void anOlderFileIsRead();
+    void aColourWithOpacityHasItsOpacityLast();
 
 private:
     QTemporaryDir m_folder;
@@ -88,7 +93,7 @@ private:
 void TestUiThemeFile::initTestCase()
 {
     QVERIFY(m_folder.isValid());
-    addColourGroup(QStringLiteral("search"), {{QStringLiteral("found"), {BaseColour::Accent, 0}, {BaseColour::Accent, -20}}});
+    addColourGroup(QStringLiteral("search"), {{QStringLiteral("found"), BaseColour::Accent, QColor(), QColor(0x20, 0x40, 0x60)}});
 }
 
 void TestUiThemeFile::aSavedThemeComesBackUnchanged_data()
@@ -103,7 +108,7 @@ void TestUiThemeFile::aSavedThemeComesBackUnchanged()
     QFETCH(bool, dark);
     ColourTable table = dark ? ColourTable::dark() : ColourTable::light();
     table.setBase(BaseColour::Accent, QColor(0x12, 0x34, 0x56));
-    table.setShade(ColourRole::SplitterBar, {BaseColour::Raised, -17});
+    table.setColour(ColourRole::HeaderTop, QColor());
     table.setColour(ColourRole::FocusRing, QColor(0xab, 0xcd, 0xef));
     table.setColour(QStringLiteral("search"), QStringLiteral("found"), QColor(0x01, 0x02, 0x03));
     const QString path = m_folder.filePath(QStringLiteral("round-trip.ini"));
@@ -175,6 +180,59 @@ void TestUiThemeFile::aFileThatCannotBeWrittenIsLeftAsItWas()
     QVERIFY(!saveUiTheme(m_folder.filePath(QStringLiteral("no-such-folder/theme.ini")), ColourTable::dark(),
                          QStringLiteral("Test"), QStringLiteral("1"), &problem));
     QVERIFY(!problem.isEmpty());
+}
+
+void TestUiThemeFile::theShippedThemesHoldOnlyBaseAndOwnColours()
+{
+    static const QRegularExpression line(QStringLiteral("^(base|own)\\.[a-z_]+ = #[0-9a-f]{6}([0-9a-f]{2})?$"));
+    for (const QString& path : {QStringLiteral(":/chrono/ui-themes/dark.ini"), QStringLiteral(":/chrono/ui-themes/light.ini")}) {
+        for (const QString& text : QString::fromUtf8(read(path)).split(QLatin1Char('\n'))) {
+            if (text.contains(QLatin1Char('.')) && !text.startsWith(QLatin1Char('#')) && !text.startsWith(QLatin1String("version")))
+                QVERIFY2(line.match(text).hasMatch(), qPrintable(text));
+        }
+    }
+    // The headers have their own colours, exactly as before.
+    QCOMPARE(ColourTable::dark().ownColour(ColourRole::HeaderTop), QColor(0x36, 0x39, 0x3c));
+    QCOMPARE(ColourTable::dark().ownColour(ColourRole::HeaderBottom), QColor(0x32, 0x34, 0x38));
+    QCOMPARE(ColourTable::light().ownColour(ColourRole::HeaderTop), QColor(0xf3, 0xf4, 0xf5));
+    QCOMPARE(ColourTable::light().ownColour(ColourRole::HeaderBottom), QColor(0xe5, 0xe6, 0xe7));
+}
+
+void TestUiThemeFile::anOlderFileIsRead()
+{
+    // A role colour that differs from its base becomes an own colour; a shade is left alone; base.black is unknown.
+    const QString path = m_folder.filePath(QStringLiteral("older.ini"));
+    write(path, "[ui-theme]\ntheme = dark\nrole.focus_ring = #123456\nrole.button_pressed = #ff0000\n"
+                "role.header_top = raised +6\nbase.accent = #123456\nbase.black = #000000\n");
+    QString problem;
+    const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
+    QVERIFY2(loaded.has_value(), qPrintable(problem));
+    QVERIFY(!loaded->ownColour(ColourRole::FocusRing).isValid());
+    QCOMPARE(loaded->colour(ColourRole::FocusRing), QColor(0x12, 0x34, 0x56));
+    QCOMPARE(loaded->ownColour(ColourRole::ButtonPressed), QColor(Qt::red));
+    QVERIFY(!loaded->ownColour(ColourRole::HeaderTop).isValid());
+    QCOMPARE(loaded->colour(ColourRole::HeaderTop), loaded->base(BaseColour::Raised));
+    QVERIFY(!loaded->ownColour(ColourRole::WindowSeparator).isValid());
+}
+
+void TestUiThemeFile::aColourWithOpacityHasItsOpacityLast()
+{
+    // #rrggbbaa: written and read with the opacity last; #rrggbb is fully opaque.
+    ColourTable table = ColourTable::dark();
+    table.setColour(ColourRole::CircleBackground, QColor(0xaa, 0xbb, 0xcc, 0x80));
+    table.setBase(BaseColour::Accent, QColor(0x12, 0x34, 0x56, 0x40));
+    const QString path = m_folder.filePath(QStringLiteral("opacity.ini"));
+    QString problem;
+    QVERIFY2(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
+    const QByteArray text = read(path);
+    QVERIFY(text.contains("own.circle_background = #aabbcc80\n"));
+    QVERIFY(text.contains("base.accent = #12345640\n"));
+    QVERIFY(text.contains("base.background = #202326\n"));
+    const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
+    QVERIFY2(loaded.has_value(), qPrintable(problem));
+    QCOMPARE(loaded->colour(ColourRole::CircleBackground), QColor(0xaa, 0xbb, 0xcc, 0x80));
+    QCOMPARE(loaded->base(BaseColour::Accent), QColor(0x12, 0x34, 0x56, 0x40));
+    QCOMPARE(loaded->base(BaseColour::Background).alpha(), 255);
 }
 
 QTEST_MAIN(TestUiThemeFile)

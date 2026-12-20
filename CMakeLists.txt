@@ -1,10 +1,12 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 3.1.25 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 3.1.26 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 3.1.25
+# CMakeLists.txt 3.1.26
 
 # --- Version history ----------------------------------------------------
+# v3.1.26: The colour system without percentages: fixed base colours, own colours with a tick box, base colours in
+#          four groups, Shadow and Gradient, colours with opacity (#rrggbbaa), the circle colours of the round buttons
 # v3.1.25: The UI Theme Editor samples: the 3-dot menu in the Settings window's corner and the main window's tab bar
 # v3.1.24: The UI Theme Editor keeps its own Language, Theme and UI scaling for the next start
 # v3.1.23: The colour editor: a click on the selected sample row opens Selection and focus

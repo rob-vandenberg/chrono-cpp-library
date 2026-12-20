@@ -24,9 +24,11 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.cpp 3.1.16
+// ui_theme_file.cpp 3.1.26
 
 // --- Version history ----------------------------------------------------
+// v3.1.26: Base colours and own colours only; an older file's role colour becomes an own colour where it differs
+//          from its base; shades are left alone; colours with opacity, #rrggbbaa
 // v3.1.16: Every role saved as a plain colour; a role read as a colour or a shade
 // v3.1.13: New: UI theme files, Load and Save; the built-in themes are such files
 
@@ -90,36 +92,25 @@ std::optional<QList<Line>> sectionLines(const QString& text)
     return lines;
 }
 
+// "#rrggbb", or "#rrggbbaa" with the opacity last (Qt's own order is #aarrggbb).
 std::optional<QColor> colourOf(const QString& value)
 {
-    static const QRegularExpression hex(QStringLiteral("^#[0-9a-fA-F]{6}$"));
+    static const QRegularExpression hex(QStringLiteral("^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"));
     if (!hex.match(value).hasMatch())
         return std::nullopt;
-    return QColor(value);
+    QColor colour(value.left(7));
+    if (value.size() == 9)
+        colour.setAlpha(value.mid(7).toInt(nullptr, 16));
+    return colour;
 }
 
-// "raised", "raised +9", "accent -50".
-std::optional<Shade> shadeOf(const QString& value)
+// The shade of an older file: "raised", "raised +9", "accent -50", "black".
+bool isOldShade(const QString& value)
 {
-    const QStringList parts = value.split(QLatin1Char(' '), Qt::SkipEmptyParts);
-    if (parts.isEmpty() || parts.size() > 2)
-        return std::nullopt;
-    const std::optional<BaseColour> base = baseColourFromKey(parts.at(0));
-    if (!base)
-        return std::nullopt;
-    int lighter = 0;
-    if (parts.size() == 2) {
-        bool isNumber = false;
-        lighter = parts.at(1).toInt(&isNumber);
-        if (!isNumber || lighter <= -100 || lighter >= 100)
-            return std::nullopt;
-    }
-    return Shade{*base, lighter};
-}
-
-QString hexOf(const QColor& colour)
-{
-    return colour.name(QColor::HexRgb);
+    static const QRegularExpression shade(QStringLiteral("^([a-z_]+)( [+-]?[0-9]{1,2})?$"));
+    const QRegularExpressionMatch match = shade.match(value);
+    return match.hasMatch()
+        && (baseColourFromKey(match.captured(1)).has_value() || match.captured(1) == QLatin1String("black"));
 }
 
 QString themeSection(const ColourTable& table, const QString& program, const QString& version)
@@ -131,23 +122,30 @@ QString themeSection(const ColourTable& table, const QString& program, const QSt
                       QString()};
     for (int i = 0; i < baseColourCount; ++i) {
         const auto base = static_cast<BaseColour>(i);
-        lines.append(QStringLiteral("base.%1 = %2").arg(baseColourKey(base), hexOf(table.base(base))));
+        lines.append(QStringLiteral("base.%1 = %2").arg(baseColourKey(base), uiThemeColourText(table.base(base))));
     }
     lines.append(QString());
     for (int i = 0; i < colourRoleCount; ++i) {
         const auto role = static_cast<ColourRole>(i);
-        // Every role as the plain colour it shows.
-        lines.append(QStringLiteral("role.%1 = %2").arg(colourRoleKey(role), hexOf(table.colour(role))));
+        // Only the roles with an own colour; the others follow their base colour.
+        if (table.ownColour(role).isValid())
+            lines.append(QStringLiteral("own.%1 = %2").arg(colourRoleKey(role), uiThemeColourText(table.ownColour(role))));
     }
     const QHash<QString, QColor>& programColours = table.programColoursGivenAlone();
     QStringList programKeys = programColours.keys();
     programKeys.sort();
     for (const QString& key : programKeys)
-        lines.append(QStringLiteral("group.%1 = %2").arg(key, hexOf(programColours.value(key))));
+        lines.append(QStringLiteral("group.%1 = %2").arg(key, uiThemeColourText(programColours.value(key))));
     return lines.join(QLatin1Char('\n')) + QLatin1Char('\n');
 }
 
 } // namespace
+
+QString uiThemeColourText(const QColor& colour)
+{
+    const QString rgb = colour.name(QColor::HexRgb);
+    return colour.alpha() == 255 ? rgb : rgb + QStringLiteral("%1").arg(colour.alpha(), 2, 16, QLatin1Char('0'));
+}
 
 bool readUiTheme(const QString& path, ColourTable& table, QString* problem)
 {
@@ -163,6 +161,11 @@ bool readUiTheme(const QString& path, ColourTable& table, QString* problem)
         *problem = QStringLiteral("%1, line %2: \"%3 = %4\" is not a UI theme value.").arg(path).arg(line.number).arg(line.key, line.value);
         return false;
     };
+    // The file says which roles have an own colour: none but the ones it names.
+    for (int i = 0; i < colourRoleCount; ++i)
+        table.setColour(static_cast<ColourRole>(i), QColor());
+    // An older file's role colours, set once every base colour is read.
+    QList<std::pair<ColourRole, QColor>> roleColours;
     for (const Line& line : *lines) {
         // A colour is "kind.name"; program, version and theme have no dot.
         const qsizetype dot = line.key.indexOf(QLatin1Char('.'));
@@ -176,16 +179,13 @@ bool readUiTheme(const QString& path, ColourTable& table, QString* problem)
             if (base)
                 table.setBase(*base, *colour);
         } else if (kind == QLatin1String("role")) {
-            // A plain colour, or (in the built-in themes and older files) a shade of a base colour.
+            // An older file: a plain colour, or a shade of a base colour, which is left alone.
             const std::optional<ColourRole> role = colourRoleFromKey(name);
             const std::optional<QColor> colour = colourOf(line.value);
-            const std::optional<Shade> shade = colour ? std::nullopt : shadeOf(line.value);
-            if (!colour && !shade)
+            if (!colour && !isOldShade(line.value))
                 return wrong(line);
             if (role && colour)
-                table.setColour(*role, *colour);
-            else if (role)
-                table.setShade(*role, *shade);
+                roleColours.append({*role, *colour});
         } else if (kind == QLatin1String("own")) {
             const std::optional<ColourRole> role = colourRoleFromKey(name);
             const std::optional<QColor> colour = colourOf(line.value);
@@ -203,6 +203,10 @@ bool readUiTheme(const QString& path, ColourTable& table, QString* problem)
             if (line.value != QLatin1String("dark") && line.value != QLatin1String("light"))
                 return wrong(line);
         }
+    }
+    for (const auto& [role, colour] : roleColours) {
+        if (!table.ownColour(role).isValid() && colour != table.base(baseOf(role)))
+            table.setColour(role, colour);
     }
     return true;
 }

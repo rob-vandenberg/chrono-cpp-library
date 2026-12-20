@@ -19,13 +19,14 @@
 #include "chrono/look/colour_table.h"
 #include "chrono/look/ui_theme_file.h"
 
-#include <cmath>
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 3.1.14
+// colour_table.cpp 3.1.26
 
 // --- Version history ----------------------------------------------------
+// v3.1.26: No shades: a fixed base colour per role, own colours; Shadow and the gradient base colours; the
+//          palette from the base colours; no edge roles; the circle roles
 // v3.1.14: The splitter grip and the preview panel's tab and arrow
 // v3.1.13: The built-in themes are read from their UI theme files; shades can be changed; the keys of the names
 // v3.0.12: New: the colour table of UI theme part 2, base colours and the roles made from them (decision 278)
@@ -36,20 +37,22 @@ namespace {
 
 // The names of the base colours and the roles in a UI theme file, in the order of their enums.
 constexpr std::array<const char*, baseColourCount> baseKeys{
-    "background",
+    "shadow",
     "surface",
+    "background",
     "raised",
-    "text",
-    "text_muted",
-    "text_disabled",
-    "line",
+    "gradient_top",
+    "gradient_bottom",
     "line_soft",
+    "line",
+    "text_disabled",
+    "text_muted",
+    "text",
     "accent",
     "link",
     "visited",
     "warning",
     "danger",
-    "black",
 };
 
 constexpr std::array<const char*, colourRoleCount> roleKeys{
@@ -77,6 +80,8 @@ constexpr std::array<const char*, colourRoleCount> roleKeys{
     "button_pressed",
     "button_border",
     "button_text",
+    "circle_background",
+    "circle_border",
     "field_background",
     "field_alternate_row",
     "field_border",
@@ -102,11 +107,61 @@ constexpr std::array<const char*, colourRoleCount> roleKeys{
     "message_danger",
     "key_free",
     "key_taken",
-    "edge_light",
-    "edge_midlight",
-    "edge_mid",
-    "edge_dark",
-    "edge_shadow",
+};
+
+// The base colour each role follows, in the order of its enum; the same in every theme.
+constexpr std::array<BaseColour, colourRoleCount> roleBases{
+    BaseColour::Background,
+    BaseColour::Raised,
+    BaseColour::Background,
+    BaseColour::TextMuted,
+    BaseColour::Line,
+    BaseColour::TextMuted,
+    BaseColour::LineSoft,
+    BaseColour::Text,
+    BaseColour::Text,
+    BaseColour::TextMuted,
+    BaseColour::TextMuted,
+    BaseColour::TextDisabled,
+    BaseColour::Danger,
+    BaseColour::Link,
+    BaseColour::Visited,
+    BaseColour::Accent,
+    BaseColour::Text,
+    BaseColour::Accent,
+    BaseColour::Raised,
+    BaseColour::GradientTop,
+    BaseColour::GradientBottom,
+    BaseColour::Accent,
+    BaseColour::Line,
+    BaseColour::Text,
+    BaseColour::Raised,
+    BaseColour::Line,
+    BaseColour::Surface,
+    BaseColour::Surface,
+    BaseColour::Line,
+    BaseColour::Surface,
+    BaseColour::Raised,
+    BaseColour::Raised,
+    BaseColour::Raised,
+    BaseColour::Line,
+    BaseColour::Raised,
+    BaseColour::Text,
+    BaseColour::Raised,
+    BaseColour::Surface,
+    BaseColour::Line,
+    BaseColour::Accent,
+    BaseColour::Line,
+    BaseColour::Accent,
+    BaseColour::Raised,
+    BaseColour::Line,
+    BaseColour::Line,
+    BaseColour::Surface,
+    BaseColour::Accent,
+    BaseColour::Text,
+    BaseColour::Danger,
+    BaseColour::Warning,
+    BaseColour::Danger,
 };
 
 // A built-in theme from its file; the file is part of the library, so a fault in it is the library's.
@@ -143,14 +198,9 @@ std::size_t indexOf(BaseColour base)
 
 } // namespace
 
-QColor shaded(const QColor& base, int lighter)
+BaseColour baseOf(ColourRole role)
 {
-    const int towards = lighter > 0 ? 255 : 0;
-    const double part = std::abs(lighter) / 100.0;
-    const auto mix = [towards, part](int channel) {
-        return static_cast<int>(std::lround(channel + (towards - channel) * part));
-    };
-    return QColor(mix(base.red()), mix(base.green()), mix(base.blue()));
+    return roleBases.at(indexOf(role));
 }
 
 void addColourGroup(const QString& group, const QList<ProgramRole>& roles)
@@ -193,7 +243,6 @@ ColourTable::ColourTable(bool dark)
     : m_dark(dark)
 {
     m_bases.fill(QColor(Qt::black));
-    m_shades.fill(Shade{BaseColour::Background, 0});
 }
 
 ColourTable ColourTable::dark()
@@ -223,23 +272,15 @@ void ColourTable::setBase(BaseColour base, const QColor& colour)
     m_bases.at(indexOf(base)) = colour;
 }
 
-Shade ColourTable::shade(ColourRole role) const
-{
-    return m_shades.at(indexOf(role));
-}
-
-void ColourTable::setShade(ColourRole role, const Shade& shade)
-{
-    m_shades.at(indexOf(role)) = shade;
-}
-
 QColor ColourTable::colour(ColourRole role) const
 {
     const QColor& own = m_ownColours.at(indexOf(role));
-    if (own.isValid())
-        return own;
-    const Shade made = shade(role);
-    return shaded(base(made.base), made.lighter);
+    return own.isValid() ? own : base(baseOf(role));
+}
+
+QColor ColourTable::ownColour(ColourRole role) const
+{
+    return m_ownColours.at(indexOf(role));
 }
 
 void ColourTable::setColour(ColourRole role, const QColor& colour)
@@ -258,8 +299,8 @@ QColor ColourTable::colour(const QString& group, const QString& name) const
     const QColor own = m_ownProgramColours.value(programKey(group, name));
     if (own.isValid())
         return own;
-    const Shade made = m_dark ? roleFound->dark : roleFound->light;
-    return shaded(base(made.base), made.lighter);
+    const QColor& themed = m_dark ? roleFound->dark : roleFound->light;
+    return themed.isValid() ? themed : base(roleFound->base);
 }
 
 void ColourTable::setColour(const QString& group, const QString& name, const QColor& colour)
@@ -285,7 +326,6 @@ QPalette ColourTable::palette() const
         {QPalette::AlternateBase, ColourRole::FieldAlternateRow},
         {QPalette::Text, ColourRole::TextInFields},
         {QPalette::PlaceholderText, ColourRole::TextPlaceholder},
-        {QPalette::Button, ColourRole::ButtonBackground},
         {QPalette::ButtonText, ColourRole::ButtonText},
         {QPalette::BrightText, ColourRole::TextAlarm},
         {QPalette::Highlight, ColourRole::SelectionBackground},
@@ -294,15 +334,21 @@ QPalette ColourTable::palette() const
         {QPalette::LinkVisited, ColourRole::TextVisited},
         {QPalette::ToolTipBase, ColourRole::TooltipBackground},
         {QPalette::ToolTipText, ColourRole::TooltipText},
-        {QPalette::Light, ColourRole::EdgeLight},
-        {QPalette::Midlight, ColourRole::EdgeMidlight},
-        {QPalette::Mid, ColourRole::EdgeMid},
-        {QPalette::Dark, ColourRole::EdgeDark},
-        {QPalette::Shadow, ColourRole::EdgeShadow},
+        {QPalette::Button, ColourRole::ButtonBackground},
         {QPalette::Accent, ColourRole::SelectionBackground},
     };
     for (const auto& [paletteRole, role] : roles)
         palette.setColor(paletteRole, colour(role));
+    // Qt's 3D edges, from the base colours.
+    const std::pair<QPalette::ColorRole, BaseColour> edges[] = {
+        {QPalette::Light, BaseColour::GradientTop},
+        {QPalette::Midlight, BaseColour::GradientBottom},
+        {QPalette::Mid, BaseColour::Background},
+        {QPalette::Dark, BaseColour::Surface},
+        {QPalette::Shadow, BaseColour::Shadow},
+    };
+    for (const auto& [paletteRole, edge] : edges)
+        palette.setColor(paletteRole, base(edge));
     for (const QPalette::ColorRole paletteRole : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText})
         palette.setColor(QPalette::Disabled, paletteRole, colour(ColourRole::TextDisabled));
     return palette;

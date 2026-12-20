@@ -25,9 +25,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.h 3.1.13
+// ui_theme_file.h 3.1.26
 
 // --- Version history ----------------------------------------------------
+// v3.1.26: Base colours and own colours only; older files are still read; colours with opacity, #rrggbbaa
 // v3.1.13: New: UI theme files, Load and Save; the built-in themes are such files
 
 namespace chrono {
@@ -40,12 +41,18 @@ namespace chrono {
 //   version = 3.1.13                     and its version
 //   theme = dark                         dark or light
 //   base.accent = #3daee9                a base colour
-//   role.button_top = raised +9          a role: a base colour, or a shade of one ("-50" is darker)
-//   own.focus_ring = #ff0000             a colour a role was given alone
+//   own.focus_ring = #ff0000             a role's own colour; a role without one follows its base colour
+//   own.circle_background = #aabbcc80    any colour may have an opacity, last: 80 is 50%
 //   group.search/found = #00ff00         a colour a role of a program's own group was given alone
 //
 // Lines starting with # or ; are comments. Names the library does not know are left alone, for later versions.
+// A role has an own colour exactly when the file has an own line for it. Older files hold "role.<name> = #hex" for
+// every role, which becomes an own colour where it differs from the role's base colour, or "role.<name> = base +N",
+// which is left alone: the role follows its base colour.
 inline constexpr const char* uiThemeSection = "ui-theme";
+
+// A colour as a UI theme file writes it: "#rrggbb", or "#rrggbbaa" when it is not fully opaque (the opacity last).
+QString uiThemeColourText(const QColor& colour);
 
 // Puts the file's colours on the table. False, with the reason in words, for a file that cannot be read or holds no
 // UI theme or a wrong value; the table may then be partly changed.

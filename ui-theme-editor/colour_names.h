@@ -25,9 +25,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// colour_names.h 3.1.18
+// colour_names.h 3.1.26
 
 // --- Version history ----------------------------------------------------
+// v3.1.26: The base colour groups; the gradient rows
 // v3.1.18: The code names of the roles; which roles are foreground colours
 // v3.1.17: Text and background on one row; the background a text sits on, for its preview
 // v3.1.13: Initial release: the names of the colours as the UI Theme Editor shows them
@@ -41,6 +42,17 @@ struct RoleGroup {
 QList<RoleGroup> roleGroups();
 QString roleName(chrono::ColourRole role);
 QString baseColourName(chrono::BaseColour base);
+
+// A group box of the Base colours section, dark to light. The gradient is one row: its top stands for both.
+struct BaseGroup {
+    QString name;
+    QList<chrono::BaseColour> bases;
+};
+QList<BaseGroup> baseGroups();
+// The bottom of a gradient shown on one row with its top; none for any other base colour.
+std::optional<chrono::BaseColour> pairedBase(chrono::BaseColour top);
+// The same for a role: the bottom of a gradient (button, header) shown on one row with its top.
+std::optional<chrono::ColourRole> pairedRole(chrono::ColourRole top);
 
 // The role's name in the code (chrono::ColourRole), as the colour editor shows it after the name.
 QString roleCodeName(chrono::ColourRole role);

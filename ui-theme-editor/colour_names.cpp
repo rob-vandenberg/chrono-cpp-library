@@ -19,9 +19,10 @@
 #include "colour_names.h"
 
 // --- Version ------------------------------------------------------------
-// colour_names.cpp 3.1.14
+// colour_names.cpp 3.1.26
 
 // --- Version history ----------------------------------------------------
+// v3.1.26: The base colour groups, Shadow and Gradient; the gradient rows; no edge roles; the circle roles
 // v3.1.18: The code names of the roles; which roles are foreground colours
 // v3.1.17: Text and background on one row; the background a text sits on, for its preview
 // v3.1.14: The splitter dots and the preview tab and its arrow
@@ -57,6 +58,8 @@ QString roleCodeName(ColourRole role)
     case ColourRole::ButtonPressed: return QStringLiteral("ButtonPressed");
     case ColourRole::ButtonBorder: return QStringLiteral("ButtonBorder");
     case ColourRole::ButtonText: return QStringLiteral("ButtonText");
+    case ColourRole::CircleBackground: return QStringLiteral("CircleBackground");
+    case ColourRole::CircleBorder: return QStringLiteral("CircleBorder");
     case ColourRole::FieldBackground: return QStringLiteral("FieldBackground");
     case ColourRole::FieldAlternateRow: return QStringLiteral("FieldAlternateRow");
     case ColourRole::FieldBorder: return QStringLiteral("FieldBorder");
@@ -82,11 +85,6 @@ QString roleCodeName(ColourRole role)
     case ColourRole::MessageDanger: return QStringLiteral("MessageDanger");
     case ColourRole::KeyFree: return QStringLiteral("KeyFree");
     case ColourRole::KeyTaken: return QStringLiteral("KeyTaken");
-    case ColourRole::EdgeLight: return QStringLiteral("EdgeLight");
-    case ColourRole::EdgeMidlight: return QStringLiteral("EdgeMidlight");
-    case ColourRole::EdgeMid: return QStringLiteral("EdgeMid");
-    case ColourRole::EdgeDark: return QStringLiteral("EdgeDark");
-    case ColourRole::EdgeShadow: return QStringLiteral("EdgeShadow");
     }
     return {};
 }
@@ -157,7 +155,7 @@ QList<RoleGroup> roleGroups()
          {ColourRole::SelectionBackground, ColourRole::SelectionText, ColourRole::FocusRing}},
         {QStringLiteral("Button"),
          {ColourRole::ButtonBackground, ColourRole::ButtonTop, ColourRole::ButtonBottom, ColourRole::ButtonPressed,
-          ColourRole::ButtonBorder, ColourRole::ButtonText}},
+          ColourRole::ButtonBorder, ColourRole::ButtonText, ColourRole::CircleBackground, ColourRole::CircleBorder}},
         {QStringLiteral("Field and list"),
          {ColourRole::FieldBackground, ColourRole::FieldAlternateRow, ColourRole::FieldBorder, ColourRole::ListBorder,
           ColourRole::GroupRowBackground}},
@@ -171,10 +169,7 @@ QList<RoleGroup> roleGroups()
         {QStringLiteral("Tick box and radio"),
          {ColourRole::IndicatorBorder, ColourRole::IndicatorInside, ColourRole::IndicatorMark}},
         {QStringLiteral("Icon"), {ColourRole::Icon}},
-        {QStringLiteral("Messages and keys"), {ColourRole::MessageDanger, ColourRole::KeyFree, ColourRole::KeyTaken}},
-        {QStringLiteral("3D edges"),
-         {ColourRole::EdgeLight, ColourRole::EdgeMidlight, ColourRole::EdgeMid, ColourRole::EdgeDark,
-          ColourRole::EdgeShadow}},
+        {QStringLiteral("Messages and keys"), {ColourRole::MessageDanger, ColourRole::KeyFree, ColourRole::KeyTaken}}
     };
 }
 
@@ -205,6 +200,8 @@ QString roleName(ColourRole role)
     case ColourRole::ButtonPressed: return QStringLiteral("Pressed");
     case ColourRole::ButtonBorder: return QStringLiteral("Border");
     case ColourRole::ButtonText: return QStringLiteral("Text");
+    case ColourRole::CircleBackground: return QStringLiteral("Circle background");
+    case ColourRole::CircleBorder: return QStringLiteral("Circle border");
     case ColourRole::FieldBackground: return QStringLiteral("Background");
     case ColourRole::FieldAlternateRow: return QStringLiteral("Alternate row");
     case ColourRole::FieldBorder: return QStringLiteral("Field border");
@@ -230,11 +227,6 @@ QString roleName(ColourRole role)
     case ColourRole::MessageDanger: return QStringLiteral("Danger");
     case ColourRole::KeyFree: return QStringLiteral("Key that can be taken (orange)");
     case ColourRole::KeyTaken: return QStringLiteral("Key in use (red)");
-    case ColourRole::EdgeLight: return QStringLiteral("Light");
-    case ColourRole::EdgeMidlight: return QStringLiteral("Midlight");
-    case ColourRole::EdgeMid: return QStringLiteral("Mid");
-    case ColourRole::EdgeDark: return QStringLiteral("Dark");
-    case ColourRole::EdgeShadow: return QStringLiteral("Shadow");
     }
     return {};
 }
@@ -242,9 +234,12 @@ QString roleName(ColourRole role)
 QString baseColourName(BaseColour base)
 {
     switch (base) {
-    case BaseColour::Background: return QStringLiteral("Background");
+    case BaseColour::Shadow: return QStringLiteral("Shadow");
     case BaseColour::Surface: return QStringLiteral("Surface");
+    case BaseColour::Background: return QStringLiteral("Background");
     case BaseColour::Raised: return QStringLiteral("Raised");
+    case BaseColour::GradientTop: return QStringLiteral("Gradient top");
+    case BaseColour::GradientBottom: return QStringLiteral("Gradient bottom");
     case BaseColour::Text: return QStringLiteral("Text");
     case BaseColour::TextMuted: return QStringLiteral("Text, muted");
     case BaseColour::TextDisabled: return QStringLiteral("Text, disabled");
@@ -255,7 +250,34 @@ QString baseColourName(BaseColour base)
     case BaseColour::Visited: return QStringLiteral("Visited");
     case BaseColour::Warning: return QStringLiteral("Warning");
     case BaseColour::Danger: return QStringLiteral("Danger");
-    case BaseColour::Black: return QStringLiteral("Black");
     }
     return {};
+}
+
+QList<BaseGroup> baseGroups()
+{
+    return {
+        {QStringLiteral("Base colors"),
+         {BaseColour::Shadow, BaseColour::Surface, BaseColour::Background, BaseColour::Raised, BaseColour::GradientTop}},
+        {QStringLiteral("Lines"), {BaseColour::LineSoft, BaseColour::Line}},
+        {QStringLiteral("Text"), {BaseColour::TextDisabled, BaseColour::TextMuted, BaseColour::Text}},
+        {QStringLiteral("The rest"),
+         {BaseColour::Accent, BaseColour::Link, BaseColour::Visited, BaseColour::Warning, BaseColour::Danger}},
+    };
+}
+
+std::optional<BaseColour> pairedBase(BaseColour top)
+{
+    if (top == BaseColour::GradientTop)
+        return BaseColour::GradientBottom;
+    return std::nullopt;
+}
+
+std::optional<ColourRole> pairedRole(ColourRole top)
+{
+    switch (top) {
+    case ColourRole::ButtonTop: return ColourRole::ButtonBottom;
+    case ColourRole::HeaderTop: return ColourRole::HeaderBottom;
+    default: return std::nullopt;
+    }
 }

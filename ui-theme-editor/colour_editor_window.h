@@ -34,17 +34,18 @@ class QScrollArea;
 class QToolButton;
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.h 3.1.21
+// colour_editor_window.h 3.1.26
 
 // --- Version history ----------------------------------------------------
+// v3.1.26: Base colours in group boxes; a tick box per role row
 // v3.1.21: The colour picker shows every change at once; Cancel puts the old colour back
 // v3.1.20: The cogwheel opens the editor's own Settings window
 // v3.1.15: Buttons that bring back the sample windows; closing closes the program, asking to save changes first
 // v3.1.14: Click to find: showRoles
 // v3.1.13: Initial release: the colour editor of the UI Theme Editor
 
-// The colour groups on the left, their colours on the right: a base colour by its value, a role as a base colour or
-// a lighter or darker shade of one. A switch between the dark and the light UI theme, and Load and Save of UI theme
+// The colour groups on the left, their colours on the right: a base colour by its value, a role following its base
+// colour or, ticked, with its own colour. A switch between the dark and the light UI theme, and Load and Save of UI theme
 // files. It tells every change at once; its own colours are its window's own and never the ones being edited.
 class ColourEditorWindow : public QWidget
 {
@@ -86,7 +87,7 @@ protected:
 private:
     chrono::ColourTable& edited();
     void showGroup(int group);
-    void addBaseRow(int row, chrono::BaseColour base);
+    void addBaseRow(QGridLayout* grid, int row, chrono::BaseColour base);
     void addRoleRow(int row, chrono::ColourRole role);
     void changed();
     void changedByHand();
