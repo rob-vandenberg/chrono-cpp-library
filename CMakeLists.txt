@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 3.1.22 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 3.1.23 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 3.1.22
+# CMakeLists.txt 3.1.23
 
 # --- Version history ----------------------------------------------------
+# v3.1.23: The colour editor: a click on the selected sample row opens Selection and focus
 # v3.1.22: The colour editor: the four buttons back in the top row
 # v3.1.21: The colour editor: the picker shows every change at once; Cancel puts the old colour back
 # v3.1.20: The colour editor: its buttons above the section; a cogwheel opens its own Settings window

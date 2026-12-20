@@ -73,9 +73,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.22
+// test_ui_theme_editor.cpp 3.1.23
 
 // --- Version history ----------------------------------------------------
+// v3.1.23: A click on the selected row opens Selection and focus
 // v3.1.22: The four buttons in the top row
 // v3.1.21: The picker shows each colour at once; Cancel puts it back
 // v3.1.20: The buttons above the section; the cogwheel opens the editor's Settings
@@ -680,6 +681,10 @@ void TestUiThemeEditor::aClickOnASampleRowKeepsTheSelection()
     QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualItemRect(selected).center());
     QCOMPARE(tree->selectedItems(), QList<QTreeWidgetItem*>{selected});
     QVERIFY(editor.shownRoles().contains(ColourRole::SelectionBackground));
+    // The group "Selection and focus" opens, with the selection's colours highlighted.
+    QCOMPARE(editor.openGroup(), groupOf(ColourRole::SelectionBackground));
+    QVERIFY(editor.roleLabel(ColourRole::SelectionBackground)->autoFillBackground());
+    QVERIFY(editor.roleLabel(ColourRole::SelectionText)->autoFillBackground());
 }
 
 void TestUiThemeEditor::theFileAndWindowButtonsStandInTheTopRow()

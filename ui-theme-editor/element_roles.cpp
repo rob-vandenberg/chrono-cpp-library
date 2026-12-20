@@ -45,9 +45,10 @@
 #include <QVariant>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 3.1.14
+// element_roles.cpp 3.1.23
 
 // --- Version history ----------------------------------------------------
+// v3.1.23: A click on the selected row of a list shows only its selection colours
 // v3.1.14: Initial release: the colours an element of the sample windows uses, for click to find
 
 using chrono::ColourRole;
@@ -77,10 +78,11 @@ void add(Roles& roles, const Roles& more)
 // The roles of a row of a list, a table or a tree at `place` in its viewport.
 Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place)
 {
-    Roles roles{ColourRole::FieldBackground, ColourRole::TextInFields, ColourRole::ListBorder};
     const QModelIndex index = view->indexAt(place);
+    // The selected row: its selection colours, so the group "Selection and focus" opens.
     if (index.isValid() && view->selectionModel() != nullptr && view->selectionModel()->isSelected(index))
-        add(roles, {ColourRole::SelectionBackground, ColourRole::SelectionText});
+        return {ColourRole::SelectionBackground, ColourRole::SelectionText};
+    Roles roles{ColourRole::FieldBackground, ColourRole::TextInFields, ColourRole::ListBorder};
     if (index.isValid() && (index.flags() & Qt::ItemIsUserCheckable) != 0)
         add(roles, {ColourRole::IndicatorBorder, ColourRole::IndicatorInside, ColourRole::IndicatorMark});
     // The rows of the sample tree: a group row, and a device that does not answer in grey.
