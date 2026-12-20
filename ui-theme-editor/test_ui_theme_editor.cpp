@@ -80,9 +80,12 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.33
+// test_ui_theme_editor.cpp 3.1.34
 
 // --- Version history ----------------------------------------------------
+// v3.1.34: The whole row turns blue in the first paint after a click, its indent included; the focused row
+//          stays blue through repaints, mouse moves and focus changes, and has no focus frame; a cell's own focus
+//          flag decides nothing in row mode
 // v3.1.33: A click on any cell makes the whole row blue; in row mode every cell has the state of its row, in cell
 //          mode each cell its own
 // v3.1.32: The menu is exactly the menu background; the toolbar and the tabs are flat in their own colours;
@@ -214,6 +217,8 @@ private slots:
     void aDisabledIconIsItsShapeInTheDisabledTextColour();
     void aRowIsARowFocusedOrUnderTheMouse();
     void aClickOnAnyCellMakesTheWholeRowBlue();
+    void theFocusedRowStaysBlueWhateverHappens();
+    void theFocusedRowHasNoFocusFrame();
     void inRowModeEveryCellHasTheStateOfItsRow();
     void inCellModeEachCellHasItsOwnState();
 
@@ -1623,37 +1628,111 @@ void TestUiThemeEditor::aClickOnAnyCellMakesTheWholeRowBlue()
     QCOMPARE(found.size(), 1);
     QTreeWidgetItem* item = found.constFirst();
     tree->scrollToItem(item);
-    // As the owner had it: the last cell of the row was clicked before, and the list has lost the focus since.
+    // The row is selected and grey: the list has the focus, but its current cell is on another row.
+    QTreeWidgetItem* other = tree->findItems(QStringLiteral("192.0.2.1"), Qt::MatchExactly | Qt::MatchRecursive, 0).constFirst();
+    QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualRect(tree->indexFromItem(other, 1)).center());
+    QVERIFY(QTest::qWaitFor([tree] { return tree->hasFocus(); }));
+    QTest::qWait(50);
+    // A click on the last column, not the first. What the screen shows after the one paint the click causes, with
+    // no wait for any later one: the whole row blue at once, its indent included.
     const int last = tree->columnCount() - 1;
     QVERIFY(last > 0);
-    tree->setFocus();
-    tree->setCurrentIndex(tree->indexFromItem(item, 0));
-    QWidget editor;
-    editor.resize(100, 100);
-    editor.move(1500, 0);
-    editor.show();
-    editor.activateWindow();
-    QVERIFY(QTest::qWaitForWindowActive(&editor));
-    QTest::qWait(50);
-    // A click on the last column, not the first: the whole row is the target, so the whole row turns blue. What the
-    // screen shows, not a fresh picture: the list redraws only what it knows to have changed.
     const QRect cell = tree->visualRect(tree->indexFromItem(item, last));
     QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, cell.center());
-    QTest::qWait(50);
+    QCoreApplication::sendPostedEvents();
+    QCoreApplication::processEvents();
+    QVERIFY(tree->hasFocus());
+    QCOMPARE(tree->currentIndex().column(), last);
+    const QImage screen = window.screen()->grabWindow(window.winId()).toImage();
+    const QRect row = tree->visualItemRect(item);
+    QList<int> places{row.left() / 2};
+    for (int column = 0; column <= last; ++column)
+        places << tree->visualRect(tree->indexFromItem(item, column)).right() - 2;
+    for (const int x : places) {
+        for (int y = row.top() + 1; y < row.bottom(); ++y)
+            QCOMPARE(screen.pixelColor(tree->viewport()->mapTo(&window, QPoint(x, y))), blue);
+    }
+}
+
+void TestUiThemeEditor::theFocusedRowStaysBlueWhateverHappens()
+{
+    chrono::useColours(ColourTable::dark());
+    const QColor blue = ColourTable::dark().colour(ColourRole::SelectionBackground);
+    QSettings settings(m_folder.filePath(QStringLiteral("stays.ini")), QSettings::IniFormat);
+    SampleMainWindow window(settings);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     window.activateWindow();
     QVERIFY(QTest::qWaitForWindowActive(&window));
-    QVERIFY(QTest::qWaitFor([tree] { return tree->hasFocus(); }));
-    QCOMPARE(tree->currentIndex().column(), last);
-    QTest::qWait(50);
-    const QImage screen = window.screen()->grabWindow(window.winId()).toImage();
-    const qreal scale = qreal(screen.width()) / window.width();
+    auto* tree = window.findChild<QTreeWidget*>();
+    QTreeWidgetItem* item = tree->findItems(QStringLiteral("192.0.2.20"), Qt::MatchExactly | Qt::MatchRecursive, 0).constFirst();
+    tree->scrollToItem(item);
+    const QRect first = tree->visualRect(tree->indexFromItem(item, 0));
     const QRect row = tree->visualItemRect(item);
+    QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, first.center());
+    QCoreApplication::processEvents();
+    // The first column and the indent, on the screen, after each of these: always blue.
+    const auto check = [&] {
+        QCoreApplication::sendPostedEvents();
+        QCoreApplication::processEvents();
+        const QImage screen = window.screen()->grabWindow(window.winId()).toImage();
+        for (const int x : {row.left() / 2, first.left() + 2, first.right() - 2})
+            for (int y = row.top() + 1; y < row.bottom(); ++y)
+                if (screen.pixelColor(tree->viewport()->mapTo(&window, QPoint(x, y))) != blue)
+                    return false;
+        return true;
+    };
+    QVERIFY(check());
+    for (int round = 0; round < 3; ++round) {
+        tree->viewport()->repaint();
+        QVERIFY(check());
+        QTest::mouseMove(tree->viewport(), first.center());
+        QVERIFY(check());
+        QTest::mouseMove(tree->viewport(), QPoint(first.center().x(), first.center().y() + 3 * first.height()));
+        QVERIFY(check());
+        QTest::mouseMove(tree->viewport(), QPoint(row.left() / 2, row.center().y()));
+        QVERIFY(check());
+        QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualRect(tree->indexFromItem(item, 1)).center());
+        QVERIFY(check());
+        QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, first.center());
+        QVERIFY(check());
+        window.tabs()->setFocus();
+        QCoreApplication::processEvents();
+        tree->setFocus();
+        QVERIFY(check());
+    }
+}
+
+void TestUiThemeEditor::theFocusedRowHasNoFocusFrame()
+{
+    chrono::useColours(ColourTable::dark());
+    const QColor blue = ColourTable::dark().colour(ColourRole::SelectionBackground);
+    QSettings settings(m_folder.filePath(QStringLiteral("noframe.ini")), QSettings::IniFormat);
+    SampleMainWindow window(settings);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    window.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    auto* tree = window.findChild<QTreeWidget*>();
+    QTreeWidgetItem* item = tree->findItems(QStringLiteral("192.0.2.20"), Qt::MatchExactly | Qt::MatchRecursive, 0).constFirst();
+    tree->scrollToItem(item);
+    const int last = tree->columnCount() - 1;
+    QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualRect(tree->indexFromItem(item, last)).center());
+    QCoreApplication::sendPostedEvents();
+    QCoreApplication::processEvents();
+    QVERIFY(tree->hasFocus());
+    // The top and bottom line of the focused row, in every column and the indent: the flat blue, no frame of another
+    // colour around the row.
+    const QImage screen = window.screen()->grabWindow(window.winId()).toImage();
+    const QRect row = tree->visualItemRect(item);
+    QList<int> places{row.left() / 2};
     for (int column = 0; column <= last; ++column) {
-        const QRect part = tree->visualRect(tree->indexFromItem(item, column));
-        for (int y = row.top() + 1; y < row.bottom(); ++y) {
-            const QPoint place = tree->viewport()->mapTo(&window, QPoint(part.right() - 2, y)) * scale;
-            QCOMPARE(screen.pixelColor(place), blue);
-        }
+        const QRect cell = tree->visualRect(tree->indexFromItem(item, column));
+        places << cell.left() + 2 << cell.center().x() << cell.right() - 2;
+    }
+    for (const int x : places) {
+        QCOMPARE(screen.pixelColor(tree->viewport()->mapTo(&window, QPoint(x, row.top()))), blue);
+        QCOMPARE(screen.pixelColor(tree->viewport()->mapTo(&window, QPoint(x, row.bottom()))), blue);
     }
 }
 
@@ -1670,18 +1749,22 @@ void TestUiThemeEditor::inRowModeEveryCellHasTheStateOfItsRow()
     auto* tree = window.findChild<QTreeWidget*>();
     QTreeWidgetItem* item = tree->findItems(QStringLiteral("192.0.2.20"), Qt::MatchExactly | Qt::MatchRecursive, 0).constFirst();
     QVERIFY(item->isSelected());
-    // Each cell drawn as Qt hands it over, where only the last cell says it is focused and under the mouse: the cells
-    // still all come out alike, in the state of the row.
+    // The mouse off the row: an earlier check may have left it there.
+    QTest::mouseMove(window.statusBar(), QPoint(2, 2));
+    QCoreApplication::processEvents();
+    // Each cell drawn as Qt would hand it over in cell mode, where only the last cell says it is focused: the cells still
+    // all come out alike, in the state of the row.
     const auto cells = [tree, item] {
         QList<QColor> found;
         for (int column = 0; column < tree->columnCount(); ++column) {
             QStyleOptionViewItem option;
             option.initFrom(tree->viewport());
+            option.state &= ~QStyle::State_MouseOver;  // this check is about the focus; Qt gives hover per row itself
             option.index = tree->indexFromItem(item, column);
             option.rect = tree->visualRect(option.index);
             option.state |= QStyle::State_Selected;
             if (column == tree->columnCount() - 1)
-                option.state |= QStyle::State_HasFocus | QStyle::State_MouseOver;
+                option.state |= QStyle::State_HasFocus;
             QImage image(tree->viewport()->size(), QImage::Format_ARGB32);
             image.fill(Qt::black);
             QPainter painter(&image);

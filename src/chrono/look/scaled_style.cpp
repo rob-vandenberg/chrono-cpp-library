@@ -39,6 +39,7 @@
 #include <QHash>
 #include <QKeySequence>
 #include <QListView>
+#include <QTreeView>
 #include <QPainter>
 #include <QStyleHints>
 #include <QStyleOption>
@@ -51,9 +52,12 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 3.1.33
+// scaled_style.cpp 3.1.34
 
 // --- Version history ----------------------------------------------------
+// v3.1.34: Row mode: a tree shows its focus on the whole row (allColumnsShowFocus), so Qt repaints the whole old and
+//          new row at once; Qt gives the selected and under-the-mouse state per row itself, so only the focused row
+//          is found here; no focus frame over the row
 // v3.1.33: Row mode: every cell and the indent of a row in the one state of the row; cell mode: each cell its own,
 //          the focused cell flat blue without Qt's focus box
 // v3.1.32: A disabled icon is its shape in the disabled text colour; a row is a row: no focus box on one
@@ -343,10 +347,22 @@ bool isRowTarget(const QWidget* widget)
     return view != nullptr && view->selectionBehavior() == QAbstractItemView::SelectRows;
 }
 
-// Row mode: the whole row has one state, decided once from the list itself: selected when any of its cells is,
-// focused when it holds the current cell of the list that has the focus, under the mouse when the mouse is on it. Every
-// cell and the panel under a tree row's branches gets that state, never one of its own. False in cell mode.
-bool rowStateOf(const QStyleOption* option, const QWidget* widget, QStyleOptionViewItem* row)
+// Row mode: Qt itself gives every cell and the panel under a tree row's branches the selected and under-the-mouse state
+// of the row, and repaints the whole row when either changes. A tree shows its focus on the whole row
+// (allColumnsShowFocus, switched on in polish), so Qt repaints the whole old and new row when the current cell moves,
+// but it marks no cell as focused. The focused row, the one holding the current cell of the list that has the focus, is
+// found here, for every cell and the panel alike. False in cell mode.
+// The list a part is drawn for: the widget named, or else the list whose viewport the painter paints on.
+const QWidget* listPaintedOn(const QWidget* widget, const QPainter* painter)
+{
+    if (qobject_cast<const QAbstractItemView*>(widget) != nullptr)
+        return widget;
+    const auto* surface = painter != nullptr ? dynamic_cast<const QWidget*>(painter->device()) : nullptr;
+    const auto* view = surface != nullptr ? qobject_cast<const QAbstractItemView*>(surface->parentWidget()) : nullptr;
+    return view != nullptr && view->viewport() == surface ? view : nullptr;
+}
+
+bool focusedRowOf(const QStyleOption* option, const QWidget* widget, QStyleOptionViewItem* row)
 {
     const auto* item = qstyleoption_cast<const QStyleOptionViewItem*>(option);
     const auto* view = qobject_cast<const QAbstractItemView*>(widget);
@@ -358,26 +374,11 @@ bool rowStateOf(const QStyleOption* option, const QWidget* widget, QStyleOptionV
         index = view->indexAt(QPoint(item->rect.right() + 1, item->rect.center().y()));
     if (!index.isValid())
         return false;
-    const QModelIndex parent = index.parent();
-    const auto inRow = [&index, &parent](const QModelIndex& other) {
-        return other.isValid() && other.row() == index.row() && other.parent() == parent;
-    };
-    bool selected = false;
-    if (const QItemSelectionModel* selection = view->selectionModel()) {
-        for (int column = 0; column < view->model()->columnCount(parent) && !selected; ++column)
-            selected = selection->isSelected(view->model()->index(index.row(), column, parent));
-    }
-    const bool focused = view->hasFocus() && inRow(view->currentIndex());
-    const QWidget* area = view->viewport();
-    const bool hovered = area->underMouse() && inRow(view->indexAt(area->mapFromGlobal(QCursor::pos())));
+    const QModelIndex current = view->currentIndex();
+    const bool focused = view->hasFocus() && current.isValid() && current.row() == index.row()
+                         && current.parent() == index.parent();
     *row = *item;
-    row->state &= ~(QStyle::State_Selected | QStyle::State_HasFocus | QStyle::State_MouseOver);
-    if (selected)
-        row->state |= QStyle::State_Selected;
-    if (focused)
-        row->state |= QStyle::State_HasFocus;
-    if (hovered)
-        row->state |= QStyle::State_MouseOver;
+    row->state.setFlag(QStyle::State_HasFocus, focused);
     return true;
 }
 
@@ -922,8 +923,13 @@ void ScaledStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* op
     // The panel under a tree row's branches, in the state of its row: grey as the rest of a selected row that is not
     // the focused row.
     QStyleOptionViewItem panelRow;
-    if (element == PE_PanelItemViewRow && rowStateOf(option, widget, &panelRow)) {
+    if (element == PE_PanelItemViewRow && focusedRowOf(option, widget, &panelRow)) {
         option = &panelRow;
+    }
+    // No focus box: in row mode the focused row shows as a whole in the flat selection blue. A tree draws the box over
+    // its focused row without naming itself: it is found from the viewport the box is painted on.
+    if (element == PE_FrameFocusRect && isRowTarget(listPaintedOn(widget, painter))) {
+        return;
     }
     if (element == PE_PanelItemViewRow && paintSelectedRow(m_colours, option, painter, widget, isRowTarget(widget))) {
         return;
@@ -978,9 +984,9 @@ void ScaledStyle::drawStyledControl(ControlElement element, const QStyleOption* 
     }
     // A selected row that is not the focused row: the grey background first, then the row as not selected, so its
     // text keeps the list's own text colour.
-    // In row mode every cell first takes the state of its row; in cell mode each cell keeps its own.
+    // In row mode every cell is focused when its row is; in cell mode each cell keeps its own state.
     QStyleOptionViewItem row;
-    const bool rowMode = element == CE_ItemViewItem && rowStateOf(option, widget, &row);
+    const bool rowMode = element == CE_ItemViewItem && focusedRowOf(option, widget, &row);
     if (rowMode) {
         option = &row;
     }
@@ -1068,6 +1074,10 @@ void ScaledStyle::polish(QWidget* widget)
     // Qt marks a row as under the mouse only where its viewport gets hover events.
     if (auto* view = qobject_cast<QAbstractItemView*>(widget))
         view->viewport()->setAttribute(Qt::WA_Hover);
+    // A tree in row mode shows its focus on the whole row: Qt then repaints the whole old and new row, indent included,
+    // when the current cell moves, not only the two cells.
+    if (auto* tree = qobject_cast<QTreeView*>(widget); tree != nullptr && isRowTarget(tree))
+        tree->setAllColumnsShowFocus(true);
 }
 
 QPixmap ScaledStyle::generatedIconPixmap(QIcon::Mode mode, const QPixmap& pixmap, const QStyleOption* option) const

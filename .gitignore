@@ -5,3 +5,11 @@ scratchpad/
 build/
 build-*/
 
+dist/
+__pycache__/
+
+# The owner's launcher of the sample Settings window, private
+run-test-settings-window.sh
+
+# The plan of the UI colour table and the UI Editor (private, the owner 19 December 2026)
+UI-COLOURS-AND-UI-EDITOR.md

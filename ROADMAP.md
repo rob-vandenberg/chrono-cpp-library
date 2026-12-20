@@ -1,0 +1,10 @@
+# Roadmap of Chrono Cpp Library
+
+1. Done: the shared code, the update, Regional Formats, translations, exact scaling (1.0.0 to 2.2.11).
+2. Done: the UI colour table and per-window colours (3.0.12).
+3. In progress: the UI Theme Editor (3.1.x).
+4. Done: the row repaint fault in row mode (3.1.34).
+5. Waiting for the owner: the "Theme" label and the XML/JSON work in the UI Theme Editor.
+6. Waiting for the owner: column resizing in the sample lists, which the owner reports not working.
+7. Later: the Windows twin of the library, set up together with Chrono Text's.
+8. Later: Chrono Text takes the UI theme feature with FetchContent when it is finished.

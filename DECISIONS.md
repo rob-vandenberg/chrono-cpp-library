@@ -1,0 +1,25 @@
+# Decisions of Chrono Cpp Library
+
+One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner.
+
+1. [D-001](decisions/D-001.md) One copy of the shared code
+2. [D-002](decisions/D-002.md) The library is shared through CMake FetchContent
+3. [D-003](decisions/D-003.md) The update feature comes from Chrono Viewer
+4. [D-004](decisions/D-004.md) Version numbering
+5. [D-005](decisions/D-005.md) README.md is the complete conversion guide
+6. [D-006](decisions/D-006.md) Localization is renamed Regional Formats
+7. [D-007](decisions/D-007.md) Every library text in all 12 languages
+8. [D-008](decisions/D-008.md) List rows scale exactly, rounded down
+9. [D-009](decisions/D-009.md) One loop draws every tick mark
+10. [D-010](decisions/D-010.md) Theme files say which program saved them
+11. [D-011](decisions/D-011.md) The UI theme and the editor theme are separate sub-projects
+12. [D-012](decisions/D-012.md) The UI Theme Editor runs through Xwayland on Wayland
+13. [D-013](decisions/D-013.md) The colour editor opens 601 px wide
+14. [D-014](decisions/D-014.md) No reviewers for the UI Theme Editor work
+15. [D-015](decisions/D-015.md) Each colour is a plain colour patch
+16. [D-016](decisions/D-016.md) Fully defined colours in base colour groups
+17. [D-017](decisions/D-017.md) CMessageBox::discard
+18. [D-018](decisions/D-018.md) Selected rows are grey, the focused row is blue
+19. [D-019](decisions/D-019.md) We draw everything ourselves
+20. [D-020](decisions/D-020.md) A row is a row: row mode or cell mode
+21. [D-021](decisions/D-021.md) A Windows twin for the library

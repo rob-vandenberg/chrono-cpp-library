@@ -1,0 +1,42 @@
+# Development log of Chrono Cpp Library
+
+Append-only: one entry per finished task.
+
+1. 2026-12-18, 1.0.0: the shared windows, the look and scaling, pop-up placement, localization and restart
+2. 2026-12-18, 1.1.0: the update (check, download, install, restart) with its window, Check for updates in General, and the restart of an installed program
+3. 2026-12-18, 1.1.1: every group has its own tests; README.md is the guide for switching a program to the library; docs checked against the headers; class hierarchy
+4. 2026-12-18, 2.0.2: Localization is renamed Regional Formats; the old settings keys are taken over once
+5. 2026-12-18, 2.0.3: An Import of a file with the old localization keys no longer counts them as skipped
+6. 2026-12-18, 2.1.4: Regional Formats: a short date in a format of the user's own (Custom), the long date, the legend of the letters, shortDate() and longDate()
+7. 2026-12-18, 2.1.5: useTheme shows a theme's named colours and palette together; the example shows its theme, so its dropdowns are dark in the dark look
+8. 2026-12-18, 2.1.6: useTheme in the README and docs/look-and-scaling.md; the example shows its saved theme, follows the desktop with System, and its check leaves no settings file behind
+9. 2026-12-18, 2.1.7: the example shows its saved scaling, at the start and when it changes on the General page
+10. 2026-12-18, 2.2.8: Regional Formats: names of days and months in the program's language (setProgramLanguage), the date together at the top, the legend against the right edge, headings Short date and Long date; the library's translation catalog; the example shows every group in 13 languages, switched at once and kept
+11. 2026-12-18, 2.2.9: the library's texts translated in 12 languages (its own catalog, loaded by each program beside its own); the example shows every window text at once in the chosen language; test_translations; docs/translations.md and the README's switching guide
+12. 2026-12-18, 2.2.10: list rows scale exactly with the window: each row ends at its exact place rounded down, never the taller line of the rounded font (the Settings list had a scroll bar above 100%); tree rows are their height at 100% scaled once; test_row_heights at all 31 scales; docs/look-and-scaling.md: the photocopier rule, the row rule and this trap
+13. 2026-12-19, 2.2.11: one loop draws every tick mark; list rows divide the room their window states
+14. 2026-12-20, 3.0.12: UI theme part 2: the colour table (13 base colours, 46 roles) and per-window colours
+15. 2026-12-20, 3.1.13: The UI Theme Editor; UI theme files, the built-in themes as files
+16. 2026-12-20, 3.1.14: UI Theme Editor round 2
+17. 2026-12-20, 3.1.15: UI Theme Editor round 3
+18. 2026-12-20, 3.1.16: The colour editor's roles are plain colour patches
+19. 2026-12-20, 3.1.17: A text and its background on one row, a preview of each text
+20. 2026-12-20, 3.1.18: Foreground and Background columns, code names in the captions
+21. 2026-12-20, 3.1.19: The sample lists keep one selected row
+22. 2026-12-20, 3.1.20: The colour editor's buttons above the section, and its own Settings window
+23. 2026-12-20, 3.1.21: The colour picker shows every change at once
+24. 2026-12-20, 3.1.22: The colour editor's buttons back in the top row
+25. 2026-12-20, 3.1.23: A click on the selected sample row opens Selection and focus
+26. 2026-12-20, 3.1.24: The UI Theme Editor keeps its own settings for the next start
+27. 2026-12-20, 3.1.25: The 3-dot menu in the corner of both sample windows
+28. 2026-12-20, 3.1.26: The colour system without percentages, with tick boxes, opacity and the circle colours
+29. 2026-12-20, 3.1.27: Sunken and raised frames in the frame colours
+30. 2026-12-20, 3.1.28: The Messages colours and the Dialogs menu
+31. 2026-12-20, 3.1.29: CMessageBox::discard and the base boxes in their new order
+32. 2026-12-20, 3.1.30: The sample message buttons in the order of the Dialogs menu
+33. 2026-12-20, 3.1.31: Selected rows that are not the focused row are grey (SelectedFill, SelectedBorder); a found editor row is framed
+34. 2026-12-20, 3.1.32: Toolbar, tabs and menus flat in their own colours; disabled icons in the disabled text colour; a row is a row, with Hover for a grey row under the mouse; no button background role
+35. 2026-12-20, 3.1.33: Every list is in row mode or cell mode: in row mode every cell and the indent have the one state of the row; in cell mode each cell its own
+36. 2026-12-20, 3.1.34: In row mode a tree shows its focus on the whole row, so a click repaints the whole old and new row at
+    once, indent included; the focused row is found by the style, Qt gives selection and hover per row; no focus
+    frame. The project setup: documents, decisions, scripts and push guard.
