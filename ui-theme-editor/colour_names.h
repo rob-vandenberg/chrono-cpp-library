@@ -21,12 +21,14 @@
 #include "chrono/look/colour_table.h"
 
 #include <QList>
+#include <optional>
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// colour_names.h 3.1.13
+// colour_names.h 3.1.17
 
 // --- Version history ----------------------------------------------------
+// v3.1.17: Text and background on one row; the background a text sits on, for its preview
 // v3.1.13: Initial release: the names of the colours as the UI Theme Editor shows them
 
 // A group of roles as the colour editor lists it, in the order a person meets them on screen.
@@ -38,3 +40,10 @@ struct RoleGroup {
 QList<RoleGroup> roleGroups();
 QString roleName(chrono::ColourRole role);
 QString baseColourName(chrono::BaseColour base);
+
+// A text role shown on one row with its background (selection, tooltip, button): that background.
+std::optional<chrono::ColourRole> pairedBackground(chrono::ColourRole text);
+// The name of such a row.
+QString pairName(chrono::ColourRole text);
+// The background a text role is drawn on, for its preview; none for a role that is no text.
+std::optional<chrono::ColourRole> backgroundOfText(chrono::ColourRole role);

@@ -41,9 +41,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 3.1.16
+// colour_editor_window.cpp 3.1.17
 
 // --- Version history ----------------------------------------------------
+// v3.1.17: A text and its background on one row; a preview of each text
 // v3.1.16: Every role row is its name and one colour patch; a click chooses its colour
 // v3.1.15: Buttons that bring back the sample windows; closing closes the program, asking to save changes first
 // v3.1.14: Click to find: showRoles highlights the colours of a clicked sample element
@@ -60,6 +61,36 @@ namespace {
 constexpr int baseGroup = 0;
 
 // The colour a row comes to, outlined like a field.
+// "Sample text" in a text colour on the background that text sits on.
+class TextPreview : public QWidget
+{
+public:
+    explicit TextPreview(QWidget* parent)
+        : QWidget(parent)
+    {
+        setObjectName(QStringLiteral("textPreview"));
+        setFixedSize(fontMetrics().horizontalAdvance(sampleText()) + scaledSize(16), scaledSize(24));
+    }
+
+    void setColours(const QColor& text, const QColor& background)
+    {
+        setProperty("textColour", text);
+        setProperty("backgroundColour", background);
+        update();
+    }
+
+    static QString sampleText() { return QStringLiteral("Sample text"); }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter painter(this);
+        painter.fillRect(rect(), property("backgroundColour").value<QColor>());
+        painter.setPen(property("textColour").value<QColor>());
+        painter.drawText(rect(), Qt::AlignCenter, sampleText());
+    }
+};
+
 class Swatch : public QPushButton
 {
 public:
@@ -305,8 +336,19 @@ void ColourEditorWindow::showGroup(int group)
             addBaseRow(i, static_cast<BaseColour>(i));
     } else {
         const QList<ColourRole> roles = roleGroups().at(group - 1).roles;
-        for (int i = 0; i < roles.size(); ++i)
-            addRoleRow(i, roles.at(i));
+        // A text and its background on one row, where the first of the two stands.
+        QList<ColourRole> rows;
+        for (const ColourRole role : roles) {
+            ColourRole text = role;
+            for (const ColourRole other : roles) {
+                if (pairedBackground(other) == role)
+                    text = other;
+            }
+            if (!rows.contains(text))
+                rows.append(text);
+        }
+        for (int i = 0; i < rows.size(); ++i)
+            addRoleRow(i, rows.at(i));
         // Scrolled to the first highlighted row, once the page has its rows.
         for (const ColourRole role : roles) {
             if (m_found.contains(role)) {
@@ -342,9 +384,12 @@ void ColourEditorWindow::addBaseRow(int row, BaseColour base)
 
 void ColourEditorWindow::addRoleRow(int row, ColourRole role)
 {
-    auto* name = new QLabel(roleName(role), m_page);
+    const std::optional<ColourRole> background = pairedBackground(role);
+    auto* name = new QLabel(background ? pairName(role) : roleName(role), m_page);
     m_roleLabels.insert(role, name);
-    if (m_found.contains(role)) {
+    if (background)
+        m_roleLabels.insert(*background, name);
+    if (m_found.contains(role) || (background && m_found.contains(*background))) {
         // Highlighted in the selection colours of the editor's own colours.
         QFont font = name->font();
         font.setBold(true);
@@ -356,20 +401,39 @@ void ColourEditorWindow::addRoleRow(int row, ColourRole role)
         name->setAutoFillBackground(true);
     }
     m_rows->addWidget(name, row, 0);
-    // One colour patch: a click chooses the role's own colour.
-    auto* swatch = new Swatch(m_page);
-    swatch->setColour(edited().colour(role));
-    swatch->setToolTip(QStringLiteral("Choose the colour"));
-    m_rows->addWidget(swatch, row, 1);
-    m_rows->setColumnStretch(2, 1);
-    connect(swatch, &QPushButton::clicked, this, [this, role, swatch] {
-        const QColor chosen = QColorDialog::getColor(edited().colour(role), this, roleName(role));
-        if (!chosen.isValid())
-            return;
-        edited().setColour(role, chosen);
-        swatch->setColour(chosen);
-        changedByHand();
-    });
+    // A text, its preview in its own colour on the background it sits on.
+    const std::optional<ColourRole> sitsOn = backgroundOfText(role);
+    TextPreview* preview = nullptr;
+    if (sitsOn) {
+        preview = new TextPreview(m_page);
+        preview->setColours(edited().colour(role), edited().colour(*sitsOn));
+        m_rows->addWidget(preview, row, 3);
+    }
+    const auto showPreview = [this, preview, role, sitsOn] {
+        if (preview != nullptr)
+            preview->setColours(edited().colour(role), edited().colour(*sitsOn));
+    };
+    // One colour patch per colour, the text first: a click chooses that role's own colour.
+    QList<ColourRole> patches{role};
+    if (background)
+        patches.append(*background);
+    for (int column = 0; column < patches.size(); ++column) {
+        const ColourRole patched = patches.at(column);
+        auto* swatch = new Swatch(m_page);
+        swatch->setColour(edited().colour(patched));
+        swatch->setToolTip(QStringLiteral("Choose the colour"));
+        m_rows->addWidget(swatch, row, 1 + column);
+        connect(swatch, &QPushButton::clicked, this, [this, patched, swatch, showPreview] {
+            const QColor chosen = QColorDialog::getColor(edited().colour(patched), this, roleName(patched));
+            if (!chosen.isValid())
+                return;
+            edited().setColour(patched, chosen);
+            swatch->setColour(chosen);
+            showPreview();
+            changedByHand();
+        });
+    }
+    m_rows->setColumnStretch(4, 1);
 }
 
 bool ColourEditorWindow::load(const QString& path, QString* problem)

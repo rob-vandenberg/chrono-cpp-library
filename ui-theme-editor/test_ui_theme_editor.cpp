@@ -34,10 +34,14 @@
 #include "chrono/preview_panel/c_preview_panel.h"
 
 #include <QApplication>
+
+#include <algorithm>
 #include <QCheckBox>
 #include <QColorDialog>
 #include <QComboBox>
 #include <QFileDialog>
+#include <QLabel>
+#include <QLayout>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QScrollArea>
@@ -66,9 +70,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.16
+// test_ui_theme_editor.cpp 3.1.17
 
 // --- Version history ----------------------------------------------------
+// v3.1.17: A text and its background on one row; the preview of a text
 // v3.1.16: A click on a role's patch chooses its colour
 // v3.1.15: The (i), the menu and the handle bar in step; the handle bar right of the list; a Settings page widens; the
 //          editor's window buttons; closing the editor; the question about changes not saved
@@ -144,6 +149,8 @@ private slots:
     void aClickShowsTheColoursOfTheElement();
     void aClickedButtonStillOpensItsMessageBox();
     void aClickOnARolesPatchChoosesItsColour();
+    void aTextAndItsBackgroundShareOneRow();
+    void aTextShowsAPreviewOnItsBackground();
     void theWindowsOpenInTheFirstLayoutAndKeepTheirPlaces();
     void theDetailsButtonTheMenuAndTheHandleBarAreOneSwitch();
     void theHandleBarStandsRightOfTheListInBothWindows();
@@ -525,6 +532,71 @@ void TestUiThemeEditor::aClickOnARolesPatchChoosesItsColour()
     const std::optional<ColourTable> loaded = chrono::loadUiTheme(file, &problem);
     QVERIFY(loaded.has_value());
     QCOMPARE(loaded->colour(role), chosen);
+}
+
+// The colour patches on the row of `label`, from left to right.
+QList<QPushButton*> patchesBeside(ColourEditorWindow& editor, QWidget* label)
+{
+    QList<QPushButton*> patches;
+    for (QPushButton* button : editor.findChildren<QPushButton*>()) {
+        if (button->parentWidget() == label->parentWidget() && button->toolTip() != QString()
+            && qAbs(button->geometry().center().y() - label->geometry().center().y()) < button->height() / 2)
+            patches.append(button);
+    }
+    std::sort(patches.begin(), patches.end(), [](QPushButton* one, QPushButton* other) { return one->x() < other->x(); });
+    return patches;
+}
+
+void TestUiThemeEditor::aTextAndItsBackgroundShareOneRow()
+{
+    ColourEditorWindow editor(true);
+    ColourTable shown = ColourTable::dark();
+    editor.setWhenChanged([&shown](const ColourTable& colours) { shown = colours; });
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    // The group "Selection and focus": the selection's text and background on the row "Selection".
+    editor.findChild<QListWidget*>()->setCurrentRow(4);
+    QCoreApplication::processEvents();
+    QWidget* row = editor.roleLabel(ColourRole::SelectionText);
+    QVERIFY(row != nullptr);
+    QCOMPARE(editor.roleLabel(ColourRole::SelectionBackground), row);
+    QCOMPARE(qobject_cast<QLabel*>(row)->text(), QStringLiteral("Selection"));
+    const QList<QPushButton*> patches = patchesBeside(editor, row);
+    QCOMPARE(patches.size(), 2);
+    // The text first, then its background.
+    pickColour(patches.at(0), QColor(0x11, 0x22, 0x33));
+    QCOMPARE(shown.colour(ColourRole::SelectionText), QColor(0x11, 0x22, 0x33));
+    pickColour(patches.at(1), QColor(0x44, 0x55, 0x66));
+    QCOMPARE(shown.colour(ColourRole::SelectionBackground), QColor(0x44, 0x55, 0x66));
+    // A colour of its own keeps one patch.
+    QCOMPARE(patchesBeside(editor, editor.roleLabel(ColourRole::FocusRing)).size(), 1);
+}
+
+void TestUiThemeEditor::aTextShowsAPreviewOnItsBackground()
+{
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    // The group "Text": the first row, "Normal", on the window's background.
+    editor.findChild<QListWidget*>()->setCurrentRow(3);
+    QCoreApplication::processEvents();
+    QWidget* row = editor.roleLabel(ColourRole::Text);
+    QVERIFY(row != nullptr);
+    QWidget* preview = nullptr;
+    for (QWidget* found : editor.findChildren<QWidget*>(QStringLiteral("textPreview"))) {
+        if (qAbs(found->geometry().center().y() - row->geometry().center().y()) < found->height() / 2)
+            preview = found;
+    }
+    QVERIFY(preview != nullptr);
+    QCOMPARE(preview->property("backgroundColour").value<QColor>(), ColourTable::dark().colour(ColourRole::WindowBackground));
+    QCOMPARE(preview->grab().toImage().pixelColor(1, 1), ColourTable::dark().colour(ColourRole::WindowBackground));
+    // A new text colour shows in the preview at once.
+    pickColour(patchesBeside(editor, row).at(0), QColor(0xaa, 0x10, 0x10));
+    QCOMPARE(preview->property("textColour").value<QColor>(), QColor(0xaa, 0x10, 0x10));
+    // The scroll bar is no text: its rows have no preview.
+    editor.findChild<QListWidget*>()->setCurrentRow(9);
+    QCoreApplication::processEvents();
+    QVERIFY(editor.findChildren<QWidget*>(QStringLiteral("textPreview")).isEmpty());
 }
 
 void TestUiThemeEditor::theDetailsButtonTheMenuAndTheHandleBarAreOneSwitch()

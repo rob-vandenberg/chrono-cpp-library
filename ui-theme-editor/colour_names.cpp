@@ -22,11 +22,50 @@
 // colour_names.cpp 3.1.14
 
 // --- Version history ----------------------------------------------------
+// v3.1.17: Text and background on one row; the background a text sits on, for its preview
 // v3.1.14: The splitter dots and the preview tab and its arrow
 // v3.1.13: Initial release: the names of the colours as the UI Theme Editor shows them
 
 using chrono::BaseColour;
 using chrono::ColourRole;
+
+std::optional<ColourRole> pairedBackground(ColourRole text)
+{
+    switch (text) {
+    case ColourRole::SelectionText: return ColourRole::SelectionBackground;
+    case ColourRole::TooltipText: return ColourRole::TooltipBackground;
+    case ColourRole::ButtonText: return ColourRole::ButtonBackground;
+    default: return std::nullopt;
+    }
+}
+
+QString pairName(ColourRole text)
+{
+    switch (text) {
+    case ColourRole::SelectionText: return QStringLiteral("Selection");
+    case ColourRole::TooltipText: return QStringLiteral("Tooltip");
+    case ColourRole::ButtonText: return QStringLiteral("Text and background");
+    default: return roleName(text);
+    }
+}
+
+std::optional<ColourRole> backgroundOfText(ColourRole role)
+{
+    switch (role) {
+    case ColourRole::Text:
+    case ColourRole::TextSecondary:
+    case ColourRole::TextDisabled:
+    case ColourRole::TextAlarm:
+    case ColourRole::TextLink:
+    case ColourRole::TextVisited:
+        return ColourRole::WindowBackground;
+    case ColourRole::TextInFields:
+    case ColourRole::TextPlaceholder:
+        return ColourRole::FieldBackground;
+    default:
+        return pairedBackground(role);
+    }
+}
 
 QList<RoleGroup> roleGroups()
 {
