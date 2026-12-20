@@ -55,9 +55,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 3.1.39
+// element_roles.cpp 3.1.40
 
 // --- Version history ----------------------------------------------------
+// v3.1.40: The fixed sample tree: its blue row frames Selection; the empty part frames the list background (D-029)
 // v3.1.39: A row, a tab and a menu bar item show all their colours; the state after the click is framed (D-028)
 // v3.1.38: A disabled button or dropdown gives the disabled border (D-026)
 // v3.1.37: A click on a busy progress bar's frame finds the frame
@@ -110,6 +111,8 @@ Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place, QString*
     if (!index.isValid()) {
         if (view->alternatingRowColors())
             add(roles, {ColourRole::FieldAlternateRow});
+        // The empty part below the rows: the list's background.
+        *part = {background};
         return roles;
     }
     // The rows of the sample tree: a group row, and a device that does not answer in grey.
@@ -133,7 +136,11 @@ Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place, QString*
     const bool selected = view->selectionMode() == QAbstractItemView::NoSelection
                               ? view->selectionModel() != nullptr && view->selectionModel()->isSelected(index)
                               : (index.flags() & Qt::ItemIsSelectable) != 0;
-    const bool focused = view->hasFocus() || (view->focusPolicy() & Qt::ClickFocus) != 0;
+    // The fixed tree of the sample main window has one blue row, whatever has the focus (D-029).
+    const auto* sample = dynamic_cast<const SampleTree*>(view);
+    const bool focused = sample != nullptr && sample->isFixed()
+                             ? index.row() == sample->blueRow().row() && index.parent() == sample->blueRow().parent()
+                             : view->hasFocus() || (view->focusPolicy() & Qt::ClickFocus) != 0;
     if (selected && focused)
         *part = {ColourRole::SelectionBackground, ColourRole::SelectionText};
     else if (selected)

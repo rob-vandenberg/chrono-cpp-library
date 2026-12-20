@@ -45,6 +45,7 @@
 #include <QProgressBar>
 
 #include <algorithm>
+#include <functional>
 #include <QCheckBox>
 #include <QGroupBox>
 #include <QColorDialog>
@@ -76,6 +77,7 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 #include <QScrollBar>
+#include <QStyleOptionSlider>
 #include <QToolTip>
 #include <QTreeWidget>
 #include <QToolBar>
@@ -85,9 +87,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.39
+// test_ui_theme_editor.cpp 3.1.40
 
 // --- Version history ----------------------------------------------------
+// v3.1.40: The fixed sample tree: five selected rows, one always blue, nothing changes, a gap below the rows
 // v3.1.39: One click on a row, a tab or a menu bar item shows all its colours (D-028)
 // v3.1.38: The disabled border of a disabled button or dropdown; the sample message boxes do not block
 // v3.1.36: A progress bar click gives all its colours, its part framed; every element has a name in the title
@@ -267,16 +270,50 @@ void TestUiThemeEditor::everyRoleShowsInTheSamples()
     chrono::useColours(ColourTable::dark());
     // The round (i) held down, so its circle shows its background as well as its border.
     mainWindow.detailsButton()->setDown(true);
-    screens(mainWindow, settingsWindow);  // the first look lets the windows take their focus and the mouse
-    const QList<QImage> before = screens(mainWindow, settingsWindow);
-    QCOMPARE(screens(mainWindow, settingsWindow), before);  // nothing changes by itself between two looks
+    // Two places of the mouse: on a grey selected row of the fixed tree (Hover), and on the handle of a scroll bar
+    // (its hover colour).
+    auto* tree = mainWindow.findChild<QTreeWidget*>();
+    QTreeWidgetItem* grey = tree->findItems(QStringLiteral("192.0.2.31"), Qt::MatchExactly | Qt::MatchRecursive, 0).constFirst();
+    QScrollBar* bar = nullptr;
+    for (QWidget* window : {static_cast<QWidget*>(&mainWindow), static_cast<QWidget*>(&settingsWindow)}) {
+        for (QScrollBar* found : window->findChildren<QScrollBar*>()) {
+            if (found->isVisible() && found->orientation() == Qt::Vertical)
+                bar = found;
+        }
+    }
+    QVERIFY(bar != nullptr);
+    QStyleOptionSlider handle;
+    handle.initFrom(bar);
+    handle.orientation = bar->orientation();
+    handle.minimum = bar->minimum();
+    handle.maximum = bar->maximum();
+    handle.sliderPosition = bar->sliderPosition();
+    handle.sliderValue = bar->value();
+    handle.singleStep = bar->singleStep();
+    handle.pageStep = bar->pageStep();
+    handle.subControls = QStyle::SC_All;
+    const QPoint onHandle = bar->style()->subControlRect(QStyle::CC_ScrollBar, &handle, QStyle::SC_ScrollBarSlider, bar).center();
+    const QList<std::function<void()>> places{
+        [&] { QTest::mouseMove(tree->viewport(), tree->visualItemRect(grey).center()); },
+        [&] { QTest::mouseMove(bar, onHandle); }};
+    QList<QList<QImage>> before;
+    for (const auto& place : places) {
+        place();
+        screens(mainWindow, settingsWindow);  // the first look lets the windows take their focus and the mouse
+        before << screens(mainWindow, settingsWindow);
+        QCOMPARE(screens(mainWindow, settingsWindow), before.last());  // nothing changes by itself between two looks
+    }
     QStringList missing;
     for (int i = 0; i < chrono::colourRoleCount; ++i) {
         const auto role = static_cast<ColourRole>(i);
         ColourTable colours = ColourTable::dark();
         colours.setColour(role, probe);
         chrono::useColours(colours);
-        const bool found = screens(mainWindow, settingsWindow) != before;
+        bool found = false;
+        for (int place = 0; place < places.size() && !found; ++place) {
+            places.at(place)();
+            found = screens(mainWindow, settingsWindow) != before.at(place);
+        }
         if (!found)
             missing << chrono::colourRoleKey(role);
     }
@@ -796,47 +833,87 @@ void TestUiThemeEditor::aClickOnASampleRowKeepsTheSelection()
     ClickToFind finder(&editor, {&window});
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
-    auto* tree = window.findChild<QTreeWidget*>();
-    QCOMPARE(tree->selectedItems().size(), 1);
-    // The list has the focus, so its selected current row is the blue focused row.
-    tree->setFocus();
-    QVERIFY(QTest::qWaitFor([tree] { return tree->hasFocus(); }));
-    QTreeWidgetItem* selected = tree->selectedItems().at(0);
-    QCOMPARE(selected->text(0), QStringLiteral("192.0.2.20"));
-    QCOMPARE(tree->currentItem(), selected);
-    // One click on another row shows every colour a row can have at once; a click does not select it here, so its
-    // own colours after the click are framed.
-    QTreeWidgetItem* other = tree->itemBelow(selected);
-    tree->scrollToItem(other);
-    const QList<ColourRole> all{ColourRole::ListRowBackground, ColourRole::TextInFields, ColourRole::ListBorder,
-                    ColourRole::HoverFill, ColourRole::HoverBorder, ColourRole::SelectedFill,
-                    ColourRole::SelectedBorder, ColourRole::SelectionBackground, ColourRole::SelectionText};
-    const auto showsAll = [&editor, &all] {
-        for (const ColourRole role : all) {
-            if (!editor.shownRoles().contains(role))
-                return false;
-        }
-        return true;
+    auto* tree = dynamic_cast<SampleTree*>(window.findChild<QTreeWidget*>());
+    QVERIFY(tree != nullptr && tree->isFixed());
+    const auto item = [tree](const char* address) {
+        return tree->findItems(QString::fromLatin1(address), Qt::MatchExactly | Qt::MatchRecursive, 0).constFirst();
     };
-    QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualItemRect(other).center());
-    QVERIFY(showsAll());
-    QCOMPARE(editor.findChild<QLabel*>(QStringLiteral("clickedItemTitle"))->text(), QStringLiteral("Clicked item: List row"));
-    QVERIFY(editor.showsClickedItem());
+    // The fixed showcase (D-029): four selected rows in a row, one not, then one more; 192.0.2.20 the blue row.
+    const auto selection = [tree] {
+        QStringList addresses;
+        for (const QTreeWidgetItem* selected : tree->selectedItems())
+            addresses << selected->text(0);
+        addresses.sort();
+        return addresses;
+    };
+    const QStringList fixed{QStringLiteral("192.0.2.20"), QStringLiteral("192.0.2.30"), QStringLiteral("192.0.2.31"),
+                            QStringLiteral("192.0.2.32"), QStringLiteral("192.0.2.34")};
+    QCOMPARE(selection(), fixed);
+    QCOMPARE(tree->itemBelow(item("192.0.2.20")), item("192.0.2.30"));
+    QCOMPARE(tree->itemBelow(item("192.0.2.32")), item("192.0.2.33"));
+    QCOMPARE(tree->itemBelow(item("192.0.2.33")), item("192.0.2.34"));
+    QVERIFY(!item("192.0.2.33")->isSelected());
+    QCOMPARE(tree->currentItem(), item("192.0.2.20"));
+    QCOMPARE(tree->focusPolicy(), Qt::NoFocus);
+    // Nothing in the tree changes.
+    const auto unchanged = [&] {
+        bool expanded = true;
+        for (int i = 0; i < tree->topLevelItemCount(); ++i)
+            expanded = expanded && tree->topLevelItem(i)->isExpanded();
+        return selection() == fixed && tree->currentItem() == item("192.0.2.20") && !tree->hasFocus() && expanded
+               && tree->header()->sortIndicatorSection() == 0 && tree->header()->sortIndicatorOrder() == Qt::AscendingOrder;
+    };
+    const auto title = [&editor] { return editor.findChild<QLabel*>(QStringLiteral("clickedItemTitle"))->text(); };
+    const QList<ColourRole> states{ColourRole::SelectionBackground, ColourRole::SelectedFill, ColourRole::ListRowBackground,
+                                   ColourRole::GroupRowBackground};
+    // One click shows every colour of a row; the fixed state of the row is framed, the same on every click.
+    const QList<std::pair<QTreeWidgetItem*, ColourRole>> rows{{item("192.0.2.20"), ColourRole::SelectionBackground},
+                                                              {item("192.0.2.31"), ColourRole::SelectedFill},
+                                                              {item("192.0.2.33"), ColourRole::ListRowBackground},
+                                                              {tree->topLevelItem(0), ColourRole::GroupRowBackground}};
+    for (int round = 0; round < 2; ++round) {
+        for (const auto& [row, framed] : rows) {
+            QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualItemRect(row).center());
+            QVERIFY(editor.showsClickedItem());
+            for (const ColourRole role : {ColourRole::HoverFill, ColourRole::SelectedFill, ColourRole::SelectionBackground})
+                QVERIFY(editor.shownRoles().contains(role));
+            for (const ColourRole state : states) {
+                if (editor.roleLabel(state) != nullptr)
+                    QCOMPARE(isFramed(editor.roleLabel(state)), state == framed);
+            }
+            QVERIFY(unchanged());
+        }
+    }
+    QCOMPARE(title(), QStringLiteral("Clicked item: Group row"));
+    // The empty part below the rows: the list's background.
+    QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, QPoint(tree->viewport()->width() / 2, tree->viewport()->height() - 2));
+    QCOMPARE(title(), QStringLiteral("Clicked item: List row"));
     QVERIFY(isFramed(editor.roleLabel(ColourRole::ListRowBackground)));
-    QVERIFY(!isFramed(editor.roleLabel(ColourRole::SelectionBackground)));
-    QVERIFY(!isFramed(editor.roleLabel(ColourRole::SelectedFill)));
-    // The selected row, while another row is the current row and the list has no focus: one click shows every
-    // colour, and the blue it has after the click is framed.
-    tree->clearFocus();
-    QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualItemRect(selected).center());
-    QVERIFY(showsAll());
-    QVERIFY(isFramed(editor.roleLabel(ColourRole::SelectionBackground)));
-    QVERIFY(isFramed(editor.roleLabel(ColourRole::SelectionText)));
-    QVERIFY(!isFramed(editor.roleLabel(ColourRole::SelectedFill)));
-    // A second click gives the same answer as the first.
-    QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualItemRect(selected).center());
-    QVERIFY(showsAll());
-    QVERIFY(isFramed(editor.roleLabel(ColourRole::SelectionBackground)));
+    // A double click, keys, an expand arrow, a header and the expand and collapse button change nothing.
+    QTest::mouseDClick(tree->viewport(), Qt::LeftButton, {}, tree->visualItemRect(item("192.0.2.33")).center());
+    QTest::keyClick(tree, Qt::Key_Down);
+    QTest::keyClick(tree->viewport(), Qt::Key_Space);
+    const QRect group = tree->visualItemRect(tree->topLevelItem(0));
+    QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, QPoint(tree->indentation() / 2, group.center().y()));
+    QTest::mouseClick(tree->header()->viewport(), Qt::LeftButton, {},
+                      QPoint(tree->header()->sectionViewportPosition(1) + 5, tree->header()->height() / 2));
+    static_cast<ToggleHeader*>(tree->header())->toggle()->click();
+    QVERIFY(unchanged());
+    // At the opening size the rows end at least two rows above the bottom of the list.
+    const QRect last = tree->visualItemRect(item("192.0.2.81"));
+    QVERIFY2(last.bottom() + 2 * last.height() <= tree->viewport()->height(),
+             qPrintable(QStringLiteral("last row ends at %1 of %2").arg(last.bottom()).arg(tree->viewport()->height())));
+    // The status bar counts the rows.
+    int devices = 0;
+    for (int i = 0; i < tree->topLevelItemCount(); ++i)
+        devices += tree->topLevelItem(i)->childCount();
+    const int answering = tree->topLevelItem(0)->childCount();
+    QStringList texts;
+    for (const QLabel* label : window.statusBar()->findChildren<QLabel*>())
+        texts << label->text();
+    QVERIFY2(texts.contains(QStringLiteral("%1 devices, %2 answering").arg(devices).arg(answering)), qPrintable(texts.join(QStringLiteral(" | "))));
+    // "2 devices stopped answering": the two grey rows.
+    QCOMPARE(devices - answering, 2);
 }
 
 void TestUiThemeEditor::theFileAndWindowButtonsStandInTheTopRow()
@@ -1456,14 +1533,12 @@ void TestUiThemeEditor::aSelectedRowIsGreyAndTheFocusedRowBlue()
     window.activateWindow();
     QVERIFY(QTest::qWaitForWindowActive(&window));
     auto* tree = window.findChild<QTreeWidget*>();
-    QTreeWidgetItem* selected = tree->selectedItems().at(0);
-    tree->scrollToItem(selected);
+    // A selected row that is not the blue row: grey with a 1 px border, the text in the list's own colour.
+    QTreeWidgetItem* selected = tree->findItems(QStringLiteral("192.0.2.31"), Qt::MatchExactly | Qt::MatchRecursive, 0).constFirst();
+    QVERIFY(selected->isSelected());
     const chrono::ColourTable& colours = chrono::coloursOf(tree);
-    // Not the focused row: grey with a 1 px border, the text in the list's own colour.
-    tree->setCurrentItem(tree->itemBelow(selected), 0, QItemSelectionModel::NoUpdate);
-    tree->setFocus();
-    QVERIFY(QTest::qWaitFor([tree] { return tree->hasFocus(); }));
-    QCOMPARE(tree->selectedItems(), QList<QTreeWidgetItem*>{selected});
+    QTest::mouseMove(window.statusBar(), QPoint(2, 2));
+    QCoreApplication::processEvents();
     const QRect row = tree->visualItemRect(selected);
     const int x = tree->viewport()->width() - 4;
     QImage image = tree->viewport()->grab().toImage();
@@ -1478,11 +1553,13 @@ void TestUiThemeEditor::aSelectedRowIsGreyAndTheFocusedRowBlue()
     QVERIFY(roleGroups().at(groupOf(ColourRole::SelectedFill) - 1).name == QStringLiteral("Field and list"));
     QCOMPARE(groupOf(ColourRole::SelectedBorder), groupOf(ColourRole::SelectedFill));
     QCOMPARE(pairedRole(ColourRole::SelectedFill), std::optional<ColourRole>(ColourRole::SelectedBorder));
-    // The focused row: the selection blue.
-    tree->setCurrentItem(selected, 0, QItemSelectionModel::NoUpdate);
+    // The blue row, 192.0.2.20, without the focus: the selection blue (D-029).
+    QVERIFY(!tree->hasFocus());
+    QCOMPARE(tree->currentItem()->text(0), QStringLiteral("192.0.2.20"));
+    const QRect blue = tree->visualItemRect(tree->currentItem());
     image = tree->viewport()->grab().toImage();
-    QCOMPARE(image.pixelColor(x, row.center().y()), colours.colour(ColourRole::SelectionBackground));
-    QCOMPARE(image.pixelColor(row.left() / 2, row.center().y()), colours.colour(ColourRole::SelectionBackground));
+    QCOMPARE(image.pixelColor(x, blue.center().y()), colours.colour(ColourRole::SelectionBackground));
+    QCOMPARE(image.pixelColor(blue.left() / 2, blue.center().y()), colours.colour(ColourRole::SelectionBackground));
 }
 
 void TestUiThemeEditor::aMenuIsExactlyTheMenuBackground()
@@ -1666,11 +1743,8 @@ void TestUiThemeEditor::aClickOnAnyCellMakesTheWholeRowBlue()
     QCOMPARE(found.size(), 1);
     QTreeWidgetItem* item = found.constFirst();
     tree->scrollToItem(item);
-    // The row is selected and grey: the list has the focus, but its current cell is on another row.
-    QTreeWidgetItem* other = tree->findItems(QStringLiteral("192.0.2.1"), Qt::MatchExactly | Qt::MatchRecursive, 0).constFirst();
-    QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualRect(tree->indexFromItem(other, 1)).center());
-    QVERIFY(QTest::qWaitFor([tree] { return tree->hasFocus(); }));
-    QTest::qWait(50);
+    // The blue row of the fixed tree; the list has no focus.
+    QVERIFY(!tree->hasFocus());
     // A click on the last column, not the first. What the screen shows after the one paint the click causes, with
     // no wait for any later one: the whole row blue at once, its indent included.
     const int last = tree->columnCount() - 1;
@@ -1679,8 +1753,8 @@ void TestUiThemeEditor::aClickOnAnyCellMakesTheWholeRowBlue()
     QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, cell.center());
     QCoreApplication::sendPostedEvents();
     QCoreApplication::processEvents();
-    QVERIFY(tree->hasFocus());
-    QCOMPARE(tree->currentIndex().column(), last);
+    QVERIFY(!tree->hasFocus());
+    QCOMPARE(tree->currentItem(), item);
     const QImage screen = window.screen()->grabWindow(window.winId()).toImage();
     const QRect row = tree->visualItemRect(item);
     QList<int> places{row.left() / 2};
@@ -1758,7 +1832,7 @@ void TestUiThemeEditor::theFocusedRowHasNoFocusFrame()
     QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualRect(tree->indexFromItem(item, last)).center());
     QCoreApplication::sendPostedEvents();
     QCoreApplication::processEvents();
-    QVERIFY(tree->hasFocus());
+    QVERIFY(!tree->hasFocus());
     // The top and bottom line of the focused row, in every column and the indent: the flat blue, no frame of another
     // colour around the row.
     const QImage screen = window.screen()->grabWindow(window.winId()).toImage();
@@ -1812,6 +1886,8 @@ void TestUiThemeEditor::inRowModeEveryCellHasTheStateOfItsRow()
         }
         return found;
     };
+    // The style's own rule, without the fixed tree's blue row shown with the focus anywhere.
+    tree->setProperty("chronoShowsFocus", false);
     // The list without the focus: every cell grey, also the one that says it is focused.
     window.tabs()->setFocus();
     QVERIFY(QTest::qWaitFor([&window] { return window.tabs()->hasFocus(); }));

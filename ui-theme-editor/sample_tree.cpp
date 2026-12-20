@@ -24,14 +24,17 @@
 #include "chrono/look/window_colours.h"
 
 #include <QEvent>
+#include <QKeyEvent>
+#include <QMouseEvent>
 #include <QLinearGradient>
 #include <QPainter>
 #include <QPainterPath>
 
 // --- Version ------------------------------------------------------------
-// sample_tree.cpp 3.1.36
+// sample_tree.cpp 3.1.40
 
 // --- Version history ----------------------------------------------------
+// v3.1.40: The tree of the sample main window is a fixed showcase: five selected rows, one always blue, fewer rows (D-029)
 // v3.1.36: The name of the expand and collapse button, for the Clicked item view
 // v3.1.35: A group row's indent in the group row background
 // v3.1.19: One row stays selected; a click does not change the selection
@@ -152,6 +155,47 @@ void SampleTree::drawBranches(QPainter* painter, const QRect& rect, const QModel
     QTreeWidget::drawBranches(painter, rect, index);
 }
 
+void SampleTree::mousePressEvent(QMouseEvent* event)
+{
+    if (m_fixed)
+        event->accept();
+    else
+        QTreeWidget::mousePressEvent(event);
+}
+
+void SampleTree::mouseReleaseEvent(QMouseEvent* event)
+{
+    if (m_fixed)
+        event->accept();
+    else
+        QTreeWidget::mouseReleaseEvent(event);
+}
+
+void SampleTree::mouseDoubleClickEvent(QMouseEvent* event)
+{
+    if (m_fixed)
+        event->accept();
+    else
+        QTreeWidget::mouseDoubleClickEvent(event);
+}
+
+void SampleTree::mouseMoveEvent(QMouseEvent* event)
+{
+    // With a button down it would drag a selection; the mouse alone only shows Hover.
+    if (m_fixed && event->buttons() != Qt::NoButton)
+        event->accept();
+    else
+        QTreeWidget::mouseMoveEvent(event);
+}
+
+void SampleTree::keyPressEvent(QKeyEvent* event)
+{
+    if (m_fixed)
+        event->ignore();
+    else
+        QTreeWidget::keyPressEvent(event);
+}
+
 namespace {
 
 QTreeWidgetItem* group(QTreeWidget* tree, const QString& name, bool withTickBox)
@@ -195,18 +239,35 @@ SampleTree::SampleTree(bool withTickBoxes, QWidget* parent)
         setHeaderLabels({QStringLiteral("Address"), QStringLiteral("Name"), QStringLiteral("Answer time")});
         QTreeWidgetItem* online = group(this, QStringLiteral("Answering"), false);
         row(online, {QStringLiteral("192.0.2.1"), QStringLiteral("router"), QStringLiteral("1 ms")}, false, false, false);
-        QTreeWidgetItem* chosen = row(online, {QStringLiteral("192.0.2.20"), QStringLiteral("hall-printer"),
-                                               QStringLiteral("4 ms")}, false, false, false);
-        for (int i = 30; i < 70; ++i)
-            row(online, {QStringLiteral("192.0.2.%1").arg(i), QStringLiteral("laptop-%1").arg(i), QStringLiteral("%1 ms").arg(i % 7 + 2)}, false, false, false);
+        QTreeWidgetItem* blue = row(online, {QStringLiteral("192.0.2.20"), QStringLiteral("hall-printer"),
+                                             QStringLiteral("4 ms")}, false, false, false);
+        QList<QTreeWidgetItem*> selected{blue};
+        for (int i = 30; i < 30 + answeringDevices - 2; ++i) {
+            QTreeWidgetItem* item = row(online, {QStringLiteral("192.0.2.%1").arg(i), QStringLiteral("laptop-%1").arg(i),
+                                                 QStringLiteral("%1 ms").arg(i % 7 + 2)}, false, false, false);
+            // Four selected rows in a row with the blue one, one not, then one more.
+            if (i <= 32 || i == 34)
+                selected.append(item);
+        }
         QTreeWidgetItem* offline = group(this, QStringLiteral("Not answering"), false);
         row(offline, {QStringLiteral("192.0.2.80"), QStringLiteral("old-phone"), QStringLiteral("-")}, true, false, false);
         row(offline, {QStringLiteral("192.0.2.81"), QStringLiteral("tv"), QStringLiteral("-")}, true, false, false);
         setSortingEnabled(true);
         sortByColumn(0, Qt::AscendingOrder);
-        setCurrentItem(chosen);
+        setCurrentItem(blue);
+        for (QTreeWidgetItem* item : selected)
+            item->setSelected(true);
+        m_blue = indexFromItem(blue);
+        m_fixed = true;
+        // Nothing to change: no focus, no sorting by a header click, no groups opened or closed.
+        setFocusPolicy(Qt::NoFocus);
+        // The blue row is the current row, shown as focused without the focus.
+        setProperty("chronoShowsFocus", true);
+        header()->setSectionsClickable(false);
+        QObject::disconnect(static_cast<ToggleHeader*>(header())->toggle(), &QAbstractButton::clicked, nullptr, nullptr);
+        setItemsExpandable(false);
     }
-    // One row stays selected: a click shows the colours of a row, it does not change which row is selected.
+    // The rows stay selected as they are: a click shows the colours of a row, it does not select it.
     setSelectionMode(QAbstractItemView::NoSelection);
     expandAll();
     for (int column = 0; column < columnCount(); ++column)

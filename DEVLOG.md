@@ -52,3 +52,6 @@ Append-only: one entry per finished task.
     block, their buttons do not close them, only the title bar's close button does (D-027).
 41. 2026-12-20, 3.1.39: The click finder ran before the click took effect, so a row first showed its old state. A row,
     a tab and a menu bar item now show all their colours, with the state after the click framed (D-028).
+42. 2026-12-20, 3.1.40: The sample main window's tree is a fixed showcase (D-029): 192.0.2.20 always blue through the
+    view property chronoShowsFocus that ScaledStyle reads; five selected rows; no clicks or keys change it; 21 devices,
+    two rows of empty background below them.

@@ -30,3 +30,4 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 26. [D-026](decisions/D-026.md) A disabled button or dropdown has a border of its own
 27. [D-027](decisions/D-027.md) The sample message boxes of the UI Theme Editor do not block
 28. [D-028](decisions/D-028.md) One click shows all the colours of a row, a tab or a menu bar item
+29. [D-029](decisions/D-029.md) The tree of the sample main window is a fixed showcase

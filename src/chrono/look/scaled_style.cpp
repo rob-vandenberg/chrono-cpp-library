@@ -54,9 +54,10 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 3.1.37
+// scaled_style.cpp 3.1.40
 
 // --- Version history ----------------------------------------------------
+// v3.1.40: A view with the property chronoShowsFocus shows its current row as the focused row
 // v3.1.37: A busy progress bar's block moves
 // v3.1.35: Table grid lines in the header border colour; the hovered menu item flat in the selection colours
 // v3.1.34: Row mode: a tree shows its focus on the whole row (allColumnsShowFocus), so Qt repaints the whole old and
@@ -379,7 +380,9 @@ bool focusedRowOf(const QStyleOption* option, const QWidget* widget, QStyleOptio
     if (!index.isValid())
         return false;
     const QModelIndex current = view->currentIndex();
-    const bool focused = view->hasFocus() && current.isValid() && current.row() == index.row()
+    // A view with the property chronoShowsFocus shows its current row as focused, with the focus anywhere.
+    const bool showsFocus = view->hasFocus() || view->property("chronoShowsFocus").toBool();
+    const bool focused = showsFocus && current.isValid() && current.row() == index.row()
                          && current.parent() == index.parent();
     *row = *item;
     row->state.setFlag(QStyle::State_HasFocus, focused);

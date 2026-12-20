@@ -51,9 +51,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// sample_main_window.cpp 3.1.38
+// sample_main_window.cpp 3.1.40
 
 // --- Version history ----------------------------------------------------
+// v3.1.40: The status bar and the history count the devices of the fixed tree (D-029)
 // v3.1.38: The sample message boxes do not block (D-027)
 // v3.1.30: The message buttons hold the five of the Dialogs menu, in its order
 // v3.1.29: Discard... in the Dialogs menu
@@ -193,7 +194,7 @@ SampleMainWindow::SampleMainWindow(QSettings& settings, QWidget* parent)
     column->addWidget(makeTabs(settings), 1);
     column->addWidget(messageButtons(centre));
     setCentralWidget(centre);
-    statusBar()->addWidget(new QLabel(QStringLiteral("62 devices, 60 answering")));
+    statusBar()->addWidget(new QLabel(QStringLiteral("%1 devices, %2 answering").arg(SampleTree::devices).arg(SampleTree::answeringDevices)));
     statusBar()->addWidget(new RoleText(QStringLiteral("2 devices stopped answering"), chrono::ColourRole::TextAlarm), 1);
     auto* progress = new QProgressBar(statusBar());
     progress->setRange(0, 100);
@@ -222,7 +223,7 @@ QWidget* SampleMainWindow::makeTabs(QSettings& settings)
         menu.exec(tree->viewport()->mapToGlobal(place));
     });
     auto* history = new QListWidget;
-    history->addItems({QStringLiteral("Today 10:12, 62 devices"), QStringLiteral("Yesterday 18:40, 41 devices")});
+    history->addItems({QStringLiteral("Today 10:12, %1 devices").arg(SampleTree::devices), QStringLiteral("Yesterday 18:40, 41 devices")});
     // A click shows the colours of a row, it does not select it.
     history->setSelectionMode(QAbstractItemView::NoSelection);
     // At the far right of the tab bar the round (i) that opens and closes the preview panel on both tabs.

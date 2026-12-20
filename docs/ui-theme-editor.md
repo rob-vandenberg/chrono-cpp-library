@@ -49,6 +49,11 @@ leave the box open; only the close button of its title bar closes it, and it clo
 box of each kind can be open; choosing it again brings it to the front. The title bar is drawn by the desktop, so a
 click there finds nothing. The editor's own dialogs (Load, Save, its questions and the colour picker) block as usual.
 
+The tree of the sample main window is a fixed showcase: 192.0.2.20 is always the blue focused row, 192.0.2.30 to
+192.0.2.32 and 192.0.2.34 are selected (grey), 192.0.2.33 between them is not. Clicks and keys change nothing in it:
+no selection, focus, open or closed group or sort order; the mouse still shows Hover. Its rows end two rows above the
+bottom of the list, so a click on the empty background below them shows the list's background.
+
 One click on a row of a list, tree or table shows every colour a row can have: its background (and alternate or
 group row), text, border, Hover, Selected and Selection, and the tick box where it has one. The frame goes on the
 state the row has after the click, so the answer never depends on which window had the focus before. A tab shows Tab
