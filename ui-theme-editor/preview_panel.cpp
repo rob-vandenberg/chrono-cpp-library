@@ -31,9 +31,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// preview_panel.cpp 3.1.36
+// preview_panel.cpp 3.1.42
 
 // --- Version history ----------------------------------------------------
+// v3.1.42: The Open ports table selects whole rows (D-031)
 // v3.1.36: The names of the details text and panel, for the Clicked item view
 // v3.1.35: The sample panel in the preview background
 // v3.1.15: withPreview gives the panel in a section of its own, on a switch that may be shared
@@ -161,6 +162,10 @@ PreviewPanel::PreviewPanel(QWidget* parent)
         table->setItem(i, 0, new QTableWidgetItem(ports.at(i)));
         table->setItem(i, 1, new QTableWidgetItem(services.at(i)));
     }
+    table->setObjectName(QStringLiteral("openPorts"));
+    // A row is a row: a click selects the whole row, one row at a time (D-031).
+    table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    table->setSelectionMode(QAbstractItemView::SingleSelection);
     table->verticalHeader()->hide();
     table->horizontalHeader()->setStretchLastSection(true);
     table->setSizeAdjustPolicy(QAbstractScrollArea::AdjustToContents);

@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 3.1.41 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 3.1.42 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 3.1.41
+# CMakeLists.txt 3.1.42
 
 # --- Version history ----------------------------------------------------
+# v3.1.42: A table row in the sample windows is a row
 # v3.1.41: The UI Theme Editor has its own colour picker
 # v3.1.40: The tree of the sample main window is a fixed showcase
 # v3.1.39: One click shows all the colours of a row, a tab or a menu bar item

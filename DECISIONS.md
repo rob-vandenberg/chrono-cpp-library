@@ -32,3 +32,4 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 28. [D-028](decisions/D-028.md) One click shows all the colours of a row, a tab or a menu bar item
 29. [D-029](decisions/D-029.md) The tree of the sample main window is a fixed showcase
 30. [D-030](decisions/D-030.md) The UI Theme Editor has its own colour picker
+31. [D-031](decisions/D-031.md) A table row in the sample windows is a row

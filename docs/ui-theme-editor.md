@@ -54,6 +54,9 @@ The tree of the sample main window is a fixed showcase: 192.0.2.20 is always the
 no selection, focus, open or closed group or sort order; the mouse still shows Hover. Its rows end two rows above the
 bottom of the list, so a click on the empty background below them shows the list's background.
 
+The "Open ports" table in the preview panel selects whole rows, one at a time, like the lists. A click on it shows
+all the colours of the row as "Table row", with the state after the click framed (D-031).
+
 A click on a colour patch opens the editor's own colour picker (D-030). Its parts are those of the usual Qt colour
 picker: basic and custom colours, Pick Screen Color, the hue and saturation field with the value strip, the number
 fields and the HTML field. The HTML field takes the theme files' codes: #rrggbbaa, #rrggbb or #rgb, with or without

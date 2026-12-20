@@ -47,6 +47,7 @@
 #include <QStyle>
 #include <QStyleOptionGroupBox>
 #include <QTabBar>
+#include <QTableView>
 #include <QToolBar>
 #include <QToolButton>
 #include <QTreeView>
@@ -55,9 +56,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 3.1.40
+// element_roles.cpp 3.1.42
 
 // --- Version history ----------------------------------------------------
+// v3.1.42: A click on a table row is named "Table row" (D-031)
 // v3.1.40: The fixed sample tree: its blue row frames Selection; the empty part frames the list background (D-029)
 // v3.1.39: A row, a tab and a menu bar item show all their colours; the state after the click is framed (D-028)
 // v3.1.38: A disabled button or dropdown gives the disabled border (D-026)
@@ -107,7 +109,10 @@ Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place, QString*
     // The sidebar of a window of sections has a background of its own; every other list its rows' background.
     const ColourRole background = sidebar ? ColourRole::SidebarBackground : ColourRole::ListRowBackground;
     Roles roles{background, ColourRole::TextInFields, ColourRole::ListBorder};
-    *name = sidebar ? QStringLiteral("Sidebar") : QStringLiteral("List row");
+    // A table row is named as such (D-031).
+    *name = sidebar                                          ? QStringLiteral("Sidebar")
+            : qobject_cast<const QTableView*>(view) != nullptr ? QStringLiteral("Table row")
+                                                             : QStringLiteral("List row");
     if (!index.isValid()) {
         if (view->alternatingRowColors())
             add(roles, {ColourRole::FieldAlternateRow});

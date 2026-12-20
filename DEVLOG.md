@@ -58,3 +58,5 @@ Append-only: one entry per finished task.
 43. 2026-12-20, 3.1.41: The editor's own colour picker (D-030), built clean room from a specification in our own
     words: the HTML field takes #rrggbbaa, the preview box shows new above old over a checkerboard, a click on the old
     half puts it back. Qt's shared custom colours keep no alpha, so the custom colours are kept by the editor itself.
+44. 2026-12-20, 3.1.42: The sample "Open ports" table selects whole rows, one at a time (D-031); a click on it shows
+    all the row's colours as "Table row". The old local branch held-3.1.34-workaround was deleted (owner).

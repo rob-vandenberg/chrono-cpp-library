@@ -97,9 +97,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.41
+// test_ui_theme_editor.cpp 3.1.42
 
 // --- Version history ----------------------------------------------------
+// v3.1.42: A click on a table row selects the row and shows all its colours (D-031)
 // v3.1.41: The editor's own colour picker: the old picker tests answer it; its parts, the new and old preview, #rrggbbaa
 // v3.1.40: The fixed sample tree: five selected rows, one always blue, nothing changes, a gap below the rows
 // v3.1.39: One click on a row, a tab or a menu bar item shows all its colours (D-028)
@@ -218,6 +219,7 @@ private slots:
     void thePatchesStandUnderForegroundAndBackground();
     void aCaptionShowsTheRolesCodeNames();
     void aClickOnASampleRowKeepsTheSelection();
+    void aClickOnATableRowSelectsTheRowAndShowsAllItsColours();
     void theFileAndWindowButtonsStandInTheTopRow();
     void theCogwheelOpensTheEditorsSettings();
     void thePickerShowsEachColourAtOnceAndCancelPutsItBack();
@@ -852,6 +854,48 @@ void TestUiThemeEditor::aCaptionShowsTheRolesCodeNames()
              QStringLiteral("Tooltip (TooltipText, TooltipBackground)"));
     QCOMPARE(qobject_cast<QLabel*>(editor.roleLabel(ColourRole::MenuBackground))->text(),
              QStringLiteral("Menu and dropdown list background (MenuBackground)"));
+}
+
+void TestUiThemeEditor::aClickOnATableRowSelectsTheRowAndShowsAllItsColours()
+{
+    chrono::useColours(ColourTable::dark());
+    const ColourTable colours = ColourTable::dark();
+    QSettings settings(m_folder.filePath(QStringLiteral("table.ini")), QSettings::IniFormat);
+    SampleMainWindow window(settings);
+    ColourEditorWindow editor(true);
+    ClickToFind finder(&editor, {&window});
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    window.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    // Each tab has its own preview panel: the table of the tab shown.
+    QTableWidget* table = nullptr;
+    for (QTableWidget* one : window.findChildren<QTableWidget*>(QStringLiteral("openPorts")))
+        if (one->isVisible())
+            table = one;
+    QVERIFY(table != nullptr);
+    // A click on one cell selects the whole row, and every cell of the row is blue (D-031).
+    const QRect cell = table->visualRect(table->model()->index(1, 0));
+    QTest::mouseClick(table->viewport(), Qt::LeftButton, {}, cell.center());
+    QVERIFY(QTest::qWaitFor([table] { return table->hasFocus(); }));
+    QCOMPARE(table->selectionModel()->selectedRows().size(), 1);
+    QVERIFY(table->selectionModel()->isRowSelected(1, QModelIndex()));
+    const QImage image = table->viewport()->grab().toImage();
+    const qreal ratio = image.devicePixelRatio();
+    for (int column = 0; column < table->columnCount(); ++column) {
+        const QRect place = table->visualRect(table->model()->index(1, column)).intersected(table->viewport()->rect());
+        // Right of the text.
+        QCOMPARE(image.pixelColor((QPointF(place.right() - 3, place.center().y()) * ratio).toPoint()),
+                 colours.colour(ColourRole::SelectionBackground));
+    }
+    // The same click shows every colour of the row, the state after the click framed.
+    QVERIFY(editor.showsClickedItem());
+    QCOMPARE(editor.findChild<QLabel*>(QStringLiteral("clickedItemTitle"))->text(), QStringLiteral("Clicked item: Table row"));
+    for (const ColourRole role : {ColourRole::ListRowBackground, ColourRole::TextInFields, ColourRole::HoverFill,
+                                  ColourRole::SelectedFill, ColourRole::SelectionBackground, ColourRole::SelectionText})
+        QVERIFY(editor.shownRoles().contains(role));
+    QVERIFY(isFramed(editor.roleLabel(ColourRole::SelectionBackground)));
+    QVERIFY(!isFramed(editor.roleLabel(ColourRole::SelectedFill)));
 }
 
 void TestUiThemeEditor::aClickOnASampleRowKeepsTheSelection()
