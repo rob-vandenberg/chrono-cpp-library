@@ -49,9 +49,10 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 3.0.12
+// scaled_style.cpp 3.1.31
 
 // --- Version history ----------------------------------------------------
+// v3.1.31: A selected row that is not the focused row is drawn grey by the theme painter
 // v3.0.12: Each style holds its own colour table and paints with it
 // v2.2.11: List rows divide the room their window states (heightAtFullSize, listRoomAtFullSizeProperty)
 // v2.2.10: List and tree rows are their height at 100% scaled; list rows end at their exact place, rounded down
@@ -865,6 +866,10 @@ void ScaledStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* op
 {
     // The parts Fusion would shade itself are drawn from the style's colour table (application-requirements.md,
     // section 9.3 item 3), at their real size.
+    // The panel under a tree row's branches, grey as the rest of a selected row that is not the focused row.
+    if (element == PE_PanelItemViewRow && paintSelectedRow(m_colours, option, painter, widget)) {
+        return;
+    }
     if (paintThemedPrimitive(m_colours, element, option, painter, widget)) {
         return;
     }
@@ -912,6 +917,14 @@ void ScaledStyle::drawStyledControl(ControlElement element, const QStyleOption* 
     QStyleOptionMenuItem indented;
     if (element == CE_MenuItem && indentedMenuItem(*this, option, widget, &indented)) {
         option = &indented;
+    }
+    // A selected row that is not the focused row: the grey background first, then the row as not selected, so its
+    // text keeps the list's own text colour.
+    QStyleOptionViewItem unselected;
+    if (element == CE_ItemViewItem && paintSelectedRow(m_colours, option, painter, widget)) {
+        unselected = *qstyleoption_cast<const QStyleOptionViewItem*>(option);
+        unselected.state &= ~State_Selected;
+        option = &unselected;
     }
     if (paintThemedControl(m_colours, element, option, painter, widget)) {
         return;

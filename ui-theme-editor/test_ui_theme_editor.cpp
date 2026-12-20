@@ -76,9 +76,11 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.30
+// test_ui_theme_editor.cpp 3.1.31
 
 // --- Version history ----------------------------------------------------
+// v3.1.31: A found row is framed, blue when ticked and grey when not, at the same height
+//          A selected row is grey and the focused row blue
 // v3.1.30: The message buttons: the five of the Dialogs menu, in its order, each opening its kind
 // v3.1.29: Discard... in the Dialogs menu; the base boxes in their new order; the unsaved question is discard
 // v3.1.28: The Dialogs menu; each icon in its Messages colour; a click on it opens Messages
@@ -189,6 +191,8 @@ private slots:
     void aRowsTickBoxChoosesItsOwnColoursOrItsBase();
     void aSunkenFrameHasTheFrameColoursAndOpensFrames();
     void theDialogsShowTheirIconsInTheMessagesColours();
+    void aFoundRowIsFramedAtTheSameHeight();
+    void aSelectedRowIsGreyAndTheFocusedRowBlue();
 
 private:
     QTemporaryDir m_folder;
@@ -319,6 +323,12 @@ void TestUiThemeEditor::onWaylandTheEditorRunsThroughXwayland()
     QCOMPARE(qtPlatformFor("wayland-0", "wayland", ":0", "wayland"), QByteArray());
 }
 
+// A row the click to find found: its name has a frame.
+bool isFramed(const QWidget* name)
+{
+    return name != nullptr && name->property("frame").value<QColor>().isValid();
+}
+
 // The group of the colour editor's list that holds the role: 0 is the base colours.
 int groupOf(ColourRole role)
 {
@@ -355,8 +365,8 @@ void TestUiThemeEditor::aClickShowsTheColoursOfTheElement()
     QTest::mouseClick(scroll, Qt::LeftButton, {}, QPoint(scroll->width() / 2, scroll->height() - 2));
     QCOMPARE(editor.openGroup(), groupOf(ColourRole::ScrollbarHandle));
     QVERIFY(editor.roleLabel(ColourRole::ScrollbarHandle) != nullptr);
-    QVERIFY(editor.roleLabel(ColourRole::ScrollbarHandle)->autoFillBackground());
-    QVERIFY(editor.roleLabel(ColourRole::ScrollbarGroove)->autoFillBackground());
+    QVERIFY(isFramed(editor.roleLabel(ColourRole::ScrollbarHandle)));
+    QVERIFY(isFramed(editor.roleLabel(ColourRole::ScrollbarGroove)));
     // The preview panel's handle bar, in the window's margin.
     CPreviewHandleBar* handleBar = mainWindow.findChild<CPreviewHandleBar*>();
     QVERIFY(handleBar != nullptr);
@@ -364,8 +374,8 @@ void TestUiThemeEditor::aClickShowsTheColoursOfTheElement()
     QTest::mouseClick(handleBar, Qt::LeftButton, {}, handleBar->tab().center());
     QCOMPARE(handleBar->isPanelOpen(), !wasOpen);
     QCOMPARE(editor.openGroup(), groupOf(ColourRole::PreviewTab));
-    QVERIFY(editor.roleLabel(ColourRole::PreviewTab)->autoFillBackground());
-    QVERIFY(editor.roleLabel(ColourRole::PreviewTabArrow)->autoFillBackground());
+    QVERIFY(isFramed(editor.roleLabel(ColourRole::PreviewTab)));
+    QVERIFY(isFramed(editor.roleLabel(ColourRole::PreviewTabArrow)));
     // In the sample Settings window too: a tick box of the Sliders and choices section.
     settingsWindow.setCurrentSection(1);
     auto* tick = settingsWindow.findChild<QCheckBox*>();
@@ -374,7 +384,7 @@ void TestUiThemeEditor::aClickShowsTheColoursOfTheElement()
     QTest::mouseClick(tick, Qt::LeftButton, {}, QPoint(tick->height() / 2, tick->height() / 2));
     QCOMPARE(tick->isChecked(), !ticked);
     QCOMPARE(editor.openGroup(), groupOf(ColourRole::IndicatorMark));
-    QVERIFY(editor.roleLabel(ColourRole::IndicatorMark)->autoFillBackground());
+    QVERIFY(isFramed(editor.roleLabel(ColourRole::IndicatorMark)));
     // The 3-dot menu: in the Settings window's upper right corner, level with the search field; in the main window
     // right of the (i). A click shows its colours and opens its menu.
     auto* settingsMore = settingsWindow.findChild<QToolButton*>(QStringLiteral("more"));
@@ -739,8 +749,12 @@ void TestUiThemeEditor::aClickOnASampleRowKeepsTheSelection()
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     auto* tree = window.findChild<QTreeWidget*>();
     QCOMPARE(tree->selectedItems().size(), 1);
+    // The list has the focus, so its selected current row is the blue focused row.
+    tree->setFocus();
+    QVERIFY(QTest::qWaitFor([tree] { return tree->hasFocus(); }));
     QTreeWidgetItem* selected = tree->selectedItems().at(0);
     QCOMPARE(selected->text(0), QStringLiteral("192.0.2.20"));
+    QCOMPARE(tree->currentItem(), selected);
     // A click on another row: the selection stays, and the row shows its normal colours.
     QTreeWidgetItem* other = tree->itemBelow(selected);
     tree->scrollToItem(other);
@@ -748,14 +762,19 @@ void TestUiThemeEditor::aClickOnASampleRowKeepsTheSelection()
     QCOMPARE(tree->selectedItems(), QList<QTreeWidgetItem*>{selected});
     QVERIFY(editor.shownRoles().contains(ColourRole::FieldBackground));
     QVERIFY(!editor.shownRoles().contains(ColourRole::SelectionBackground));
-    // A click on the selected row shows the selection colours.
+    // A click on the selected row while another row is the focused row: it is grey, Selected.
     QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualItemRect(selected).center());
     QCOMPARE(tree->selectedItems(), QList<QTreeWidgetItem*>{selected});
+    QVERIFY(editor.shownRoles().contains(ColourRole::SelectedFill));
+    QVERIFY(editor.shownRoles().contains(ColourRole::SelectedBorder));
+    // Now it is the focused row: a click on it shows the selection colours.
+    QCOMPARE(tree->currentItem(), selected);
+    QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualItemRect(selected).center());
     QVERIFY(editor.shownRoles().contains(ColourRole::SelectionBackground));
     // The group "Selection and focus" opens, with the selection's colours highlighted.
     QCOMPARE(editor.openGroup(), groupOf(ColourRole::SelectionBackground));
-    QVERIFY(editor.roleLabel(ColourRole::SelectionBackground)->autoFillBackground());
-    QVERIFY(editor.roleLabel(ColourRole::SelectionText)->autoFillBackground());
+    QVERIFY(isFramed(editor.roleLabel(ColourRole::SelectionBackground)));
+    QVERIFY(isFramed(editor.roleLabel(ColourRole::SelectionText)));
 }
 
 void TestUiThemeEditor::theFileAndWindowButtonsStandInTheTopRow()
@@ -1218,8 +1237,8 @@ void TestUiThemeEditor::aSunkenFrameHasTheFrameColoursAndOpensFrames()
     QTest::mouseClick(panel, Qt::LeftButton, {}, QPoint(1, panel->height() / 2));
     QCOMPARE(editor.openGroup(), groupOf(ColourRole::FrameLight));
     QCOMPARE(roleGroups().at(editor.openGroup() - 1).name, QStringLiteral("Frames"));
-    QVERIFY(editor.roleLabel(ColourRole::FrameLight)->autoFillBackground());
-    QVERIFY(editor.roleLabel(ColourRole::FrameDark)->autoFillBackground());
+    QVERIFY(isFramed(editor.roleLabel(ColourRole::FrameLight)));
+    QVERIFY(isFramed(editor.roleLabel(ColourRole::FrameDark)));
 }
 
 void TestUiThemeEditor::theDialogsShowTheirIconsInTheMessagesColours()
@@ -1302,7 +1321,7 @@ void TestUiThemeEditor::theDialogsShowTheirIconsInTheMessagesColours()
             editor.findChild<QListWidget*>()->setCurrentRow(1);
             QTest::mouseClick(iconLabel, Qt::LeftButton, {}, iconLabel->rect().center());
             highlighted = editor.openGroup() == 0 && editor.baseLabel(base) != nullptr
-                && editor.baseLabel(base)->autoFillBackground();
+                && isFramed(editor.baseLabel(base));
             box->reject();
         });
         for (QAction* action : dialogs->actions()) {
@@ -1314,6 +1333,89 @@ void TestUiThemeEditor::theDialogsShowTheirIconsInTheMessagesColours()
         QVERIFY(highlighted);
     }
     chrono::useColours(ColourTable::dark());
+}
+
+void TestUiThemeEditor::aFoundRowIsFramedAtTheSameHeight()
+{
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    const ColourRole role = ColourRole::ScrollbarHandle;
+    QVERIFY(!ColourTable::dark().ownColour(role).isValid());
+    // Not found: no frame. The height of its name, of the page and of the list of groups, without a frame.
+    editor.findChild<QListWidget*>()->setCurrentRow(groupOf(role));
+    QCoreApplication::processEvents();
+    QWidget* name = editor.roleLabel(role);
+    QVERIFY(!isFramed(name));
+    const QFont font = name->font();
+    const int nameHeight = name->height();
+    const int pageHeight = name->parentWidget()->sizeHint().height();
+    const int listHeight = editor.findChild<QListWidget*>()->height();
+    // Found: framed in grey while it follows its base colour, with no fill and the same text.
+    editor.showRoles({role});
+    QCoreApplication::processEvents();
+    name = editor.roleLabel(role);
+    QVERIFY(isFramed(name));
+    QCOMPARE(name->property("frame").value<QColor>(), chrono::coloursOf(&editor).base(BaseColour::Line));
+    QVERIFY(!name->autoFillBackground());
+    QCOMPARE(name->font(), font);
+    QCOMPARE(name->height(), nameHeight);
+    QCOMPARE(name->parentWidget()->sizeHint().height(), pageHeight);
+    QCOMPARE(editor.findChild<QListWidget*>()->height(), listHeight);
+    // The frame lies inside the name: its edge pixels are the frame colour.
+    const QImage image = name->grab().toImage();
+    QCOMPARE(image.pixelColor(image.width() / 2, image.height() - 1), chrono::coloursOf(&editor).base(BaseColour::Line));
+    // Ticked: blue (Accent).
+    QCheckBox* tick = nullptr;
+    const int middle = name->mapTo(&editor, name->rect().center()).y();
+    for (QCheckBox* box : editor.findChildren<QCheckBox*>(QStringLiteral("ownColours"))) {
+        if (qAbs(box->mapTo(&editor, box->rect().center()).y() - middle) < name->height())
+            tick = box;
+    }
+    QVERIFY(tick != nullptr);
+    tick->setChecked(true);
+    QCOMPARE(name->property("frame").value<QColor>(), chrono::coloursOf(&editor).base(BaseColour::Accent));
+    QCOMPARE(name->height(), nameHeight);
+}
+
+void TestUiThemeEditor::aSelectedRowIsGreyAndTheFocusedRowBlue()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("selected.ini")), QSettings::IniFormat);
+    // The theme on the program, as main() puts it at the start.
+    chrono::useColours(ColourTable::dark());
+    SampleMainWindow window(settings);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    window.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    auto* tree = window.findChild<QTreeWidget*>();
+    QTreeWidgetItem* selected = tree->selectedItems().at(0);
+    tree->scrollToItem(selected);
+    const chrono::ColourTable& colours = chrono::coloursOf(tree);
+    // Not the focused row: grey with a 1 px border, the text in the list's own colour.
+    tree->setCurrentItem(tree->itemBelow(selected), 0, QItemSelectionModel::NoUpdate);
+    tree->setFocus();
+    QVERIFY(QTest::qWaitFor([tree] { return tree->hasFocus(); }));
+    QCOMPARE(tree->selectedItems(), QList<QTreeWidgetItem*>{selected});
+    const QRect row = tree->visualItemRect(selected);
+    const int x = tree->viewport()->width() - 4;
+    QImage image = tree->viewport()->grab().toImage();
+    QCOMPARE(image.pixelColor(x, row.center().y()), colours.colour(ColourRole::SelectedFill));
+    QCOMPARE(image.pixelColor(x, row.top()), colours.colour(ColourRole::SelectedBorder));
+    QCOMPARE(image.pixelColor(x, row.bottom()), colours.colour(ColourRole::SelectedBorder));
+    // Also the panel under the branches, left of the first column: grey, with the band's left line.
+    QCOMPARE(image.pixelColor(row.left() / 2, row.center().y()), colours.colour(ColourRole::SelectedFill));
+    QCOMPARE(image.pixelColor(0, row.center().y()), colours.colour(ColourRole::SelectedBorder));
+    QCOMPARE(image.pixelColor(row.left(), row.center().y()), colours.colour(ColourRole::SelectedFill));
+    // The editor points to Selected for it, a row of "Field and list".
+    QVERIFY(roleGroups().at(groupOf(ColourRole::SelectedFill) - 1).name == QStringLiteral("Field and list"));
+    QCOMPARE(groupOf(ColourRole::SelectedBorder), groupOf(ColourRole::SelectedFill));
+    QCOMPARE(pairedRole(ColourRole::SelectedFill), std::optional<ColourRole>(ColourRole::SelectedBorder));
+    // The focused row: the selection blue.
+    tree->setCurrentItem(selected, 0, QItemSelectionModel::NoUpdate);
+    image = tree->viewport()->grab().toImage();
+    QCOMPARE(image.pixelColor(x, row.center().y()), colours.colour(ColourRole::SelectionBackground));
+    QCOMPARE(image.pixelColor(row.left() / 2, row.center().y()), colours.colour(ColourRole::SelectionBackground));
 }
 
 QTEST_MAIN(TestUiThemeEditor)

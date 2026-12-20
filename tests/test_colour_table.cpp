@@ -22,9 +22,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_colour_table.cpp 3.1.28
+// test_colour_table.cpp 3.1.31
 
 // --- Version history ----------------------------------------------------
+// v3.1.31: A selected row starts grey, in its own colours
 // v3.1.28: Critical; Information starts as Link and Question as Accent
 // v3.1.26: No shades: a fixed base per role and own colours; the palette from the base colours
 // v3.0.12: Initial release: the colour table of UI theme part 2, base colours and the roles made from them
@@ -68,6 +69,7 @@ private slots:
     void aProgramAddsItsOwnGroupOfRoles();
     void thePaletteTakesItsEdgesFromTheBaseColours();
     void theMessageColoursStartAsLinkAndAccent();
+    void aSelectedRowStartsGreyInItsOwnColours();
 };
 
 void TestColourTable::everyRoleIsItsBaseOrItsOwnColour_data()
@@ -157,6 +159,21 @@ void TestColourTable::theMessageColoursStartAsLinkAndAccent()
     }
     QCOMPARE(baseColourKey(BaseColour::Critical), QStringLiteral("critical"));
     QCOMPARE(baseColourFromKey(QStringLiteral("danger")), BaseColour::Critical);
+}
+
+void TestColourTable::aSelectedRowStartsGreyInItsOwnColours()
+{
+    // The grey of a selected row that is not the focused row, its own colour in both themes.
+    QCOMPARE(ColourTable::dark().colour(ColourRole::SelectedFill), QColor(0x23, 0x30, 0x35));
+    QCOMPARE(ColourTable::dark().colour(ColourRole::SelectedBorder), QColor(0x2a, 0x36, 0x3d));
+    QCOMPARE(ColourTable::light().colour(ColourRole::SelectedFill), QColor(0xdd, 0xe4, 0xe8));
+    QCOMPARE(ColourTable::light().colour(ColourRole::SelectedBorder), QColor(0xc9, 0xd3, 0xd9));
+    for (const ColourTable& table : {ColourTable::dark(), ColourTable::light()}) {
+        QVERIFY(table.ownColour(ColourRole::SelectedFill).isValid());
+        QVERIFY(table.ownColour(ColourRole::SelectedBorder).isValid());
+    }
+    QCOMPARE(colourRoleKey(ColourRole::SelectedFill), QStringLiteral("selected_fill"));
+    QCOMPARE(colourRoleKey(ColourRole::SelectedBorder), QStringLiteral("selected_border"));
 }
 
 void TestColourTable::aProgramAddsItsOwnGroupOfRoles()

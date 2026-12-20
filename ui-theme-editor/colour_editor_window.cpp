@@ -45,9 +45,11 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 3.1.29
+// colour_editor_window.cpp 3.1.31
 
 // --- Version history ----------------------------------------------------
+// v3.1.31: A found row is framed in 1 px inside its name, blue when ticked, grey when not; no fill, no bold
+//          The selected row's fill and border stand on one row, "Selected"
 // v3.1.29: The question about changes not saved is CMessageBox::discard: OK saves, Discard leaves them
 // v3.1.28: Click to find: showBase opens the base colours with the row of one highlighted; six base boxes
 // v3.1.26: Base colours in four group boxes; gradient rows; a tick box per role row for its own colours; the picker
@@ -72,17 +74,35 @@ namespace {
 
 constexpr int baseGroup = 0;
 
-// A row the click to find found: bold, in the selection colours of the editor's own colours.
-void highlight(QLabel* name, const ColourTable& colours)
+// The name of a row; a row the click to find found has a frame of 1 pixel around it, inside its own rectangle, so
+// that no row changes its height. The frame's colour is the property "frame"; none without it.
+class RowName : public QLabel
 {
-    QFont font = name->font();
-    font.setBold(true);
-    name->setFont(font);
-    QPalette look = name->palette();
-    look.setColor(QPalette::Window, colours.colour(ColourRole::SelectionBackground));
-    look.setColor(QPalette::WindowText, colours.colour(ColourRole::SelectionText));
-    name->setPalette(look);
-    name->setAutoFillBackground(true);
+public:
+    RowName(const QString& text, QWidget* parent)
+        : QLabel(text, parent)
+    {
+    }
+
+protected:
+    void paintEvent(QPaintEvent* event) override
+    {
+        QLabel::paintEvent(event);
+        const QColor frame = property("frame").value<QColor>();
+        if (!frame.isValid())
+            return;
+        QPainter painter(this);
+        painter.setPen(QPen(frame, 0));
+        painter.drawRect(rect().adjusted(0, 0, -1, -1));
+    }
+};
+
+// A row the click to find found: framed in the editor's own colours, blue (Accent) when it has its own colours,
+// grey when it follows its base colours.
+void highlight(QLabel* name, const ColourTable& colours, bool ticked)
+{
+    name->setProperty("frame", ticked ? colours.base(BaseColour::Accent) : colours.base(BaseColour::Line));
+    name->update();
 }
 
 // The colour a row comes to, outlined like a field.
@@ -542,11 +562,12 @@ void ColourEditorWindow::addBaseRow(QGridLayout* grid, int row, BaseColour base)
     QList<BaseColour> bases{base};
     if (const std::optional<BaseColour> bottom = pairedBase(base))
         bases.append(*bottom);
-    auto* name = new QLabel(bases.size() > 1 ? QStringLiteral("Gradient") : baseColourName(base), box);
+    auto* name = new RowName(bases.size() > 1 ? QStringLiteral("Gradient") : baseColourName(base), box);
     for (const BaseColour one : bases)
         m_baseLabels.insert(one, name);
+    // A base colour is always the theme's own: framed in blue.
     if (m_foundBase && bases.contains(*m_foundBase))
-        highlight(name, coloursOf(this));
+        highlight(name, coloursOf(this), true);
     grid->addWidget(name, row, 0);
     auto* swatches = new QWidget(box);
     auto* swatchRow = new QHBoxLayout(swatches);
@@ -599,15 +620,15 @@ void ColourEditorWindow::addRoleRow(int row, ColourRole role)
         if (!follows.contains(baseColourName(chrono::baseOf(one))))
             follows.append(baseColourName(chrono::baseOf(one)));
     }
-    const QString title = background ? pairName(role) : bottom ? QStringLiteral("Gradient") : roleName(role);
-    auto* name = new QLabel(QStringLiteral("%1 (%2)").arg(title, codes.join(QStringLiteral(", "))), m_page);
+    // A selected row's fill and border stand on one row as "Selected"; any other pair is a gradient.
+    const bool selected = role == ColourRole::SelectedFill;
+    const QString title = background ? pairName(role) : bottom && !selected ? QStringLiteral("Gradient") : roleName(role);
+    auto* name = new RowName(QStringLiteral("%1 (%2)").arg(title, codes.join(QStringLiteral(", "))), m_page);
     bool found = false;
     for (const ColourRole one : rowRoles) {
         m_roleLabels.insert(one, name);
         found = found || m_found.contains(one);
     }
-    if (found)
-        highlight(name, coloursOf(this));
     // Ticked: the row has its own colours. Not ticked: it follows its base colours.
     auto* own = new QCheckBox(m_page);
     own->setObjectName(QStringLiteral("ownColours"));
@@ -634,7 +655,10 @@ void ColourEditorWindow::addRoleRow(int row, ColourRole role)
         pair->setContentsMargins(0, 0, 0, 0);
         for (const ColourRole one : {role, *bottom}) {
             auto* swatch = new Swatch(gradient);
-            swatch->setToolTip(one == role ? QStringLiteral("Top colour") : QStringLiteral("Bottom colour"));
+            if (selected)
+                swatch->setToolTip(one == role ? QStringLiteral("Fill colour") : QStringLiteral("Border colour"));
+            else
+                swatch->setToolTip(one == role ? QStringLiteral("Top colour") : QStringLiteral("Bottom colour"));
             pair->addWidget(swatch);
             patches.append({one, swatch});
         }
@@ -653,7 +677,9 @@ void ColourEditorWindow::addRoleRow(int row, ColourRole role)
         }
     }
     // What the row shows: its colours, greyed and with its base colours named when it follows them.
-    const auto refresh = [this, patches, preview, role, sitsOn, own, name, caption] {
+    const auto refresh = [this, patches, preview, role, sitsOn, own, name, caption, found] {
+        if (found)
+            highlight(name, coloursOf(this), own->isChecked());
         for (const auto& [one, swatch] : patches) {
             swatch->setColour(edited().colour(one));
             swatch->setEnabled(own->isChecked());

@@ -48,9 +48,10 @@
 #include <QVariant>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 3.1.28
+// element_roles.cpp 3.1.31
 
 // --- Version history ----------------------------------------------------
+// v3.1.31: A selected row that is not the focused row points to Selected
 // v3.1.28: The base colour of a message box's icon
 // v3.1.27: A sunken or raised frame shows the frame colours
 // v3.1.26: No edge roles: a framed element shows only its other roles; a round button shows its circle colours
@@ -85,8 +86,12 @@ Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place)
 {
     const QModelIndex index = view->indexAt(place);
     // The selected row: its selection colours, so the group "Selection and focus" opens.
-    if (index.isValid() && view->selectionModel() != nullptr && view->selectionModel()->isSelected(index))
-        return {ColourRole::SelectionBackground, ColourRole::SelectionText};
+    // A selected row that is not the focused row is grey: Selected.
+    if (index.isValid() && view->selectionModel() != nullptr && view->selectionModel()->isSelected(index)) {
+        if (view->hasFocus() && view->currentIndex().row() == index.row() && view->currentIndex().parent() == index.parent())
+            return {ColourRole::SelectionBackground, ColourRole::SelectionText};
+        return {ColourRole::SelectedFill, ColourRole::SelectedBorder, ColourRole::TextInFields};
+    }
     Roles roles{ColourRole::FieldBackground, ColourRole::TextInFields, ColourRole::ListBorder};
     if (index.isValid() && (index.flags() & Qt::ItemIsUserCheckable) != 0)
         add(roles, {ColourRole::IndicatorBorder, ColourRole::IndicatorInside, ColourRole::IndicatorMark});

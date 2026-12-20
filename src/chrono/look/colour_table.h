@@ -28,9 +28,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// colour_table.h 3.1.28
+// colour_table.h 3.1.31
 
 // --- Version history ----------------------------------------------------
+// v3.1.31: SelectedFill and SelectedBorder
 // v3.1.28: Base colour Danger is Critical; the base colours Information and Question
 // v3.1.27: The frame roles, light and dark side
 // v3.1.26: No shades: every role has a fixed base colour and may have an own colour; Shadow and the gradient
@@ -105,6 +106,9 @@ enum class ColourRole {
     FieldBorder,
     ListBorder,
     GroupRowBackground,
+    // A selected row that is not the focused row: grey, as on Windows; the focused row keeps SelectionBackground
+    SelectedFill,
+    SelectedBorder,
     // List header
     HeaderTop,
     HeaderBottom,

@@ -19,9 +19,10 @@
 #include "colour_names.h"
 
 // --- Version ------------------------------------------------------------
-// colour_names.cpp 3.1.29
+// colour_names.cpp 3.1.31
 
 // --- Version history ----------------------------------------------------
+// v3.1.31: Selected and Selected border in "Field and list", on one row
 // v3.1.29: The base boxes in the order Base colors, Lines, Text, Messages, Links, Accent
 // v3.1.28: The base boxes Accent, Links and Messages; Critical, Information and Question
 // v3.1.27: The Frames section
@@ -70,6 +71,8 @@ QString roleCodeName(ColourRole role)
     case ColourRole::FieldBorder: return QStringLiteral("FieldBorder");
     case ColourRole::ListBorder: return QStringLiteral("ListBorder");
     case ColourRole::GroupRowBackground: return QStringLiteral("GroupRowBackground");
+    case ColourRole::SelectedFill: return QStringLiteral("SelectedFill");
+    case ColourRole::SelectedBorder: return QStringLiteral("SelectedBorder");
     case ColourRole::HeaderTop: return QStringLiteral("HeaderTop");
     case ColourRole::HeaderBottom: return QStringLiteral("HeaderBottom");
     case ColourRole::HeaderBorder: return QStringLiteral("HeaderBorder");
@@ -163,7 +166,7 @@ QList<RoleGroup> roleGroups()
           ColourRole::ButtonBorder, ColourRole::ButtonText, ColourRole::CircleBackground, ColourRole::CircleBorder}},
         {QStringLiteral("Field and list"),
          {ColourRole::FieldBackground, ColourRole::FieldAlternateRow, ColourRole::FieldBorder, ColourRole::ListBorder,
-          ColourRole::GroupRowBackground}},
+          ColourRole::GroupRowBackground, ColourRole::SelectedFill, ColourRole::SelectedBorder}},
         {QStringLiteral("List header"), {ColourRole::HeaderTop, ColourRole::HeaderBottom, ColourRole::HeaderBorder}},
         {QStringLiteral("Tooltip and menu"),
          {ColourRole::TooltipBackground, ColourRole::TooltipText, ColourRole::MenuBackground}},
@@ -215,6 +218,8 @@ QString roleName(ColourRole role)
     case ColourRole::FieldBorder: return QStringLiteral("Field border");
     case ColourRole::ListBorder: return QStringLiteral("List border");
     case ColourRole::GroupRowBackground: return QStringLiteral("Group row background");
+    case ColourRole::SelectedFill: return QStringLiteral("Selected");
+    case ColourRole::SelectedBorder: return QStringLiteral("Selected border");
     case ColourRole::HeaderTop: return QStringLiteral("Top");
     case ColourRole::HeaderBottom: return QStringLiteral("Bottom");
     case ColourRole::HeaderBorder: return QStringLiteral("Border");
@@ -290,6 +295,7 @@ std::optional<ColourRole> pairedRole(ColourRole top)
     switch (top) {
     case ColourRole::ButtonTop: return ColourRole::ButtonBottom;
     case ColourRole::HeaderTop: return ColourRole::HeaderBottom;
+    case ColourRole::SelectedFill: return ColourRole::SelectedBorder;
     default: return std::nullopt;
     }
 }

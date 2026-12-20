@@ -22,9 +22,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 3.1.28
+// colour_table.cpp 3.1.31
 
 // --- Version history ----------------------------------------------------
+// v3.1.31: The keys selected_fill and selected_border
 // v3.1.28: Base colour Danger is Critical, "danger" in older files still read; Information and Question
 // v3.1.27: The frame roles, following Gradient top and Surface
 // v3.1.26: No shades: a fixed base colour per role, own colours; Shadow and the gradient base colours; the
@@ -91,6 +92,8 @@ constexpr std::array<const char*, colourRoleCount> roleKeys{
     "field_border",
     "list_border",
     "group_row_background",
+    "selected_fill",
+    "selected_border",
     "header_top",
     "header_bottom",
     "header_border",
@@ -148,6 +151,8 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::Line,
     BaseColour::Surface,
     BaseColour::Raised,
+    BaseColour::Raised,
+    BaseColour::Line,
     BaseColour::Raised,
     BaseColour::Raised,
     BaseColour::Line,

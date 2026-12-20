@@ -28,14 +28,17 @@
 #include <QPainterPath>
 #include <QSlider>
 #include <QTransform>
+#include <QTreeView>
+#include <QHeaderView>
 #include <QVariant>
 #include <QStyleOption>
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// theme_painter.cpp 3.1.27
+// theme_painter.cpp 3.1.31
 
 // --- Version history ----------------------------------------------------
+// v3.1.31: A selected row that is not the focused row is grey with a border
 // v3.1.27: Sunken and raised frames in the frame colours, in whole pixels at every scale
 // v3.0.12: Paints with the colour table of the style that asks, not with a global theme colour
 // v2.2.11: The tick loop draws the larger tick mark too, at the place of its value's mark
@@ -453,6 +456,46 @@ bool paintThemedControl(const ColourTable& colours, QStyle::ControlElement eleme
         }
     }
     return false;
+}
+
+bool paintSelectedRow(const ColourTable& colours, const QStyleOption* option, QPainter* painter, const QWidget* widget)
+{
+    const auto* item = qstyleoption_cast<const QStyleOptionViewItem*>(option);
+    if (item == nullptr || painter == nullptr || (item->state & QStyle::State_Selected) == 0
+        || (item->state & QStyle::State_HasFocus) != 0) {
+        return false;
+    }
+    // Qt marks only the current cell as focused; every column of the focused row stays blue.
+    // The panel left of a tree row, under its branches, has no index: Qt marks it focused itself.
+    if (const auto* view = qobject_cast<const QAbstractItemView*>(widget);
+        view != nullptr && view->hasFocus() && item->index.isValid()) {
+        const QModelIndex current = view->currentIndex();
+        if (current.isValid() && current.row() == item->index.row() && current.parent() == item->index.parent()) {
+            return false;
+        }
+    }
+    const RealPixels real(*painter, item->rect);
+    const QRect row = real.rect();
+    painter->fillRect(row, colours.colour(ColourRole::SelectedFill));
+    // A row of several columns is one framed band: the inner column edges get no line.
+    const QColor border = colours.colour(ColourRole::SelectedBorder);
+    const auto position = item->viewItemPosition;
+    bool first = position != QStyleOptionViewItem::Middle && position != QStyleOptionViewItem::End;
+    // In a tree the panel under the branches starts the band, so its first column has no left line.
+    if (const auto* tree = qobject_cast<const QTreeView*>(widget);
+        tree != nullptr && item->index.isValid() && tree->header()->visualIndex(item->index.column()) == 0) {
+        first = false;
+    }
+    const bool last = position != QStyleOptionViewItem::Middle && position != QStyleOptionViewItem::Beginning;
+    painter->fillRect(QRect(row.left(), row.top(), row.width(), 1), border);
+    painter->fillRect(QRect(row.left(), row.bottom(), row.width(), 1), border);
+    if (first) {
+        painter->fillRect(QRect(row.left(), row.top(), 1, row.height()), border);
+    }
+    if (last) {
+        painter->fillRect(QRect(row.right(), row.top(), 1, row.height()), border);
+    }
+    return true;
 }
 
 bool paintThemedComplex(const ColourTable& colours, const QStyle* style, QStyle::ComplexControl control, const QStyleOptionComplex* option,

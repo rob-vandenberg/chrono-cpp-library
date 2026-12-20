@@ -27,9 +27,10 @@ class QStyleOptionComplex;
 class QWidget;
 
 // --- Version ------------------------------------------------------------
-// theme_painter.h 3.0.12
+// theme_painter.h 3.1.31
 
 // --- Version history ----------------------------------------------------
+// v3.1.31: paintSelectedRow
 // v3.0.12: Each part is painted with the colour table it is given
 // v2.2.11: largerTickProperty
 // v1.0.0: Moved into the Chrono C++ library
@@ -50,6 +51,11 @@ bool paintThemedPrimitive(const ColourTable& colours, QStyle::PrimitiveElement e
                           const QWidget* widget);
 bool paintThemedControl(const ColourTable& colours, QStyle::ControlElement element, const QStyleOption* option, QPainter* painter,
                         const QWidget* widget);
+// The background of a selected row that is not the focused row, also the panel under a tree row's branches: grey
+// with a 1 px border around the whole band, as on Windows; the focused
+// row (the current row of the list that has the focus) keeps the selection blue. False for an item this does not
+// draw; after true the caller draws the item as not selected.
+bool paintSelectedRow(const ColourTable& colours, const QStyleOption* option, QPainter* painter, const QWidget* widget);
 // The scroll bar, the slider and the number box, each as a whole.
 bool paintThemedComplex(const ColourTable& colours, const QStyle* style, QStyle::ComplexControl control, const QStyleOptionComplex* option,
                         QPainter* painter, const QWidget* widget);
