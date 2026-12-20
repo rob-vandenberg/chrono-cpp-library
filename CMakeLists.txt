@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 3.1.32 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 3.1.33 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 3.1.32
+# CMakeLists.txt 3.1.33
 
 # --- Version history ----------------------------------------------------
+# v3.1.33: Every list is in row mode or cell mode: in row mode the whole row has one state, in cell mode each cell
 # v3.1.32: Toolbar, tabs and menus flat in their own colours; disabled icons in the disabled text colour;
 #          a row is a row, with Hover for a grey row under the mouse; no button background role
 # v3.1.31: Selected rows that are not the focused row are grey; a found editor row is framed

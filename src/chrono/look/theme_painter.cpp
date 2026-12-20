@@ -36,9 +36,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// theme_painter.cpp 3.1.32
+// theme_painter.cpp 3.1.33
 
 // --- Version history ----------------------------------------------------
+// v3.1.33: paintSelectedRow reads the state it is given; in cell mode each cell has its own border
 // v3.1.32: The menu panel in exactly the menu background; the toolbar and the tabs flat in their own colours;
 //          a grey selected row under the mouse in Hover
 // v3.1.31: A selected row that is not the focused row is grey with a border
@@ -525,21 +526,14 @@ bool paintThemedControl(const ColourTable& colours, QStyle::ControlElement eleme
     return false;
 }
 
-bool paintSelectedRow(const ColourTable& colours, const QStyleOption* option, QPainter* painter, const QWidget* widget)
+bool paintSelectedRow(const ColourTable& colours, const QStyleOption* option, QPainter* painter, const QWidget* widget,
+                      bool wholeRow)
 {
+    // The state is the one given: in row mode the caller gave every cell of the row the state of the row.
     const auto* item = qstyleoption_cast<const QStyleOptionViewItem*>(option);
     if (item == nullptr || painter == nullptr || (item->state & QStyle::State_Selected) == 0
         || (item->state & QStyle::State_HasFocus) != 0) {
         return false;
-    }
-    // Qt marks only the current cell as focused; every column of the focused row stays blue.
-    // The panel left of a tree row, under its branches, has no index: Qt marks it focused itself.
-    if (const auto* view = qobject_cast<const QAbstractItemView*>(widget);
-        view != nullptr && view->hasFocus() && item->index.isValid()) {
-        const QModelIndex current = view->currentIndex();
-        if (current.isValid() && current.row() == item->index.row() && current.parent() == item->index.parent()) {
-            return false;
-        }
     }
     // Under the mouse the slightly lighter grey of Hover, around the whole row as well.
     const bool hovered = (item->state & QStyle::State_MouseOver) != 0;
@@ -549,13 +543,13 @@ bool paintSelectedRow(const ColourTable& colours, const QStyleOption* option, QP
     // A row of several columns is one framed band: the inner column edges get no line.
     const QColor border = colours.colour(hovered ? ColourRole::HoverBorder : ColourRole::SelectedBorder);
     const auto position = item->viewItemPosition;
-    bool first = position != QStyleOptionViewItem::Middle && position != QStyleOptionViewItem::End;
+    bool first = !wholeRow || (position != QStyleOptionViewItem::Middle && position != QStyleOptionViewItem::End);
     // In a tree the panel under the branches starts the band, so its first column has no left line.
     if (const auto* tree = qobject_cast<const QTreeView*>(widget);
-        tree != nullptr && item->index.isValid() && tree->header()->visualIndex(item->index.column()) == 0) {
+        wholeRow && tree != nullptr && item->index.isValid() && tree->header()->visualIndex(item->index.column()) == 0) {
         first = false;
     }
-    const bool last = position != QStyleOptionViewItem::Middle && position != QStyleOptionViewItem::Beginning;
+    const bool last = !wholeRow || (position != QStyleOptionViewItem::Middle && position != QStyleOptionViewItem::Beginning);
     painter->fillRect(QRect(row.left(), row.top(), row.width(), 1), border);
     painter->fillRect(QRect(row.left(), row.bottom(), row.width(), 1), border);
     if (first) {

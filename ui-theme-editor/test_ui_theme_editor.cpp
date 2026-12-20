@@ -62,6 +62,8 @@
 #include <QTimer>
 #include <QDir>
 #include <QFile>
+#include <QPainter>
+#include <QScreen>
 #include <QImage>
 #include <QRadioButton>
 #include <QMenu>
@@ -78,9 +80,11 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.32
+// test_ui_theme_editor.cpp 3.1.33
 
 // --- Version history ----------------------------------------------------
+// v3.1.33: A click on any cell makes the whole row blue; in row mode every cell has the state of its row, in cell
+//          mode each cell its own
 // v3.1.32: The menu is exactly the menu background; the toolbar and the tabs are flat in their own colours;
 //          the buttons have no background role, and an older file with one still loads; a disabled icon is
 //          its shape in the disabled text colour; a row is a row, focused or under the mouse
@@ -209,6 +213,9 @@ private slots:
     void theButtonsHaveNoBackgroundOfTheirOwn();
     void aDisabledIconIsItsShapeInTheDisabledTextColour();
     void aRowIsARowFocusedOrUnderTheMouse();
+    void aClickOnAnyCellMakesTheWholeRowBlue();
+    void inRowModeEveryCellHasTheStateOfItsRow();
+    void inCellModeEachCellHasItsOwnState();
 
 private:
     QTemporaryDir m_folder;
@@ -1597,6 +1604,138 @@ void TestUiThemeEditor::aRowIsARowFocusedOrUnderTheMouse()
         const QImage now = tree->viewport()->grab().toImage();
         return now.pixelColor(tree->viewport()->width() - 4, row.center().y()) == ColourTable::dark().colour(ColourRole::SelectedFill);
     }));
+}
+
+void TestUiThemeEditor::aClickOnAnyCellMakesTheWholeRowBlue()
+{
+    chrono::useColours(ColourTable::dark());
+    const QColor blue = ColourTable::dark().colour(ColourRole::SelectionBackground);
+    QSettings settings(m_folder.filePath(QStringLiteral("cell.ini")), QSettings::IniFormat);
+    SampleMainWindow window(settings);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    window.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    auto* tree = window.findChild<QTreeWidget*>();
+    // The owner's row: a device, not a group heading that spans the columns.
+    const QList<QTreeWidgetItem*> found =
+        tree->findItems(QStringLiteral("192.0.2.20"), Qt::MatchExactly | Qt::MatchRecursive, 0);
+    QCOMPARE(found.size(), 1);
+    QTreeWidgetItem* item = found.constFirst();
+    tree->scrollToItem(item);
+    // As the owner had it: the last cell of the row was clicked before, and the list has lost the focus since.
+    const int last = tree->columnCount() - 1;
+    QVERIFY(last > 0);
+    tree->setFocus();
+    tree->setCurrentIndex(tree->indexFromItem(item, 0));
+    QWidget editor;
+    editor.resize(100, 100);
+    editor.move(1500, 0);
+    editor.show();
+    editor.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&editor));
+    QTest::qWait(50);
+    // A click on the last column, not the first: the whole row is the target, so the whole row turns blue. What the
+    // screen shows, not a fresh picture: the list redraws only what it knows to have changed.
+    const QRect cell = tree->visualRect(tree->indexFromItem(item, last));
+    QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, cell.center());
+    QTest::qWait(50);
+    window.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    QVERIFY(QTest::qWaitFor([tree] { return tree->hasFocus(); }));
+    QCOMPARE(tree->currentIndex().column(), last);
+    QTest::qWait(50);
+    const QImage screen = window.screen()->grabWindow(window.winId()).toImage();
+    const qreal scale = qreal(screen.width()) / window.width();
+    const QRect row = tree->visualItemRect(item);
+    for (int column = 0; column <= last; ++column) {
+        const QRect part = tree->visualRect(tree->indexFromItem(item, column));
+        for (int y = row.top() + 1; y < row.bottom(); ++y) {
+            const QPoint place = tree->viewport()->mapTo(&window, QPoint(part.right() - 2, y)) * scale;
+            QCOMPARE(screen.pixelColor(place), blue);
+        }
+    }
+}
+
+void TestUiThemeEditor::inRowModeEveryCellHasTheStateOfItsRow()
+{
+    chrono::useColours(ColourTable::dark());
+    const ColourTable colours = ColourTable::dark();
+    QSettings settings(m_folder.filePath(QStringLiteral("rowmode.ini")), QSettings::IniFormat);
+    SampleMainWindow window(settings);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    window.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    auto* tree = window.findChild<QTreeWidget*>();
+    QTreeWidgetItem* item = tree->findItems(QStringLiteral("192.0.2.20"), Qt::MatchExactly | Qt::MatchRecursive, 0).constFirst();
+    QVERIFY(item->isSelected());
+    // Each cell drawn as Qt hands it over, where only the last cell says it is focused and under the mouse: the cells
+    // still all come out alike, in the state of the row.
+    const auto cells = [tree, item] {
+        QList<QColor> found;
+        for (int column = 0; column < tree->columnCount(); ++column) {
+            QStyleOptionViewItem option;
+            option.initFrom(tree->viewport());
+            option.index = tree->indexFromItem(item, column);
+            option.rect = tree->visualRect(option.index);
+            option.state |= QStyle::State_Selected;
+            if (column == tree->columnCount() - 1)
+                option.state |= QStyle::State_HasFocus | QStyle::State_MouseOver;
+            QImage image(tree->viewport()->size(), QImage::Format_ARGB32);
+            image.fill(Qt::black);
+            QPainter painter(&image);
+            tree->style()->drawControl(QStyle::CE_ItemViewItem, &option, &painter, tree);
+            painter.end();
+            found << image.pixelColor(option.rect.right() - 2, option.rect.center().y());
+        }
+        return found;
+    };
+    // The list without the focus: every cell grey, also the one that says it is focused.
+    window.tabs()->setFocus();
+    QVERIFY(QTest::qWaitFor([&window] { return window.tabs()->hasFocus(); }));
+    for (const QColor& colour : cells())
+        QCOMPARE(colour, colours.colour(ColourRole::SelectedFill));
+    // The list with the focus and its current cell in this row: every cell blue.
+    tree->setFocus();
+    QVERIFY(QTest::qWaitFor([tree] { return tree->hasFocus(); }));
+    tree->setCurrentItem(item, 0, QItemSelectionModel::NoUpdate);
+    for (const QColor& colour : cells())
+        QCOMPARE(colour, colours.colour(ColourRole::SelectionBackground));
+}
+
+void TestUiThemeEditor::inCellModeEachCellHasItsOwnState()
+{
+    chrono::useColours(ColourTable::dark());
+    const ColourTable colours = ColourTable::dark();
+    QTableWidget table(2, 3);
+    table.setSelectionBehavior(QAbstractItemView::SelectItems);
+    table.setSelectionMode(QAbstractItemView::ExtendedSelection);
+    for (int row = 0; row < 2; ++row)
+        for (int column = 0; column < 3; ++column)
+            table.setItem(row, column, new QTableWidgetItem());
+    table.setShowGrid(false);
+    table.resize(400, 150);
+    table.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&table));
+    table.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&table));
+    table.setFocus();
+    QVERIFY(QTest::qWaitFor([&table] { return table.hasFocus(); }));
+    // Two cells of the first row selected, the second of them the current cell.
+    table.setCurrentCell(0, 0, QItemSelectionModel::ClearAndSelect);
+    table.setCurrentCell(0, 1, QItemSelectionModel::Select);
+    const QImage image = table.viewport()->grab().toImage();
+    const QRect first = table.visualRect(table.model()->index(0, 0));
+    const QRect current = table.visualRect(table.model()->index(0, 1));
+    const QRect plain = table.visualRect(table.model()->index(0, 2));
+    // The selected cell that is not the current one: grey, framed on its own, its right edge included.
+    QCOMPARE(image.pixelColor(first.center()), colours.colour(ColourRole::SelectedFill));
+    QCOMPARE(image.pixelColor(first.right(), first.center().y()), colours.colour(ColourRole::SelectedBorder));
+    // The current cell: blue on its own, not the rest of its row.
+    QCOMPARE(image.pixelColor(current.right() - 3, current.center().y()), colours.colour(ColourRole::SelectionBackground));
+    QVERIFY(image.pixelColor(plain.center()) != colours.colour(ColourRole::SelectionBackground));
+    QVERIFY(image.pixelColor(plain.center()) != colours.colour(ColourRole::SelectedFill));
 }
 
 QTEST_MAIN(TestUiThemeEditor)
