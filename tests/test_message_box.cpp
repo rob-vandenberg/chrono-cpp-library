@@ -22,15 +22,18 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QLabel>
+#include <QPushButton>
 #include <QTimer>
 #include <QtTest>
 
+#include <algorithm>
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_message_box.cpp 3.1.28
+// test_message_box.cpp 3.1.29
 
 // --- Version history ----------------------------------------------------
+// v3.1.29: discard: its buttons, their order and its answers
 // v3.1.28: The program's icon is asked for the box
 // v1.1.1: Initial release: the message box of the library, without a program around it
 
@@ -59,6 +62,7 @@ private slots:
     void theTickBoxIsShownAndKeepsItsState();
     void aLongTextWrapsAtTheTextWidth();
     void theIconsComeFromTheProgram();
+    void discardHasDiscardLeftAndOkCancelRight();
 };
 
 void TestMessageBox::initTestCase()
@@ -127,6 +131,35 @@ void TestMessageBox::theIconsComeFromTheProgram()
     QVERIFY(QTest::qWaitForWindowExposed(&box));
     QVERIFY(asked.contains(CMessageBox::Critical));
     chrono::useLibraryLook();
+}
+
+void TestMessageBox::discardHasDiscardLeftAndOkCancelRight()
+{
+    // Discard at the left, OK and Cancel at the right; OK the default; each button gives its own answer.
+    const QList<CMessageBox::StandardButton> answers{CMessageBox::Discard, CMessageBox::Ok, CMessageBox::Cancel};
+    for (const CMessageBox::StandardButton pressed : answers) {
+        QStringList words;
+        bool okIsDefault = false;
+        CMessageBox::Icon icon = CMessageBox::NoIcon;
+        whenOpen([&](CMessageBox *box) {
+            icon = box->icon();
+            QList<QAbstractButton *> buttons = box->buttons();
+            std::sort(buttons.begin(), buttons.end(),
+                      [](QAbstractButton *a, QAbstractButton *b) { return a->x() < b->x(); });
+            for (QAbstractButton *button : buttons)
+                words << button->text().remove(QLatin1Char('&'));
+            okIsDefault = box->defaultButton() == box->button(CMessageBox::Ok);
+            QAbstractButton *press = pressed == CMessageBox::Ok ? buttons.at(1)
+                                   : pressed == CMessageBox::Cancel ? buttons.at(2) : buttons.at(0);
+            QMetaObject::invokeMethod(press, &QAbstractButton::click, Qt::QueuedConnection);
+        });
+        const CMessageBox::StandardButton answer
+            = CMessageBox::discard(nullptr, QStringLiteral("Close"), QStringLiteral("Save the changes?"));
+        QCOMPARE(icon, CMessageBox::Question);
+        QCOMPARE(words, QStringList({QStringLiteral("Discard"), QStringLiteral("OK"), QStringLiteral("Cancel")}));
+        QVERIFY(okIsDefault);
+        QCOMPARE(answer, pressed);
+    }
 }
 
 QTEST_MAIN(TestMessageBox)

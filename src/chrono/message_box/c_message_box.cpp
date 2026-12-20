@@ -42,9 +42,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_message_box.cpp 3.1.28
+// c_message_box.cpp 3.1.29
 
 // --- Version history ----------------------------------------------------
+// v3.1.29: discard: a question with Discard at the left, OK and Cancel at the right
 // v3.1.28: The program's icon is asked for the box, so it can be drawn in the box's colours
 // v1.0.0: Moved into the Chrono C++ library
 // v1.0.3: QMessageBox's gaps at the nearest multiple of 6: 18 between the icon and the text, 24 left of the text
@@ -961,6 +962,25 @@ CMessageBox::StandardButton CMessageBox::question(QWidget* parent, const QString
                                                   StandardButtons buttons, StandardButton defaultButton)
 {
     return ask(Question, parent, title, text, buttons, defaultButton);
+}
+
+CMessageBox::StandardButton CMessageBox::discard(QWidget* parent, const QString& title, const QString& text)
+{
+    CMessageBox box(Question, title, text, NoButton, parent);
+    // Discard in the role every button order puts at the left, before the stretch; its words are the standard ones.
+    const QDialogButtonBox wordsOf(QDialogButtonBox::Discard);
+    QPushButton* discardButton = box.addButton(wordsOf.buttons().constFirst()->text(), ResetRole);
+    box.addButton(Ok);
+    box.addButton(Cancel);
+    box.setDefaultButton(Ok);
+    box.setEscapeButton(Cancel);
+    if (box.exec() == -1) {
+        return Cancel;
+    }
+    if (box.clickedButton() == discardButton) {
+        return Discard;
+    }
+    return box.clickedButton() != nullptr ? box.standardButton(box.clickedButton()) : Cancel;
 }
 
 CMessageBox::StandardButton CMessageBox::warning(QWidget* parent, const QString& title, const QString& text,

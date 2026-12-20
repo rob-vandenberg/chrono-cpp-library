@@ -51,9 +51,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// sample_main_window.cpp 3.1.28
+// sample_main_window.cpp 3.1.29
 
 // --- Version history ----------------------------------------------------
+// v3.1.29: Discard... in the Dialogs menu
 // v3.1.28: A Dialogs menu with each kind of message box
 // v3.1.25: The 3-dot menu button right of the (i)
 // v3.1.19: A click on the history list does not select a row
@@ -102,6 +103,9 @@ QAction* addMenus(QMainWindow* window)
     });
     QObject::connect(dialogs->addAction(QStringLiteral("&Question...")), &QAction::triggered, window, [window, title] {
         CMessageBox::question(window, title, QStringLiteral("Remove the device from the list?"));
+    });
+    QObject::connect(dialogs->addAction(QStringLiteral("&Discard...")), &QAction::triggered, window, [window, title] {
+        CMessageBox::discard(window, title, QStringLiteral("Save the changes to the list?"));
     });
     QObject::connect(dialogs->addAction(QStringLiteral("&Warning...")), &QAction::triggered, window, [window, title] {
         CMessageBox::warning(window, title, QStringLiteral("The list has changes that are not saved."));

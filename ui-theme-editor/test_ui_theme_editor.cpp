@@ -76,9 +76,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.28
+// test_ui_theme_editor.cpp 3.1.29
 
 // --- Version history ----------------------------------------------------
+// v3.1.29: Discard... in the Dialogs menu; the base boxes in their new order; the unsaved question is discard
 // v3.1.28: The Dialogs menu; each icon in its Messages colour; a click on it opens Messages
 // v3.1.27: A sunken frame in the frame colours; a click on it opens Frames
 // v3.1.26: Base colours in four groups; a tick box per role row; a click opens a role section, also from the base
@@ -512,12 +513,16 @@ private:
         const QString step = m_steps.takeFirst();
         if (auto* box = qobject_cast<CMessageBox*>(modal)) {
             asked.append(box->text());
-            const CMessageBox::StandardButton button = step == QLatin1String("save") ? CMessageBox::Save
-                : step == QLatin1String("dont-save")                                ? CMessageBox::Discard
-                : step == QLatin1String("cancel")                                   ? CMessageBox::Cancel
-                                                                                    : CMessageBox::Ok;
+            // The question about changes not saved: OK saves, Discard (the button at the left) does not save.
+            QAbstractButton* button = box->button(step == QLatin1String("cancel") ? CMessageBox::Cancel : CMessageBox::Ok);
+            if (step == QLatin1String("dont-save")) {
+                for (QAbstractButton* one : box->buttons()) {
+                    if (box->buttonRole(one) == CMessageBox::ResetRole)
+                        button = one;
+                }
+            }
             // Queued, so that a window the answer opens is answered in turn.
-            QMetaObject::invokeMethod(box->button(button), &QAbstractButton::click, Qt::QueuedConnection);
+            QMetaObject::invokeMethod(button, &QAbstractButton::click, Qt::QueuedConnection);
         } else if (auto* files = qobject_cast<QFileDialog*>(modal)) {
             asked.append(QStringLiteral("file dialog"));
             if (step.startsWith(QLatin1String("file:"))) {
@@ -1090,8 +1095,8 @@ void TestUiThemeEditor::theBaseColoursStandInSixGroups()
     for (QGroupBox* box : editor.findChildren<QGroupBox*>())
         titles.append(box->title());
     QCOMPARE(titles, QStringList({QStringLiteral("Base colors"), QStringLiteral("Lines"), QStringLiteral("Text"),
-                                  QStringLiteral("Accent"), QStringLiteral("Links"), QStringLiteral("Messages")}));
-    QGroupBox* messages = editor.findChildren<QGroupBox*>().at(5);
+                                  QStringLiteral("Messages"), QStringLiteral("Links"), QStringLiteral("Accent")}));
+    QGroupBox* messages = editor.findChildren<QGroupBox*>().at(3);
     QStringList messageNames;
     for (QLabel* label : messages->findChildren<QLabel*>()) {
         if (!label->text().startsWith(QLatin1Char('#')))
@@ -1230,6 +1235,7 @@ void TestUiThemeEditor::theDialogsShowTheirIconsInTheMessagesColours()
     const QList<std::tuple<QString, CMessageBox::Icon, BaseColour, QColor>> kinds{
         {QStringLiteral("&Information..."), CMessageBox::Information, BaseColour::Information, QColor(0x10, 0x20, 0x30)},
         {QStringLiteral("&Question..."), CMessageBox::Question, BaseColour::Question, QColor(0x40, 0x50, 0x60)},
+        {QStringLiteral("&Discard..."), CMessageBox::Question, BaseColour::Question, QColor(0x40, 0x50, 0x60)},
         {QStringLiteral("&Warning..."), CMessageBox::Warning, BaseColour::Warning, QColor(0x70, 0x80, 0x90)},
         {QStringLiteral("&Critical..."), CMessageBox::Critical, BaseColour::Critical, QColor(0xa0, 0xb0, 0xc0)}};
     for (const auto& [name, icon, base, colour] : kinds)
@@ -1245,7 +1251,8 @@ void TestUiThemeEditor::theDialogsShowTheirIconsInTheMessagesColours()
     for (QAction* action : dialogs->actions())
         names << action->text();
     QCOMPARE(names, QStringList({QStringLiteral("&Information..."), QStringLiteral("&Question..."),
-                                 QStringLiteral("&Warning..."), QStringLiteral("&Critical...")}));
+                                 QStringLiteral("&Discard..."), QStringLiteral("&Warning..."),
+                                 QStringLiteral("&Critical...")}));
     for (const auto& [name, icon, base, colour] : kinds) {
         // Each opens a real message box of its kind, its icon in its Messages colour; a click on the icon opens
         // the base colours with that colour highlighted.

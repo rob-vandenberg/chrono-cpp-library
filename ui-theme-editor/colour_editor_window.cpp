@@ -45,9 +45,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 3.1.28
+// colour_editor_window.cpp 3.1.29
 
 // --- Version history ----------------------------------------------------
+// v3.1.29: The question about changes not saved is CMessageBox::discard: OK saves, Discard leaves them
 // v3.1.28: Click to find: showBase opens the base colours with the row of one highlighted; six base boxes
 // v3.1.26: Base colours in four group boxes; gradient rows; a tick box per role row for its own colours; the picker
 //          shows opacity, a see-through patch on a chequerboard
@@ -353,14 +354,9 @@ bool ColourEditorWindow::settleUnsavedChanges()
             continue;
         // The UI theme the question is about is the one shown.
         (dark ? m_darkChoice : m_lightChoice)->setChecked(true);
-        CMessageBox question(CMessageBox::Question, QStringLiteral("Colours - UI Theme Editor"),
-                             QStringLiteral("Save the changes to the UI theme?"),
-                             CMessageBox::Save | CMessageBox::Discard | CMessageBox::Cancel, this);
-        question.button(CMessageBox::Discard)->setText(QStringLiteral("Don't save"));
-        question.setDefaultButton(CMessageBox::Save);
-        question.setEscapeButton(CMessageBox::Cancel);
-        const int answer = question.exec();
-        if (answer == CMessageBox::Save && askSave())
+        const CMessageBox::StandardButton answer = CMessageBox::discard(
+            this, QStringLiteral("Colours - UI Theme Editor"), QStringLiteral("Save the changes to the UI theme?"));
+        if (answer == CMessageBox::Ok && askSave())
             continue;
         if (answer == CMessageBox::Discard)
             continue;

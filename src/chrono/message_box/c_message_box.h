@@ -36,9 +36,10 @@ class QPushButton;
 class QTextEdit;
 
 // --- Version ------------------------------------------------------------
-// c_message_box.h 3.1.28
+// c_message_box.h 3.1.29
 
 // --- Version history ----------------------------------------------------
+// v3.1.29: discard: a question with Discard at the left, OK and Cancel at the right
 // v3.1.28: The program's icon is asked for the box, so it can be drawn in the box's colours
 // v1.0.0: Moved into the Chrono C++ library
 // v1.0.3: QMessageBox's gaps at the nearest multiple of 6
@@ -211,6 +212,9 @@ public:
     static StandardButton question(QWidget* parent, const QString& title, const QString& text,
                                    StandardButtons buttons = StandardButtons(Yes | No),
                                    StandardButton defaultButton = NoButton);
+    // A Chrono addition: a question about changes not saved, with [Discard] at the left and [OK] [Cancel] at the right
+    // in every button order; OK is the default and Escape is Cancel. Gives Discard, Ok or Cancel.
+    static StandardButton discard(QWidget* parent, const QString& title, const QString& text);
     static StandardButton warning(QWidget* parent, const QString& title, const QString& text,
                                   StandardButtons buttons = Ok, StandardButton defaultButton = NoButton);
     static StandardButton critical(QWidget* parent, const QString& title, const QString& text,
