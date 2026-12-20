@@ -31,21 +31,25 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// editor_general.cpp 3.1.20
+// editor_general.cpp 3.1.24
 
 // --- Version history ----------------------------------------------------
+// v3.1.24: Kept under "editor/": "general/" never came back from the INI file; its stale sections go
 // v3.1.20: Initial release: the UI Theme Editor's own Language, Theme, UI scaling and Factory reset
 
 EditorGeneral::EditorGeneral(QSettings& settings, Hooks hooks)
     : m_settings(settings)
     , m_hooks(std::move(hooks))
 {
-    const int kept = m_settings.value(QStringLiteral("general/theme"), static_cast<int>(Theme::System)).toInt();
+    // Before 3.1.24 these were kept as "general/...", which an INI file writes as a section "[%General]" and reads back
+    // as "General/...": never found again, and one more such section at every save. Those sections go.
+    m_settings.remove(QStringLiteral("General"));
+    const int kept = m_settings.value(QStringLiteral("editor/theme"), static_cast<int>(Theme::System)).toInt();
     if (kept == static_cast<int>(Theme::Light) || kept == static_cast<int>(Theme::Dark))
         m_theme = static_cast<Theme>(kept);
     showTheme();
-    setScale(m_settings.value(QStringLiteral("general/scale"), m_scale).toInt());
-    const QString keptLanguage = m_settings.value(QStringLiteral("general/language")).toString();
+    setScale(m_settings.value(QStringLiteral("editor/scale"), m_scale).toInt());
+    const QString keptLanguage = m_settings.value(QStringLiteral("editor/language")).toString();
     if (isKnown(keptLanguage) && keptLanguage != m_language)
         setLanguage(keptLanguage);
     // With System the editor follows the desktop when it switches between light and dark.
@@ -104,9 +108,9 @@ void EditorGeneral::setScale(int percent)
 
 void EditorGeneral::save()
 {
-    m_settings.setValue(QStringLiteral("general/scale"), m_scale);
-    m_settings.setValue(QStringLiteral("general/theme"), static_cast<int>(m_theme));
-    m_settings.setValue(QStringLiteral("general/language"), m_language);
+    m_settings.setValue(QStringLiteral("editor/scale"), m_scale);
+    m_settings.setValue(QStringLiteral("editor/theme"), static_cast<int>(m_theme));
+    m_settings.setValue(QStringLiteral("editor/language"), m_language);
 }
 
 QString EditorGeneral::factoryResetText() const

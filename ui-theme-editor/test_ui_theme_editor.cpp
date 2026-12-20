@@ -73,9 +73,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.23
+// test_ui_theme_editor.cpp 3.1.24
 
 // --- Version history ----------------------------------------------------
+// v3.1.24: The editor's own settings are kept for the next start
 // v3.1.23: A click on the selected row opens Selection and focus
 // v3.1.22: The four buttons in the top row
 // v3.1.21: The picker shows each colour at once; Cancel puts it back
@@ -166,6 +167,7 @@ private slots:
     void theFileAndWindowButtonsStandInTheTopRow();
     void theCogwheelOpensTheEditorsSettings();
     void thePickerShowsEachColourAtOnceAndCancelPutsItBack();
+    void theEditorsOwnSettingsAreKeptForTheNextStart();
     void theWindowsOpenInTheFirstLayoutAndKeepTheirPlaces();
     void theDetailsButtonTheMenuAndTheHandleBarAreOneSwitch();
     void theHandleBarStandsRightOfTheListInBothWindows();
@@ -773,6 +775,41 @@ void TestUiThemeEditor::thePickerShowsEachColourAtOnceAndCancelPutsItBack()
     pickColour(patch, QColor(0x21, 0x43, 0x65));
     QCOMPARE(shown.colour(role), QColor(0x21, 0x43, 0x65));
     QVERIFY(editor.hasUnsavedChanges());
+}
+
+void TestUiThemeEditor::theEditorsOwnSettingsAreKeptForTheNextStart()
+{
+    const QString file = m_folder.filePath(QStringLiteral("kept-general.ini"));
+    {
+        QSettings settings(file, QSettings::IniFormat);
+        settings.setValue(QStringLiteral("colour-editor-window-maximized"), true);
+        EditorGeneral general(settings, {});
+        general.setScale(115);
+        general.setTheme(CGeneralProgram::Theme::Dark);
+        general.save();
+    }
+    // The next start reads the file from disk: a copy, which no settings of this run hold in memory.
+    const QString nextStart = m_folder.filePath(QStringLiteral("kept-general-next-start.ini"));
+    QVERIFY(QFile::copy(file, nextStart));
+    // A section that 3.1.20 left behind.
+    {
+        QFile stale(nextStart);
+        QVERIFY(stale.open(QIODevice::Append | QIODevice::Text));
+        stale.write("\n[%General]\nscale=125\n");
+    }
+    {
+        QSettings settings(nextStart, QSettings::IniFormat);
+        EditorGeneral general(settings, {});
+        QCOMPARE(general.scale(), 115);
+        QCOMPARE(general.theme(), CGeneralProgram::Theme::Dark);
+        general.setScale(100);
+        // The window places, in the INI file's own [General] section, stay.
+        QVERIFY(settings.value(QStringLiteral("colour-editor-window-maximized")).toBool());
+        settings.sync();
+    }
+    QFile written(nextStart);
+    QVERIFY(written.open(QIODevice::ReadOnly | QIODevice::Text));
+    QVERIFY(!written.readAll().contains("%General"));
 }
 
 void TestUiThemeEditor::theDetailsButtonTheMenuAndTheHandleBarAreOneSwitch()
