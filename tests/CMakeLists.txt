@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# tests/CMakeLists.txt 3.0.12
+# tests/CMakeLists.txt 3.1.13
 
 # --- Version history ----------------------------------------------------
+# v3.1.13: test_ui_theme_file: UI theme files saved and loaded
 # v3.0.12: test_colour_table and test_window_colours: the colour table and per-window colours
 # v2.2.11: test_larger_tick: the larger tick mark where its value's mark stands, at all 31 scales
 # v2.2.10: test_row_heights: the rows of the Settings list at all 31 scales
@@ -36,6 +37,7 @@ chrono_cpp_test(test_program_restart)
 chrono_cpp_test(test_popup_placement)
 chrono_cpp_test(test_look)
 chrono_cpp_test(test_colour_table)
+chrono_cpp_test(test_ui_theme_file)
 chrono_cpp_test(test_window_colours)
 chrono_cpp_test(test_sections_window)
 chrono_cpp_test(test_keyboard_shortcuts)

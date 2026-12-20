@@ -25,11 +25,13 @@
 #include <QString>
 
 #include <array>
+#include <optional>
 
 // --- Version ------------------------------------------------------------
-// colour_table.h 3.0.12
+// colour_table.h 3.1.13
 
 // --- Version history ----------------------------------------------------
+// v3.1.13: Warning base colour; splitter bar, secondary text, group row and key roles; shades can be changed; keys for files
 // v3.0.12: New: the colour table of UI theme part 2, base colours and the roles made from them (decision 278)
 
 namespace chrono {
@@ -48,6 +50,7 @@ enum class BaseColour {
     Accent,
     Link,
     Visited,
+    Warning,
     Danger,
     Black,
 };
@@ -58,12 +61,14 @@ enum class ColourRole {
     // Window
     WindowBackground,
     WindowSeparator,
+    SplitterBar,
     // Settings group
     GroupBorder,
     // Text
     Text,
     TextInFields,
     TextPlaceholder,
+    TextSecondary,
     TextDisabled,
     TextAlarm,
     TextLink,
@@ -84,6 +89,7 @@ enum class ColourRole {
     FieldAlternateRow,
     FieldBorder,
     ListBorder,
+    GroupRowBackground,
     // List header
     HeaderTop,
     HeaderBottom,
@@ -109,6 +115,9 @@ enum class ColourRole {
     Icon,
     // Messages
     MessageDanger,
+    // Keyboard shortcut buttons: a key that can be taken, and one that is in use
+    KeyFree,
+    KeyTaken,
     // Qt's 3D edges
     EdgeLight,
     EdgeMidlight,
@@ -123,7 +132,15 @@ inline constexpr int colourRoleCount = static_cast<int>(ColourRole::EdgeShadow) 
 struct Shade {
     BaseColour base;
     int lighter = 0;
+
+    bool operator==(const Shade& other) const = default;
 };
+
+// The names in a UI theme file: "text_muted", "window_separator". Nothing for a name that is none of them.
+QString baseColourKey(BaseColour base);
+std::optional<BaseColour> baseColourFromKey(const QString& key);
+QString colourRoleKey(ColourRole role);
+std::optional<ColourRole> colourRoleFromKey(const QString& key);
 
 // That shade of that colour.
 QColor shaded(const QColor& base, int lighter);
@@ -143,8 +160,12 @@ void addColourGroup(const QString& group, const QList<ProgramRole>& roles);
 class ColourTable
 {
 public:
+    // The built-in themes, read from their UI theme files (ui_theme_file.h).
     static ColourTable dark();
     static ColourTable light();
+
+    // A table with every base black and every role the background, to be filled from a UI theme file.
+    explicit ColourTable(bool dark);
 
     bool isDark() const;
 
@@ -153,6 +174,8 @@ public:
     void setBase(BaseColour base, const QColor& colour);
 
     Shade shade(ColourRole role) const;
+    // The role becomes this shade; a colour it was given alone stays until it is taken away.
+    void setShade(ColourRole role, const Shade& shade);
     QColor colour(ColourRole role) const;
     // This role alone; nothing else changes. An invalid colour makes it follow its shade again.
     void setColour(ColourRole role, const QColor& colour);
@@ -160,6 +183,8 @@ public:
     // A role of a program's own group (addColourGroup); an invalid colour for a role that was never added.
     QColor colour(const QString& group, const QString& name) const;
     void setColour(const QString& group, const QString& name, const QColor& colour);
+    // The colours given alone to roles of a program's groups, by "group/name".
+    const QHash<QString, QColor>& programColoursGivenAlone() const;
 
     // The palette of a window in these colours, and that of its menus and dropdown lists.
     QPalette palette() const;
@@ -168,10 +193,9 @@ public:
     bool operator==(const ColourTable& other) const = default;
 
 private:
-    explicit ColourTable(bool dark);
-
     bool m_dark;
     std::array<QColor, baseColourCount> m_bases;
+    std::array<Shade, colourRoleCount> m_shades;
     std::array<QColor, colourRoleCount> m_ownColours;
     QHash<QString, QColor> m_ownProgramColours;
 };

@@ -18,13 +18,16 @@
 
 #pragma once
 
+#include "chrono/look/colour_table.h"
+
 #include <QColor>
 #include <QPalette>
 
 // --- Version ------------------------------------------------------------
-// theme.h 3.0.12
+// theme.h 3.1.13
 
 // --- Version history ----------------------------------------------------
+// v3.1.13: useColours
 // v3.0.12: The named colours (ThemeColour, themeColour, useDarkColours, usesDarkColours) gave way to the colour table
 //          (colour_table.h) of each style; useTheme gives the program's style its table
 // v2.1.5: useTheme: the named colours and the palette of a theme, always together
@@ -50,5 +53,8 @@ QPalette darkPalette();
 // the colour table of the widget's style, the rest of a widget its palette. A window with colours of its own
 // (giveOwnColours, window_colours.h) keeps them.
 void useTheme(Theme theme);
+// The same with a table of the program's choosing, such as one loaded from a UI theme file. Everything painted in the
+// program's colours is painted again at once.
+void useColours(const ColourTable& colours);
 
 } // namespace chrono

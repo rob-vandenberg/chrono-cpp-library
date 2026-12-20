@@ -53,7 +53,8 @@ Stand-alone (no base class)
 Functions only (no class)
 ├── CUpdateCheck                       when to check, versions, package names
 ├── CSettingsFile                      Export and Import of the settings file
-└── chrono:: look functions            exact fonts, theme painting, per-window colours, useLibraryLook()
+└── chrono:: look functions            exact fonts, theme painting, per-window colours, UI theme files,
+                                       useLibraryLook()
 
 Plain data (struct)
 ├── CImportedSettings                  what an Import read
@@ -64,4 +65,5 @@ Plain data (struct)
 └── CUpdateCheck::Release, ReleaseFile, Offer
 ```
 
-The folder of each group is under `src/chrono/`; its page in `docs/` describes it.
+The folder of each group is under `src/chrono/`; its page in `docs/` describes it. The classes of the UI Theme
+Editor, a program of its own, are on [its page](ui-theme-editor.md).

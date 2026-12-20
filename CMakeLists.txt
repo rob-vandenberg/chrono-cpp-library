@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 3.0.12 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 3.1.13 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 3.0.12
+# CMakeLists.txt 3.1.13
 
 # --- Version history ----------------------------------------------------
+# v3.1.13: The UI Theme Editor; UI theme files, the built-in themes as files
 # v3.0.12: UI theme part 2: the colour table and per-window colours; test_colour_table, test_window_colours
 # v2.2.11: One loop draws every tick mark (decision 268); list rows divide the room their window states (decision 270)
 # v2.2.10: List and tree rows scale exactly with the program; test_row_heights
@@ -47,6 +48,7 @@ add_library(chrono_cpp STATIC
     src/chrono/look/toolbar_icon.cpp
     src/chrono/look/underlined_letters.cpp
     src/chrono/look/colour_table.cpp
+    src/chrono/look/ui_theme_file.cpp
     src/chrono/look/window_colours.cpp
     src/chrono/look/window_place.cpp
     src/chrono/message_box/c_message_box.cpp
@@ -123,6 +125,9 @@ qt_add_resources(chrono_cpp chrono_cpp_icons PREFIX "/chrono" BASE art
     art/icons-light/toolbar-more.svg
     art/icons-light/view-detail.svg
     art/icons-light/view-list.svg)
+# The built-in UI themes, as UI theme files
+qt_add_resources(chrono_cpp chrono_cpp_ui_themes PREFIX "/chrono" BASE art
+    FILES art/ui-themes/dark.ini art/ui-themes/light.ini)
 qt_add_resources(chrono_cpp chrono_cpp_fonts PREFIX "/"
     FILES fonts/NotoSans-Regular.ttf fonts/NotoSans-Bold.ttf fonts/NotoSansMono-Regular.ttf)
 
@@ -132,4 +137,5 @@ if(PROJECT_IS_TOP_LEVEL)
     include(cmake/translations.cmake)
     add_subdirectory(tests)
     add_subdirectory(example)
+    add_subdirectory(ui-theme-editor)
 endif()

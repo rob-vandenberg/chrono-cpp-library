@@ -3,14 +3,16 @@
 Everything in `src/chrono/look/`, in namespace `chrono`.
 
 1. **The colour table** (`colour_table.h`): `ColourTable`, the same in every Chrono program, with a dark
-   (`ColourTable::dark()`) and a light (`ColourTable::light()`) table.
-   1. 13 base colours (`BaseColour`): background, surface, raised, text, text_muted, text_disabled, line, line_soft,
-      accent, link, visited, danger, black.
-   2. 46 roles (`ColourRole`) in 14 groups: window, settings group, text, selection and focus, button, field and list,
-      list header, tooltip and menu, scroll bar, slider, tick box and radio, icon, messages, and Qt's 3D edges. Each
+   (`ColourTable::dark()`) and a light (`ColourTable::light()`) table, read from the UI theme files
+   `art/ui-themes/dark.ini` and `art/ui-themes/light.ini` built into the library.
+   1. 14 base colours (`BaseColour`): background, surface, raised, text, text_muted, text_disabled, line, line_soft,
+      accent, link, visited, warning, danger, black.
+   2. 51 roles (`ColourRole`) in 14 groups: window, settings group, text, selection and focus, button, field and list,
+      list header, tooltip and menu, scroll bar, slider, tick box and radio, icon, messages and keys, and Qt's 3D
+      edges. Each
       role is a base colour or a shade of one (`Shade`: the base, mixed towards white or black by a percentage).
-   3. `setBase` changes a base colour and every role made from it; `setColour(role, colour)` changes that role alone,
-      and an invalid colour makes it follow its shade again.
+   3. `setBase` changes a base colour and every role made from it; `setShade(role, shade)` makes a role another shade;
+      `setColour(role, colour)` changes that role alone, and an invalid colour makes it follow its shade again.
    4. A program adds its own group of roles with `addColourGroup(group, roles)`, each with its shade in both themes,
       and reads them with `colour(group, name)`.
    5. `palette()` and `menuPalette()` are the Qt palettes of a window and of its menus and dropdown lists;
@@ -18,7 +20,9 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
 2. **The theme** (`theme.h`): `useTheme(Theme)` shows a theme: it gives the program's style (`ScaledStyle`) the
    theme's table, every window its palette, and every menu and dropdown list the menu background, all from the same
    table. A program calls it at the start, when the user chooses another theme, and, with `Theme::System`, when the
-   desktop switches (`QStyleHints::colorSchemeChanged`).
+   desktop switches (`QStyleHints::colorSchemeChanged`). `useColours(table)` does the same for any table, such as
+   one read from a UI theme file with `loadUiTheme` (`ui_theme_file.h`); `saveUiTheme` writes one
+   ([UI Theme Editor](ui-theme-editor.md)).
 3. **Per-window colours** (`window_colours.h`): every `ScaledStyle` holds its own table (`colours()`,
    `setColours()`). `giveOwnColours(window, table)` gives a window a style of its own with that table, for the window,
    its palette, its menus and dropdown lists, and its children, also those added later; a change of theme leaves it

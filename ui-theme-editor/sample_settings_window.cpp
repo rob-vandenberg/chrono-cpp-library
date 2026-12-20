@@ -1,0 +1,273 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// The Chrono C++ library, shared by every Chrono program.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+
+#include "sample_settings_window.h"
+
+#include "preview_panel.h"
+#include "sample_tree.h"
+
+#include "chrono/look/program_scale.h"
+#include "chrono/look/toolbar_icon.h"
+#include "chrono/look/window_colours.h"
+#include "chrono/sections_window/c_scale_slider.h"
+#include "chrono/sections_window/c_search_field.h"
+#include "chrono/sections_window/c_settings_buttons.h"
+#include "chrono/sections_window/c_settings_section.h"
+
+#include <QBoxLayout>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDoubleSpinBox>
+#include <QFrame>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMenu>
+#include <QPainter>
+#include <QPushButton>
+#include <QRadioButton>
+#include <QSpinBox>
+#include <QStyleOptionButton>
+#include <QToolButton>
+
+// --- Version ------------------------------------------------------------
+// sample_settings_window.cpp 3.1.13
+
+// --- Version history ----------------------------------------------------
+// v3.1.13: Initial release: the sample Settings window of the UI Theme Editor
+
+using chrono::ColourRole;
+using chrono::coloursOf;
+using chrono::scaledSize;
+using chrono::toolbarIcon;
+
+namespace {
+
+// A page of the sample window: it shows, it saves nothing.
+class SamplePage : public CSettingsSection
+{
+public:
+    explicit SamplePage(const QString& title)
+        : m_title(title)
+    {
+    }
+
+    QString title() const override { return m_title; }
+    void restoreDefaults() override {}
+    bool hasChanges() const override { return false; }
+    void save() override {}
+    void revert() override {}
+
+private:
+    QString m_title;
+};
+
+// A keyboard shortcut button, its key in the key dialog's orange or red, or in the button text colour.
+class KeyButton : public QPushButton
+{
+public:
+    KeyButton(const QString& key, std::optional<ColourRole> role, QWidget* parent)
+        : QPushButton(key, parent)
+        , m_role(role)
+    {
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QStyleOptionButton option;
+        initStyleOption(&option);
+        if (m_role)
+            option.palette.setColor(QPalette::ButtonText, coloursOf(this).colour(*m_role));
+        QPainter painter(this);
+        style()->drawControl(QStyle::CE_PushButton, &option, &painter, this);
+    }
+
+private:
+    std::optional<ColourRole> m_role;
+};
+
+// A colour button: the chosen colour inside, outlined like a field.
+class ColourButton : public QPushButton
+{
+public:
+    ColourButton(const QColor& colour, QWidget* parent)
+        : QPushButton(parent)
+        , m_colour(colour)
+    {
+        setFixedWidth(scaledSize(60));
+    }
+
+protected:
+    void paintEvent(QPaintEvent* event) override
+    {
+        QPushButton::paintEvent(event);
+        QPainter painter(this);
+        const QRectF swatch = QRectF(rect()).adjusted(scaledSize(8), scaledSize(6), -scaledSize(8), -scaledSize(6));
+        painter.fillRect(swatch, m_colour);
+        painter.setPen(QPen(coloursOf(this).colour(ColourRole::FieldBorder), 1));
+        painter.drawRect(swatch.adjusted(0.5, 0.5, -0.5, -0.5));
+    }
+
+private:
+    QColor m_colour;
+};
+
+QHBoxLayout* rowIn(QVBoxLayout* group)
+{
+    auto* row = new QHBoxLayout;
+    group->addLayout(row);
+    return row;
+}
+
+SamplePage* buttonsAndFields()
+{
+    auto* page = new SamplePage(QStringLiteral("Buttons and fields"));
+    QHBoxLayout* buttons = rowIn(page->addGroup(QStringLiteral("Buttons")));
+    auto* add = new QPushButton(toolbarIcon(QStringLiteral("folder-new")), QStringLiteral("New"), page);
+    auto* kinds = new QMenu(add);
+    kinds->addAction(QStringLiteral("Profile"));
+    kinds->addAction(QStringLiteral("Service"));
+    add->setMenu(kinds);
+    buttons->addWidget(add);
+    auto* off = new QPushButton(QStringLiteral("Disabled button"), page);
+    off->setEnabled(false);
+    buttons->addWidget(off);
+    auto* more = new QToolButton(page);
+    more->setText(QStringLiteral("\u22EE"));
+    more->setToolTip(QStringLiteral("More"));
+    more->setPopupMode(QToolButton::InstantPopup);
+    auto* moreMenu = new QMenu(more);
+    moreMenu->addAction(QStringLiteral("Export..."));
+    moreMenu->addAction(QStringLiteral("Import..."));
+    more->setMenu(moreMenu);
+    buttons->addWidget(more);
+    buttons->addStretch();
+    QVBoxLayout* fields = page->addGroup(QStringLiteral("Fields"));
+    auto* name = new QLineEdit(page);
+    name->setPlaceholderText(QStringLiteral("Name of the profile"));
+    fields->addWidget(name);
+    auto* fixed = new QLineEdit(QStringLiteral("A disabled field"), page);
+    fixed->setEnabled(false);
+    fields->addWidget(fixed);
+    QHBoxLayout* numbers = rowIn(fields);
+    auto* whole = new QSpinBox(page);
+    whole->setRange(1, 65535);
+    whole->setValue(443);
+    numbers->addWidget(whole);
+    auto* part = new QDoubleSpinBox(page);
+    part->setValue(1.5);
+    part->setSuffix(QStringLiteral(" s"));
+    numbers->addWidget(part);
+    numbers->addStretch();
+    QHBoxLayout* lists = rowIn(fields);
+    auto* choice = new QComboBox(page);
+    choice->addItems({QStringLiteral("Every 5 minutes"), QStringLiteral("Every hour"), QStringLiteral("Never")});
+    lists->addWidget(choice);
+    auto* none = new QComboBox(page);
+    none->addItem(QStringLiteral("Disabled dropdown"));
+    none->setEnabled(false);
+    lists->addWidget(none);
+    lists->addStretch();
+    // The 3D edges of the old style of lines and frames, which some programs still use.
+    QVBoxLayout* edges = page->addGroup(QStringLiteral("Lines and frames"));
+    auto* line = new QFrame(page);
+    line->setFrameShape(QFrame::HLine);
+    line->setFrameShadow(QFrame::Sunken);
+    line->setLineWidth(1);
+    line->setMidLineWidth(1);
+    edges->addWidget(line);
+    auto* panel = new QLabel(QStringLiteral("A sunken panel"), page);
+    panel->setFrameShape(QFrame::WinPanel);
+    panel->setFrameShadow(QFrame::Sunken);
+    panel->setMargin(scaledSize(4));
+    edges->addWidget(panel);
+    return page;
+}
+
+SamplePage* choices()
+{
+    auto* page = new SamplePage(QStringLiteral("Sliders and choices"));
+    QVBoxLayout* sliders = page->addGroup(QStringLiteral("Sliders"));
+    auto* scale = new CScaleSlider(50, 200, 25, [](int value) { return QStringLiteral("%1%").arg(value); }, page);
+    scale->slider()->setLargerTick(100);
+    scale->slider()->setValue(125);
+    sliders->addWidget(scale);
+    auto* off = new CScaleSlider(50, 200, 25, [](int value) { return QStringLiteral("%1%").arg(value); }, page);
+    off->slider()->setValue(100);
+    off->setEnabled(false);
+    sliders->addWidget(off);
+    QVBoxLayout* radios = page->addGroup(QStringLiteral("Round buttons"));
+    const QStringList names{QStringLiteral("Light"), QStringLiteral("Dark"), QStringLiteral("As the desktop (disabled)")};
+    for (const QString& text : names) {
+        auto* radio = new QRadioButton(text, page);
+        radio->setChecked(text == names.at(1));
+        radio->setEnabled(text != names.at(2));
+        CSettingsSection::addChoice(radios, radio);
+    }
+    QVBoxLayout* ticks = page->addGroup(QStringLiteral("Tick boxes"));
+    const QStringList boxes{QStringLiteral("Check for updates"), QStringLiteral("Show the preview"),
+                            QStringLiteral("Disabled tick box")};
+    for (const QString& text : boxes) {
+        auto* box = new QCheckBox(text, page);
+        box->setChecked(text == boxes.at(0) || text == boxes.at(2));
+        box->setEnabled(text != boxes.at(2));
+        CSettingsSection::addChoice(ticks, box);
+    }
+    return page;
+}
+
+SamplePage* keysAndColours()
+{
+    auto* page = new SamplePage(QStringLiteral("Keys and colours"));
+    QVBoxLayout* keys = page->addGroup(QStringLiteral("Keyboard shortcuts"));
+    QHBoxLayout* keyRow = rowIn(keys);
+    keyRow->addWidget(new KeyButton(QStringLiteral("Ctrl+O"), std::nullopt, page));
+    keyRow->addWidget(new KeyButton(QStringLiteral("Ctrl+K (can be taken)"), ColourRole::KeyFree, page));
+    keyRow->addWidget(new KeyButton(QStringLiteral("Ctrl+S (in use)"), ColourRole::KeyTaken, page));
+    keyRow->addStretch();
+    QHBoxLayout* colourRow = rowIn(page->addGroup(QStringLiteral("Colours")));
+    for (const QColor& colour : {QColor(0x3d, 0xae, 0xe9), QColor(0x27, 0xae, 0x60), QColor(0xf6, 0x74, 0x00)})
+        colourRow->addWidget(new ColourButton(colour, page));
+    colourRow->addStretch();
+    return page;
+}
+
+SamplePage* services()
+{
+    auto* page = new SamplePage(QStringLiteral("Services"));
+    QVBoxLayout* group = page->addGroup(QStringLiteral("Services to check"));
+    group->addWidget(withPreview(new SampleTree(true)));
+    page->letGroupGrow(0);
+    return page;
+}
+
+} // namespace
+
+SampleSettingsWindow::SampleSettingsWindow(QSettings* settings, QWidget* parent)
+    : CSectionsWindow(settings, QStringLiteral("sample-settings-window"), QSize(900, 600), QSize(640, 420), parent)
+{
+    setWindowTitle(QStringLiteral("Sample Settings window - UI Theme Editor"));
+    addSection(QStringLiteral("Buttons and fields"), buttonsAndFields());
+    addSection(QStringLiteral("Sliders and choices"), choices());
+    addSection(QStringLiteral("Keys and colours"), keysAndColours());
+    addSection(QStringLiteral("Services"), services());
+    enableSearch();
+    auto* buttons = new CSettingsButtons(this);
+    buttons->applyButton()->setEnabled(false);
+    rightButtons()->addWidget(buttons);
+}

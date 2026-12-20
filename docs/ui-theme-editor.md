@@ -1,0 +1,97 @@
+# UI Theme Editor
+
+The UI Theme Editor is a program of the library for making UI themes: the colours of every window of a Chrono
+program. It opens three windows at once:
+
+1. **A sample main window**, with every element a Chrono program's main window has: the menu bar with tick marks and
+   separators, a right-click menu (on the list), tooltips, a toolbar with text, icon and toggle buttons, a field with
+   a grey placeholder, dropdowns (one disabled) and a search field, tabs with small buttons beside them, a list with
+   a sortable header, group rows, a selected row and grey rows, scroll bars, the preview panel, and a status bar
+   with text, alarm text, the progress bar and the resize grip. Four buttons open a warning, question, information
+   and error message box.
+2. **A sample Settings window**, with groups, buttons (the "New" button with its dropdown arrow, a disabled button,
+   the "⋮" button), fields, number fields, dropdowns, sliders with the larger tick mark, round buttons, tick boxes,
+   keyboard shortcut buttons in the key dialog's orange and red, colour buttons, a list with tick boxes and bold group
+   rows beside its preview panel, the Settings search, OK, Cancel and a disabled Apply, and disabled controls.
+3. **The colour editor**: the colour groups on the left, their colours on the right. Every change shows at once in
+   the two sample windows. The colour editor itself keeps readable colours, whatever is being edited.
+
+The preview panel of both samples sits right of the list, behind a splitter bar with grip dots that has a colour of
+its own. The handle bar on the right edge hides and shows it.
+
+## How to start it
+
+From the library's folder:
+
+```bash
+./run-ui-theme-editor.sh
+```
+
+It builds the library and the editor when needed, then starts with the dark UI theme. `./run-ui-theme-editor.sh
+--light` starts with the light one.
+
+## How to make and save a UI theme
+
+1. Choose **Dark** or **Light** at the top of the colour editor. Each keeps its own colours while the editor is open;
+   the switch shows the other one in the samples.
+2. **Base colours** come first: the 14 colours the theme is made of. Click a colour to choose another one. Every
+   role made from it follows.
+3. Every other group holds **roles**: what an element on screen is painted with. A role is a base colour, or a shade
+   of one: above 0% lighter (towards white), below 0% darker (towards black). Change the base colour or the
+   percentage, and the samples change at once. Hover the sample windows to see the hover colours.
+4. **Save...** writes the UI theme to a file of your choice; **Load...** reads one back. A role that a loaded file
+   gives a colour of its own shows a **Use the shade** button, which makes it follow its shade again; a
+   change of its base colour or percentage does the same.
+
+## The UI theme file
+
+A UI theme file is a text file; its UI theme is in a section of its own, so the same file can hold other sections,
+such as an editor theme, which a save keeps:
+
+```ini
+[ui-theme]
+program = Chrono UI Theme Editor
+version = 3.1.13
+theme = dark
+base.accent = #3daee9
+role.button_top = raised +9
+own.focus_ring = #ff0000
+```
+
+1. `program` and `version` name the program that saved it; `theme` says dark or light.
+2. `base.<name>` is a base colour; `role.<name>` is a role as a base colour and a percentage.
+3. `own.<name>` is a colour a role was given alone; `group.<group>/<name>` the same for a role of a program's own
+   group.
+4. Names the library does not know are left alone, so a file from a later version still loads. A file with a wrong
+   value is refused, with the number of its line.
+
+The library's own dark and light themes are such files: `art/ui-themes/dark.ini` and `art/ui-themes/light.ini`. A
+program reads a file with `loadUiTheme` and shows it with `useColours` ([look and scaling](look-and-scaling.md)).
+
+## Its classes
+
+The editor is in `ui-theme-editor/`, a program of its own built from the library's parts:
+
+```
+QWidget
+├── ColourEditorWindow                 the colour editor, with Load and Save
+├── PreviewPanel                       the content of the preview panel
+├── RoleText                           a line of text in the colour of one role
+└── QAbstractButton
+    ├── PreviewToggle                  the handle bar that hides and shows the preview panel
+    └── HeaderToggle                   expand or collapse every group, at the left end of a list header
+QMainWindow
+└── SampleMainWindow
+CSectionsWindow
+└── SampleSettingsWindow
+QSplitter
+└── PreviewSplitter                    with PreviewSplitterHandle, the splitter bar and its grip
+QHeaderView
+└── ToggleHeader                       a list header with HeaderToggle at its left end
+QTreeWidget
+└── SampleTree                         the sample lists, with SampleRowsDelegate for group rows and grey rows
+```
+
+`colour_names.cpp` holds the names and groups the colour editor shows; `qt_arguments.cpp` gives Qt `-nograb`. `test_ui_theme_editor` checks that every role
+shows in the sample windows, that the colour editor keeps its own colours, that Load, Save and the switch reach
+the samples, and that Qt gets `-nograb`.

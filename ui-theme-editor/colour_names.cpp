@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// The Chrono C++ library, shared by every Chrono program.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+
+#include "colour_names.h"
+
+// --- Version ------------------------------------------------------------
+// colour_names.cpp 3.1.13
+
+// --- Version history ----------------------------------------------------
+// v3.1.13: Initial release: the names of the colours as the UI Theme Editor shows them
+
+using chrono::BaseColour;
+using chrono::ColourRole;
+
+QList<RoleGroup> roleGroups()
+{
+    return {
+        {QStringLiteral("Window"), {ColourRole::WindowBackground, ColourRole::WindowSeparator, ColourRole::SplitterBar}},
+        {QStringLiteral("Settings group"), {ColourRole::GroupBorder}},
+        {QStringLiteral("Text"),
+         {ColourRole::Text, ColourRole::TextInFields, ColourRole::TextPlaceholder, ColourRole::TextSecondary,
+          ColourRole::TextDisabled, ColourRole::TextAlarm, ColourRole::TextLink, ColourRole::TextVisited}},
+        {QStringLiteral("Selection and focus"),
+         {ColourRole::SelectionBackground, ColourRole::SelectionText, ColourRole::FocusRing}},
+        {QStringLiteral("Button"),
+         {ColourRole::ButtonBackground, ColourRole::ButtonTop, ColourRole::ButtonBottom, ColourRole::ButtonPressed,
+          ColourRole::ButtonBorder, ColourRole::ButtonText}},
+        {QStringLiteral("Field and list"),
+         {ColourRole::FieldBackground, ColourRole::FieldAlternateRow, ColourRole::FieldBorder, ColourRole::ListBorder,
+          ColourRole::GroupRowBackground}},
+        {QStringLiteral("List header"), {ColourRole::HeaderTop, ColourRole::HeaderBottom, ColourRole::HeaderBorder}},
+        {QStringLiteral("Tooltip and menu"),
+         {ColourRole::TooltipBackground, ColourRole::TooltipText, ColourRole::MenuBackground}},
+        {QStringLiteral("Scroll bar"),
+         {ColourRole::ScrollbarGroove, ColourRole::ScrollbarHandle, ColourRole::ScrollbarHandleHover}},
+        {QStringLiteral("Slider"),
+         {ColourRole::SliderGroove, ColourRole::SliderFill, ColourRole::SliderHandle, ColourRole::SliderTick}},
+        {QStringLiteral("Tick box and radio"),
+         {ColourRole::IndicatorBorder, ColourRole::IndicatorInside, ColourRole::IndicatorMark}},
+        {QStringLiteral("Icon"), {ColourRole::Icon}},
+        {QStringLiteral("Messages and keys"), {ColourRole::MessageDanger, ColourRole::KeyFree, ColourRole::KeyTaken}},
+        {QStringLiteral("3D edges"),
+         {ColourRole::EdgeLight, ColourRole::EdgeMidlight, ColourRole::EdgeMid, ColourRole::EdgeDark,
+          ColourRole::EdgeShadow}},
+    };
+}
+
+QString roleName(ColourRole role)
+{
+    switch (role) {
+    case ColourRole::WindowBackground: return QStringLiteral("Background");
+    case ColourRole::WindowSeparator: return QStringLiteral("Separator");
+    case ColourRole::SplitterBar: return QStringLiteral("Splitter bar");
+    case ColourRole::GroupBorder: return QStringLiteral("Border");
+    case ColourRole::Text: return QStringLiteral("Normal");
+    case ColourRole::TextInFields: return QStringLiteral("In fields and lists");
+    case ColourRole::TextPlaceholder: return QStringLiteral("Placeholder");
+    case ColourRole::TextSecondary: return QStringLiteral("Secondary (grey)");
+    case ColourRole::TextDisabled: return QStringLiteral("Disabled");
+    case ColourRole::TextAlarm: return QStringLiteral("Alarm");
+    case ColourRole::TextLink: return QStringLiteral("Link");
+    case ColourRole::TextVisited: return QStringLiteral("Visited link");
+    case ColourRole::SelectionBackground: return QStringLiteral("Selection background");
+    case ColourRole::SelectionText: return QStringLiteral("Selection text");
+    case ColourRole::FocusRing: return QStringLiteral("Focus and hover outline");
+    case ColourRole::ButtonBackground: return QStringLiteral("Background");
+    case ColourRole::ButtonTop: return QStringLiteral("Top");
+    case ColourRole::ButtonBottom: return QStringLiteral("Bottom");
+    case ColourRole::ButtonPressed: return QStringLiteral("Pressed");
+    case ColourRole::ButtonBorder: return QStringLiteral("Border");
+    case ColourRole::ButtonText: return QStringLiteral("Text");
+    case ColourRole::FieldBackground: return QStringLiteral("Background");
+    case ColourRole::FieldAlternateRow: return QStringLiteral("Alternate row");
+    case ColourRole::FieldBorder: return QStringLiteral("Field border");
+    case ColourRole::ListBorder: return QStringLiteral("List border");
+    case ColourRole::GroupRowBackground: return QStringLiteral("Group row background");
+    case ColourRole::HeaderTop: return QStringLiteral("Top");
+    case ColourRole::HeaderBottom: return QStringLiteral("Bottom");
+    case ColourRole::HeaderBorder: return QStringLiteral("Border");
+    case ColourRole::TooltipBackground: return QStringLiteral("Tooltip background");
+    case ColourRole::TooltipText: return QStringLiteral("Tooltip text");
+    case ColourRole::MenuBackground: return QStringLiteral("Menu and dropdown list background");
+    case ColourRole::ScrollbarGroove: return QStringLiteral("Groove");
+    case ColourRole::ScrollbarHandle: return QStringLiteral("Handle");
+    case ColourRole::ScrollbarHandleHover: return QStringLiteral("Handle under the mouse");
+    case ColourRole::SliderGroove: return QStringLiteral("Groove");
+    case ColourRole::SliderFill: return QStringLiteral("Filled part");
+    case ColourRole::SliderHandle: return QStringLiteral("Handle");
+    case ColourRole::SliderTick: return QStringLiteral("Tick marks");
+    case ColourRole::IndicatorBorder: return QStringLiteral("Border");
+    case ColourRole::IndicatorInside: return QStringLiteral("Inside");
+    case ColourRole::IndicatorMark: return QStringLiteral("Mark");
+    case ColourRole::Icon: return QStringLiteral("Icon");
+    case ColourRole::MessageDanger: return QStringLiteral("Danger");
+    case ColourRole::KeyFree: return QStringLiteral("Key that can be taken (orange)");
+    case ColourRole::KeyTaken: return QStringLiteral("Key in use (red)");
+    case ColourRole::EdgeLight: return QStringLiteral("Light");
+    case ColourRole::EdgeMidlight: return QStringLiteral("Midlight");
+    case ColourRole::EdgeMid: return QStringLiteral("Mid");
+    case ColourRole::EdgeDark: return QStringLiteral("Dark");
+    case ColourRole::EdgeShadow: return QStringLiteral("Shadow");
+    }
+    return {};
+}
+
+QString baseColourName(BaseColour base)
+{
+    switch (base) {
+    case BaseColour::Background: return QStringLiteral("Background");
+    case BaseColour::Surface: return QStringLiteral("Surface");
+    case BaseColour::Raised: return QStringLiteral("Raised");
+    case BaseColour::Text: return QStringLiteral("Text");
+    case BaseColour::TextMuted: return QStringLiteral("Text, muted");
+    case BaseColour::TextDisabled: return QStringLiteral("Text, disabled");
+    case BaseColour::Line: return QStringLiteral("Line");
+    case BaseColour::LineSoft: return QStringLiteral("Line, soft");
+    case BaseColour::Accent: return QStringLiteral("Accent");
+    case BaseColour::Link: return QStringLiteral("Link");
+    case BaseColour::Visited: return QStringLiteral("Visited");
+    case BaseColour::Warning: return QStringLiteral("Warning");
+    case BaseColour::Danger: return QStringLiteral("Danger");
+    case BaseColour::Black: return QStringLiteral("Black");
+    }
+    return {};
+}

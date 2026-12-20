@@ -17,152 +17,104 @@
 
 
 #include "chrono/look/colour_table.h"
+#include "chrono/look/ui_theme_file.h"
 
 #include <cmath>
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 3.0.12
+// colour_table.cpp 3.1.13
 
 // --- Version history ----------------------------------------------------
+// v3.1.13: The built-in themes are read from their UI theme files; shades can be changed; the keys of the names
 // v3.0.12: New: the colour table of UI theme part 2, base colours and the roles made from them (decision 278)
 
 namespace chrono {
 
 namespace {
 
-// In the order of BaseColour.
-constexpr std::array<QRgb, baseColourCount> darkBases{
-    0xff202326, // background
-    0xff1a1c1f, // surface
-    0xff292c30, // raised
-    0xfffcfcfc, // text
-    0xffa1a9b1, // text_muted
-    0xff6e7175, // text_disabled
-    0xff505357, // line
-    0xff303336, // line_soft
-    0xff3daee9, // accent
-    0xff1d99f3, // link
-    0xff9b59b6, // visited
-    0xffd9302c, // danger
-    0xff000000, // black
+// The names of the base colours and the roles in a UI theme file, in the order of their enums.
+constexpr std::array<const char*, baseColourCount> baseKeys{
+    "background",
+    "surface",
+    "raised",
+    "text",
+    "text_muted",
+    "text_disabled",
+    "line",
+    "line_soft",
+    "accent",
+    "link",
+    "visited",
+    "warning",
+    "danger",
+    "black",
 };
 
-constexpr std::array<QRgb, baseColourCount> lightBases{
-    0xffeff0f1, // background
-    0xffffffff, // surface
-    0xfffcfcfc, // raised
-    0xff232629, // text
-    0xff707d8a, // text_muted
-    0xffa0a4a8, // text_disabled
-    0xffb8babc, // line
-    0xffc6c8ca, // line_soft
-    0xff3daee9, // accent
-    0xff2980b9, // link
-    0xff7f8c8d, // visited
-    0xffd9302c, // danger
-    0xff000000, // black
+constexpr std::array<const char*, colourRoleCount> roleKeys{
+    "window_background",
+    "window_separator",
+    "splitter_bar",
+    "group_border",
+    "text",
+    "text_in_fields",
+    "text_placeholder",
+    "text_secondary",
+    "text_disabled",
+    "text_alarm",
+    "text_link",
+    "text_visited",
+    "selection_background",
+    "selection_text",
+    "focus_ring",
+    "button_background",
+    "button_top",
+    "button_bottom",
+    "button_pressed",
+    "button_border",
+    "button_text",
+    "field_background",
+    "field_alternate_row",
+    "field_border",
+    "list_border",
+    "group_row_background",
+    "header_top",
+    "header_bottom",
+    "header_border",
+    "tooltip_background",
+    "tooltip_text",
+    "menu_background",
+    "scrollbar_groove",
+    "scrollbar_handle",
+    "scrollbar_handle_hover",
+    "slider_groove",
+    "slider_fill",
+    "slider_handle",
+    "slider_tick",
+    "indicator_border",
+    "indicator_inside",
+    "indicator_mark",
+    "icon",
+    "message_danger",
+    "key_free",
+    "key_taken",
+    "edge_light",
+    "edge_midlight",
+    "edge_mid",
+    "edge_dark",
+    "edge_shadow",
 };
 
-// In the order of ColourRole: each role's base and how much lighter or darker, chosen to come as close as possible
-// to the colours of library 2.2.11.
-constexpr std::array<Shade, colourRoleCount> darkShades{{
-    {BaseColour::Background, 0}, // window_background
-    {BaseColour::Raised, 9}, // window_separator
-    {BaseColour::LineSoft, 0}, // group_border
-    {BaseColour::Text, 0}, // text
-    {BaseColour::Text, 0}, // text_in_fields
-    {BaseColour::TextMuted, 0}, // text_placeholder
-    {BaseColour::TextDisabled, 0}, // text_disabled
-    {BaseColour::Danger, 0}, // text_alarm
-    {BaseColour::Link, 0}, // text_link
-    {BaseColour::Visited, 0}, // text_visited
-    {BaseColour::Accent, 0}, // selection_background
-    {BaseColour::Text, 0}, // selection_text
-    {BaseColour::Accent, 0}, // focus_ring
-    {BaseColour::Raised, 0}, // button_background
-    {BaseColour::Raised, 9}, // button_top
-    {BaseColour::Raised, 5}, // button_bottom
-    {BaseColour::Accent, -50}, // button_pressed
-    {BaseColour::Line, 0}, // button_border
-    {BaseColour::Text, 0}, // button_text
-    {BaseColour::Surface, 0}, // field_background
-    {BaseColour::Surface, 1}, // field_alternate_row
-    {BaseColour::Line, 0}, // field_border
-    {BaseColour::Surface, -5}, // list_border
-    {BaseColour::Raised, 6}, // header_top
-    {BaseColour::Raised, 4}, // header_bottom
-    {BaseColour::Line, -2}, // header_border
-    {BaseColour::Raised, 0}, // tooltip_background
-    {BaseColour::Text, 0}, // tooltip_text
-    {BaseColour::Raised, 0}, // menu_background
-    {BaseColour::Surface, 0}, // scrollbar_groove
-    {BaseColour::Line, 0}, // scrollbar_handle
-    {BaseColour::Accent, 0}, // scrollbar_hover
-    {BaseColour::Line, 0}, // slider_groove
-    {BaseColour::Accent, 0}, // slider_fill
-    {BaseColour::Raised, 5}, // slider_handle
-    {BaseColour::Line, 0}, // slider_tick
-    {BaseColour::Line, 35}, // indicator_border
-    {BaseColour::Surface, 0}, // indicator_inside
-    {BaseColour::Accent, 0}, // indicator_mark
-    {BaseColour::Text, 0}, // icon
-    {BaseColour::Danger, 0}, // message_danger
-    {BaseColour::Raised, 9}, // edge_light
-    {BaseColour::Raised, 5}, // edge_midlight
-    {BaseColour::Raised, -37}, // edge_mid
-    {BaseColour::Raised, -63}, // edge_dark
-    {BaseColour::Black, 0}, // edge_shadow
-}};
-
-constexpr std::array<Shade, colourRoleCount> lightShades{{
-    {BaseColour::Background, 0}, // window_background
-    {BaseColour::LineSoft, 20}, // window_separator
-    {BaseColour::LineSoft, 0}, // group_border
-    {BaseColour::Text, 0}, // text
-    {BaseColour::Text, 0}, // text_in_fields
-    {BaseColour::TextMuted, 0}, // text_placeholder
-    {BaseColour::TextDisabled, 0}, // text_disabled
-    {BaseColour::Danger, 0}, // text_alarm
-    {BaseColour::Link, 0}, // text_link
-    {BaseColour::Visited, 0}, // text_visited
-    {BaseColour::Accent, 0}, // selection_background
-    {BaseColour::Surface, 0}, // selection_text
-    {BaseColour::Accent, 0}, // focus_ring
-    {BaseColour::Raised, 0}, // button_background
-    {BaseColour::Raised, 0}, // button_top
-    {BaseColour::Raised, -4}, // button_bottom
-    {BaseColour::Accent, 53}, // button_pressed
-    {BaseColour::Line, 0}, // button_border
-    {BaseColour::Text, 0}, // button_text
-    {BaseColour::Surface, 0}, // field_background
-    {BaseColour::Surface, -3}, // field_alternate_row
-    {BaseColour::Line, 0}, // field_border
-    {BaseColour::Line, 0}, // list_border
-    {BaseColour::Background, 26}, // header_top
-    {BaseColour::Background, -4}, // header_bottom
-    {BaseColour::LineSoft, 0}, // header_border
-    {BaseColour::Surface, -3}, // tooltip_background
-    {BaseColour::Text, 0}, // tooltip_text
-    {BaseColour::Surface, 0}, // menu_background
-    {BaseColour::Surface, 0}, // scrollbar_groove
-    {BaseColour::Line, 0}, // scrollbar_handle
-    {BaseColour::Accent, 0}, // scrollbar_hover
-    {BaseColour::LineSoft, 0}, // slider_groove
-    {BaseColour::Accent, 0}, // slider_fill
-    {BaseColour::Surface, 0}, // slider_handle
-    {BaseColour::Text, -21}, // slider_tick
-    {BaseColour::Line, -22}, // indicator_border
-    {BaseColour::Surface, 0}, // indicator_inside
-    {BaseColour::Accent, 0}, // indicator_mark
-    {BaseColour::Text, 0}, // icon
-    {BaseColour::Danger, 0}, // message_danger
-    {BaseColour::Surface, 0}, // edge_light
-    {BaseColour::Surface, -3}, // edge_midlight
-    {BaseColour::LineSoft, 0}, // edge_mid
-    {BaseColour::Line, -24}, // edge_dark
-    {BaseColour::Text, 16}, // edge_shadow
-}};
+// A built-in theme from its file; the file is part of the library, so a fault in it is the library's.
+ColourTable builtIn(bool dark)
+{
+    const QString path = dark ? QStringLiteral(":/chrono/ui-themes/dark.ini") : QStringLiteral(":/chrono/ui-themes/light.ini");
+    ColourTable table(dark);
+    QString problem;
+    if (!readUiTheme(path, table, &problem))
+        qFatal("The built-in UI theme %s cannot be read: %s", qPrintable(path), qPrintable(problem));
+    return table;
+}
 
 QHash<QString, QHash<QString, ProgramRole>>& programGroups()
 {
@@ -205,22 +157,51 @@ void addColourGroup(const QString& group, const QList<ProgramRole>& roles)
     programGroups().insert(group, named);
 }
 
+QString baseColourKey(BaseColour base)
+{
+    return QLatin1String(baseKeys.at(indexOf(base)));
+}
+
+std::optional<BaseColour> baseColourFromKey(const QString& key)
+{
+    for (std::size_t i = 0; i < baseKeys.size(); ++i) {
+        if (key == QLatin1String(baseKeys.at(i)))
+            return static_cast<BaseColour>(i);
+    }
+    return std::nullopt;
+}
+
+QString colourRoleKey(ColourRole role)
+{
+    return QLatin1String(roleKeys.at(indexOf(role)));
+}
+
+std::optional<ColourRole> colourRoleFromKey(const QString& key)
+{
+    for (std::size_t i = 0; i < roleKeys.size(); ++i) {
+        if (key == QLatin1String(roleKeys.at(i)))
+            return static_cast<ColourRole>(i);
+    }
+    return std::nullopt;
+}
+
 ColourTable::ColourTable(bool dark)
     : m_dark(dark)
 {
-    const auto& bases = dark ? darkBases : lightBases;
-    for (std::size_t i = 0; i < bases.size(); ++i)
-        m_bases.at(i) = QColor(bases.at(i));
+    m_bases.fill(QColor(Qt::black));
+    m_shades.fill(Shade{BaseColour::Background, 0});
 }
 
 ColourTable ColourTable::dark()
 {
-    return ColourTable(true);
+    static const ColourTable table = builtIn(true);
+    return table;
 }
 
 ColourTable ColourTable::light()
 {
-    return ColourTable(false);
+    static const ColourTable table = builtIn(false);
+    return table;
 }
 
 bool ColourTable::isDark() const
@@ -240,7 +221,12 @@ void ColourTable::setBase(BaseColour base, const QColor& colour)
 
 Shade ColourTable::shade(ColourRole role) const
 {
-    return (m_dark ? darkShades : lightShades).at(indexOf(role));
+    return m_shades.at(indexOf(role));
+}
+
+void ColourTable::setShade(ColourRole role, const Shade& shade)
+{
+    m_shades.at(indexOf(role)) = shade;
 }
 
 QColor ColourTable::colour(ColourRole role) const
@@ -278,6 +264,11 @@ void ColourTable::setColour(const QString& group, const QString& name, const QCo
         m_ownProgramColours.insert(programKey(group, name), colour);
     else
         m_ownProgramColours.remove(programKey(group, name));
+}
+
+const QHash<QString, QColor>& ColourTable::programColoursGivenAlone() const
+{
+    return m_ownProgramColours;
 }
 
 QPalette ColourTable::palette() const

@@ -26,6 +26,7 @@ Regional Formats is the new name of what used to be called Localization: how dat
 | `src/chrono/program_restart/` | Starting the program again | [restart](docs/restart.md) |
 | `src/chrono/updates/` | The update check, the update window and Check for updates | [updates](docs/updates.md) |
 | `translations/` | The library's texts in 13 languages, for Poedit | [translations](docs/translations.md) |
+| `ui-theme-editor/` + `art/ui-themes/` | The UI Theme Editor, and the built-in dark and light UI themes as files | [UI Theme Editor](docs/ui-theme-editor.md) |
 
 Every class of the library and what it is built on: [class hierarchy](docs/class-hierarchy.md).
 
@@ -192,7 +193,7 @@ library's translation, and the names of days and months) and kept for the next s
 ## Moving to library 3 (the colour table)
 
 Library 3 replaces the 51 named colours of library 2 with a colour table ([look and scaling](docs/look-and-scaling.md)):
-13 base colours, and 46 roles that are each a base colour or a shade of one. A program on library 2 changes these
+14 base colours, and 51 roles that are each a base colour or a shade of one. A program on library 2 changes these
 lines:
 
 1. `#include "chrono/look/theme.h"` stays for `Theme` and `useTheme`; add `#include "chrono/look/colour_table.h"`
@@ -243,6 +244,22 @@ lines:
 
 A program's own colours that are no role of the library become a group of its own (`addColourGroup`), each a base
 colour or a shade of one, so a theme reaches them too.
+
+### Library 3.1 (UI theme files)
+
+A program on library 3.0 builds on 3.1 unchanged; nothing on screen changes. What 3.1 adds:
+
+1. The built-in dark and light themes are UI theme files, `art/ui-themes/dark.ini` and `art/ui-themes/light.ini`,
+   built into the library. `ColourTable::dark()` and `ColourTable::light()` read them.
+2. `#include "chrono/look/ui_theme_file.h"` gives `loadUiTheme(path, problem)` and
+   `saveUiTheme(path, table, program, version, problem)`: a UI theme is a section `[ui-theme]` of its own, so the file
+   can hold other sections too. The [UI Theme Editor](docs/ui-theme-editor.md) makes such files.
+3. `useColours(table)` (in `theme.h`) shows a table at once in every window that has no colours of its own;
+   `useTheme(theme)` uses it.
+4. `ColourTable::setShade(role, shade)` makes a role another shade.
+5. New: the base colour `Warning`, and the roles `SplitterBar` (the bar between a list and its preview panel),
+   `TextSecondary` (grey explanation text), `GroupRowBackground` (the group rows of a list), `KeyFree` and `KeyTaken`
+   (the orange and red keys of the key dialog). A program that paints these itself can take them from the table.
 
 ## Windows
 
