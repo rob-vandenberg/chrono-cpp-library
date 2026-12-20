@@ -43,9 +43,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 3.1.20
+// colour_editor_window.cpp 3.1.21
 
 // --- Version history ----------------------------------------------------
+// v3.1.21: The colour picker shows every change at once; Cancel puts the old colour back
 // v3.1.20: The four buttons above the section; the cogwheel opens the editor's own Settings window
 // v3.1.18: Foreground and Background columns, named once; the code names in each caption
 // v3.1.17: A text and its background on one row; a preview of each text
@@ -349,6 +350,24 @@ void ColourEditorWindow::changedByHand()
     changed();
 }
 
+QColor ColourEditorWindow::chooseColour(const QColor& old, const QString& title,
+                                        const std::function<void(const QColor&)>& show)
+{
+    QColorDialog picker(old, this);
+    picker.setWindowTitle(title);
+    // Every colour the picker shows, shown at once in the editor and the sample windows.
+    connect(&picker, &QColorDialog::currentColorChanged, this, [this, &show](const QColor& colour) {
+        show(colour);
+        changed();
+    });
+    if (picker.exec() == QDialog::Accepted)
+        return picker.selectedColor();
+    // Cancel, or the picker closed: the old colour back everywhere.
+    show(old);
+    changed();
+    return {};
+}
+
 void ColourEditorWindow::changed()
 {
     if (m_whenChanged)
@@ -451,12 +470,15 @@ void ColourEditorWindow::addBaseRow(int row, BaseColour base)
     m_rows->addWidget(value, row, 2);
     m_rows->setColumnStretch(3, 1);
     connect(swatch, &QPushButton::clicked, this, [this, base, swatch, value] {
-        const QColor chosen = QColorDialog::getColor(edited().base(base), this, baseColourName(base));
+        const auto show = [this, base, swatch, value](const QColor& colour) {
+            edited().setBase(base, colour);
+            swatch->setColour(colour);
+            value->setText(colour.name());
+        };
+        const QColor chosen = chooseColour(edited().base(base), baseColourName(base), show);
         if (!chosen.isValid())
             return;
-        edited().setBase(base, chosen);
-        swatch->setColour(chosen);
-        value->setText(chosen.name());
+        show(chosen);
         changedByHand();
     });
 }
@@ -507,12 +529,15 @@ void ColourEditorWindow::addRoleRow(int row, ColourRole role)
         swatch->setToolTip(foreground ? QStringLiteral("Foreground colour") : QStringLiteral("Background colour"));
         m_rows->addWidget(swatch, row, foreground ? 1 : 2, Qt::AlignHCenter);
         connect(swatch, &QPushButton::clicked, this, [this, patched, swatch, showPreview] {
-            const QColor chosen = QColorDialog::getColor(edited().colour(patched), this, roleName(patched));
+            const auto show = [this, patched, swatch, showPreview](const QColor& colour) {
+                edited().setColour(patched, colour);
+                swatch->setColour(colour);
+                showPreview();
+            };
+            const QColor chosen = chooseColour(edited().colour(patched), roleName(patched), show);
             if (!chosen.isValid())
                 return;
-            edited().setColour(patched, chosen);
-            swatch->setColour(chosen);
-            showPreview();
+            show(chosen);
             changedByHand();
         });
     }

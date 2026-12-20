@@ -73,9 +73,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.20
+// test_ui_theme_editor.cpp 3.1.21
 
 // --- Version history ----------------------------------------------------
+// v3.1.21: The picker shows each colour at once; Cancel puts it back
 // v3.1.20: The buttons above the section; the cogwheel opens the editor's Settings
 // v3.1.19: A click on a sample row keeps the selection
 // v3.1.18: The Foreground and Background columns; the code names in the captions
@@ -162,6 +163,7 @@ private slots:
     void aClickOnASampleRowKeepsTheSelection();
     void theFileAndWindowButtonsStandAboveTheSection();
     void theCogwheelOpensTheEditorsSettings();
+    void thePickerShowsEachColourAtOnceAndCancelPutsItBack();
     void theWindowsOpenInTheFirstLayoutAndKeepTheirPlaces();
     void theDetailsButtonTheMenuAndTheHandleBarAreOneSwitch();
     void theHandleBarStandsRightOfTheListInBothWindows();
@@ -728,6 +730,39 @@ void TestUiThemeEditor::theCogwheelOpensTheEditorsSettings()
     // The standard Settings window with the General page.
     QVERIFY(qobject_cast<CGeneralSection*>(window->shownSection()) != nullptr);
     window->close();
+}
+
+void TestUiThemeEditor::thePickerShowsEachColourAtOnceAndCancelPutsItBack()
+{
+    ColourEditorWindow editor(true);
+    ColourTable shown = ColourTable::dark();
+    editor.setWhenChanged([&shown](const ColourTable& colours) { shown = colours; });
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    QPushButton* patch = firstRolePatch(editor);
+    const ColourRole role = roleGroups().at(0).roles.at(0);
+    const QColor old = ColourTable::dark().colour(role);
+    // While the picker is open, its colour shows at once; Cancel puts the old one back.
+    QColor whileOpen;
+    QTimer answer;
+    QObject::connect(&answer, &QTimer::timeout, [&] {
+        if (auto* picker = qobject_cast<QColorDialog*>(QApplication::activeModalWidget())) {
+            answer.stop();
+            picker->setCurrentColor(QColor(0x21, 0x43, 0x65));
+            whileOpen = shown.colour(role);
+            QMetaObject::invokeMethod(picker, &QDialog::reject, Qt::QueuedConnection);
+        }
+    });
+    answer.start(20);
+    patch->click();
+    QCOMPARE(whileOpen, QColor(0x21, 0x43, 0x65));
+    QCOMPARE(shown.colour(role), old);
+    QCOMPARE(editor.colours().colour(role), old);
+    QVERIFY(!editor.hasUnsavedChanges());
+    // OK keeps it.
+    pickColour(patch, QColor(0x21, 0x43, 0x65));
+    QCOMPARE(shown.colour(role), QColor(0x21, 0x43, 0x65));
+    QVERIFY(editor.hasUnsavedChanges());
 }
 
 void TestUiThemeEditor::theDetailsButtonTheMenuAndTheHandleBarAreOneSwitch()

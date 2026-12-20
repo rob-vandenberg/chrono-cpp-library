@@ -34,9 +34,10 @@ class QScrollArea;
 class QToolButton;
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.h 3.1.20
+// colour_editor_window.h 3.1.21
 
 // --- Version history ----------------------------------------------------
+// v3.1.21: The colour picker shows every change at once; Cancel puts the old colour back
 // v3.1.20: The cogwheel opens the editor's own Settings window
 // v3.1.15: Buttons that bring back the sample windows; closing closes the program, asking to save changes first
 // v3.1.14: Click to find: showRoles
@@ -89,6 +90,9 @@ private:
     void addRoleRow(int row, chrono::ColourRole role);
     void changed();
     void changedByHand();
+    // The colour picker: every colour it shows is shown at once everywhere (`show`); Cancel puts `old` back. The colour
+    // chosen with OK, or none.
+    QColor chooseColour(const QColor& old, const QString& title, const std::function<void(const QColor&)>& show);
     void askLoad();
     // True when the UI theme was saved.
     bool askSave();
