@@ -56,9 +56,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_look.cpp 3.1.47
+// test_look.cpp 3.1.48
 
 // --- Version history ----------------------------------------------------
+// v3.1.48: The text colours of the menu bar and of menus (D-037)
 // v3.1.47: The colours of the parts of a slider (D-036)
 // v3.1.46: The colours of a tick box and a radio button per state (D-035)
 // v3.1.45: A header is written in its own text colour (D-034)
@@ -96,6 +97,7 @@ private slots:
     void aTickBoxAndARadioButtonHaveColoursPerState();
     void theBuiltInTickBoxesAndRadioButtonsLookAsBefore();
     void everyPartOfASliderHasItsOwnColour();
+    void menusAreWrittenInTheirOwnTextColours();
     void aBusyProgressBarIsDrawnInItsRolesAndMoves();
     void aDisabledButtonOrDropdownHasTheDisabledBorder();
 
@@ -478,6 +480,75 @@ void TestLook::everyPartOfASliderHasItsOwnColour()
     drawnAs(draw(true), colours, SliderGroove, SliderFill, SliderHandle, SliderHandleBorder, SliderTick, SliderTickAlternate);
     drawnAs(draw(false), colours, SliderGrooveDisabled, SliderFillDisabled, SliderHandleDisabled, SliderHandleBorderDisabled,
             SliderTickDisabled, SliderTickAlternateDisabled);
+}
+
+void TestLook::menusAreWrittenInTheirOwnTextColours()
+{
+    // One text colour red at a time: only the items written in it hold red (D-037). The text is not smoothed: smoothing
+    // gives white text reddish edges.
+    QFont plainFont = QApplication::font();
+    plainFont.setStyleStrategy(QFont::NoAntialias);
+    const auto restore = qScopeGuard([] { useColours(ColourTable::light()); });
+    const auto isRed = [](const QImage& image, const QRect& place) {
+        for (int y = place.top(); y <= place.bottom(); ++y) {
+            for (int x = place.left(); x <= place.right(); ++x) {
+                if (image.pixelColor(x, y) == QColor(0xf0, 0x01, 0x01))
+                    return true;
+            }
+        }
+        return false;
+    };
+    using enum ColourRole;
+    for (const ColourRole red : {MenuBarText, MenuBarTextDisabled, MenuText, MenuTextDisabled, SelectionText, Text, FieldText,
+                                 ButtonText, TextDisabled}) {
+        ColourTable colours = ColourTable::dark();
+        for (const ColourRole other : {MenuBarTextDisabled, MenuTextDisabled})
+            colours.setColour(other, colours.colour(TextDisabled));
+        colours.setColour(red, QColor(0xf0, 0x01, 0x01));
+        useColours(colours);
+        // An item of the menu bar: idle, under the mouse, with its menu open, disabled.
+        const std::pair<QStyle::State, ColourRole> items[] = {
+            {QStyle::State_Enabled, MenuBarText},
+            {QStyle::State_Enabled | QStyle::State_Selected, MenuBarText},
+            {QStyle::State_Enabled | QStyle::State_Selected | QStyle::State_Sunken, SelectionText},
+            {QStyle::State_None, MenuBarTextDisabled},
+        };
+        for (const auto& [state, writtenIn] : items) {
+            QImage image(120, 30, QImage::Format_ARGB32);
+            QStyleOptionMenuItem option;
+            option.rect = image.rect();
+            option.state = state;
+            option.text = QStringLiteral("HHHHHH");
+            QPainter painter(&image);
+            painter.setFont(plainFont);
+            qApp->style()->drawControl(QStyle::CE_MenuBarItem, &option, &painter);
+            painter.end();
+            QCOMPARE(isRed(image, image.rect()), writtenIn == red);
+        }
+        // The items of a menu: plain, with a submenu, ticked, disabled, and the chosen one.
+        QMenu menu;
+        menu.setFont(plainFont);
+        QAction* plain = menu.addAction(QStringLiteral("HHHHHH"));
+        QAction* deeper = menu.addMenu(QStringLiteral("HHHHHH"))->menuAction();
+        QAction* ticked = menu.addAction(QStringLiteral("HHHHHH"));
+        ticked->setCheckable(true);
+        ticked->setChecked(true);
+        QAction* disabled = menu.addAction(QStringLiteral("HHHHHH"));
+        disabled->setEnabled(false);
+        QAction* chosen = menu.addAction(QStringLiteral("HHHHHH"));
+        menu.popup(QPoint(0, 0));
+        QVERIFY(QTest::qWaitForWindowExposed(&menu));
+        menu.setActiveAction(chosen);
+        const QImage image = menu.grab().toImage();
+        for (QAction* item : {plain, deeper, ticked})
+            QVERIFY2(isRed(image, menu.actionGeometry(item)) == (red == MenuText),
+                     qPrintable(chrono::colourRoleKey(red) + (item == plain ? QStringLiteral(", the plain item")
+                                                              : item == deeper ? QStringLiteral(", the submenu")
+                                                                               : QStringLiteral(", the ticked item"))));
+        QCOMPARE(isRed(image, menu.actionGeometry(disabled)), red == MenuTextDisabled);
+        QCOMPARE(isRed(image, menu.actionGeometry(chosen)), red == SelectionText);
+        menu.hide();
+    }
 }
 
 void TestLook::aHeaderIsWrittenInItsOwnTextColour()

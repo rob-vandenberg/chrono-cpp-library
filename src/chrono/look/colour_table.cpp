@@ -22,9 +22,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 3.1.47
+// colour_table.cpp 3.1.48
 
 // --- Version history ----------------------------------------------------
+// v3.1.48: The text colours of the menu bar and of menus and dropdown lists (D-037)
 // v3.1.47: The handle border, the alternate tick mark and the disabled colours of a slider (D-036)
 // v3.1.46: The key line_strong, and those of the states of a tick box and radio button (D-035)
 // v3.1.45: The keys header_text, header_alternate_text, header_alternate_top and header_alternate_bottom;
@@ -124,8 +125,12 @@ constexpr std::array<const char*, colourRoleCount> roleKeys{
     "header_border",
     "tooltip_background",
     "tooltip_text",
+    "menu_bar_text",
     "menu_bar_background",
+    "menu_bar_text_disabled",
+    "menu_text",
     "menu_background",
+    "menu_text_disabled",
     "scrollbar_groove",
     "scrollbar_handle",
     "scrollbar_handle_hover",
@@ -221,8 +226,12 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::Line,
     BaseColour::Raised,
     BaseColour::Text,
+    BaseColour::Text,
     BaseColour::Raised,
+    BaseColour::TextDisabled,
+    BaseColour::Text,
     BaseColour::Raised,
+    BaseColour::TextDisabled,
     BaseColour::Surface,
     BaseColour::Line,
     BaseColour::Accent,
@@ -381,6 +390,8 @@ std::optional<ColourRole> roleFollowed(ColourRole role)
 {
     switch (role) {
     case ColourRole::GroupBackground: return ColourRole::WindowBackground;
+    case ColourRole::MenuBarTextDisabled: return ColourRole::TextDisabled;
+    case ColourRole::MenuTextDisabled: return ColourRole::TextDisabled;
     case ColourRole::SliderTickAlternate: return ColourRole::SliderTick;
     case ColourRole::SliderGrooveDisabled: return ColourRole::SliderGroove;
     case ColourRole::SliderFillDisabled: return ColourRole::SliderGrooveDisabled;
@@ -489,10 +500,15 @@ QPalette ColourTable::listPalette() const
 
 QPalette ColourTable::menuPalette() const
 {
-    // Every menu and every dropdown list has the menu background, in both themes.
+    // Every menu and every dropdown list has the menu background and the menu text, in both themes.
     QPalette menus = palette();
     for (const QPalette::ColorRole paletteRole : {QPalette::Window, QPalette::Base, QPalette::Button})
         menus.setColor(paletteRole, colour(ColourRole::MenuBackground));
+    for (const QPalette::ColorRole paletteRole : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText}) {
+        menus.setColor(QPalette::Active, paletteRole, colour(ColourRole::MenuText));
+        menus.setColor(QPalette::Inactive, paletteRole, colour(ColourRole::MenuText));
+        menus.setColor(QPalette::Disabled, paletteRole, colour(ColourRole::MenuTextDisabled));
+    }
     return menus;
 }
 

@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 3.1.47 is pushed: the handle border, the larger tick mark and every part of a disabled slider have
+Version 3.1.48 is pushed: the menu bar has a text colour of its own, and so have menus and opened dropdown
+lists, each with one for disabled items.
+Before it, 3.1.47: the handle border, the larger tick mark and every part of a disabled slider have
 colours of their own.
 Before it, 3.1.46: a tick box and a radio button have colours of their own in each state, and there is a
 base colour Line, strong for their borders.

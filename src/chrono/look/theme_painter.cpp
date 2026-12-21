@@ -41,9 +41,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// theme_painter.cpp 3.1.47
+// theme_painter.cpp 3.1.48
 
 // --- Version history ----------------------------------------------------
+// v3.1.48: The menu bar in its own text colours (D-037)
 // v3.1.47: A slider with its own handle border, larger tick mark and disabled colours (D-036)
 // v3.1.46: A tick box and a radio button in the colours of their state (D-035)
 // v3.1.45: A grey selected row is flat, without a border (D-034)
@@ -523,7 +524,7 @@ void paintMenuBarItem(const ColourTable& colours, const QStyleOption& option, QP
     const bool enabledItem = enabled(option);
     const bool selected = enabledItem && (option.state & QStyle::State_Selected) != 0;
     const bool open = selected && (option.state & QStyle::State_Sunken) != 0;
-    QColor text = enabledItem ? colours.colour(ColourRole::Text) : colours.colour(ColourRole::TextDisabled);
+    QColor text = colours.colour(enabledItem ? ColourRole::MenuBarText : ColourRole::MenuBarTextDisabled);
     {
         const RealPixels real(painter, option.rect);
         const QRect place = real.rect().adjusted(0, 0, 0, -1);  // the bottom line stays

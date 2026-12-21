@@ -37,9 +37,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_window_colours.cpp 3.1.44
+// test_window_colours.cpp 3.1.48
 
 // --- Version history ----------------------------------------------------
+// v3.1.48: The text of an opened dropdown list is that of menus (D-037)
 // v3.1.44: The text of fields and of lists apart (D-033)
 // v3.1.35: The palette Base is the list row background
 // v3.0.12: Initial release: a window keeps colours of its own, the others follow the theme
@@ -157,7 +158,7 @@ QTEST_MAIN(TestWindowColours)
 namespace {
 
 // The text colour of every kind: fields, lists, trees, tables, and the dropdown list of a dropdown.
-void checkTextColours(QWidget& window, const QColor& fields, const QColor& lists)
+void checkTextColours(QWidget& window, const QColor& fields, const QColor& lists, const QColor& menus, const QColor& menusDisabled)
 {
     QLineEdit* field = window.findChild<QLineEdit*>();
     QPlainTextEdit* box = window.findChild<QPlainTextEdit*>();
@@ -166,8 +167,15 @@ void checkTextColours(QWidget& window, const QColor& fields, const QColor& lists
     dropdown->view()->ensurePolished();
     QCOMPARE(field->palette().color(QPalette::Text), fields);
     QCOMPARE(box->palette().color(QPalette::Text), fields);
-    // A dropdown list keeps the menus' colours, and with them the text of fields (D-033).
-    QCOMPARE(dropdown->view()->palette().color(QPalette::Text), fields);
+    // An opened dropdown list has the text of menus, the closed dropdown its own (D-037).
+    for (const QPalette::ColorRole role : {QPalette::Text, QPalette::WindowText, QPalette::ButtonText}) {
+        QCOMPARE(dropdown->view()->palette().color(QPalette::Active, role), menus);
+        QCOMPARE(dropdown->view()->palette().color(QPalette::Disabled, role), menusDisabled);
+        for (const QPalette::ColorGroup group : {QPalette::Active, QPalette::Disabled}) {
+            QVERIFY(dropdown->palette().color(group, role) != menus);
+            QVERIFY(dropdown->palette().color(group, role) != menusDisabled);
+        }
+    }
     for (QAbstractItemView* view : {static_cast<QAbstractItemView*>(window.findChild<QListWidget*>()),
                                     static_cast<QAbstractItemView*>(window.findChild<QTreeWidget*>()),
                                     static_cast<QAbstractItemView*>(window.findChild<QTableWidget*>())}) {
@@ -200,13 +208,16 @@ void TestWindowColours::fieldsAndListsHaveTheirOwnTextColours()
     ColourTable colours = ColourTable::light();
     colours.setColour(ColourRole::FieldText, QColor(0x10, 0x20, 0x30));
     colours.setColour(ColourRole::ListText, QColor(0x40, 0x50, 0x60));
+    colours.setColour(ColourRole::MenuText, QColor(0x70, 0x80, 0x90));
+    colours.setColour(ColourRole::MenuTextDisabled, QColor(0xa0, 0xb0, 0xc0));
     // The program's colours.
     {
         const std::unique_ptr<QWidget> window(everyKind());
         useColours(colours);
         window->show();
         QVERIFY(QTest::qWaitForWindowExposed(window.get()));
-        checkTextColours(*window, QColor(0x10, 0x20, 0x30), QColor(0x40, 0x50, 0x60));
+        checkTextColours(*window, QColor(0x10, 0x20, 0x30), QColor(0x40, 0x50, 0x60), QColor(0x70, 0x80, 0x90),
+                     QColor(0xa0, 0xb0, 0xc0));
     }
     useTheme(Theme::Light);
     // A window's own colours.
@@ -214,7 +225,8 @@ void TestWindowColours::fieldsAndListsHaveTheirOwnTextColours()
     giveOwnColours(window.get(), colours);
     window->show();
     QVERIFY(QTest::qWaitForWindowExposed(window.get()));
-    checkTextColours(*window, QColor(0x10, 0x20, 0x30), QColor(0x40, 0x50, 0x60));
+    checkTextColours(*window, QColor(0x10, 0x20, 0x30), QColor(0x40, 0x50, 0x60), QColor(0x70, 0x80, 0x90),
+                     QColor(0xa0, 0xb0, 0xc0));
     // Followed, both are the base colour Text, as before.
     QCOMPARE(ColourTable::light().colour(ColourRole::FieldText), ColourTable::light().base(BaseColour::Text));
     QCOMPARE(ColourTable::light().colour(ColourRole::ListText), ColourTable::light().base(BaseColour::Text));

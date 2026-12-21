@@ -233,7 +233,7 @@ lines:
 | `HeaderTop`, `HeaderBottom`, `HeaderBorder` | the same; the text of a header is `HeaderText` (3.1.45) |
 | `TooltipBase` | `TooltipBackground` |
 | `TooltipText` | the same |
-| `MenuBase` | `MenuBackground` |
+| `MenuBase` | `MenuBackground`; the text of menus and dropdown lists is `MenuText`, that of the menu bar `MenuBarText` (3.1.48) |
 | `ScrollbarGroove`, `ScrollbarHandle`, `ScrollbarHandleHover` | the same |
 | `SliderGroove`, `SliderFill`, `SliderHandle`, `SliderTick` | the same; the border of the handle is `SliderHandleBorder`, no longer `ButtonBorder` (3.1.47) |
 | `IndicatorBorder` | one per state: `RadioOffBorder`, `RadioOnBorder`, `TickOffBorder`, `TickOnBorder`, and the same with `Disabled` before `Border` (3.1.46) |

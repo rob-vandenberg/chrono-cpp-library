@@ -56,9 +56,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 3.1.47
+// element_roles.cpp 3.1.48
 
 // --- Version history ----------------------------------------------------
+// v3.1.48: Menus, the main menu and opened dropdown lists with their text colours; disabled items their own (D-037)
 // v3.1.47: A slider lists its own handle border and larger tick mark; a disabled one its disabled colours (D-036)
 // v3.1.46: A tick box and a radio button list every state, the one after the click framed (D-035)
 // v3.1.45: No row borders; a header lists Header text; an element that names its colours can name those to frame (D-034)
@@ -161,6 +162,17 @@ void add(Roles& roles, const Roles& more)
 Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place, QString* name, Roles* part)
 {
     const QModelIndex index = view->indexAt(place);
+    // The opened list of a dropdown has the colours of menus (D-037); a click on a row chooses it.
+    if (view->window()->inherits("QComboBoxPrivateContainer")) {
+        *name = QStringLiteral("Dropdown list row");
+        if (index.isValid() && (index.flags() & Qt::ItemIsEnabled) == 0) {
+            *name = QStringLiteral("Disabled dropdown list row");
+            *part = {ColourRole::MenuTextDisabled};
+            return {ColourRole::MenuTextDisabled, ColourRole::MenuBackground};
+        }
+        *part = index.isValid() ? Roles{ColourRole::SelectionBackground, ColourRole::SelectionText} : Roles{ColourRole::MenuBackground};
+        return {ColourRole::MenuBackground, ColourRole::MenuText, ColourRole::SelectionBackground, ColourRole::SelectionText};
+    }
     const bool sidebar = view->objectName() == QLatin1String("sections");
     // The sidebar of a window of sections has a background of its own; every other list its rows' background.
     const ColourRole background = sidebar ? ColourRole::SidebarBackground : ColourRole::ListRowBackground;
@@ -241,19 +253,39 @@ ColourRole progressBarRole(const QProgressBar* bar, const QPoint& place)
 }
 
 // The roles of the menu bar at `place`: its own background, or an item with both its states, under the mouse and
-// with its menu open; in `part` the state after the click: open when it has a menu (D-028).
+// with its menu open; in `part` the state after the click: open when it has a menu (D-028). A disabled item stays as
+// it is.
 Roles menuBarRoles(const QMenuBar* bar, const QPoint& place, QString* name, Roles* part)
 {
     QAction* action = bar->actionAt(place);
-    *name = QStringLiteral("Menu bar");
+    *name = QStringLiteral("Main menu");
     if (action == nullptr)
         return {ColourRole::MenuBarBackground, ColourRole::WindowSeparator};
-    *name = QStringLiteral("Menu bar item");
+    if (!action->isEnabled()) {
+        *name = QStringLiteral("Disabled main menu item");
+        *part = {ColourRole::MenuBarTextDisabled};
+        return {ColourRole::MenuBarTextDisabled, ColourRole::MenuBarBackground};
+    }
+    *name = QStringLiteral("Main menu item");
     if (action->menu() != nullptr)
         *part = {ColourRole::SelectionBackground, ColourRole::SelectionText};
     else
-        *part = {ColourRole::HoverFill, ColourRole::Text};
-    return {ColourRole::HoverFill, ColourRole::Text, ColourRole::SelectionBackground, ColourRole::SelectionText};
+        *part = {ColourRole::HoverFill, ColourRole::MenuBarText};
+    return {ColourRole::HoverFill, ColourRole::MenuBarText, ColourRole::SelectionBackground, ColourRole::SelectionText};
+}
+
+// The roles of a menu at `place`; a disabled item has only its own, and stays as it is (D-037).
+Roles menuRoles(const QMenu* menu, const QPoint& place, QString* name, Roles* part)
+{
+    const QAction* action = menu->actionAt(place);
+    if (action != nullptr && !action->isSeparator() && !action->isEnabled()) {
+        *name = QStringLiteral("Disabled menu item");
+        *part = {ColourRole::MenuTextDisabled};
+        return {ColourRole::MenuTextDisabled, ColourRole::MenuBackground};
+    }
+    *name = QStringLiteral("Menu");
+    return {ColourRole::MenuBackground, ColourRole::MenuText,        ColourRole::SelectionBackground,
+            ColourRole::SelectionText,  ColourRole::WindowSeparator, ColourRole::Icon};
 }
 
 // Whether `place` is on the square where a scroll area's two scroll bars meet.
@@ -339,7 +371,7 @@ ClickedElement kindElement(const QWidget* widget, const QPoint& globalPlace)
         name = QStringLiteral("Number box");
     } else if (const auto* box = qobject_cast<const QComboBox*>(widget)) {
         roles = box->isEditable() ? fieldRoles : buttonRoles;
-        add(roles, {ColourRole::Icon, ColourRole::MenuBackground});
+        add(roles, {ColourRole::Icon, ColourRole::MenuBackground, ColourRole::MenuText});
         name = box->isEditable() ? QStringLiteral("Editable dropdown") : QStringLiteral("Dropdown");
     } else if (qobject_cast<const QLineEdit*>(widget) != nullptr) {
         // The field of a dropdown or a number box belongs to it.
@@ -360,7 +392,7 @@ ClickedElement kindElement(const QWidget* widget, const QPoint& globalPlace)
         if (!button->icon().isNull() || (tool != nullptr && tool->arrowType() != Qt::NoArrow))
             add(roles, {ColourRole::Icon});
         if (tool != nullptr && tool->menu() != nullptr)
-            add(roles, {ColourRole::MenuBackground});
+            add(roles, {ColourRole::MenuBackground, ColourRole::MenuText});
     } else if (const auto* view = qobject_cast<const QAbstractItemView*>(widget)) {
         roles = itemViewRoles(view, view->viewport()->mapFromGlobal(globalPlace), &name, &part);
     } else if (const auto* tabs = qobject_cast<const QTabBar*>(widget)) {
@@ -375,10 +407,8 @@ ClickedElement kindElement(const QWidget* widget, const QPoint& globalPlace)
                  ColourRole::SelectionText, ColourRole::Text};
         part = {progressBarRole(progress, progress->mapFromGlobal(globalPlace))};
         name = QStringLiteral("Progress bar");
-    } else if (qobject_cast<const QMenu*>(widget) != nullptr) {
-        roles = {ColourRole::MenuBackground,      ColourRole::Text,          ColourRole::SelectionBackground,
-                 ColourRole::SelectionText,       ColourRole::WindowSeparator, ColourRole::Icon};
-        name = QStringLiteral("Menu");
+    } else if (const auto* menu = qobject_cast<const QMenu*>(widget)) {
+        roles = menuRoles(menu, menu->mapFromGlobal(globalPlace), &name, &part);
     } else if (const auto* menuBar = qobject_cast<const QMenuBar*>(widget)) {
         roles = menuBarRoles(menuBar, menuBar->mapFromGlobal(globalPlace), &name, &part);
     } else if (qobject_cast<const QToolBar*>(widget) != nullptr || qobject_cast<const QStatusBar*>(widget) != nullptr) {

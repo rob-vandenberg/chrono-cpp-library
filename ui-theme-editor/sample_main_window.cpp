@@ -51,9 +51,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// sample_main_window.cpp 3.1.40
+// sample_main_window.cpp 3.1.48
 
 // --- Version history ----------------------------------------------------
+// v3.1.48: A disabled menu in the menu bar (D-037)
 // v3.1.40: The status bar and the history count the devices of the fixed tree (D-029)
 // v3.1.38: The sample message boxes do not block (D-027)
 // v3.1.30: The message buttons hold the five of the Dialogs menu, in its order
@@ -116,6 +117,9 @@ QAction* addMenus(QMainWindow* window)
         showSampleMessage(window, SampleMessage::Critical);
     });
     window->menuBar()->addMenu(QStringLiteral("&Help"))->addAction(QStringLiteral("&About"));
+    QMenu* off = window->menuBar()->addMenu(QStringLiteral("Disa&bled menu"));
+    off->addAction(QStringLiteral("&Nothing"));
+    off->setEnabled(false);
     return details;
 }
 

@@ -19,9 +19,10 @@
 #include "colour_names.h"
 
 // --- Version ------------------------------------------------------------
-// colour_names.cpp 3.1.47
+// colour_names.cpp 3.1.48
 
 // --- Version history ----------------------------------------------------
+// v3.1.48: The rows Main menu and Menu dropdown, each with its text and a disabled one (D-037)
 // v3.1.47: The ten rows of a slider (D-036)
 // v3.1.46: The states of a tick box and a radio button, each on a row with its border; Line, strong (D-035)
 // v3.1.45: The rows Header and Header alternate; no row borders; Icons and glyphs; RoleRow, rowOf and rowsOf (D-034)
@@ -52,7 +53,9 @@ QString roleCodeName(ColourRole role)
     case ColourRole::PreviewBackground: return QStringLiteral("PreviewBackground");
     case ColourRole::GroupBackground: return QStringLiteral("GroupBackground");
     case ColourRole::ListRowBackground: return QStringLiteral("ListRowBackground");
+    case ColourRole::MenuBarText: return QStringLiteral("MenuBarText");
     case ColourRole::MenuBarBackground: return QStringLiteral("MenuBarBackground");
+    case ColourRole::MenuBarTextDisabled: return QStringLiteral("MenuBarTextDisabled");
     case ColourRole::WindowSeparator: return QStringLiteral("WindowSeparator");
     case ColourRole::SplitterBar: return QStringLiteral("SplitterBar");
     case ColourRole::SplitterGrip: return QStringLiteral("SplitterGrip");
@@ -100,7 +103,9 @@ QString roleCodeName(ColourRole role)
     case ColourRole::HeaderBorder: return QStringLiteral("HeaderBorder");
     case ColourRole::TooltipBackground: return QStringLiteral("TooltipBackground");
     case ColourRole::TooltipText: return QStringLiteral("TooltipText");
+    case ColourRole::MenuText: return QStringLiteral("MenuText");
     case ColourRole::MenuBackground: return QStringLiteral("MenuBackground");
+    case ColourRole::MenuTextDisabled: return QStringLiteral("MenuTextDisabled");
     case ColourRole::ScrollbarGroove: return QStringLiteral("ScrollbarGroove");
     case ColourRole::ScrollbarHandle: return QStringLiteral("ScrollbarHandle");
     case ColourRole::ScrollbarHandleHover: return QStringLiteral("ScrollbarHandleHover");
@@ -173,6 +178,8 @@ const QList<RoleRow>& sharedRows()
     static const QList<RoleRow> rows{
         {QStringLiteral("Selection"), {ColourRole::SelectionText}, {ColourRole::SelectionBackground}},
         {QStringLiteral("Tooltip"), {ColourRole::TooltipText}, {ColourRole::TooltipBackground}},
+        {QStringLiteral("Main menu"), {ColourRole::MenuBarText}, {ColourRole::MenuBarBackground}},
+        {QStringLiteral("Menu dropdown"), {ColourRole::MenuText}, {ColourRole::MenuBackground}},
         {QStringLiteral("Gradient"), {}, {ColourRole::ButtonTop, ColourRole::ButtonBottom}},
         {QStringLiteral("Header"), {ColourRole::HeaderText}, {ColourRole::HeaderTop, ColourRole::HeaderBottom}},
         {QStringLiteral("Header alternate"),
@@ -245,6 +252,12 @@ std::optional<ColourRole> backgroundOfText(ColourRole role)
         return ColourRole::SelectionBackground;
     case ColourRole::TooltipText:
         return ColourRole::TooltipBackground;
+    case ColourRole::MenuBarText:
+    case ColourRole::MenuBarTextDisabled:
+        return ColourRole::MenuBarBackground;
+    case ColourRole::MenuText:
+    case ColourRole::MenuTextDisabled:
+        return ColourRole::MenuBackground;
     // The text of a header, shown on the top of its gradient.
     case ColourRole::HeaderText:
         return ColourRole::HeaderTop;
@@ -278,7 +291,9 @@ QList<RoleGroup> roleGroups()
          {ColourRole::HeaderText, ColourRole::HeaderTop, ColourRole::HeaderBottom, ColourRole::HeaderAlternateText,
           ColourRole::HeaderAlternateTop, ColourRole::HeaderAlternateBottom, ColourRole::HeaderBorder}},
         {QStringLiteral("Tooltip and menu"),
-         {ColourRole::TooltipBackground, ColourRole::TooltipText, ColourRole::MenuBarBackground, ColourRole::MenuBackground}},
+         {ColourRole::TooltipBackground, ColourRole::TooltipText, ColourRole::MenuBarText,
+          ColourRole::MenuBarBackground, ColourRole::MenuBarTextDisabled, ColourRole::MenuText, ColourRole::MenuBackground,
+          ColourRole::MenuTextDisabled}},
         {QStringLiteral("Scroll bar"),
          {ColourRole::ScrollbarGroove, ColourRole::ScrollbarHandle, ColourRole::ScrollbarHandleHover}},
         {QStringLiteral("Slider"),
@@ -306,7 +321,9 @@ QString roleName(ColourRole role)
     case ColourRole::PreviewBackground: return QStringLiteral("Preview background");
     case ColourRole::GroupBackground: return QStringLiteral("Group background");
     case ColourRole::ListRowBackground: return QStringLiteral("List row background");
-    case ColourRole::MenuBarBackground: return QStringLiteral("Menu bar background");
+    case ColourRole::MenuBarText: return QStringLiteral("Main menu text");
+    case ColourRole::MenuBarBackground: return QStringLiteral("Main menu background");
+    case ColourRole::MenuBarTextDisabled: return QStringLiteral("Main menu disabled");
     case ColourRole::WindowSeparator: return QStringLiteral("Separator");
     case ColourRole::SplitterBar: return QStringLiteral("Splitter bar");
     case ColourRole::SplitterGrip: return QStringLiteral("Splitter dots");
@@ -354,7 +371,9 @@ QString roleName(ColourRole role)
     case ColourRole::HeaderBorder: return QStringLiteral("Border");
     case ColourRole::TooltipBackground: return QStringLiteral("Tooltip background");
     case ColourRole::TooltipText: return QStringLiteral("Tooltip text");
-    case ColourRole::MenuBackground: return QStringLiteral("Menu and dropdown list background");
+    case ColourRole::MenuText: return QStringLiteral("Menu dropdown text");
+    case ColourRole::MenuBackground: return QStringLiteral("Menu dropdown background");
+    case ColourRole::MenuTextDisabled: return QStringLiteral("Menu dropdown disabled");
     case ColourRole::ScrollbarGroove: return QStringLiteral("Groove");
     case ColourRole::ScrollbarHandle: return QStringLiteral("Handle");
     case ColourRole::ScrollbarHandleHover: return QStringLiteral("Handle under the mouse");

@@ -28,9 +28,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// colour_table.h 3.1.47
+// colour_table.h 3.1.48
 
 // --- Version history ----------------------------------------------------
+// v3.1.48: The text colours of the menu bar and of menus and dropdown lists (D-037)
 // v3.1.47: The handle border, the alternate tick mark and the disabled colours of a slider (D-036)
 // v3.1.46: The base colour LineStrong; the mark, background and border of each state of a tick box and radio
 //          button, in place of the three Indicator roles (D-035)
@@ -142,8 +143,12 @@ enum class ColourRole {
     // Tooltip and menu
     TooltipBackground,
     TooltipText,
+    MenuBarText,
     MenuBarBackground,
+    MenuBarTextDisabled,
+    MenuText,
     MenuBackground,
+    MenuTextDisabled,
     // Scroll bar
     ScrollbarGroove,
     ScrollbarHandle,

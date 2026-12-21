@@ -25,9 +25,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_file.cpp 3.1.47
+// test_ui_theme_file.cpp 3.1.48
 
 // --- Version history ----------------------------------------------------
+// v3.1.48: The text colours of the menu bar and of menus (D-037)
 // v3.1.47: The colours of the parts of a slider (D-036)
 // v3.1.46: The colours of a tick box and a radio button per state, also from an older file (D-035)
 // v3.1.45: The header colours; the row borders of an older file (D-034)
@@ -99,6 +100,7 @@ private slots:
     void anOlderFilesTickBoxColoursGoToEveryState();
     void theTickBoxColoursAreSavedAndRead();
     void theSliderColoursAreSavedAndRead();
+    void theMenuTextColoursAreSavedAndRead();
 
 private:
     QTemporaryDir m_folder;
@@ -427,6 +429,32 @@ void TestUiThemeFile::theSliderColoursAreSavedAndRead()
     const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
     QVERIFY2(loaded.has_value(), qPrintable(problem));
     QVERIFY(sameTable(*loaded, table));
+}
+
+void TestUiThemeFile::theMenuTextColoursAreSavedAndRead()
+{
+    using enum ColourRole;
+    ColourTable table = ColourTable::dark();
+    int blue = 4;
+    for (const ColourRole role : {MenuBarText, MenuBarTextDisabled, MenuText, MenuTextDisabled})
+        table.setColour(role, QColor(1, 2, blue++));
+    const QString path = m_folder.filePath(QStringLiteral("menus.ini"));
+    QString problem;
+    QVERIFY2(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
+    for (const char* key : {"own.menu_bar_text = ", "own.menu_bar_text_disabled = ", "own.menu_text = ", "own.menu_text_disabled = "})
+        QVERIFY(read(path).contains(key));
+    std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
+    QVERIFY2(loaded.has_value(), qPrintable(problem));
+    QVERIFY(sameTable(*loaded, table));
+    // An older file has none of them: menus are written in the base colour Text, whatever the text of fields is; a
+    // disabled text colour of its own reaches the disabled items.
+    write(path, "[ui-theme]\ntheme = dark\nbase.text = #102030\nown.field_text = #405060\nown.text_disabled = #708090\n");
+    loaded = loadUiTheme(path, &problem);
+    QVERIFY2(loaded.has_value(), qPrintable(problem));
+    QCOMPARE(loaded->colour(MenuText), QColor(0x10, 0x20, 0x30));
+    QCOMPARE(loaded->colour(MenuBarText), QColor(0x10, 0x20, 0x30));
+    QCOMPARE(loaded->colour(MenuTextDisabled), QColor(0x70, 0x80, 0x90));
+    QCOMPARE(ColourTable::light().ownColour(MenuText), QColor(0x23, 0x26, 0x29));
 }
 
 #include "test_ui_theme_file.moc"

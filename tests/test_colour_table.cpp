@@ -23,9 +23,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_colour_table.cpp 3.1.47
+// test_colour_table.cpp 3.1.48
 
 // --- Version history ----------------------------------------------------
+// v3.1.48: The text colours of the menu bar and of menus (D-037)
 // v3.1.47: The parts of a slider (D-036)
 // v3.1.46: The states of a tick box and a radio button; Line, strong (D-035)
 // v3.1.45: The header colours, the same in both kinds; no row borders (D-034)
@@ -86,6 +87,7 @@ private slots:
     void thePaletteBaseIsTheListRowBackground();
     void everyStateOfATickBoxFollowsTheSameColours();
     void thePartsOfASliderFollowEachOther();
+    void menusHaveTextColoursOfTheirOwn();
 };
 
 void TestColourTable::theFourBackgroundsStartDifferent_data()
@@ -360,6 +362,41 @@ void TestColourTable::thePartsOfASliderFollowEachOther()
     QCOMPARE(ColourTable::light().ownColour(SliderFill), ColourTable::light().base(BaseColour::Accent));
     QVERIFY(ColourTable::light().ownColour(SliderGroove).isValid());
     QVERIFY(!ColourTable::dark().ownColour(SliderFill).isValid() && !ColourTable::dark().ownColour(SliderGroove).isValid());
+}
+
+void TestColourTable::menusHaveTextColoursOfTheirOwn()
+{
+    using enum ColourRole;
+    for (const ColourRole role : {MenuBarText, MenuText}) {
+        QCOMPARE(baseOf(role), BaseColour::Text);
+        QCOMPARE(chrono::roleFollowed(role), std::nullopt);
+    }
+    for (const ColourRole role : {MenuBarTextDisabled, MenuTextDisabled}) {
+        QCOMPARE(chrono::roleFollowed(role), std::optional<ColourRole>(TextDisabled));
+        for (ColourTable table : {ColourTable::dark(), ColourTable::light()}) {
+            QVERIFY(!table.ownColour(role).isValid());
+            table.setColour(TextDisabled, unusual);
+            QCOMPARE(table.colour(role), unusual);
+        }
+    }
+    QCOMPARE(colourRoleKey(MenuBarText), QStringLiteral("menu_bar_text"));
+    QCOMPARE(colourRoleKey(MenuText), QStringLiteral("menu_text"));
+    QCOMPARE(colourRoleKey(MenuBarTextDisabled), QStringLiteral("menu_bar_text_disabled"));
+    QCOMPARE(colourRoleKey(MenuTextDisabled), QStringLiteral("menu_text_disabled"));
+    // The light theme's Menu dropdown row has both its colours, the text the one of Text.
+    QCOMPARE(ColourTable::light().ownColour(MenuText), ColourTable::light().base(BaseColour::Text));
+    QVERIFY(!ColourTable::dark().ownColour(MenuText).isValid() && !ColourTable::dark().ownColour(MenuBarText).isValid());
+    QVERIFY(!ColourTable::light().ownColour(MenuBarText).isValid());
+    // The palette of menus and dropdown lists.
+    ColourTable table = ColourTable::dark();
+    table.setColour(MenuText, QColor(1, 2, 3));
+    table.setColour(MenuTextDisabled, QColor(4, 5, 6));
+    const QPalette menus = table.menuPalette();
+    for (const QPalette::ColorRole role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText}) {
+        QCOMPARE(menus.color(QPalette::Active, role), QColor(1, 2, 3));
+        QCOMPARE(menus.color(QPalette::Inactive, role), QColor(1, 2, 3));
+        QCOMPARE(menus.color(QPalette::Disabled, role), QColor(4, 5, 6));
+    }
 }
 
 void TestColourTable::theToolbarAndTheTabsStartOnTodaysColours()

@@ -75,3 +75,6 @@ Append-only: one entry per finished task.
 49. 2026-12-21, 3.1.47: Eight new slider roles: SliderHandleBorder (in place of ButtonBorder), SliderTickAlternate and
     six disabled ones that follow the enabled ones; ten rows in the editor; "follows" never names the row itself
     (D-036).
+50. 2026-12-21, 3.1.48: MenuBarText, MenuBarTextDisabled, MenuText and MenuTextDisabled; menuPalette() writes menus and
+    dropdown lists in MenuText; the editor's rows Main menu and Menu dropdown; a disabled menu in the sample's menu bar
+    (D-037).

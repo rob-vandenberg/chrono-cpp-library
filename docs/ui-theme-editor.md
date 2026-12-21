@@ -123,7 +123,7 @@ They apply to every section at once, the Clicked item view included, and are kep
 page's other settings (D-032).
 
 The text of fields and the text of lists are separate roles in the Text section: **In fields** (FieldText: fields,
-number boxes, text boxes and the dropdown lists) and **In lists** (ListText: lists, trees and tables). Both follow Text
+number boxes and text boxes) and **In lists** (ListText: lists, trees and tables). Both follow Text
 until one is ticked; an older UI theme file whose "text in fields and lists" had a colour of its own gives that colour
 to both (D-033).
 
@@ -141,9 +141,13 @@ The section **Slider** has a row for each part: Slider (Foreground is the filled
 handle, Slider handle border, Tick marks and Tick marks alternate, the one larger mark a slider can have. The same five
 follow for a disabled slider; unticked, each follows its enabled row (D-036).
 
+The section **Tooltip and menu** has, after Tooltip, **Main menu** (the menu bar: its text and background), **Main menu
+disabled**, **Menu dropdown** (every menu, right-click menu and opened dropdown list: text and background) and **Menu
+dropdown disabled**. The disabled rows are only a text, shown on the background of their bar or menu (D-037).
+
 The six backgrounds are separate roles: Field background (fields, number boxes, text boxes), List row
-background (lists), Sidebar background (the list of sections), Preview background (the preview panel), Menu bar
-background and Group background (the settings groups).
+background (lists), Sidebar background (the list of sections), Preview background (the preview panel), the background of
+Main menu and Group background (the settings groups).
 
 ## The UI theme file
 

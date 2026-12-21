@@ -86,6 +86,7 @@
 #include <QRadioButton>
 #include <QMenu>
 #include <QMenuBar>
+#include <QStandardItemModel>
 #include <QStatusBar>
 #include <QPushButton>
 #include <QVBoxLayout>
@@ -100,9 +101,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.47
+// test_ui_theme_editor.cpp 3.1.48
 
 // --- Version history ----------------------------------------------------
+// v3.1.48: The rows of the main menu and of menus, the click finder, and disabled menus that open nothing (D-037)
 // v3.1.47: The ten rows of a slider, and the click finder (D-036)
 // v3.1.46: The rows of a tick box and a radio button per state, and the click finder (D-035)
 // v3.1.45: The List header rows, the header text and the toggle that is on or off; flat grey rows (D-034)
@@ -262,6 +264,9 @@ private slots:
     void aClickOnATickBoxFramesTheStateAfterIt();
     void aSliderHasTenRows();
     void aClickOnASliderShowsTheColoursOfItsState();
+    void theMainMenuAndMenusHaveFourRows();
+    void menusAndDropdownListsShowTheirTextColours();
+    void aDisabledMenuBarItemOrDropdownOpensNothing();
     void aClickShowsOneViewOfEveryRowTheItemUses();
     void resetDefaultsPutsBackTheLoadedOrBuiltInTheme();
     void undoAndRedoStepThroughTheChanges();
@@ -877,7 +882,7 @@ void TestUiThemeEditor::aCaptionShowsTheRolesCodeNames()
     QCOMPARE(qobject_cast<QLabel*>(editor.roleLabel(ColourRole::TooltipText))->text(),
              QStringLiteral("Tooltip (TooltipText, TooltipBackground)"));
     QCOMPARE(qobject_cast<QLabel*>(editor.roleLabel(ColourRole::MenuBackground))->text(),
-             QStringLiteral("Menu and dropdown list background (MenuBackground)"));
+             QStringLiteral("Menu dropdown (MenuText, MenuBackground)"));
 }
 
 void TestUiThemeEditor::aClickOnATableRowSelectsTheRowAndShowsAllItsColours()
@@ -2348,6 +2353,135 @@ void TestUiThemeEditor::aClickOnASliderShowsTheColoursOfItsState()
                                         SliderHandleBorderDisabled, SliderTickDisabled, SliderTickAlternateDisabled}));
 }
 
+void TestUiThemeEditor::theMainMenuAndMenusHaveFourRows()
+{
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::MenuText));
+    QCoreApplication::processEvents();
+    using enum ColourRole;
+    const std::tuple<ColourRole, QString, QString> rows[] = {
+        {TooltipText, QStringLiteral("Tooltip (TooltipText, TooltipBackground)"), QString()},
+        {MenuBarText, QStringLiteral("Main menu (MenuBarText, MenuBarBackground)"), QStringLiteral("follows Text, Raised")},
+        {MenuBarTextDisabled, QStringLiteral("Main menu disabled (MenuBarTextDisabled)"), QStringLiteral("follows Text disabled")},
+        {MenuText, QStringLiteral("Menu dropdown (MenuText, MenuBackground)"), QString()},
+        {MenuTextDisabled, QStringLiteral("Menu dropdown disabled (MenuTextDisabled)"), QStringLiteral("follows Text disabled")},
+    };
+    const QList<QLabel*> captions = editor.findChildren<QLabel*>(QStringLiteral("follows"));
+    QCOMPARE(captions.size(), 5);
+    int below = -1;
+    for (int i = 0; i < 5; ++i) {
+        const auto& [role, title, follows] = rows[i];
+        QWidget* name = editor.roleLabel(role);
+        QVERIFY(name != nullptr);
+        QCOMPARE(qobject_cast<QLabel*>(name)->text(), title);
+        QVERIFY(name->y() > below);
+        below = name->y();
+        if (!follows.isEmpty())
+            QCOMPARE(captions.at(i)->text(), follows);
+        // The disabled rows have only a text, shown on the background of their bar or menu.
+        const bool disabled = role == MenuBarTextDisabled || role == MenuTextDisabled;
+        const QList<QPushButton*> patches = patchesBeside(editor, name);
+        QCOMPARE(patches.size(), disabled ? 1 : 2);
+        QCOMPARE(patches.at(0)->toolTip(), QStringLiteral("Foreground colour"));
+        if (!disabled)
+            QCOMPARE(patches.at(1)->toolTip(), QStringLiteral("Background colour"));
+    }
+    QCOMPARE(backgroundOfText(MenuBarTextDisabled), std::optional<ColourRole>(MenuBarBackground));
+    QCOMPARE(backgroundOfText(MenuTextDisabled), std::optional<ColourRole>(MenuBackground));
+}
+
+void TestUiThemeEditor::menusAndDropdownListsShowTheirTextColours()
+{
+    using enum ColourRole;
+    using Roles = QList<ColourRole>;
+    QSettings settings(m_folder.filePath(QStringLiteral("menu-texts.ini")), QSettings::IniFormat);
+    SampleMainWindow window(settings);
+    window.menuBar()->addAction(QStringLiteral("No menu"));
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    // The menu bar: an item with a menu, one without, the disabled one of the sample.
+    QMenuBar* bar = window.menuBar();
+    const auto itemOf = [bar](const QAction* action) {
+        return elementAt(bar, bar->mapToGlobal(bar->actionGeometry(const_cast<QAction*>(action)).center()));
+    };
+    const QList<QAction*> menus = bar->actions();
+    const ClickedElement file = itemOf(menus.constFirst());
+    QCOMPARE(file.roles, (Roles{HoverFill, MenuBarText, SelectionBackground, SelectionText}));
+    const ClickedElement plain = itemOf(menus.constLast());
+    QCOMPARE(plain.part, (Roles{HoverFill, MenuBarText}));
+    const auto off = std::find_if(menus.begin(), menus.end(), [](const QAction* menu) { return !menu->isEnabled(); });
+    QVERIFY(off != menus.end());
+    const ClickedElement disabledItem = itemOf(*off);
+    QCOMPARE(disabledItem.name, QStringLiteral("Disabled main menu item"));
+    QCOMPARE(disabledItem.roles, (Roles{MenuBarTextDisabled, MenuBarBackground}));
+    QCOMPARE(disabledItem.part, Roles{MenuBarTextDisabled});
+    // The File menu: an item, and the disabled Quit.
+    QMenu* menu = menus.constFirst()->menu();
+    menu->popup(QPoint(0, 0));
+    QVERIFY(QTest::qWaitForWindowExposed(menu));
+    const auto inMenu = [menu](QAction* action) { return elementAt(menu, menu->mapToGlobal(menu->actionGeometry(action).center())); };
+    const ClickedElement open = inMenu(menu->actions().constFirst());
+    QVERIFY(open.roles.contains(MenuText) && open.roles.contains(MenuBackground) && !open.roles.contains(Text));
+    const ClickedElement quit = inMenu(menu->actions().constLast());
+    QCOMPARE(quit.roles, (Roles{MenuTextDisabled, MenuBackground}));
+    QCOMPARE(quit.part, Roles{MenuTextDisabled});
+    menu->hide();
+    // A dropdown, and the rows of its opened list.
+    QWidget other;
+    auto* dropdown = new QComboBox(&other);
+    dropdown->addItems({QStringLiteral("One"), QStringLiteral("Two"), QStringLiteral("Three")});
+    qobject_cast<QStandardItemModel*>(dropdown->model())->item(1)->setEnabled(false);
+    other.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&other));
+    const ClickedElement closed = elementAt(dropdown, dropdown->mapToGlobal(dropdown->rect().center()));
+    QVERIFY(closed.roles.contains(MenuText) && closed.roles.contains(MenuBackground) && closed.roles.contains(ButtonText));
+    dropdown->showPopup();
+    QAbstractItemView* view = dropdown->view();
+    QVERIFY(QTest::qWaitForWindowExposed(view->window()));
+    const auto rowOfList = [view](int row) {
+        const QPoint place = view->visualRect(view->model()->index(row, 0)).center();
+        return elementAt(view->viewport(), view->viewport()->mapToGlobal(place));
+    };
+    QCOMPARE(rowOfList(2).roles, (Roles{MenuBackground, MenuText, SelectionBackground, SelectionText}));
+    QCOMPARE(rowOfList(2).part, (Roles{SelectionBackground, SelectionText}));
+    QCOMPARE(rowOfList(1).roles, (Roles{MenuTextDisabled, MenuBackground}));
+    QCOMPARE(rowOfList(1).part, Roles{MenuTextDisabled});
+    dropdown->hidePopup();
+}
+
+void TestUiThemeEditor::aDisabledMenuBarItemOrDropdownOpensNothing()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("disabled-menus.ini")), QSettings::IniFormat);
+    SampleMainWindow window(settings);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QMenuBar* bar = window.menuBar();
+    int clicked = 0;
+    for (QAction* menu : bar->actions()) {
+        if (menu->isEnabled())
+            continue;
+        ++clicked;
+        QTest::mouseClick(bar, Qt::LeftButton, {}, bar->actionGeometry(menu).center());
+        QCoreApplication::processEvents();
+        QCOMPARE(QApplication::activePopupWidget(), nullptr);
+        QVERIFY(!menu->menu()->isVisible());
+    }
+    QCOMPARE(clicked, 1);
+    clicked = 0;
+    for (QComboBox* dropdown : window.findChildren<QComboBox*>()) {
+        if (dropdown->isEnabled() || !dropdown->isVisible())
+            continue;
+        ++clicked;
+        QTest::mouseClick(dropdown, Qt::LeftButton);
+        QCoreApplication::processEvents();
+        QCOMPARE(QApplication::activePopupWidget(), nullptr);
+        QVERIFY(!dropdown->view()->isVisible());
+    }
+    QVERIFY(clicked > 0);
+}
+
 void TestUiThemeEditor::aClickShowsOneViewOfEveryRowTheItemUses()
 {
     ColourEditorWindow editor(true);
@@ -2642,7 +2776,7 @@ void TestUiThemeEditor::everyElementOfTheSampleWindowsHasAName()
     }
     QVERIFY2(nameless.isEmpty(), qPrintable(nameless.join(u'|')));
     for (const QString& expected : {QStringLiteral("Progress bar"), QStringLiteral("Field"), QStringLiteral("Dropdown"),
-                                    QStringLiteral("Button"), QStringLiteral("Menu bar"), QStringLiteral("Tick box"),
+                                    QStringLiteral("Button"), QStringLiteral("Main menu"), QStringLiteral("Tick box"),
                                     QStringLiteral("Slider"), QStringLiteral("Scroll bar"), QStringLiteral("Status bar")})
         QVERIFY2(names.contains(expected), qPrintable(expected));
     // A disabled element says so.
@@ -2783,7 +2917,7 @@ void TestUiThemeEditor::aGroupRowATabAndAMenuBarItemShowAllTheirColours()
     QMenuBar* bar = window.menuBar();
     const QRect file = bar->actionGeometry(bar->actions().constFirst());
     const ClickedElement item = elementAt(bar, bar->mapToGlobal(file.center()));
-    QCOMPARE(item.name, QStringLiteral("Menu bar item"));
+    QCOMPARE(item.name, QStringLiteral("Main menu item"));
     QVERIFY(item.roles.contains(ColourRole::HoverFill) && item.roles.contains(ColourRole::SelectionBackground));
     QCOMPARE(item.part, (QList<ColourRole>{ColourRole::SelectionBackground, ColourRole::SelectionText}));
 }

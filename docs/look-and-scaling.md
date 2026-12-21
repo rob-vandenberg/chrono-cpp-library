@@ -19,7 +19,7 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
    5. `palette()` and `menuPalette()` are the Qt palettes of a window and of its menus and dropdown lists;
       `lightPalette()` and `darkPalette()` in `theme.h` are those of the two tables.
 2. **The theme** (`theme.h`): `useTheme(Theme)` shows a theme: it gives the program's style (`ScaledStyle`) the
-   theme's table, every window its palette, and every menu and dropdown list the menu background, all from the same
+   theme's table, every window its palette, and every menu and dropdown list the menu background and text, all from the same
    table. A program calls it at the start, when the user chooses another theme, and, with `Theme::System`, when the
    desktop switches (`QStyleHints::colorSchemeChanged`). `useColours(table)` does the same for any table, such as
    one read from a UI theme file with `loadUiTheme` (`ui_theme_file.h`); `saveUiTheme` writes one
