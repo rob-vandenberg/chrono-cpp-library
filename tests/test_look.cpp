@@ -41,6 +41,7 @@
 #include <QTreeWidget>
 #include <QToolBar>
 #include <QScopeGuard>
+#include <QPainter>
 #include <QPushButton>
 #include <QSettings>
 #include <QStyleFactory>
@@ -52,9 +53,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_look.cpp 3.1.45
+// test_look.cpp 3.1.46
 
 // --- Version history ----------------------------------------------------
+// v3.1.46: The colours of a tick box and a radio button per state (D-035)
 // v3.1.45: A header is written in its own text colour (D-034)
 // v3.1.38: A disabled button or dropdown has the disabled border
 // v3.1.37: A busy progress bar in its roles, its block moving
@@ -87,6 +89,8 @@ private slots:
     void theUnderlinesShowOnlyWhileAltIsHeld();
     void theNewBackgroundsAndFlatPartsAreDrawnInTheirRoles();
     void aHeaderIsWrittenInItsOwnTextColour();
+    void aTickBoxAndARadioButtonHaveColoursPerState();
+    void theBuiltInTickBoxesAndRadioButtonsLookAsBefore();
     void aBusyProgressBarIsDrawnInItsRolesAndMoves();
     void aDisabledButtonOrDropdownHasTheDisabledBorder();
 
@@ -285,6 +289,112 @@ int count(QWidget* widget, const QColor& colour)
 }
 
 } // namespace
+
+namespace {
+
+// A state of a tick box or a radio button, and the colours it is drawn in; no mark for one that is off.
+struct IndicatorState {
+    QStyle::PrimitiveElement element;
+    QStyle::State state;
+    std::optional<ColourRole> mark;
+    ColourRole background;
+    ColourRole border;
+};
+
+QList<IndicatorState> indicatorStates()
+{
+    using enum ColourRole;
+    const QStyle::State off = QStyle::State_Off;
+    const QStyle::State on = QStyle::State_On;
+    const QStyle::State partly = QStyle::State_NoChange;
+    const QStyle::State enabled = QStyle::State_Enabled;
+    QList<IndicatorState> states{
+        {QStyle::PE_IndicatorRadioButton, off | enabled, {}, RadioOffBackground, RadioOffBorder},
+        {QStyle::PE_IndicatorRadioButton, on | enabled, RadioOnMark, RadioOnBackground, RadioOnBorder},
+        {QStyle::PE_IndicatorRadioButton, off, {}, RadioOffDisabledBackground, RadioOffDisabledBorder},
+        {QStyle::PE_IndicatorRadioButton, on, RadioOnDisabledMark, RadioOnDisabledBackground, RadioOnDisabledBorder},
+    };
+    // A tick box in the row of a list is a tick box; partly ticked has the colours of ticked.
+    for (const QStyle::PrimitiveElement element : {QStyle::PE_IndicatorCheckBox, QStyle::PE_IndicatorItemViewItemCheck}) {
+        states.append({element, off | enabled, {}, TickOffBackground, TickOffBorder});
+        states.append({element, off, {}, TickOffDisabledBackground, TickOffDisabledBorder});
+        for (const QStyle::State ticked : {on, partly}) {
+            states.append({element, ticked | enabled, TickOnMark, TickOnBackground, TickOnBorder});
+            states.append({element, ticked, TickOnDisabledMark, TickOnDisabledBackground, TickOnDisabledBorder});
+        }
+    }
+    return states;
+}
+
+// The colours of `among` drawn for the state. Read along the middle row and column of a large picture, where the ring
+// of a radio button is not smoothed into its surroundings.
+QSet<QRgb> drawnColours(const IndicatorState& state, const QSet<QRgb>& among)
+{
+    constexpr int side = 400;
+    QImage image(side, side, QImage::Format_ARGB32);
+    image.fill(Qt::cyan);
+    QStyleOptionButton option;
+    option.rect = image.rect();
+    option.state = state.state;
+    QPainter painter(&image);
+    qApp->style()->drawPrimitive(state.element, &option, &painter);
+    painter.end();
+    QSet<QRgb> seen;
+    for (int i = 0; i < side; ++i) {
+        for (const QColor drawn : {image.pixelColor(i, side / 2), image.pixelColor(side / 2, i)}) {
+            for (const QRgb one : among) {
+                if (qAbs(drawn.red() - qRed(one)) <= 2 && qAbs(drawn.green() - qGreen(one)) <= 2
+                    && qAbs(drawn.blue() - qBlue(one)) <= 2)
+                    seen.insert(one);
+            }
+        }
+    }
+    return seen;
+}
+
+} // namespace
+
+void TestLook::aTickBoxAndARadioButtonHaveColoursPerState()
+{
+    // Every colour of every state another one: a state shows its own and no other.
+    ColourTable colours = ColourTable::dark();
+    QSet<QRgb> all;
+    int number = 0;
+    for (int i = static_cast<int>(ColourRole::RadioOffBackground); i <= static_cast<int>(ColourRole::TickOnDisabledBorder); ++i) {
+        const QColor colour(10 + 11 * number, 240 - 7 * number, 30 + (number * 97) % 200);
+        ++number;
+        colours.setColour(static_cast<ColourRole>(i), colour);
+        all.insert(colour.rgb());
+    }
+    QCOMPARE(all.size(), 20);
+    useColours(colours);
+    const auto restore = qScopeGuard([] { useColours(ColourTable::light()); });
+    for (const IndicatorState& state : indicatorStates()) {
+        QSet<QRgb> expected{colours.colour(state.background).rgb(), colours.colour(state.border).rgb()};
+        if (state.mark)
+            expected.insert(colours.colour(*state.mark).rgb());
+        QCOMPARE(drawnColours(state, all), expected);
+    }
+}
+
+void TestLook::theBuiltInTickBoxesAndRadioButtonsLookAsBefore()
+{
+    // The colours of 3.1.45: one border and one background in every state, the mark grey when disabled.
+    const auto restore = qScopeGuard([] { useColours(ColourTable::light()); });
+    for (const bool dark : {true, false}) {
+        useColours(dark ? ColourTable::dark() : ColourTable::light());
+        const QRgb border = dark ? qRgb(0x8d, 0x8f, 0x92) : qRgb(0x90, 0x91, 0x93);
+        const QRgb background = dark ? qRgb(0x1a, 0x1c, 0x1f) : qRgb(0xff, 0xff, 0xff);
+        const QRgb mark = qRgb(0x3d, 0xae, 0xe9);
+        const QRgb disabledMark = dark ? qRgb(0x6e, 0x71, 0x75) : qRgb(0xa0, 0xa4, 0xa8);
+        for (const IndicatorState& state : indicatorStates()) {
+            QSet<QRgb> expected{background, border};
+            if (state.mark)
+                expected.insert((state.state & QStyle::State_Enabled) != 0 ? mark : disabledMark);
+            QCOMPARE(drawnColours(state, {border, background, mark, disabledMark}), expected);
+        }
+    }
+}
 
 void TestLook::aHeaderIsWrittenInItsOwnTextColour()
 {

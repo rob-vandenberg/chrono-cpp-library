@@ -56,9 +56,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 3.1.45
+// element_roles.cpp 3.1.46
 
 // --- Version history ----------------------------------------------------
+// v3.1.46: A tick box and a radio button list every state, the one after the click framed (D-035)
 // v3.1.45: No row borders; a header lists Header text; an element that names its colours can name those to frame (D-034)
 // v3.1.44: The text of fields and the text of lists are separate roles, FieldText and ListText (D-033)
 // v3.1.42: A click on a table row is named "Table row" (D-031)
@@ -93,6 +94,57 @@ const Roles buttonRoles{ColourRole::ButtonTop,    ColourRole::ButtonBottom, Colo
 const Roles fieldRoles{ColourRole::FieldBackground,     ColourRole::FieldText,     ColourRole::TextPlaceholder,
                        ColourRole::FieldBorder,         ColourRole::FocusRing,     ColourRole::SelectionBackground,
                        ColourRole::SelectionText};
+
+// Every state of a radio button and of a tick box.
+const Roles radioRoles{ColourRole::RadioOffBackground, ColourRole::RadioOffBorder, ColourRole::RadioOnMark,
+                       ColourRole::RadioOnBackground, ColourRole::RadioOnBorder, ColourRole::RadioOffDisabledBackground,
+                       ColourRole::RadioOffDisabledBorder, ColourRole::RadioOnDisabledMark, ColourRole::RadioOnDisabledBackground,
+                       ColourRole::RadioOnDisabledBorder};
+const Roles tickRoles{ColourRole::TickOffBackground, ColourRole::TickOffBorder, ColourRole::TickOnMark,
+                       ColourRole::TickOnBackground, ColourRole::TickOnBorder, ColourRole::TickOffDisabledBackground,
+                       ColourRole::TickOffDisabledBorder, ColourRole::TickOnDisabledMark, ColourRole::TickOnDisabledBackground,
+                       ColourRole::TickOnDisabledBorder};
+
+// The colours of a radio button or a tick box in one state; a partly ticked box is on.
+Roles indicatorState(bool radio, bool on, bool enabled)
+{
+    using enum ColourRole;
+    if (radio && enabled)
+        return on ? Roles{RadioOnMark, RadioOnBackground, RadioOnBorder} : Roles{RadioOffBackground, RadioOffBorder};
+    if (radio)
+        return on ? Roles{RadioOnDisabledMark, RadioOnDisabledBackground, RadioOnDisabledBorder}
+                  : Roles{RadioOffDisabledBackground, RadioOffDisabledBorder};
+    if (enabled)
+        return on ? Roles{TickOnMark, TickOnBackground, TickOnBorder} : Roles{TickOffBackground, TickOffBorder};
+    return on ? Roles{TickOnDisabledMark, TickOnDisabledBackground, TickOnDisabledBorder}
+              : Roles{TickOffDisabledBackground, TickOffDisabledBorder};
+}
+
+// The colours of a tick box or a radio button after a click on it (D-028); a disabled one stays as it is.
+Roles indicatorAfterClick(const QAbstractButton* button)
+{
+    const auto* tick = qobject_cast<const QCheckBox*>(button);
+    if (!button->isEnabled())
+        return indicatorState(tick == nullptr, tick != nullptr ? tick->checkState() != Qt::Unchecked : button->isChecked(), false);
+    if (tick == nullptr)
+        return indicatorState(true, true, true);
+    // Partly ticked goes on to ticked, ticked to not ticked; a box of three states goes from not ticked to partly.
+    const bool on = tick->isTristate() ? tick->checkState() != Qt::Checked : !tick->isChecked();
+    return indicatorState(false, on, true);
+}
+
+// Whether `place` in the viewport of a list is on the tick box of the row `index`.
+bool onRowTickBox(const QAbstractItemView* view, const QModelIndex& index, const QPoint& place)
+{
+    QStyleOptionViewItem option;
+    option.initFrom(view);
+    option.widget = view;
+    option.rect = view->visualRect(index);
+    option.index = index;
+    option.features = QStyleOptionViewItem::HasCheckIndicator | QStyleOptionViewItem::HasDisplay;
+    option.text = index.data().toString();
+    return view->style()->subElementRect(QStyle::SE_ItemViewItemCheckIndicator, &option, view).contains(place);
+}
 
 void add(Roles& roles, const Roles& more)
 {
@@ -136,8 +188,9 @@ Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place, QString*
         add(roles, {ColourRole::FieldAlternateRow});
     // Every state of a row: under the mouse, selected without the focus (grey), selected with the focus (blue).
     add(roles, {ColourRole::HoverFill, ColourRole::SelectedFill, ColourRole::SelectionBackground, ColourRole::SelectionText});
-    if ((index.flags() & Qt::ItemIsUserCheckable) != 0)
-        add(roles, {ColourRole::IndicatorBorder, ColourRole::IndicatorInside, ColourRole::IndicatorMark});
+    const bool tickable = (index.flags() & Qt::ItemIsUserCheckable) != 0 && index.data(Qt::CheckStateRole).isValid();
+    if (tickable)
+        add(roles, tickRoles);
     // After the click the row is the current row and selected: by the click, or, in a view a click does not select
     // in, as it was. A selected current row is blue when the view has the focus after the click, else grey.
     const bool selected = view->selectionMode() == QAbstractItemView::NoSelection
@@ -154,6 +207,12 @@ Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place, QString*
         *part = {ColourRole::SelectedFill, ColourRole::ListText};
     else
         *part = {group ? ColourRole::GroupRowBackground : background, ColourRole::ListText};
+    // A click on the row's tick box flips it; partly ticked becomes ticked.
+    if (tickable && onRowTickBox(view, index, place)) {
+        const bool enabled = view->isEnabled() && (index.flags() & Qt::ItemIsEnabled) != 0;
+        const auto now = static_cast<Qt::CheckState>(index.data(Qt::CheckStateRole).toInt());
+        add(*part, indicatorState(false, enabled ? now != Qt::Checked : now != Qt::Unchecked, enabled));
+    }
     return roles;
 }
 
@@ -262,9 +321,11 @@ ClickedElement kindElement(const QWidget* widget, const QPoint& globalPlace)
                  ColourRole::SliderTick,   ColourRole::ButtonBorder, ColourRole::FocusRing};
         name = QStringLiteral("Slider");
     } else if (qobject_cast<const QCheckBox*>(widget) != nullptr || qobject_cast<const QRadioButton*>(widget) != nullptr) {
-        roles = {ColourRole::IndicatorBorder, ColourRole::IndicatorInside, ColourRole::IndicatorMark, ColourRole::Text,
-                 ColourRole::FocusRing};
-        name = qobject_cast<const QCheckBox*>(widget) != nullptr ? QStringLiteral("Tick box") : QStringLiteral("Choice button");
+        const bool tick = qobject_cast<const QCheckBox*>(widget) != nullptr;
+        roles = tick ? tickRoles : radioRoles;
+        add(roles, {ColourRole::Text, ColourRole::FocusRing});
+        part = indicatorAfterClick(static_cast<const QAbstractButton*>(widget));
+        name = tick ? QStringLiteral("Tick box") : QStringLiteral("Choice button");
     } else if (qobject_cast<const QAbstractSpinBox*>(widget) != nullptr) {
         roles = fieldRoles;
         add(roles, {ColourRole::Icon});

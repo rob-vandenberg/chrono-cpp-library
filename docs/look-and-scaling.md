@@ -5,8 +5,9 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
 1. **The colour table** (`colour_table.h`): `ColourTable`, the same in every Chrono program, with a dark
    (`ColourTable::dark()`) and a light (`ColourTable::light()`) table, read from the UI theme files
    `art/ui-themes/dark.ini` and `art/ui-themes/light.ini` built into the library.
-   1. 14 base colours (`BaseColour`): background, surface, raised, text, text_muted, text_disabled, line, line_soft,
-      accent, link, visited, warning, danger, black.
+   1. 19 base colours (`BaseColour`): shadow, surface, background, raised, gradient_top, gradient_bottom, line_soft,
+      line, line_strong, text_disabled, text_muted, text, accent, link, visited, warning, critical, information,
+      question.
    2. 51 roles (`ColourRole`) in 14 groups: window, settings group, text, selection and focus, button, field and list,
       list header, tooltip and menu, scroll bar, slider, tick box and radio, icon, messages and keys, and Qt's 3D
       edges. Each

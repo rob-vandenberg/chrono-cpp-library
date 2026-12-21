@@ -41,9 +41,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// theme_painter.cpp 3.1.45
+// theme_painter.cpp 3.1.46
 
 // --- Version history ----------------------------------------------------
+// v3.1.46: A tick box and a radio button in the colours of their state (D-035)
 // v3.1.45: A grey selected row is flat, without a border (D-034)
 // v3.1.38: A disabled button or dropdown in the disabled border (D-026)
 // v3.1.37: The busy progress bar drawn by us: a block in the selection colour that moves
@@ -257,19 +258,46 @@ bool paintShapedFrame(const ColourTable& colours, const QStyleOption& option, QP
     return true;
 }
 
+// The colours of one state of a tick box or a radio button. The mark of a state without one is not used.
+struct IndicatorColours {
+    ColourRole mark;
+    ColourRole background;
+    ColourRole border;
+};
+
+IndicatorColours indicatorColours(bool round, bool on, bool isEnabled)
+{
+    using enum ColourRole;
+    if (round) {
+        if (isEnabled)
+            return on ? IndicatorColours{RadioOnMark, RadioOnBackground, RadioOnBorder}
+                      : IndicatorColours{RadioOnMark, RadioOffBackground, RadioOffBorder};
+        return on ? IndicatorColours{RadioOnDisabledMark, RadioOnDisabledBackground, RadioOnDisabledBorder}
+                  : IndicatorColours{RadioOnDisabledMark, RadioOffDisabledBackground, RadioOffDisabledBorder};
+    }
+    if (isEnabled)
+        return on ? IndicatorColours{TickOnMark, TickOnBackground, TickOnBorder}
+                  : IndicatorColours{TickOnMark, TickOffBackground, TickOffBorder};
+    return on ? IndicatorColours{TickOnDisabledMark, TickOnDisabledBackground, TickOnDisabledBorder}
+              : IndicatorColours{TickOnDisabledMark, TickOffDisabledBackground, TickOffDisabledBorder};
+}
+
 void paintIndicator(const ColourTable& colours, QStyle::PrimitiveElement element, const QStyleOption& option, QPainter& painter)
 {
     const RealPixels real(painter, option.rect);
     const QRectF outline = real.outline();
     const bool round = element == QStyle::PE_IndicatorRadioButton;
-    painter.setPen(QPen(colours.colour(ColourRole::IndicatorBorder), 1));
-    painter.setBrush(colours.colour(ColourRole::IndicatorInside));
+    // Partly ticked has the colours of ticked.
+    const bool on = (option.state & (QStyle::State_On | QStyle::State_NoChange)) != 0;
+    const IndicatorColours state = indicatorColours(round, on, enabled(option));
+    painter.setPen(QPen(colours.colour(state.border), 1));
+    painter.setBrush(colours.colour(state.background));
     if (round) {
         painter.drawEllipse(outline);
     } else {
         painter.drawRoundedRect(outline, scaledSize(indicatorRounding), scaledSize(indicatorRounding));
     }
-    const QColor mark = enabled(option) ? colours.colour(ColourRole::IndicatorMark) : colours.colour(ColourRole::TextDisabled);
+    const QColor mark = colours.colour(state.mark);
     const QRectF inside = QRectF(real.rect());
     if (round) {
         if ((option.state & QStyle::State_On) != 0) {

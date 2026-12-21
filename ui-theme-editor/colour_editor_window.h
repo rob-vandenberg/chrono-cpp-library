@@ -38,9 +38,10 @@ class QUndoStack;
 class QToolButton;
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.h 3.1.45
+// colour_editor_window.h 3.1.46
 
 // --- Version history ----------------------------------------------------
+// v3.1.46: addColumnNames (D-035)
 // v3.1.45: addRoleRow takes a RoleRow (D-034)
 // v3.1.43: The file name in the title; the code names and "follows …" can be hidden (D-032)
 // v3.1.36: showElement: the clicked element's name in the title; only its part framed
@@ -116,6 +117,8 @@ private:
     chrono::ColourTable& edited();
     void showGroup(int group);
     void addBaseRow(QGridLayout* grid, int row, chrono::BaseColour base);
+    // The names of the patch columns the rows use, on one line above them.
+    void addColumnNames(int row, const QList<RoleRow>& rows);
     void addRoleRow(int row, const RoleRow& roleRow);
     void changed();
     void changedByHand();

@@ -70,3 +70,5 @@ Append-only: one entry per finished task.
 47. 2026-12-21, 3.1.45: Grey selected rows are flat; SelectedBorder and HoverBorder removed. New roles HeaderText,
     HeaderAlternateText, HeaderAlternateTop and HeaderAlternateBottom; the editor's rows Header, Header alternate and
     Border; the sample header toggle is on or off; the section Icons and glyphs (D-034).
+48. 2026-12-21, 3.1.46: Twenty roles for the eight states of radio buttons and tick boxes in place of IndicatorBorder,
+    IndicatorInside and IndicatorMark; the base colour LineStrong; a third column, Border, in the editor (D-035).

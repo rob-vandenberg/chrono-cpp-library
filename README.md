@@ -194,7 +194,7 @@ library's translation, and the names of days and months) and kept for the next s
 ## Moving to library 3 (the colour table)
 
 Library 3 replaces the 51 named colours of library 2 with a colour table ([look and scaling](docs/look-and-scaling.md)):
-14 base colours, and 51 roles that are each a base colour or a shade of one. A program on library 2 changes these
+19 base colours, and 51 roles that are each a base colour or a shade of one. A program on library 2 changes these
 lines:
 
 1. `#include "chrono/look/theme.h"` stays for `Theme` and `useTheme`; add `#include "chrono/look/colour_table.h"`
@@ -236,8 +236,9 @@ lines:
 | `MenuBase` | `MenuBackground` |
 | `ScrollbarGroove`, `ScrollbarHandle`, `ScrollbarHandleHover` | the same |
 | `SliderGroove`, `SliderFill`, `SliderHandle`, `SliderTick` | the same |
-| `IndicatorBorder`, `IndicatorMark` | the same |
-| `IndicatorFill` | `IndicatorInside` |
+| `IndicatorBorder` | one per state: `RadioOffBorder`, `RadioOnBorder`, `TickOffBorder`, `TickOnBorder`, and the same with `Disabled` before `Border` (3.1.46) |
+| `IndicatorMark` | `RadioOnMark`, `TickOnMark`; disabled: `RadioOnDisabledMark`, `TickOnDisabledMark` (3.1.46) |
+| `IndicatorFill` | one per state, like the borders, with `Background` (3.1.46) |
 | `Icon` | the same |
 | `Danger` | `MessageDanger` |
 | `Light`, `Midlight`, `Mid`, `Dark`, `Shadow` | `EdgeLight`, `EdgeMidlight`, `EdgeMid`, `EdgeDark`, `EdgeShadow` |

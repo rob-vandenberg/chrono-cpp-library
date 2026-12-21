@@ -28,9 +28,11 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// colour_table.h 3.1.45
+// colour_table.h 3.1.46
 
 // --- Version history ----------------------------------------------------
+// v3.1.46: The base colour LineStrong; the mark, background and border of each state of a tick box and radio
+//          button, in place of the three Indicator roles (D-035)
 // v3.1.45: HeaderText, HeaderAlternateText, HeaderAlternateTop and HeaderAlternateBottom; SelectedBorder and HoverBorder
 //          removed (D-034)
 // v3.1.44: The text of fields and the text of lists are separate roles, FieldText and ListText (D-033)
@@ -60,6 +62,7 @@ enum class BaseColour {
     GradientBottom,
     LineSoft,
     Line,
+    LineStrong,
     TextDisabled,
     TextMuted,
     Text,
@@ -149,10 +152,27 @@ enum class ColourRole {
     SliderFill,
     SliderHandle,
     SliderTick,
-    // Tick box and radio
-    IndicatorBorder,
-    IndicatorInside,
-    IndicatorMark,
+    // Tick box and radio button: the mark, the background and the border of each state. A partly ticked box is On.
+    RadioOffBackground,
+    RadioOffBorder,
+    RadioOnMark,
+    RadioOnBackground,
+    RadioOnBorder,
+    RadioOffDisabledBackground,
+    RadioOffDisabledBorder,
+    RadioOnDisabledMark,
+    RadioOnDisabledBackground,
+    RadioOnDisabledBorder,
+    TickOffBackground,
+    TickOffBorder,
+    TickOnMark,
+    TickOnBackground,
+    TickOnBorder,
+    TickOffDisabledBackground,
+    TickOffDisabledBorder,
+    TickOnDisabledMark,
+    TickOnDisabledBackground,
+    TickOnDisabledBorder,
     // Icon
     Icon,
     // Messages

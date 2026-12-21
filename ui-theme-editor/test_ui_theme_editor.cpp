@@ -100,9 +100,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.45
+// test_ui_theme_editor.cpp 3.1.46
 
 // --- Version history ----------------------------------------------------
+// v3.1.46: The rows of a tick box and a radio button per state, and the click finder (D-035)
 // v3.1.45: The List header rows, the header text and the toggle that is on or off; flat grey rows (D-034)
 // v3.1.44: The text of fields and of lists are two rows; the click finder gives each its own (D-033)
 // v3.1.43: Base colour patches in one column; the file name in the title; Show code names and Show "follows …"; the
@@ -256,6 +257,8 @@ private slots:
     void inCellModeEachCellHasItsOwnState();
     void theListHeaderHasThreeRows();
     void theHeaderToggleIsOnOrOff();
+    void aTickBoxAndARadioButtonHaveARowPerState();
+    void aClickOnATickBoxFramesTheStateAfterIt();
     void aClickShowsOneViewOfEveryRowTheItemUses();
     void resetDefaultsPutsBackTheLoadedOrBuiltInTheme();
     void undoAndRedoStepThroughTheChanges();
@@ -510,7 +513,8 @@ void TestUiThemeEditor::aClickShowsTheColoursOfTheElement()
     QTest::mouseClick(tick, Qt::LeftButton, {}, QPoint(tick->height() / 2, tick->height() / 2));
     QCOMPARE(tick->isChecked(), !ticked);
     QVERIFY(editor.showsClickedItem());
-    QVERIFY(isFramed(editor.roleLabel(ColourRole::IndicatorMark)));
+    QVERIFY(isFramed(editor.roleLabel(ticked ? ColourRole::TickOffBackground : ColourRole::TickOnMark)));
+    QVERIFY(!isFramed(editor.roleLabel(ticked ? ColourRole::TickOnMark : ColourRole::TickOffBackground)));
     // The 3-dot menu: in the Settings window's upper right corner, level with the search field; in the main window
     // right of the (i). A click shows its colours and opens its menu.
     auto* settingsMore = settingsWindow.findChild<QToolButton*>(QStringLiteral("more"));
@@ -1353,6 +1357,12 @@ void TestUiThemeEditor::theBaseColoursStandInSixGroups()
     }
     QCOMPARE(messageNames, QStringList({QStringLiteral("Information"), QStringLiteral("Question"),
                                         QStringLiteral("Warning"), QStringLiteral("Critical")}));
+    QStringList lineNames;
+    for (QLabel* label : editor.findChildren<QGroupBox*>().at(1)->findChildren<QLabel*>()) {
+        if (!label->text().startsWith(QLatin1Char('#')))
+            lineNames.append(label->text());
+    }
+    QCOMPARE(lineNames, QStringList({QStringLiteral("Line, soft"), QStringLiteral("Line"), QStringLiteral("Line, strong")}));
     // Base colours have no tick box; the gradient is one row with two patches, top first.
     QVERIFY(editor.findChildren<QCheckBox*>(QStringLiteral("ownColours")).isEmpty());
     QGroupBox* first = editor.findChildren<QGroupBox*>().at(0);
@@ -2136,6 +2146,131 @@ void TestUiThemeEditor::theHeaderToggleIsOnOrOff()
     for (const ColourRole role : off + QList<ColourRole>{ColourRole::HeaderBorder})
         QVERIFY(editor.shownRoles().contains(role));
     QVERIFY(!editor.shownRoles().contains(ColourRole::ButtonText));
+}
+
+void TestUiThemeEditor::aTickBoxAndARadioButtonHaveARowPerState()
+{
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::TickOnMark));
+    QCoreApplication::processEvents();
+    QLabel* columns[3] = {};
+    const QString columnNames[3] = {QStringLiteral("Foreground"), QStringLiteral("Background"), QStringLiteral("Border")};
+    for (QLabel* label : editor.findChildren<QLabel*>()) {
+        for (int i = 0; i < 3; ++i) {
+            if (label->text() == columnNames[i])
+                columns[i] = label;
+        }
+    }
+    QVERIFY(columns[0] != nullptr && columns[1] != nullptr && columns[2] != nullptr);
+    const std::pair<ColourRole, QString> rows[] = {
+        {ColourRole::RadioOffBackground, QStringLiteral("Not selected (RadioOffBackground, RadioOffBorder)")},
+        {ColourRole::RadioOnBackground, QStringLiteral("Selected (RadioOnMark, RadioOnBackground, RadioOnBorder)")},
+        {ColourRole::RadioOffDisabledBackground,
+         QStringLiteral("Not selected disabled (RadioOffDisabledBackground, RadioOffDisabledBorder)")},
+        {ColourRole::RadioOnDisabledBackground,
+         QStringLiteral("Selected disabled (RadioOnDisabledMark, RadioOnDisabledBackground, RadioOnDisabledBorder)")},
+        {ColourRole::TickOffBackground, QStringLiteral("Not ticked (TickOffBackground, TickOffBorder)")},
+        {ColourRole::TickOnBackground, QStringLiteral("Ticked (TickOnMark, TickOnBackground, TickOnBorder)")},
+        {ColourRole::TickOffDisabledBackground,
+         QStringLiteral("Not ticked disabled (TickOffDisabledBackground, TickOffDisabledBorder)")},
+        {ColourRole::TickOnDisabledBackground,
+         QStringLiteral("Ticked disabled (TickOnDisabledMark, TickOnDisabledBackground, TickOnDisabledBorder)")},
+    };
+    int below = -1;
+    for (const auto& [role, title] : rows) {
+        QWidget* name = editor.roleLabel(role);
+        QVERIFY(name != nullptr);
+        QCOMPARE(qobject_cast<QLabel*>(name)->text(), title);
+        QVERIFY(name->y() > below);
+        below = name->y();
+        // The mark, the background and the border, each under its own column; no mark on a "Not ..." row.
+        const bool marked = !title.startsWith(QStringLiteral("Not "));
+        const QList<QPushButton*> patches = patchesBeside(editor, name);
+        QCOMPARE(patches.size(), marked ? 3 : 2);
+        for (int i = 0; i < patches.size(); ++i) {
+            const int column = marked ? i : i + 1;
+            QCOMPARE(patches.at(i)->toolTip(), columnNames[column] + QStringLiteral(" colour"));
+            QVERIFY(qAbs(patches.at(i)->geometry().center().x() - columns[column]->geometry().center().x()) <= 2);
+        }
+        QVERIFY(!tickBoxOf(patches.at(0))->isChecked());
+    }
+    QCOMPARE(editor.findChildren<QCheckBox*>(QStringLiteral("ownColours")).size(), 8);
+    // Any other section has no Border column.
+    editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::ScrollbarGroove));
+    for (const QLabel* label : editor.findChildren<QLabel*>())
+        QVERIFY(label->text() != QStringLiteral("Border"));
+}
+
+void TestUiThemeEditor::aClickOnATickBoxFramesTheStateAfterIt()
+{
+    QWidget window;
+    auto* layout = new QVBoxLayout(&window);
+    auto* tick = new QCheckBox(QStringLiteral("Tick"), &window);
+    auto* three = new QCheckBox(QStringLiteral("Three states"), &window);
+    three->setCheckState(Qt::PartiallyChecked);
+    auto* disabledTick = new QCheckBox(QStringLiteral("Disabled"), &window);
+    disabledTick->setChecked(true);
+    disabledTick->setEnabled(false);
+    auto* radio = new QRadioButton(QStringLiteral("Choice"), &window);
+    auto* list = new QListWidget(&window);
+    auto* row = new QListWidgetItem(QStringLiteral("A row"), list);
+    row->setCheckState(Qt::Unchecked);
+    for (QWidget* one : QList<QWidget*>{tick, three, disabledTick, radio, list})
+        layout->addWidget(one);
+    ColourEditorWindow editor(true);
+    ClickToFind finder(&editor, {&window});
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    const auto framed = [&editor] {
+        QSet<ColourRole> roles;
+        for (int i = static_cast<int>(ColourRole::RadioOffBackground); i <= static_cast<int>(ColourRole::TickOnDisabledBorder); ++i) {
+            if (isFramed(editor.roleLabel(static_cast<ColourRole>(i))))
+                roles.insert(static_cast<ColourRole>(i));
+        }
+        return roles;
+    };
+    const auto click = [](QWidget* box) { QTest::mouseClick(box, Qt::LeftButton, {}, QPoint(box->height() / 2, box->height() / 2)); };
+    const QSet<ColourRole> on{ColourRole::TickOnMark, ColourRole::TickOnBackground, ColourRole::TickOnBorder};
+    const QSet<ColourRole> off{ColourRole::TickOffBackground, ColourRole::TickOffBorder};
+    // A tick box flips; every state of a tick box is listed, none of a radio button.
+    click(tick);
+    QVERIFY(tick->isChecked());
+    QCOMPARE(framed(), on);
+    for (const ColourRole role : {ColourRole::TickOffBackground, ColourRole::TickOffDisabledBorder,
+                                  ColourRole::TickOnDisabledMark, ColourRole::Text, ColourRole::FocusRing})
+        QVERIFY(editor.shownRoles().contains(role));
+    QVERIFY(!editor.shownRoles().contains(ColourRole::RadioOnMark));
+    click(tick);
+    QCOMPARE(framed(), off);
+    // Partly ticked goes on to ticked, then to not ticked, then to partly ticked, in the colours of ticked.
+    click(three);
+    QCOMPARE(three->checkState(), Qt::Checked);
+    QCOMPARE(framed(), on);
+    click(three);
+    QCOMPARE(three->checkState(), Qt::Unchecked);
+    QCOMPARE(framed(), off);
+    click(three);
+    QCOMPARE(three->checkState(), Qt::PartiallyChecked);
+    QCOMPARE(framed(), on);
+    // A disabled one stays as it is.
+    click(disabledTick);
+    QCOMPARE(framed(), (QSet<ColourRole>{ColourRole::TickOnDisabledMark, ColourRole::TickOnDisabledBackground,
+                                         ColourRole::TickOnDisabledBorder}));
+    // A radio button is selected.
+    click(radio);
+    QCOMPARE(framed(), (QSet<ColourRole>{ColourRole::RadioOnMark, ColourRole::RadioOnBackground, ColourRole::RadioOnBorder}));
+    QVERIFY(!editor.shownRoles().contains(ColourRole::TickOnMark));
+    // The tick box of a row; a click beside it leaves it as it is.
+    const QRect place = list->visualItemRect(row);
+    QTest::mouseClick(list->viewport(), Qt::LeftButton, {}, QPoint(place.left() + place.height() / 2, place.center().y()));
+    QCOMPARE(row->checkState(), Qt::Checked);
+    QCOMPARE(framed(), on);
+    QTest::mouseClick(list->viewport(), Qt::LeftButton, {}, QPoint(place.right() - 5, place.center().y()));
+    QCOMPARE(row->checkState(), Qt::Checked);
+    QCOMPARE(framed(), QSet<ColourRole>());
+    QVERIFY(editor.shownRoles().contains(ColourRole::TickOnMark));
 }
 
 void TestUiThemeEditor::aClickShowsOneViewOfEveryRowTheItemUses()

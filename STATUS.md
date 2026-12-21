@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 3.1.45 is pushed: grey selected rows are flat, without a border; a list header has its own text colour, and
+Version 3.1.46 is pushed: a tick box and a radio button have colours of their own in each state, and there is a
+base colour Line, strong for their borders.
+Before it, 3.1.45: grey selected rows are flat, without a border; a list header has its own text colour, and
 alternate colours for a part of it that is switched on.
 Before it, 3.1.44: the text of fields and the text of lists have separate colours, In fields and In lists.
 Before it, 3.1.43: the UI Theme Editor names the theme's file in its title, lines up the base colour patches,

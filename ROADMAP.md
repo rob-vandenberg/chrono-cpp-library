@@ -15,6 +15,7 @@
 4.I. Done: the file name in the editor's title, base colour patches in one column, Show code names and Show "follows …" (3.1.43).
 4.J. Done: separate text colours for fields and for lists (3.1.44).
 4.K. Done: flat grey rows, the header's own text colour and its alternate colours (3.1.45).
+4.L. Done: colours per state for tick boxes and radio buttons, and the base colour Line, strong (3.1.46).
 5. Waiting for the owner: the "Theme" label and the XML/JSON work in the UI Theme Editor.
 6. Waiting for the owner: column resizing in the sample lists, which the owner reports not working.
 7. Later: the Windows twin of the library, set up together with Chrono Text's.

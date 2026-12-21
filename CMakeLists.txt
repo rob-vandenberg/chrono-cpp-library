@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 3.1.45 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 3.1.46 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 3.1.45
+# CMakeLists.txt 3.1.46
 
 # --- Version history ----------------------------------------------------
+# v3.1.46: A tick box and a radio button have colours per state; the base colour Line, strong
 # v3.1.45: Flat grey rows; the header has its own text colour and alternate colours for a part that is switched on
 # v3.1.44: The text of fields and the text of lists have separate colours
 # v3.1.43: The UI Theme Editor names its file and can hide the code names and "follows …"

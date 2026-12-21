@@ -24,9 +24,11 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.cpp 3.1.44
+// ui_theme_file.cpp 3.1.46
 
 // --- Version history ----------------------------------------------------
+// v3.1.46: An older file's indicator_inside, indicator_mark and indicator_border go to the states of a tick box
+//          and a radio button (D-035)
 // v3.1.44: An older file's text_in_fields gives its colour to FieldText and ListText both (D-033)
 // v3.1.26: Base colours and own colours only; an older file's role colour becomes an own colour where it differs
 //          from its base; shades are left alone; colours with opacity, #rrggbbaa
@@ -36,6 +38,9 @@
 namespace chrono {
 
 namespace {
+
+// The key of the one border of tick boxes and radio buttons in a file from before 3.1.46.
+constexpr const char* oldIndicatorBorder = "indicator_border";
 
 struct Line {
     int number;
@@ -120,6 +125,17 @@ QList<ColourRole> rolesOfKey(const QString& key)
 {
     if (key == QLatin1String("text_in_fields"))
         return {ColourRole::FieldText, ColourRole::ListText};
+    // Before 3.1.46 every state of a tick box and a radio button had one background, one mark and one border (D-035).
+    if (key == QLatin1String("indicator_inside"))
+        return {ColourRole::RadioOffBackground, ColourRole::RadioOnBackground, ColourRole::RadioOffDisabledBackground,
+                ColourRole::RadioOnDisabledBackground, ColourRole::TickOffBackground, ColourRole::TickOnBackground,
+                ColourRole::TickOffDisabledBackground, ColourRole::TickOnDisabledBackground};
+    if (key == QLatin1String("indicator_mark"))
+        return {ColourRole::RadioOnMark, ColourRole::TickOnMark};
+    if (key == QLatin1String(oldIndicatorBorder))
+        return {ColourRole::RadioOffBorder, ColourRole::RadioOnBorder, ColourRole::RadioOffDisabledBorder,
+                ColourRole::RadioOnDisabledBorder, ColourRole::TickOffBorder, ColourRole::TickOnBorder,
+                ColourRole::TickOffDisabledBorder, ColourRole::TickOnDisabledBorder};
     if (const std::optional<ColourRole> role = colourRoleFromKey(key))
         return {*role};
     return {};
@@ -176,7 +192,7 @@ bool readUiTheme(const QString& path, ColourTable& table, QString* problem)
     // The file says which roles have an own colour: none but the ones it names.
     for (int i = 0; i < colourRoleCount; ++i)
         table.setColour(static_cast<ColourRole>(i), QColor());
-    // An older file's role colours, set once every base colour is read.
+    // An older file's role colours, set once every base colour is read, where they differ from their base.
     QList<std::pair<ColourRole, QColor>> roleColours;
     for (const Line& line : *lines) {
         // A colour is "kind.name"; program, version and theme have no dot.
@@ -203,8 +219,14 @@ bool readUiTheme(const QString& path, ColourTable& table, QString* problem)
             const std::optional<QColor> colour = colourOf(line.value);
             if (!colour)
                 return wrong(line);
-            for (const ColourRole role : rolesOfKey(name))
-                table.setColour(role, *colour);
+            for (const ColourRole role : rolesOfKey(name)) {
+                // Every older file saved from a built-in theme names the border, also when nobody chose it: it becomes
+                // an own colour only where it differs from Line, strong, like an older file's role colours.
+                if (name == QLatin1String(oldIndicatorBorder))
+                    roleColours.append({role, *colour});
+                else
+                    table.setColour(role, *colour);
+            }
         } else if (kind == QLatin1String("group")) {
             const qsizetype slash = name.indexOf(QLatin1Char('/'));
             const std::optional<QColor> colour = colourOf(line.value);

@@ -25,9 +25,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_file.cpp 3.1.45
+// test_ui_theme_file.cpp 3.1.46
 
 // --- Version history ----------------------------------------------------
+// v3.1.46: The colours of a tick box and a radio button per state, also from an older file (D-035)
 // v3.1.45: The header colours; the row borders of an older file (D-034)
 // v3.1.44: The text of fields and of lists apart (D-033)
 // v3.1.38: The disabled border is saved and read; an older file without it loads
@@ -94,6 +95,8 @@ private slots:
     void theTextOfFieldsAndOfListsAreSavedApart();
     void anOlderFilesTextInFieldsGivesBoth();
     void theRowBordersOfAnOlderFileAreLeftOut();
+    void anOlderFilesTickBoxColoursGoToEveryState();
+    void theTickBoxColoursAreSavedAndRead();
 
 private:
     QTemporaryDir m_folder;
@@ -334,6 +337,78 @@ void TestUiThemeFile::theRowBordersOfAnOlderFileAreLeftOut()
     QVERIFY2(saveUiTheme(again, *loaded, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
     QVERIFY(!read(again).contains("selected_border"));
     QVERIFY(!read(again).contains("hover_border"));
+}
+
+namespace {
+
+// The roles of the states of a tick box and a radio button whose key ends with `end`.
+QList<ColourRole> stateRoles(const QString& end)
+{
+    QList<ColourRole> roles;
+    for (int i = static_cast<int>(ColourRole::RadioOffBackground); i <= static_cast<int>(ColourRole::TickOnDisabledBorder); ++i) {
+        if (chrono::colourRoleKey(static_cast<ColourRole>(i)).endsWith(end))
+            roles.append(static_cast<ColourRole>(i));
+    }
+    return roles;
+}
+
+} // namespace
+
+void TestUiThemeFile::anOlderFilesTickBoxColoursGoToEveryState()
+{
+    // Before 3.1.46 every state had one background, one mark and one border, and there was no Line, strong (D-035).
+    const QString path = m_folder.filePath(QStringLiteral("older-tick-boxes.ini"));
+    QString problem;
+    for (const QByteArray& kind : {QByteArray("own."), QByteArray("role.")}) {
+        write(path, "[ui-theme]\ntheme = dark\n" + kind + "indicator_inside = #102030\n" + kind + "indicator_mark = #102031\n"
+                        + kind + "indicator_border = #102032\n");
+        const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
+        QVERIFY2(loaded.has_value(), qPrintable(problem));
+        const QList<ColourRole> backgrounds = stateRoles(QStringLiteral("_background"));
+        const QList<ColourRole> borders = stateRoles(QStringLiteral("_border"));
+        QCOMPARE(backgrounds.size(), 8);
+        QCOMPARE(borders.size(), 8);
+        for (const ColourRole role : backgrounds)
+            QCOMPARE(loaded->ownColour(role), QColor(0x10, 0x20, 0x30));
+        for (const ColourRole role : borders)
+            QCOMPARE(loaded->ownColour(role), QColor(0x10, 0x20, 0x32));
+        for (const ColourRole role : {ColourRole::RadioOnMark, ColourRole::TickOnMark})
+            QCOMPARE(loaded->ownColour(role), QColor(0x10, 0x20, 0x31));
+        for (const ColourRole role : {ColourRole::RadioOnDisabledMark, ColourRole::TickOnDisabledMark})
+            QVERIFY(!loaded->ownColour(role).isValid());
+    }
+    // The border every file saved from a built-in theme names is nobody's choice: no own colours.
+    for (const bool dark : {true, false}) {
+        write(path, dark ? "[ui-theme]\ntheme = dark\nbase.line = #445566\nown.indicator_border = #8d8f92\n"
+                         : "[ui-theme]\ntheme = light\nbase.line = #445566\nown.indicator_border = #909193\n");
+        const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
+        QVERIFY2(loaded.has_value(), qPrintable(problem));
+        QCOMPARE(loaded->base(BaseColour::LineStrong), dark ? QColor(0x8d, 0x8f, 0x92) : QColor(0x90, 0x91, 0x93));
+        for (const ColourRole role : stateRoles(QStringLiteral("_border")))
+            QVERIFY(!loaded->ownColour(role).isValid());
+    }
+}
+
+void TestUiThemeFile::theTickBoxColoursAreSavedAndRead()
+{
+    ColourTable table = ColourTable::light();
+    table.setBase(BaseColour::LineStrong, QColor(0x01, 0x02, 0x03));
+    const QList<ColourRole> roles = stateRoles(QString());
+    QCOMPARE(roles.size(), 20);
+    int blue = 4;
+    for (const ColourRole role : roles)
+        table.setColour(role, QColor(1, 2, blue++));
+    const QString path = m_folder.filePath(QStringLiteral("tick-boxes.ini"));
+    QString problem;
+    QVERIFY2(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
+    QVERIFY(read(path).contains("base.line_strong = #010203\n"));
+    const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
+    QVERIFY2(loaded.has_value(), qPrintable(problem));
+    QVERIFY(sameTable(*loaded, table));
+    // A border of the colour of Line, strong is an own colour when the file names it itself.
+    table.setColour(ColourRole::TickOnBorder, table.base(BaseColour::LineStrong));
+    QVERIFY2(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
+    QCOMPARE(loadUiTheme(path, &problem)->ownColour(ColourRole::TickOnBorder), QColor(0x01, 0x02, 0x03));
 }
 
 #include "test_ui_theme_file.moc"

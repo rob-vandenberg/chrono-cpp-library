@@ -88,7 +88,7 @@ It builds the library and the editor when needed, then starts with the dark UI t
 
 1. Choose **Dark** or **Light** at the top of the colour editor. Each keeps its own colours while the editor is open;
    the switch shows the other one in the samples.
-2. **Base colours** come first: the 14 colours the theme is made of. Click a colour to choose another one. Every
+2. **Base colours** come first: the 19 colours the theme is made of. Click a colour to choose another one. Every
    role made from it follows. The colour patches of all groups stand in one column.
 3. Every other group holds **roles**: what an element on screen is painted with. Each role is its name and one colour
    patch: click the patch to choose its colour, and the samples change at once. A text with a background of its own
@@ -131,6 +131,11 @@ The section **List header** has three rows: **Header** (its text and the two col
 **Header alternate** (the same for a part of a header that is switched on, such as the expand and collapse button of the
 sample lists after a click) and **Border**. Each has one tick box for the whole row. Unticked, both follow Text and the
 gradient of the base colours (D-034).
+
+The section **Tick box and radio** has a row for each state: Not selected, Selected, Not selected disabled and
+Selected disabled for radio buttons, and Not ticked, Ticked, Not ticked disabled and Ticked disabled for tick boxes. It
+is the one section with a third column of patches, **Border**. Foreground is the dot or the tick, Background the inside.
+A partly ticked box has the colours of Ticked. Unticked, the borders follow the base colour **Line, strong** (D-035).
 
 The six backgrounds are separate roles: Field background (fields, number boxes, text boxes), List row
 background (lists), Sidebar background (the list of sections), Preview background (the preview panel), Menu bar

@@ -23,9 +23,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_colour_table.cpp 3.1.45
+// test_colour_table.cpp 3.1.46
 
 // --- Version history ----------------------------------------------------
+// v3.1.46: The states of a tick box and a radio button; Line, strong (D-035)
 // v3.1.45: The header colours, the same in both kinds; no row borders (D-034)
 // v3.1.38: The disabled border's base
 // v3.1.35: The four backgrounds start different; Group background follows Window background; the bases of their
@@ -82,6 +83,7 @@ private slots:
     void theGroupBackgroundFollowsTheWindowBackground();
     void theRolesFollowTheBasesOfTheirKind();
     void thePaletteBaseIsTheListRowBackground();
+    void everyStateOfATickBoxFollowsTheSameColours();
 };
 
 void TestColourTable::theFourBackgroundsStartDifferent_data()
@@ -287,6 +289,34 @@ void TestColourTable::aSelectedRowStartsGreyInItsOwnColours()
     for (const ColourTable& table : {ColourTable::dark(), ColourTable::light()}) {
         QVERIFY(table.ownColour(ColourRole::HoverFill).isValid());
     }
+}
+
+void TestColourTable::everyStateOfATickBoxFollowsTheSameColours()
+{
+    // Of a tick box and a radio button, in each state: the background, the border and the mark (D-035).
+    for (const char* kind : {"radio", "tick"}) {
+        for (const char* state : {"off", "on", "off_disabled", "on_disabled"}) {
+            const QString start = QStringLiteral("%1_%2_").arg(QLatin1String(kind), QLatin1String(state));
+            const std::optional<ColourRole> background = chrono::colourRoleFromKey(start + QStringLiteral("background"));
+            const std::optional<ColourRole> border = chrono::colourRoleFromKey(start + QStringLiteral("border"));
+            const std::optional<ColourRole> mark = chrono::colourRoleFromKey(start + QStringLiteral("mark"));
+            QVERIFY(background && border);
+            QCOMPARE(baseOf(*background), BaseColour::Surface);
+            QCOMPARE(baseOf(*border), BaseColour::LineStrong);
+            QCOMPARE(mark.has_value(), QByteArray(state).startsWith("on"));
+            if (mark)
+                QCOMPARE(baseOf(*mark), QByteArray(state) == "on" ? BaseColour::Accent : BaseColour::TextDisabled);
+            for (const ColourTable& table : {ColourTable::dark(), ColourTable::light()}) {
+                QVERIFY(!table.ownColour(*background).isValid() && !table.ownColour(*border).isValid());
+                QVERIFY(!mark || !table.ownColour(*mark).isValid());
+            }
+        }
+    }
+    QCOMPARE(baseColourKey(BaseColour::LineStrong), QStringLiteral("line_strong"));
+    QCOMPARE(ColourTable::dark().base(BaseColour::LineStrong), QColor(0x8d, 0x8f, 0x92));
+    QCOMPARE(ColourTable::light().base(BaseColour::LineStrong), QColor(0x90, 0x91, 0x93));
+    for (const char* old : {"indicator_border", "indicator_inside", "indicator_mark"})
+        QVERIFY(!chrono::colourRoleFromKey(QLatin1String(old)));
 }
 
 void TestColourTable::theToolbarAndTheTabsStartOnTodaysColours()

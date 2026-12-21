@@ -25,9 +25,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// colour_names.h 3.1.45
+// colour_names.h 3.1.46
 
 // --- Version history ----------------------------------------------------
+// v3.1.46: A row can have a border (D-035)
 // v3.1.45: RoleRow, rowOf and rowsOf in place of the pairs of roles (D-034)
 // v3.1.35: followedName
 // v3.1.26: The base colour groups; the gradient rows
@@ -59,12 +60,13 @@ std::optional<chrono::BaseColour> pairedBase(chrono::BaseColour top);
 QString roleCodeName(chrono::ColourRole role);
 // A colour drawn on top of something (a text, an icon, a mark), shown in the Foreground column.
 bool isForeground(chrono::ColourRole role);
-// A row of the colour editor: its name, and its colours for the Foreground and the Background column. Two colours in
-// one column are a gradient, its top first.
+// A row of the colour editor: its name, and its colours for the Foreground, the Background and the Border column.
+// Two colours in one column are a gradient, its top first.
 struct RoleRow {
     QString name;
     QList<chrono::ColourRole> foreground;
     QList<chrono::ColourRole> background;
+    QList<chrono::ColourRole> border = {};
 
     // Every role of the row, the foreground first.
     QList<chrono::ColourRole> roles() const;

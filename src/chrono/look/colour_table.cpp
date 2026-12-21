@@ -22,9 +22,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 3.1.45
+// colour_table.cpp 3.1.46
 
 // --- Version history ----------------------------------------------------
+// v3.1.46: The key line_strong, and those of the states of a tick box and radio button (D-035)
 // v3.1.45: The keys header_text, header_alternate_text, header_alternate_top and header_alternate_bottom;
 //          selected_border and hover_border removed (D-034)
 // v3.1.44: The text of fields and the text of lists are separate roles, FieldText and ListText (D-033)
@@ -58,6 +59,7 @@ constexpr std::array<const char*, baseColourCount> baseKeys{
     "gradient_bottom",
     "line_soft",
     "line",
+    "line_strong",
     "text_disabled",
     "text_muted",
     "text",
@@ -130,9 +132,26 @@ constexpr std::array<const char*, colourRoleCount> roleKeys{
     "slider_fill",
     "slider_handle",
     "slider_tick",
-    "indicator_border",
-    "indicator_inside",
-    "indicator_mark",
+    "radio_off_background",
+    "radio_off_border",
+    "radio_on_mark",
+    "radio_on_background",
+    "radio_on_border",
+    "radio_off_disabled_background",
+    "radio_off_disabled_border",
+    "radio_on_disabled_mark",
+    "radio_on_disabled_background",
+    "radio_on_disabled_border",
+    "tick_off_background",
+    "tick_off_border",
+    "tick_on_mark",
+    "tick_on_background",
+    "tick_on_border",
+    "tick_off_disabled_background",
+    "tick_off_disabled_border",
+    "tick_on_disabled_mark",
+    "tick_on_disabled_background",
+    "tick_on_disabled_border",
     "icon",
     "message_danger",
     "key_free",
@@ -202,9 +221,26 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::Accent,
     BaseColour::GradientTop,
     BaseColour::Line,
-    BaseColour::Line,
     BaseColour::Surface,
+    BaseColour::LineStrong,
     BaseColour::Accent,
+    BaseColour::Surface,
+    BaseColour::LineStrong,
+    BaseColour::Surface,
+    BaseColour::LineStrong,
+    BaseColour::TextDisabled,
+    BaseColour::Surface,
+    BaseColour::LineStrong,
+    BaseColour::Surface,
+    BaseColour::LineStrong,
+    BaseColour::Accent,
+    BaseColour::Surface,
+    BaseColour::LineStrong,
+    BaseColour::Surface,
+    BaseColour::LineStrong,
+    BaseColour::TextDisabled,
+    BaseColour::Surface,
+    BaseColour::LineStrong,
     BaseColour::Text,
     BaseColour::Critical,
     BaseColour::Warning,
