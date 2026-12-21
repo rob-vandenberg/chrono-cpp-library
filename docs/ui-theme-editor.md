@@ -137,6 +137,10 @@ Selected disabled for radio buttons, and Not ticked, Ticked, Not ticked disabled
 is the one section with a third column of patches, **Border**. Foreground is the dot or the tick, Background the inside.
 A partly ticked box has the colours of Ticked. Unticked, the borders follow the base colour **Line, strong** (D-035).
 
+The section **Slider** has a row for each part: Slider (Foreground is the filled part, Background the groove), Slider
+handle, Slider handle border, Tick marks and Tick marks alternate, the one larger mark a slider can have. The same five
+follow for a disabled slider; unticked, each follows its enabled row (D-036).
+
 The six backgrounds are separate roles: Field background (fields, number boxes, text boxes), List row
 background (lists), Sidebar background (the list of sections), Preview background (the preview panel), Menu bar
 background and Group background (the settings groups).

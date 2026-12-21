@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 3.1.46 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 3.1.47 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 3.1.46
+# CMakeLists.txt 3.1.47
 
 # --- Version history ----------------------------------------------------
+# v3.1.47: Rows and disabled colours of their own for the parts of a slider
 # v3.1.46: A tick box and a radio button have colours per state; the base colour Line, strong
 # v3.1.45: Flat grey rows; the header has its own text colour and alternate colours for a part that is switched on
 # v3.1.44: The text of fields and the text of lists have separate colours

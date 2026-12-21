@@ -235,7 +235,7 @@ lines:
 | `TooltipText` | the same |
 | `MenuBase` | `MenuBackground` |
 | `ScrollbarGroove`, `ScrollbarHandle`, `ScrollbarHandleHover` | the same |
-| `SliderGroove`, `SliderFill`, `SliderHandle`, `SliderTick` | the same |
+| `SliderGroove`, `SliderFill`, `SliderHandle`, `SliderTick` | the same; the border of the handle is `SliderHandleBorder`, no longer `ButtonBorder` (3.1.47) |
 | `IndicatorBorder` | one per state: `RadioOffBorder`, `RadioOnBorder`, `TickOffBorder`, `TickOnBorder`, and the same with `Disabled` before `Border` (3.1.46) |
 | `IndicatorMark` | `RadioOnMark`, `TickOnMark`; disabled: `RadioOnDisabledMark`, `TickOnDisabledMark` (3.1.46) |
 | `IndicatorFill` | one per state, like the borders, with `Background` (3.1.46) |

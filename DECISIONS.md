@@ -37,3 +37,4 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 33. [D-033](decisions/D-033.md) The text of fields and the text of lists have separate colours
 34. [D-034](decisions/D-034.md) Flat grey rows, and a list header with its own text and alternate colours
 35. [D-035](decisions/D-035.md) The eight states of tick boxes and radio buttons, and the base colour Line, strong
+36. [D-036](decisions/D-036.md) A row for every part of a slider, enabled and disabled

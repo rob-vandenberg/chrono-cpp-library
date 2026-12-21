@@ -28,9 +28,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// colour_table.h 3.1.46
+// colour_table.h 3.1.47
 
 // --- Version history ----------------------------------------------------
+// v3.1.47: The handle border, the alternate tick mark and the disabled colours of a slider (D-036)
 // v3.1.46: The base colour LineStrong; the mark, background and border of each state of a tick box and radio
 //          button, in place of the three Indicator roles (D-035)
 // v3.1.45: HeaderText, HeaderAlternateText, HeaderAlternateTop and HeaderAlternateBottom; SelectedBorder and HoverBorder
@@ -151,7 +152,15 @@ enum class ColourRole {
     SliderGroove,
     SliderFill,
     SliderHandle,
+    SliderHandleBorder,
     SliderTick,
+    SliderTickAlternate,
+    SliderGrooveDisabled,
+    SliderFillDisabled,
+    SliderHandleDisabled,
+    SliderHandleBorderDisabled,
+    SliderTickDisabled,
+    SliderTickAlternateDisabled,
     // Tick box and radio button: the mark, the background and the border of each state. A partly ticked box is On.
     RadioOffBackground,
     RadioOffBorder,

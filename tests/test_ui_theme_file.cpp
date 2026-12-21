@@ -25,9 +25,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_file.cpp 3.1.46
+// test_ui_theme_file.cpp 3.1.47
 
 // --- Version history ----------------------------------------------------
+// v3.1.47: The colours of the parts of a slider (D-036)
 // v3.1.46: The colours of a tick box and a radio button per state, also from an older file (D-035)
 // v3.1.45: The header colours; the row borders of an older file (D-034)
 // v3.1.44: The text of fields and of lists apart (D-033)
@@ -97,6 +98,7 @@ private slots:
     void theRowBordersOfAnOlderFileAreLeftOut();
     void anOlderFilesTickBoxColoursGoToEveryState();
     void theTickBoxColoursAreSavedAndRead();
+    void theSliderColoursAreSavedAndRead();
 
 private:
     QTemporaryDir m_folder;
@@ -409,6 +411,22 @@ void TestUiThemeFile::theTickBoxColoursAreSavedAndRead()
     table.setColour(ColourRole::TickOnBorder, table.base(BaseColour::LineStrong));
     QVERIFY2(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
     QCOMPARE(loadUiTheme(path, &problem)->ownColour(ColourRole::TickOnBorder), QColor(0x01, 0x02, 0x03));
+}
+
+void TestUiThemeFile::theSliderColoursAreSavedAndRead()
+{
+    ColourTable table = ColourTable::dark();
+    int blue = 4;
+    for (int i = static_cast<int>(ColourRole::SliderGroove); i <= static_cast<int>(ColourRole::SliderTickAlternateDisabled); ++i)
+        table.setColour(static_cast<ColourRole>(i), QColor(1, 2, blue++));
+    const QString path = m_folder.filePath(QStringLiteral("slider.ini"));
+    QString problem;
+    QVERIFY2(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
+    QVERIFY(read(path).contains("own.slider_handle_border = "));
+    QVERIFY(read(path).contains("own.slider_tick_alternate_disabled = "));
+    const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
+    QVERIFY2(loaded.has_value(), qPrintable(problem));
+    QVERIFY(sameTable(*loaded, table));
 }
 
 #include "test_ui_theme_file.moc"

@@ -72,3 +72,6 @@ Append-only: one entry per finished task.
     Border; the sample header toggle is on or off; the section Icons and glyphs (D-034).
 48. 2026-12-21, 3.1.46: Twenty roles for the eight states of radio buttons and tick boxes in place of IndicatorBorder,
     IndicatorInside and IndicatorMark; the base colour LineStrong; a third column, Border, in the editor (D-035).
+49. 2026-12-21, 3.1.47: Eight new slider roles: SliderHandleBorder (in place of ButtonBorder), SliderTickAlternate and
+    six disabled ones that follow the enabled ones; ten rows in the editor; "follows" never names the row itself
+    (D-036).

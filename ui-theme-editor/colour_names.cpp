@@ -19,9 +19,10 @@
 #include "colour_names.h"
 
 // --- Version ------------------------------------------------------------
-// colour_names.cpp 3.1.46
+// colour_names.cpp 3.1.47
 
 // --- Version history ----------------------------------------------------
+// v3.1.47: The ten rows of a slider (D-036)
 // v3.1.46: The states of a tick box and a radio button, each on a row with its border; Line, strong (D-035)
 // v3.1.45: The rows Header and Header alternate; no row borders; Icons and glyphs; RoleRow, rowOf and rowsOf (D-034)
 // v3.1.44: The text of fields and the text of lists are separate roles, FieldText and ListText (D-033)
@@ -106,7 +107,15 @@ QString roleCodeName(ColourRole role)
     case ColourRole::SliderGroove: return QStringLiteral("SliderGroove");
     case ColourRole::SliderFill: return QStringLiteral("SliderFill");
     case ColourRole::SliderHandle: return QStringLiteral("SliderHandle");
+    case ColourRole::SliderHandleBorder: return QStringLiteral("SliderHandleBorder");
     case ColourRole::SliderTick: return QStringLiteral("SliderTick");
+    case ColourRole::SliderTickAlternate: return QStringLiteral("SliderTickAlternate");
+    case ColourRole::SliderGrooveDisabled: return QStringLiteral("SliderGrooveDisabled");
+    case ColourRole::SliderFillDisabled: return QStringLiteral("SliderFillDisabled");
+    case ColourRole::SliderHandleDisabled: return QStringLiteral("SliderHandleDisabled");
+    case ColourRole::SliderHandleBorderDisabled: return QStringLiteral("SliderHandleBorderDisabled");
+    case ColourRole::SliderTickDisabled: return QStringLiteral("SliderTickDisabled");
+    case ColourRole::SliderTickAlternateDisabled: return QStringLiteral("SliderTickAlternateDisabled");
     case ColourRole::RadioOffBackground: return QStringLiteral("RadioOffBackground");
     case ColourRole::RadioOffBorder: return QStringLiteral("RadioOffBorder");
     case ColourRole::RadioOnMark: return QStringLiteral("RadioOnMark");
@@ -137,12 +146,19 @@ QString roleCodeName(ColourRole role)
 
 bool isForeground(ColourRole role)
 {
-    // A text, or a mark drawn on top of something: an icon, an arrow, dots, tick marks.
+    // A text, or something drawn on top of something else: an icon, an arrow, dots, a slider's handle and tick marks.
     switch (role) {
     case ColourRole::Icon:
     case ColourRole::PreviewTabArrow:
     case ColourRole::SplitterGrip:
     case ColourRole::SliderTick:
+    case ColourRole::SliderHandle:
+    case ColourRole::SliderHandleBorder:
+    case ColourRole::SliderTickAlternate:
+    case ColourRole::SliderHandleDisabled:
+    case ColourRole::SliderHandleBorderDisabled:
+    case ColourRole::SliderTickDisabled:
+    case ColourRole::SliderTickAlternateDisabled:
         return true;
     default:
         return backgroundOfText(role).has_value();
@@ -162,6 +178,8 @@ const QList<RoleRow>& sharedRows()
         {QStringLiteral("Header alternate"),
          {ColourRole::HeaderAlternateText},
          {ColourRole::HeaderAlternateTop, ColourRole::HeaderAlternateBottom}},
+        {QStringLiteral("Slider"), {ColourRole::SliderFill}, {ColourRole::SliderGroove}},
+        {QStringLiteral("Slider disabled"), {ColourRole::SliderFillDisabled}, {ColourRole::SliderGrooveDisabled}},
         {QStringLiteral("Not selected"), {}, {ColourRole::RadioOffBackground}, {ColourRole::RadioOffBorder}},
         {QStringLiteral("Selected"), {ColourRole::RadioOnMark}, {ColourRole::RadioOnBackground}, {ColourRole::RadioOnBorder}},
         {QStringLiteral("Not selected disabled"), {}, {ColourRole::RadioOffDisabledBackground}, {ColourRole::RadioOffDisabledBorder}},
@@ -264,7 +282,10 @@ QList<RoleGroup> roleGroups()
         {QStringLiteral("Scroll bar"),
          {ColourRole::ScrollbarGroove, ColourRole::ScrollbarHandle, ColourRole::ScrollbarHandleHover}},
         {QStringLiteral("Slider"),
-         {ColourRole::SliderGroove, ColourRole::SliderFill, ColourRole::SliderHandle, ColourRole::SliderTick}},
+         {ColourRole::SliderFill, ColourRole::SliderGroove, ColourRole::SliderHandle,
+          ColourRole::SliderHandleBorder, ColourRole::SliderTick, ColourRole::SliderTickAlternate,
+          ColourRole::SliderFillDisabled, ColourRole::SliderGrooveDisabled, ColourRole::SliderHandleDisabled,
+          ColourRole::SliderHandleBorderDisabled, ColourRole::SliderTickDisabled, ColourRole::SliderTickAlternateDisabled}},
         {QStringLiteral("Tick box and radio"),
          {ColourRole::RadioOffBackground, ColourRole::RadioOffBorder, ColourRole::RadioOnMark, ColourRole::RadioOnBackground,
           ColourRole::RadioOnBorder, ColourRole::RadioOffDisabledBackground, ColourRole::RadioOffDisabledBorder, ColourRole::RadioOnDisabledMark,
@@ -337,10 +358,18 @@ QString roleName(ColourRole role)
     case ColourRole::ScrollbarGroove: return QStringLiteral("Groove");
     case ColourRole::ScrollbarHandle: return QStringLiteral("Handle");
     case ColourRole::ScrollbarHandleHover: return QStringLiteral("Handle under the mouse");
-    case ColourRole::SliderGroove: return QStringLiteral("Groove");
-    case ColourRole::SliderFill: return QStringLiteral("Filled part");
-    case ColourRole::SliderHandle: return QStringLiteral("Handle");
+    case ColourRole::SliderFill: return QStringLiteral("Slider foreground");
+    case ColourRole::SliderGroove: return QStringLiteral("Slider background");
+    case ColourRole::SliderHandle: return QStringLiteral("Slider handle");
+    case ColourRole::SliderHandleBorder: return QStringLiteral("Slider handle border");
     case ColourRole::SliderTick: return QStringLiteral("Tick marks");
+    case ColourRole::SliderTickAlternate: return QStringLiteral("Tick marks alternate");
+    case ColourRole::SliderFillDisabled: return QStringLiteral("Slider foreground disabled");
+    case ColourRole::SliderGrooveDisabled: return QStringLiteral("Slider background disabled");
+    case ColourRole::SliderHandleDisabled: return QStringLiteral("Slider handle disabled");
+    case ColourRole::SliderHandleBorderDisabled: return QStringLiteral("Slider handle border disabled");
+    case ColourRole::SliderTickDisabled: return QStringLiteral("Tick marks disabled");
+    case ColourRole::SliderTickAlternateDisabled: return QStringLiteral("Tick marks alternate disabled");
     case ColourRole::RadioOffBackground: return QStringLiteral("Not selected background");
     case ColourRole::RadioOffBorder: return QStringLiteral("Not selected border");
     case ColourRole::RadioOnMark: return QStringLiteral("Selected mark");
@@ -371,7 +400,9 @@ QString roleName(ColourRole role)
 
 QString followedName(ColourRole role)
 {
-    // The role's name with its group's in front, as it reads on its own: "Window background".
+    // The name of its row; a name that only reads in its group has the group's in front: "Window background".
+    if (role != ColourRole::WindowBackground && role != ColourRole::TextDisabled)
+        return rowOf(role).name;
     for (const RoleGroup& group : roleGroups()) {
         if (group.roles.contains(role))
             return group.name + u' ' + roleName(role).toLower();

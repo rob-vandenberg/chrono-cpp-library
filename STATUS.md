@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 3.1.46 is pushed: a tick box and a radio button have colours of their own in each state, and there is a
+Version 3.1.47 is pushed: the handle border, the larger tick mark and every part of a disabled slider have
+colours of their own.
+Before it, 3.1.46: a tick box and a radio button have colours of their own in each state, and there is a
 base colour Line, strong for their borders.
 Before it, 3.1.45: grey selected rows are flat, without a border; a list header has its own text colour, and
 alternate colours for a part of it that is switched on.

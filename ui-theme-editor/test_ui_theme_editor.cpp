@@ -100,9 +100,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.46
+// test_ui_theme_editor.cpp 3.1.47
 
 // --- Version history ----------------------------------------------------
+// v3.1.47: The ten rows of a slider, and the click finder (D-036)
 // v3.1.46: The rows of a tick box and a radio button per state, and the click finder (D-035)
 // v3.1.45: The List header rows, the header text and the toggle that is on or off; flat grey rows (D-034)
 // v3.1.44: The text of fields and of lists are two rows; the click finder gives each its own (D-033)
@@ -259,6 +260,8 @@ private slots:
     void theHeaderToggleIsOnOrOff();
     void aTickBoxAndARadioButtonHaveARowPerState();
     void aClickOnATickBoxFramesTheStateAfterIt();
+    void aSliderHasTenRows();
+    void aClickOnASliderShowsTheColoursOfItsState();
     void aClickShowsOneViewOfEveryRowTheItemUses();
     void resetDefaultsPutsBackTheLoadedOrBuiltInTheme();
     void undoAndRedoStepThroughTheChanges();
@@ -2273,6 +2276,78 @@ void TestUiThemeEditor::aClickOnATickBoxFramesTheStateAfterIt()
     QVERIFY(editor.shownRoles().contains(ColourRole::TickOnMark));
 }
 
+void TestUiThemeEditor::aSliderHasTenRows()
+{
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::SliderFill));
+    QCoreApplication::processEvents();
+    // What each row says it follows; every row but the handle's is unticked in the dark theme.
+    struct Row {
+        ColourRole role;
+        QString title;
+        QString follows;
+    };
+    using enum ColourRole;
+    const Row rows[] = {
+        {SliderFill, QStringLiteral("Slider (SliderFill, SliderGroove)"), QStringLiteral("follows Accent, Line")},
+        {SliderHandle, QStringLiteral("Slider handle (SliderHandle)"), QStringLiteral("follows Gradient top")},
+        {SliderHandleBorder, QStringLiteral("Slider handle border (SliderHandleBorder)"), QStringLiteral("follows Line")},
+        {SliderTick, QStringLiteral("Tick marks (SliderTick)"), QStringLiteral("follows Line")},
+        {SliderTickAlternate, QStringLiteral("Tick marks alternate (SliderTickAlternate)"), QStringLiteral("follows Tick marks")},
+        {SliderFillDisabled, QStringLiteral("Slider disabled (SliderFillDisabled, SliderGrooveDisabled)"),
+         QStringLiteral("follows Slider")},
+        {SliderHandleDisabled, QStringLiteral("Slider handle disabled (SliderHandleDisabled)"), QStringLiteral("follows Slider handle")},
+        {SliderHandleBorderDisabled, QStringLiteral("Slider handle border disabled (SliderHandleBorderDisabled)"),
+         QStringLiteral("follows Slider handle border")},
+        {SliderTickDisabled, QStringLiteral("Tick marks disabled (SliderTickDisabled)"), QStringLiteral("follows Tick marks")},
+        {SliderTickAlternateDisabled, QStringLiteral("Tick marks alternate disabled (SliderTickAlternateDisabled)"),
+         QStringLiteral("follows Tick marks disabled")},
+    };
+    const QList<QLabel*> captions = editor.findChildren<QLabel*>(QStringLiteral("follows"));
+    QCOMPARE(captions.size(), 10);
+    int below = -1;
+    for (int i = 0; i < 10; ++i) {
+        QWidget* name = editor.roleLabel(rows[i].role);
+        QVERIFY(name != nullptr);
+        QCOMPARE(qobject_cast<QLabel*>(name)->text(), rows[i].title);
+        QVERIFY(name->y() > below);
+        below = name->y();
+        QCOMPARE(captions.at(i)->text(), rows[i].follows);
+        const QList<QPushButton*> patches = patchesBeside(editor, name);
+        QCOMPARE(patches.size(), i % 5 == 0 ? 2 : 1);
+        QCOMPARE(patches.at(0)->toolTip(), QStringLiteral("Foreground colour"));
+        QCOMPARE(tickBoxOf(patches.at(0))->isChecked(), rows[i].role == SliderHandle);
+    }
+}
+
+void TestUiThemeEditor::aClickOnASliderShowsTheColoursOfItsState()
+{
+    QWidget window;
+    auto* layout = new QVBoxLayout(&window);
+    auto* slider = new QSlider(Qt::Horizontal, &window);
+    auto* disabled = new QSlider(Qt::Horizontal, &window);
+    disabled->setEnabled(false);
+    layout->addWidget(slider);
+    layout->addWidget(disabled);
+    ColourEditorWindow editor(true);
+    ClickToFind finder(&editor, {&window});
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    using enum ColourRole;
+    const auto shown = [&editor] {
+        const QList<ColourRole> roles = editor.shownRoles();
+        return QSet<ColourRole>(roles.begin(), roles.end());
+    };
+    QTest::mouseClick(slider, Qt::LeftButton);
+    QCOMPARE(shown(), (QSet<ColourRole>{SliderFill, SliderGroove, SliderHandle, SliderHandleBorder, SliderTick,
+                                        SliderTickAlternate, FocusRing}));
+    QTest::mouseClick(disabled, Qt::LeftButton);
+    QCOMPARE(shown(), (QSet<ColourRole>{SliderFillDisabled, SliderGrooveDisabled, SliderHandleDisabled,
+                                        SliderHandleBorderDisabled, SliderTickDisabled, SliderTickAlternateDisabled}));
+}
+
 void TestUiThemeEditor::aClickShowsOneViewOfEveryRowTheItemUses()
 {
     ColourEditorWindow editor(true);
@@ -2428,11 +2503,12 @@ void TestUiThemeEditor::ctrlATicksAndCtrlShiftAUnticksTheRowsShown()
     for (const ColourRole role : scroll)
         QVERIFY(!editor.colours().ownColour(role).isValid());
     // In the view of a clicked item too.
-    editor.showRoles({ColourRole::SliderGroove, ColourRole::Text});
+    editor.showRoles({ColourRole::SliderGroove, ColourRole::Text});  // the groove's row holds the filled part too
     press(editor, Qt::Key_A, Qt::ControlModifier);
     QVERIFY(editor.colours().ownColour(ColourRole::SliderGroove).isValid());
     QVERIFY(editor.colours().ownColour(ColourRole::Text).isValid());
-    QVERIFY(!editor.colours().ownColour(ColourRole::SliderFill).isValid());
+    QVERIFY(editor.colours().ownColour(ColourRole::SliderFill).isValid());
+    QVERIFY(!editor.colours().ownColour(ColourRole::SliderTick).isValid());
     // Nothing in the base colours.
     const ColourTable before = editor.colours();
     editor.findChild<QListWidget*>()->setCurrentRow(0);

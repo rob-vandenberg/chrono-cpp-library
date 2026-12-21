@@ -51,9 +51,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 3.1.46
+// colour_editor_window.cpp 3.1.47
 
 // --- Version history ----------------------------------------------------
+// v3.1.47: "follows" names the row followed, never the row itself (D-036)
 // v3.1.46: A third column, Border, for the states of a tick box and a radio button (D-035)
 // v3.1.45: The rows come from RoleRow, a text and a gradient behind it on one row (D-034)
 // v3.1.43: Base colour patches in one column; the file name in the title; code names and "follows …" can be hidden, the code names then in a tooltip a click copies (D-032)
@@ -842,7 +843,10 @@ void ColourEditorWindow::addRoleRow(int row, const RoleRow& roleRow)
     for (const ColourRole one : rowRoles) {
         codes.append(roleCodeName(one));
         // A role that follows another role names that role, any other its base colour.
-        const std::optional<ColourRole> followed = chrono::roleFollowed(one);
+        std::optional<ColourRole> followed = chrono::roleFollowed(one);
+        // Following another colour of this row, it follows what that one does.
+        while (followed && rowRoles.contains(*followed))
+            followed = chrono::roleFollowed(*followed);
         const QString source = followed ? followedName(*followed) : baseColourName(chrono::baseOf(one));
         if (!follows.contains(source))
             follows.append(source);

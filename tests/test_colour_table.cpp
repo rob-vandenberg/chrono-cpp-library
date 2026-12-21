@@ -23,9 +23,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_colour_table.cpp 3.1.46
+// test_colour_table.cpp 3.1.47
 
 // --- Version history ----------------------------------------------------
+// v3.1.47: The parts of a slider (D-036)
 // v3.1.46: The states of a tick box and a radio button; Line, strong (D-035)
 // v3.1.45: The header colours, the same in both kinds; no row borders (D-034)
 // v3.1.38: The disabled border's base
@@ -84,6 +85,7 @@ private slots:
     void theRolesFollowTheBasesOfTheirKind();
     void thePaletteBaseIsTheListRowBackground();
     void everyStateOfATickBoxFollowsTheSameColours();
+    void thePartsOfASliderFollowEachOther();
 };
 
 void TestColourTable::theFourBackgroundsStartDifferent_data()
@@ -221,9 +223,13 @@ void TestColourTable::aRoleAloneChangesOnlyItself()
     for (const ColourRole role : everyRole()) {
         ColourTable changed = before;
         changed.setColour(role, unusual);
-        // Only the role itself changes, and a role that follows it without an own colour (Group background).
+        // Only the role itself changes, and a role that follows it without an own colour (Group background), also by way
+        // of another one (the disabled filled part of a slider).
         for (const ColourRole other : everyRole()) {
-            const bool follows = chrono::roleFollowed(other) == role && !before.ownColour(other).isValid();
+            std::optional<ColourRole> source = other;
+            while (source && source != role)
+                source = before.ownColour(*source).isValid() ? std::nullopt : chrono::roleFollowed(*source);
+            const bool follows = source == role;
             QCOMPARE(changed.colour(other), other == role || follows ? unusual : before.colour(other));
         }
         // The role keeps its own colour when its base changes, and follows its base (or its role) again once given none.
@@ -317,6 +323,43 @@ void TestColourTable::everyStateOfATickBoxFollowsTheSameColours()
     QCOMPARE(ColourTable::light().base(BaseColour::LineStrong), QColor(0x90, 0x91, 0x93));
     for (const char* old : {"indicator_border", "indicator_inside", "indicator_mark"})
         QVERIFY(!chrono::colourRoleFromKey(QLatin1String(old)));
+}
+
+void TestColourTable::thePartsOfASliderFollowEachOther()
+{
+    using enum ColourRole;
+    QCOMPARE(baseOf(SliderHandleBorder), BaseColour::Line);
+    QCOMPARE(chrono::roleFollowed(SliderHandleBorder), std::nullopt);
+    const std::pair<ColourRole, ColourRole> followers[] = {
+        {SliderTickAlternate, SliderTick},
+        {SliderGrooveDisabled, SliderGroove},
+        {SliderFillDisabled, SliderGrooveDisabled},
+        {SliderHandleDisabled, SliderHandle},
+        {SliderHandleBorderDisabled, SliderHandleBorder},
+        {SliderTickDisabled, SliderTick},
+        {SliderTickAlternateDisabled, SliderTickDisabled},
+    };
+    for (const auto& [role, followed] : followers) {
+        QCOMPARE(chrono::roleFollowed(role), std::optional<ColourRole>(followed));
+        for (ColourTable table : {ColourTable::dark(), ColourTable::light()}) {
+            QVERIFY(!table.ownColour(role).isValid());
+            table.setColour(followed, unusual);
+            QCOMPARE(table.colour(role), unusual);
+        }
+    }
+    // Along the whole chain: the groove's colour reaches the disabled filled part, the marks' the disabled larger mark.
+    ColourTable table = ColourTable::dark();
+    table.setColour(SliderGroove, unusual);
+    table.setColour(SliderTick, Qt::white);
+    QCOMPARE(table.colour(SliderFillDisabled), unusual);
+    QCOMPARE(table.colour(SliderTickAlternateDisabled), QColor(Qt::white));
+    QCOMPARE(colourRoleKey(SliderHandleBorder), QStringLiteral("slider_handle_border"));
+    QCOMPARE(colourRoleKey(SliderTickAlternate), QStringLiteral("slider_tick_alternate"));
+    QCOMPARE(colourRoleKey(SliderTickAlternateDisabled), QStringLiteral("slider_tick_alternate_disabled"));
+    // The light theme's Slider row has both its colours, the filled part the one of Accent.
+    QCOMPARE(ColourTable::light().ownColour(SliderFill), ColourTable::light().base(BaseColour::Accent));
+    QVERIFY(ColourTable::light().ownColour(SliderGroove).isValid());
+    QVERIFY(!ColourTable::dark().ownColour(SliderFill).isValid() && !ColourTable::dark().ownColour(SliderGroove).isValid());
 }
 
 void TestColourTable::theToolbarAndTheTabsStartOnTodaysColours()

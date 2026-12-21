@@ -41,9 +41,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// theme_painter.cpp 3.1.46
+// theme_painter.cpp 3.1.47
 
 // --- Version history ----------------------------------------------------
+// v3.1.47: A slider with its own handle border, larger tick mark and disabled colours (D-036)
 // v3.1.46: A tick box and a radio button in the colours of their state (D-035)
 // v3.1.45: A grey selected row is flat, without a border (D-034)
 // v3.1.38: A disabled button or dropdown in the disabled border (D-026)
@@ -402,6 +403,8 @@ void paintScrollBar(const ColourTable& colours, const QStyle& style, const QStyl
 
 void paintSlider(const ColourTable& colours, const QStyle& style, const QStyleOptionSlider& slider, QPainter& painter, const QWidget* widget)
 {
+    using enum ColourRole;
+    const bool isEnabled = enabled(slider);
     // The groove, its filled part up to the handle, the tick marks and the handle (application-requirements.md,
     // section 9.3 item 3, and the palette's slider_groove, slider_fill, slider_handle and slider_tick).
     const QRect groove = style.subControlRect(QStyle::CC_Slider, &slider, QStyle::SC_SliderGroove, widget);
@@ -416,7 +419,7 @@ void paintSlider(const ColourTable& colours, const QStyle& style, const QStyleOp
         const QRectF track = horizontal ? QRectF(area.left(), middle - thickness / 2, area.width(), thickness)
                                         : QRectF(middle - thickness / 2, area.top(), thickness, area.height());
         painter.setPen(Qt::NoPen);
-        painter.setBrush(colours.colour(ColourRole::SliderGroove));
+        painter.setBrush(colours.colour(isEnabled ? SliderGroove : SliderGrooveDisabled));
         painter.drawRoundedRect(track, thickness / 2, thickness / 2);
         // The filled part, from the start of the groove to the middle of the handle.
         const QRectF realHandle = QRectF(real.map(handle));
@@ -426,7 +429,7 @@ void paintSlider(const ColourTable& colours, const QStyle& style, const QStyleOp
         } else {
             (slider.upsideDown ? filled.setBottom(realHandle.center().y()) : filled.setTop(realHandle.center().y()));
         }
-        painter.setBrush(enabled(slider) ? colours.colour(ColourRole::SliderFill) : colours.colour(ColourRole::SliderGroove));
+        painter.setBrush(colours.colour(isEnabled ? SliderFill : SliderFillDisabled));
         painter.drawRoundedRect(filled, thickness / 2, thickness / 2);
     }
     // The tick marks: one at every tick interval, above (or below) the groove, through the middle of whole pixels.
@@ -444,9 +447,10 @@ void paintSlider(const ColourTable& colours, const QStyle& style, const QStyleOp
         const QVariant larger = widget != nullptr ? widget->property(largerTickProperty) : QVariant();
         const qreal largerExtra = scaledSize(3);
         // Flat ends: exactly as long as the mark, never half a pixel past them (as in Chrono Thumbnails 3.1.152).
-        QPen tickPen(colours.colour(ColourRole::SliderTick), 1);
+        QPen tickPen(colours.colour(isEnabled ? SliderTick : SliderTickDisabled), 1);
         tickPen.setCapStyle(Qt::FlatCap);
-        painter.setPen(tickPen);
+        QPen alternatePen = tickPen;
+        alternatePen.setColor(colours.colour(isEnabled ? SliderTickAlternate : SliderTickAlternateDisabled));
         for (int value = slider.minimum; value <= slider.maximum; value += slider.tickInterval) {
             const qreal x = qFloor(realGroove.left() + realHandle.width() / 2
                                    + QStyle::sliderPositionFromValue(slider.minimum, slider.maximum, value,
@@ -455,6 +459,7 @@ void paintSlider(const ColourTable& colours, const QStyle& style, const QStyleOp
             const bool atAnEnd = value == slider.minimum || value + slider.tickInterval > slider.maximum;
             const qreal mark = atAnEnd ? endLength : length;
             const bool isLarger = larger.isValid() && larger.toInt() == value;
+            painter.setPen(isLarger ? alternatePen : tickPen);
             if ((slider.tickPosition & QSlider::TicksAbove) != 0) {
                 const qreal start = whole.top() + endLength - mark;
                 const qreal end = isLarger ? qMin(whole.top() + endLength + largerExtra, realGroove.top())
@@ -469,12 +474,15 @@ void paintSlider(const ColourTable& colours, const QStyle& style, const QStyleOp
             }
         }
     }
-    // The handle, with a button_border outline.
+    // The handle and its outline.
     {
         const RealPixels real(painter, handle);
         // Its corners rounded by 4 pixels (as in Chrono Thumbnails, changelist DI).
-        fillAndOutline(painter, real.outline(), scaledSize(4), colours.colour(ColourRole::SliderHandle),
-                       hasFocusOrHover(slider) ? colours.colour(ColourRole::FocusRing) : colours.colour(ColourRole::ButtonBorder));
+        fillAndOutline(painter, real.outline(), scaledSize(4),
+                       colours.colour(isEnabled ? SliderHandle : SliderHandleDisabled),
+                       colours.colour(hasFocusOrHover(slider) ? FocusRing
+                                      : isEnabled             ? SliderHandleBorder
+                                                              : SliderHandleBorderDisabled));
     }
 }
 

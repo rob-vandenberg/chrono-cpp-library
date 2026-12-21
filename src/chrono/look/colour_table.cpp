@@ -22,9 +22,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 3.1.46
+// colour_table.cpp 3.1.47
 
 // --- Version history ----------------------------------------------------
+// v3.1.47: The handle border, the alternate tick mark and the disabled colours of a slider (D-036)
 // v3.1.46: The key line_strong, and those of the states of a tick box and radio button (D-035)
 // v3.1.45: The keys header_text, header_alternate_text, header_alternate_top and header_alternate_bottom;
 //          selected_border and hover_border removed (D-034)
@@ -131,7 +132,15 @@ constexpr std::array<const char*, colourRoleCount> roleKeys{
     "slider_groove",
     "slider_fill",
     "slider_handle",
+    "slider_handle_border",
     "slider_tick",
+    "slider_tick_alternate",
+    "slider_groove_disabled",
+    "slider_fill_disabled",
+    "slider_handle_disabled",
+    "slider_handle_border_disabled",
+    "slider_tick_disabled",
+    "slider_tick_alternate_disabled",
     "radio_off_background",
     "radio_off_border",
     "radio_on_mark",
@@ -220,6 +229,14 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::Line,
     BaseColour::Accent,
     BaseColour::GradientTop,
+    BaseColour::Line,
+    BaseColour::Line,
+    BaseColour::Line,
+    BaseColour::Line,
+    BaseColour::Line,
+    BaseColour::GradientTop,
+    BaseColour::Line,
+    BaseColour::Line,
     BaseColour::Line,
     BaseColour::Surface,
     BaseColour::LineStrong,
@@ -362,9 +379,17 @@ void ColourTable::setBase(BaseColour base, const QColor& colour)
 
 std::optional<ColourRole> roleFollowed(ColourRole role)
 {
-    if (role == ColourRole::GroupBackground)
-        return ColourRole::WindowBackground;
-    return std::nullopt;
+    switch (role) {
+    case ColourRole::GroupBackground: return ColourRole::WindowBackground;
+    case ColourRole::SliderTickAlternate: return ColourRole::SliderTick;
+    case ColourRole::SliderGrooveDisabled: return ColourRole::SliderGroove;
+    case ColourRole::SliderFillDisabled: return ColourRole::SliderGrooveDisabled;
+    case ColourRole::SliderHandleDisabled: return ColourRole::SliderHandle;
+    case ColourRole::SliderHandleBorderDisabled: return ColourRole::SliderHandleBorder;
+    case ColourRole::SliderTickDisabled: return ColourRole::SliderTick;
+    case ColourRole::SliderTickAlternateDisabled: return ColourRole::SliderTickDisabled;
+    default: return std::nullopt;
+    }
 }
 
 QColor ColourTable::colour(ColourRole role) const

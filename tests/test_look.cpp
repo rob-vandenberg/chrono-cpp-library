@@ -20,6 +20,7 @@
 #include "chrono/look/scaled_sizes.h"
 #include "chrono/look/scaled_style.h"
 #include "chrono/look/theme.h"
+#include "chrono/look/theme_painter.h"
 #include "chrono/look/window_colours.h"
 #include "chrono/look/toolbar_icon.h"
 #include "chrono/look/underlined_letters.h"
@@ -44,6 +45,8 @@
 #include <QPainter>
 #include <QPushButton>
 #include <QSettings>
+#include <QSlider>
+#include <QStyleOptionSlider>
 #include <QStyleFactory>
 #include <QTemporaryDir>
 #include <QVBoxLayout>
@@ -53,9 +56,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_look.cpp 3.1.46
+// test_look.cpp 3.1.47
 
 // --- Version history ----------------------------------------------------
+// v3.1.47: The colours of the parts of a slider (D-036)
 // v3.1.46: The colours of a tick box and a radio button per state (D-035)
 // v3.1.45: A header is written in its own text colour (D-034)
 // v3.1.38: A disabled button or dropdown has the disabled border
@@ -91,6 +95,7 @@ private slots:
     void aHeaderIsWrittenInItsOwnTextColour();
     void aTickBoxAndARadioButtonHaveColoursPerState();
     void theBuiltInTickBoxesAndRadioButtonsLookAsBefore();
+    void everyPartOfASliderHasItsOwnColour();
     void aBusyProgressBarIsDrawnInItsRolesAndMoves();
     void aDisabledButtonOrDropdownHasTheDisabledBorder();
 
@@ -394,6 +399,85 @@ void TestLook::theBuiltInTickBoxesAndRadioButtonsLookAsBefore()
             QCOMPARE(drawnColours(state, {border, background, mark, disabledMark}), expected);
         }
     }
+}
+
+void TestLook::everyPartOfASliderHasItsOwnColour()
+{
+    // A slider from 0 to 6 at 2, with its larger mark at 5: the groove, the filled part, the handle, its border, the
+    // marks and the larger mark, enabled and disabled (D-036).
+    const auto restore = qScopeGuard([] { useColours(ColourTable::light()); });
+    struct Drawn {
+        QRgb groove, fill, handle, border, tick, firstTick, lastTick, larger;
+    };
+    const auto draw = [](bool enabled) {
+        QSlider slider(Qt::Horizontal);
+        slider.setRange(0, 6);
+        slider.setValue(2);
+        slider.setTickInterval(1);
+        slider.setTickPosition(QSlider::TicksAbove);
+        slider.setProperty(chrono::largerTickProperty, 5);
+        slider.setEnabled(enabled);
+        slider.resize(300, slider.sizeHint().height());
+        QImage image(slider.size(), QImage::Format_ARGB32);
+        image.fill(Qt::cyan);
+        QStyleOptionSlider option;
+        option.initFrom(&slider);
+        option.state &= ~(QStyle::State_HasFocus | QStyle::State_MouseOver);
+        option.subControls = QStyle::SC_All;
+        option.orientation = Qt::Horizontal;
+        option.minimum = 0;
+        option.maximum = 6;
+        option.sliderPosition = 2;
+        option.sliderValue = 2;
+        option.tickPosition = QSlider::TicksAbove;
+        option.tickInterval = 1;
+        const QStyle* style = qApp->style();
+        const QRect groove = style->subControlRect(QStyle::CC_Slider, &option, QStyle::SC_SliderGroove, &slider);
+        const QRect handle = style->subControlRect(QStyle::CC_Slider, &option, QStyle::SC_SliderHandle, &slider);
+        QPainter painter(&image);
+        style->drawComplexControl(QStyle::CC_Slider, &option, &painter, &slider);
+        painter.end();
+        const int middle = QRectF(handle).center().toPoint().y();
+        const auto markAt = [&](int value) {
+            const int x = qFloor(groove.left() + handle.width() / 2.0
+                                 + QStyle::sliderPositionFromValue(0, 6, value, groove.width() - handle.width()));
+            return image.pixel(x, 2);
+        };
+        return Drawn{image.pixel(groove.right() - 10, middle), image.pixel(groove.left() + 10, middle),
+                     image.pixel(handle.center()), image.pixel(handle.left(), middle),
+                     markAt(3), markAt(0), markAt(6), markAt(5)};
+    };
+    const auto drawnAs = [](const Drawn& drawn, const ColourTable& colours, ColourRole groove, ColourRole fill, ColourRole handle,
+                            ColourRole border, ColourRole tick, ColourRole larger) {
+        QCOMPARE(QColor(drawn.groove), colours.colour(groove));
+        QCOMPARE(QColor(drawn.fill), colours.colour(fill));
+        QCOMPARE(QColor(drawn.handle), colours.colour(handle));
+        QCOMPARE(QColor(drawn.border), colours.colour(border));
+        for (const QRgb mark : {drawn.tick, drawn.firstTick, drawn.lastTick})
+            QCOMPARE(QColor(mark), colours.colour(tick));
+        QCOMPARE(QColor(drawn.larger), colours.colour(larger));
+    };
+    using enum ColourRole;
+    // With no colours of the parts' own: as before, a disabled slider in the colours of an enabled one, its filled part
+    // as the rest of the groove.
+    for (const ColourTable& builtIn : {ColourTable::dark(), ColourTable::light()}) {
+        useColours(builtIn);
+        drawnAs(draw(true), builtIn, SliderGroove, SliderFill, SliderHandle, ButtonBorder, SliderTick, SliderTick);
+        drawnAs(draw(false), builtIn, SliderGroove, SliderGroove, SliderHandle, ButtonBorder, SliderTick, SliderTick);
+        if (QTest::currentTestFailed())
+            return;
+    }
+    // Every part another colour.
+    ColourTable colours = ColourTable::dark();
+    int number = 0;
+    for (int i = static_cast<int>(SliderGroove); i <= static_cast<int>(SliderTickAlternateDisabled); ++i) {
+        colours.setColour(static_cast<ColourRole>(i), QColor(20 + 18 * number, 200 - 9 * number, 60 + 13 * number));
+        ++number;
+    }
+    useColours(colours);
+    drawnAs(draw(true), colours, SliderGroove, SliderFill, SliderHandle, SliderHandleBorder, SliderTick, SliderTickAlternate);
+    drawnAs(draw(false), colours, SliderGrooveDisabled, SliderFillDisabled, SliderHandleDisabled, SliderHandleBorderDisabled,
+            SliderTickDisabled, SliderTickAlternateDisabled);
 }
 
 void TestLook::aHeaderIsWrittenInItsOwnTextColour()

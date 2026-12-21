@@ -56,9 +56,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 3.1.46
+// element_roles.cpp 3.1.47
 
 // --- Version history ----------------------------------------------------
+// v3.1.47: A slider lists its own handle border and larger tick mark; a disabled one its disabled colours (D-036)
 // v3.1.46: A tick box and a radio button list every state, the one after the click framed (D-035)
 // v3.1.45: No row borders; a header lists Header text; an element that names its colours can name those to frame (D-034)
 // v3.1.44: The text of fields and the text of lists are separate roles, FieldText and ListText (D-033)
@@ -317,8 +318,14 @@ ClickedElement kindElement(const QWidget* widget, const QPoint& globalPlace)
         roles = {ColourRole::HeaderText, ColourRole::HeaderTop, ColourRole::HeaderBottom, ColourRole::HeaderBorder};
         name = QStringLiteral("Header");
     } else if (qobject_cast<const QAbstractSlider*>(widget) != nullptr) {
-        roles = {ColourRole::SliderGroove, ColourRole::SliderFill,   ColourRole::SliderHandle,
-                 ColourRole::SliderTick,   ColourRole::ButtonBorder, ColourRole::FocusRing};
+        if (widget->isEnabled())
+            roles = {ColourRole::SliderGroove,       ColourRole::SliderFill, ColourRole::SliderHandle,
+                     ColourRole::SliderHandleBorder, ColourRole::SliderTick, ColourRole::SliderTickAlternate,
+                     ColourRole::FocusRing};
+        else
+            roles = {ColourRole::SliderGrooveDisabled,       ColourRole::SliderFillDisabled,
+                     ColourRole::SliderHandleDisabled,       ColourRole::SliderHandleBorderDisabled,
+                     ColourRole::SliderTickDisabled,         ColourRole::SliderTickAlternateDisabled};
         name = QStringLiteral("Slider");
     } else if (qobject_cast<const QCheckBox*>(widget) != nullptr || qobject_cast<const QRadioButton*>(widget) != nullptr) {
         const bool tick = qobject_cast<const QCheckBox*>(widget) != nullptr;
@@ -410,7 +417,9 @@ ClickedElement kindElement(const QWidget* widget, const QPoint& globalPlace)
         // A disabled button or dropdown has a border of its own (D-026).
         if (name == QLatin1String("Button") || name == QLatin1String("Dropdown") || name == QLatin1String("Editable dropdown"))
             useDisabledBorder(roles);
-        add(roles, {ColourRole::TextDisabled});
+        // A slider has no text; its parts have disabled colours of their own (D-036).
+        if (qobject_cast<const QAbstractSlider*>(widget) == nullptr)
+            add(roles, {ColourRole::TextDisabled});
         name = QStringLiteral("Disabled ") + name.left(1).toLower() + name.mid(1);
     }
     return {name, roles, part};
