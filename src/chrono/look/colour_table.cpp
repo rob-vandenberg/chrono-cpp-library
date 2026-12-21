@@ -22,9 +22,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 3.1.38
+// colour_table.cpp 3.1.44
 
 // --- Version history ----------------------------------------------------
+// v3.1.44: The text of fields and the text of lists are separate roles, FieldText and ListText (D-033)
 // v3.1.38: The key disabled_border, base Line soft
 // v3.1.35: The keys sidebar_background, preview_background, group_background, list_row_background and
 //          menu_bar_background; Group background follows Window background; Qt's Base is the list row background;
@@ -82,7 +83,8 @@ constexpr std::array<const char*, colourRoleCount> roleKeys{
     "group_background",
     "group_border",
     "text",
-    "text_in_fields",
+    "field_text",
+    "list_text",
     "text_placeholder",
     "text_secondary",
     "text_disabled",
@@ -150,6 +152,7 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::Raised,
     BaseColour::Background,
     BaseColour::LineSoft,
+    BaseColour::Text,
     BaseColour::Text,
     BaseColour::Text,
     BaseColour::TextMuted,
@@ -378,7 +381,7 @@ QPalette ColourTable::palette() const
         {QPalette::WindowText, ColourRole::Text},
         {QPalette::Base, ColourRole::ListRowBackground},
         {QPalette::AlternateBase, ColourRole::FieldAlternateRow},
-        {QPalette::Text, ColourRole::TextInFields},
+        {QPalette::Text, ColourRole::FieldText},
         {QPalette::PlaceholderText, ColourRole::TextPlaceholder},
         {QPalette::ButtonText, ColourRole::ButtonText},
         {QPalette::BrightText, ColourRole::TextAlarm},
@@ -407,6 +410,14 @@ QPalette ColourTable::palette() const
     for (const QPalette::ColorRole paletteRole : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText})
         palette.setColor(QPalette::Disabled, paletteRole, colour(ColourRole::TextDisabled));
     return palette;
+}
+
+QPalette ColourTable::listPalette() const
+{
+    QPalette lists = palette();
+    lists.setColor(QPalette::Active, QPalette::Text, colour(ColourRole::ListText));
+    lists.setColor(QPalette::Inactive, QPalette::Text, colour(ColourRole::ListText));
+    return lists;
 }
 
 QPalette ColourTable::menuPalette() const

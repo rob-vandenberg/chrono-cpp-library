@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 3.1.43 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 3.1.44 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 3.1.43
+# CMakeLists.txt 3.1.44
 
 # --- Version history ----------------------------------------------------
+# v3.1.44: The text of fields and the text of lists have separate colours
 # v3.1.43: The UI Theme Editor names its file and can hide the code names and "follows …"
 # v3.1.42: A table row in the sample windows is a row
 # v3.1.41: The UI Theme Editor has its own colour picker

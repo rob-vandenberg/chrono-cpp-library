@@ -28,9 +28,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// colour_table.h 3.1.38
+// colour_table.h 3.1.44
 
 // --- Version history ----------------------------------------------------
+// v3.1.44: The text of fields and the text of lists are separate roles, FieldText and ListText (D-033)
 // v3.1.38: DisabledBorder: the border of a disabled button or dropdown (D-026)
 // v3.1.35: SidebarBackground, PreviewBackground, GroupBackground (follows WindowBackground), ListRowBackground,
 //          MenuBarBackground; roleFollowed
@@ -90,7 +91,8 @@ enum class ColourRole {
     GroupBorder,
     // Text
     Text,
-    TextInFields,
+    FieldText,
+    ListText,
     TextPlaceholder,
     TextSecondary,
     TextDisabled,
@@ -217,6 +219,8 @@ public:
     // The palette of a window in these colours, and that of its menus and dropdown lists.
     QPalette palette() const;
     QPalette menuPalette() const;
+    // The palette of a list, a tree or a table: the window's, with the text of lists (D-033).
+    QPalette listPalette() const;
 
     bool operator==(const ColourTable& other) const = default;
 

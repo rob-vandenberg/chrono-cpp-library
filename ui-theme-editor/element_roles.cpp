@@ -56,9 +56,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 3.1.42
+// element_roles.cpp 3.1.44
 
 // --- Version history ----------------------------------------------------
+// v3.1.44: The text of fields and the text of lists are separate roles, FieldText and ListText (D-033)
 // v3.1.42: A click on a table row is named "Table row" (D-031)
 // v3.1.40: The fixed sample tree: its blue row frames Selection; the empty part frames the list background (D-029)
 // v3.1.39: A row, a tab and a menu bar item show all their colours; the state after the click is framed (D-028)
@@ -87,7 +88,7 @@ using Roles = QList<ColourRole>;
 const Roles frameRoles{ColourRole::FrameLight, ColourRole::FrameDark};
 const Roles buttonRoles{ColourRole::ButtonTop,    ColourRole::ButtonBottom, ColourRole::ButtonPressed,
                         ColourRole::ButtonBorder, ColourRole::ButtonText,   ColourRole::FocusRing};
-const Roles fieldRoles{ColourRole::FieldBackground,     ColourRole::TextInFields,  ColourRole::TextPlaceholder,
+const Roles fieldRoles{ColourRole::FieldBackground,     ColourRole::FieldText,     ColourRole::TextPlaceholder,
                        ColourRole::FieldBorder,         ColourRole::FocusRing,     ColourRole::SelectionBackground,
                        ColourRole::SelectionText};
 
@@ -108,7 +109,7 @@ Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place, QString*
     const bool sidebar = view->objectName() == QLatin1String("sections");
     // The sidebar of a window of sections has a background of its own; every other list its rows' background.
     const ColourRole background = sidebar ? ColourRole::SidebarBackground : ColourRole::ListRowBackground;
-    Roles roles{background, ColourRole::TextInFields, ColourRole::ListBorder};
+    Roles roles{background, ColourRole::ListText, ColourRole::ListBorder};
     // A table row is named as such (D-031).
     *name = sidebar                                          ? QStringLiteral("Sidebar")
             : qobject_cast<const QTableView*>(view) != nullptr ? QStringLiteral("Table row")
@@ -149,9 +150,9 @@ Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place, QString*
     if (selected && focused)
         *part = {ColourRole::SelectionBackground, ColourRole::SelectionText};
     else if (selected)
-        *part = {ColourRole::SelectedFill, ColourRole::SelectedBorder, ColourRole::TextInFields};
+        *part = {ColourRole::SelectedFill, ColourRole::SelectedBorder, ColourRole::ListText};
     else
-        *part = {group ? ColourRole::GroupRowBackground : background, ColourRole::TextInFields};
+        *part = {group ? ColourRole::GroupRowBackground : background, ColourRole::ListText};
     return roles;
 }
 

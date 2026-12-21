@@ -25,15 +25,22 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QLineEdit>
+#include <QListWidget>
+#include <QPlainTextEdit>
+#include <QTableWidget>
+#include <QTreeWidget>
 #include <QPushButton>
 #include <QStyleFactory>
 #include <QTest>
 #include <QVBoxLayout>
 
+#include <memory>
+
 // --- Version ------------------------------------------------------------
-// test_window_colours.cpp 3.1.35
+// test_window_colours.cpp 3.1.44
 
 // --- Version history ----------------------------------------------------
+// v3.1.44: The text of fields and of lists apart (D-033)
 // v3.1.35: The palette Base is the list row background
 // v3.0.12: Initial release: a window keeps colours of its own, the others follow the theme
 
@@ -51,6 +58,7 @@ private slots:
     void aDropdownListTakesTheWindowsMenuColours();
     void theOtherWindowsFollowTheTheme();
     void theColoursOfAWindowCanBeChangedAgain();
+    void fieldsAndListsHaveTheirOwnTextColours();
 };
 
 void TestWindowColours::initTestCase()
@@ -146,4 +154,71 @@ void TestWindowColours::theColoursOfAWindowCanBeChangedAgain()
 }
 
 QTEST_MAIN(TestWindowColours)
+namespace {
+
+// The text colour of every kind: fields, lists, trees, tables, and the dropdown list of a dropdown.
+void checkTextColours(QWidget& window, const QColor& fields, const QColor& lists)
+{
+    QLineEdit* field = window.findChild<QLineEdit*>();
+    QPlainTextEdit* box = window.findChild<QPlainTextEdit*>();
+    QComboBox* dropdown = window.findChild<QComboBox*>();
+    dropdown->view()->window()->ensurePolished();
+    dropdown->view()->ensurePolished();
+    QCOMPARE(field->palette().color(QPalette::Text), fields);
+    QCOMPARE(box->palette().color(QPalette::Text), fields);
+    // A dropdown list keeps the menus' colours, and with them the text of fields (D-033).
+    QCOMPARE(dropdown->view()->palette().color(QPalette::Text), fields);
+    for (QAbstractItemView* view : {static_cast<QAbstractItemView*>(window.findChild<QListWidget*>()),
+                                    static_cast<QAbstractItemView*>(window.findChild<QTreeWidget*>()),
+                                    static_cast<QAbstractItemView*>(window.findChild<QTableWidget*>())}) {
+        QCOMPARE(view->palette().color(QPalette::Active, QPalette::Text), lists);
+        QCOMPARE(view->palette().color(QPalette::Inactive, QPalette::Text), lists);
+        // Disabled, a list has the disabled text like every other part.
+        QCOMPARE(view->palette().color(QPalette::Disabled, QPalette::Text), ColourTable::light().colour(ColourRole::TextDisabled));
+    }
+}
+
+QWidget* everyKind()
+{
+    auto* window = new QWidget;
+    auto* layout = new QVBoxLayout(window);
+    layout->addWidget(new QLineEdit);
+    layout->addWidget(new QPlainTextEdit);
+    auto* dropdown = new QComboBox;
+    dropdown->addItem(QStringLiteral("One"));
+    layout->addWidget(dropdown);
+    layout->addWidget(new QListWidget);
+    layout->addWidget(new QTreeWidget);
+    layout->addWidget(new QTableWidget(2, 2));
+    return window;
+}
+
+} // namespace
+
+void TestWindowColours::fieldsAndListsHaveTheirOwnTextColours()
+{
+    ColourTable colours = ColourTable::light();
+    colours.setColour(ColourRole::FieldText, QColor(0x10, 0x20, 0x30));
+    colours.setColour(ColourRole::ListText, QColor(0x40, 0x50, 0x60));
+    // The program's colours.
+    {
+        const std::unique_ptr<QWidget> window(everyKind());
+        useColours(colours);
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window.get()));
+        checkTextColours(*window, QColor(0x10, 0x20, 0x30), QColor(0x40, 0x50, 0x60));
+    }
+    useTheme(Theme::Light);
+    // A window's own colours.
+    const std::unique_ptr<QWidget> window(everyKind());
+    giveOwnColours(window.get(), colours);
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window.get()));
+    checkTextColours(*window, QColor(0x10, 0x20, 0x30), QColor(0x40, 0x50, 0x60));
+    // Followed, both are the base colour Text, as before.
+    QCOMPARE(ColourTable::light().colour(ColourRole::FieldText), ColourTable::light().base(BaseColour::Text));
+    QCOMPARE(ColourTable::light().colour(ColourRole::ListText), ColourTable::light().base(BaseColour::Text));
+    QCOMPARE(ColourTable::dark().colour(ColourRole::ListText), ColourTable::dark().base(BaseColour::Text));
+}
+
 #include "test_window_colours.moc"

@@ -25,9 +25,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_file.cpp 3.1.38
+// test_ui_theme_file.cpp 3.1.44
 
 // --- Version history ----------------------------------------------------
+// v3.1.44: The text of fields and of lists apart (D-033)
 // v3.1.38: The disabled border is saved and read; an older file without it loads
 // v3.1.35: The new backgrounds are saved and read; the header follows the gradient
 // v3.1.28: An older file's base.danger is read as Critical
@@ -89,6 +90,8 @@ private slots:
     void anOlderFileIsRead();
     void theNewBackgroundsAreSavedAndRead();
     void aColourWithOpacityHasItsOpacityLast();
+    void theTextOfFieldsAndOfListsAreSavedApart();
+    void anOlderFilesTextInFieldsGivesBoth();
 
 private:
     QTemporaryDir m_folder;
@@ -279,4 +282,35 @@ void TestUiThemeFile::aColourWithOpacityHasItsOpacityLast()
 }
 
 QTEST_MAIN(TestUiThemeFile)
+void TestUiThemeFile::theTextOfFieldsAndOfListsAreSavedApart()
+{
+    for (const ColourRole role : {ColourRole::FieldText, ColourRole::ListText}) {
+        const ColourRole other = role == ColourRole::FieldText ? ColourRole::ListText : ColourRole::FieldText;
+        ColourTable table = ColourTable::dark();
+        table.setColour(role, QColor(0x12, 0x34, 0x56));
+        const QString path = m_folder.filePath(QStringLiteral("text-apart.ini"));
+        QString problem;
+        QVERIFY2(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
+        const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
+        QVERIFY2(loaded.has_value(), qPrintable(problem));
+        QCOMPARE(loaded->ownColour(role), QColor(0x12, 0x34, 0x56));
+        QVERIFY(!loaded->ownColour(other).isValid());
+        QCOMPARE(loaded->colour(other), loaded->base(BaseColour::Text));
+    }
+}
+
+void TestUiThemeFile::anOlderFilesTextInFieldsGivesBoth()
+{
+    // Before 3.1.44 one role was the text of fields and lists both (D-033).
+    for (const QByteArray& line : {QByteArray("own.text_in_fields = #102030\n"), QByteArray("role.text_in_fields = #102030\n")}) {
+        const QString path = m_folder.filePath(QStringLiteral("older-text.ini"));
+        write(path, "[ui-theme]\ntheme = dark\n" + line);
+        QString problem;
+        const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
+        QVERIFY2(loaded.has_value(), qPrintable(problem));
+        QCOMPARE(loaded->ownColour(ColourRole::FieldText), QColor(0x10, 0x20, 0x30));
+        QCOMPARE(loaded->ownColour(ColourRole::ListText), QColor(0x10, 0x20, 0x30));
+    }
+}
+
 #include "test_ui_theme_file.moc"

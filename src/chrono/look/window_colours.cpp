@@ -19,6 +19,7 @@
 #include "chrono/look/window_colours.h"
 #include "chrono/look/scaled_style.h"
 
+#include <QAbstractItemView>
 #include <QApplication>
 #include <QChildEvent>
 #include <QMenu>
@@ -27,9 +28,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// window_colours.cpp 3.0.12
+// window_colours.cpp 3.1.44
 
 // --- Version history ----------------------------------------------------
+// v3.1.44: A list, a tree or a table has the text colour of lists, ListText (D-033)
 // v3.0.12: New: per-window colours, a window keeps a colour table of its own (decision 272)
 
 namespace chrono {
@@ -86,6 +88,8 @@ private:
             widget->setPalette(colours.palette());
         else if (isMenuOrDropdownList(widget))
             widget->setPalette(colours.menuPalette());
+        else if (qobject_cast<QAbstractItemView*>(widget) != nullptr)
+            widget->setPalette(colours.listPalette());
         widget->installEventFilter(this);
         for (QObject* child : widget->children()) {
             if (auto* childWidget = qobject_cast<QWidget*>(child))

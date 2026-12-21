@@ -100,9 +100,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.43
+// test_ui_theme_editor.cpp 3.1.44
 
 // --- Version history ----------------------------------------------------
+// v3.1.44: The text of fields and of lists are two rows; the click finder gives each its own (D-033)
 // v3.1.43: Base colour patches in one column; the file name in the title; Show code names and Show "follows …"; the
 //          code-name tooltip a click copies; no horizontal scroll bar at 960 px (D-032)
 // v3.1.42: A click on a table row selects the row and shows all its colours (D-031)
@@ -278,6 +279,8 @@ private slots:
     void theTwoTickBoxesAreKeptWithTheEditorsSettings();
     void aClickOnTheCodeNameTooltipCopiesTheCodeNames();
     void withoutCodeNamesAndFollowsNoSectionScrollsSideways();
+    void theTextOfFieldsAndOfListsAreTwoRows();
+    void aClickOnAFieldOrAListShowsItsOwnText();
 
 private:
     QTemporaryDir m_folder;
@@ -902,7 +905,7 @@ void TestUiThemeEditor::aClickOnATableRowSelectsTheRowAndShowsAllItsColours()
     // The same click shows every colour of the row, the state after the click framed.
     QVERIFY(editor.showsClickedItem());
     QCOMPARE(editor.findChild<QLabel*>(QStringLiteral("clickedItemTitle"))->text(), QStringLiteral("Clicked item: Table row"));
-    for (const ColourRole role : {ColourRole::ListRowBackground, ColourRole::TextInFields, ColourRole::HoverFill,
+    for (const ColourRole role : {ColourRole::ListRowBackground, ColourRole::ListText, ColourRole::HoverFill,
                                   ColourRole::SelectedFill, ColourRole::SelectionBackground, ColourRole::SelectionText})
         QVERIFY(editor.shownRoles().contains(role));
     QVERIFY(isFramed(editor.roleLabel(ColourRole::SelectionBackground)));
@@ -2436,7 +2439,7 @@ void TestUiThemeEditor::aGroupRowATabAndAMenuBarItemShowAllTheirColours()
     const ClickedElement groupRow = elementAt(tree->viewport(), tree->viewport()->mapToGlobal(groupPlace));
     QCOMPARE(groupRow.name, QStringLiteral("Group row"));
     for (const ColourRole role : {ColourRole::GroupRowBackground, ColourRole::HoverFill, ColourRole::SelectedFill,
-                                  ColourRole::SelectionBackground, ColourRole::TextInFields})
+                                  ColourRole::SelectionBackground, ColourRole::ListText})
         QVERIFY(groupRow.roles.contains(role));
     QVERIFY(!groupRow.part.isEmpty());
     // A tab, selected or not: both its states, Selected tab framed.
@@ -2922,6 +2925,58 @@ void TestUiThemeEditor::aClickOnTheCodeNameTooltipCopiesTheCodeNames()
     QHelpEvent again(QEvent::ToolTip, QPoint(4, 4), name->mapToGlobal(QPoint(4, 4)));
     QCoreApplication::sendEvent(name, &again);
     QCOMPARE(CodeNameTip::shown(), nullptr);
+}
+
+void TestUiThemeEditor::theTextOfFieldsAndOfListsAreTwoRows()
+{
+    for (const bool dark : {true, false}) {
+        ColourEditorWindow editor(dark);
+        editor.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&editor));
+        QListWidget* groups = editor.findChild<QListWidget*>();
+        groups->setCurrentRow(groups->row(groups->findItems(QStringLiteral("Text"), Qt::MatchExactly).at(0)));
+        QCoreApplication::processEvents();
+        auto* fields = qobject_cast<QLabel*>(editor.roleLabel(ColourRole::FieldText));
+        auto* lists = qobject_cast<QLabel*>(editor.roleLabel(ColourRole::ListText));
+        QCOMPARE(fields->text(), QStringLiteral("In fields (FieldText)"));
+        QCOMPARE(lists->text(), QStringLiteral("In lists (ListText)"));
+        // In place of the one row, in this order, right under Text.
+        QVERIFY(editor.roleLabel(ColourRole::Text)->y() < fields->y());
+        QVERIFY(fields->y() < lists->y());
+        QVERIFY(lists->y() < editor.roleLabel(ColourRole::TextPlaceholder)->y());
+        // Both unticked, following Text.
+        QVERIFY(!tickBoxOf(patchesBeside(editor, fields).at(0))->isChecked());
+        QVERIFY(!tickBoxOf(patchesBeside(editor, lists).at(0))->isChecked());
+        int followText = 0;
+        for (QLabel* caption : editor.findChildren<QLabel*>(QStringLiteral("follows")))
+            followText += caption->isVisibleTo(&editor) && caption->text() == QStringLiteral("follows Text") ? 1 : 0;
+        QVERIFY(followText >= 3);
+    }
+}
+
+void TestUiThemeEditor::aClickOnAFieldOrAListShowsItsOwnText()
+{
+    QWidget window;
+    auto* layout = new QVBoxLayout(&window);
+    auto* field = new QLineEdit(QStringLiteral("text"));
+    auto* list = new QListWidget;
+    list->addItem(QStringLiteral("One"));
+    auto* tree = new QTreeWidget;
+    tree->addTopLevelItem(new QTreeWidgetItem(QStringList{QStringLiteral("One")}));
+    layout->addWidget(field);
+    layout->addWidget(list);
+    layout->addWidget(tree);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    const QList<ColourRole> ofField = rolesOf(field, field->mapToGlobal(QPoint(5, 5)));
+    QVERIFY(ofField.contains(ColourRole::FieldText));
+    QVERIFY(!ofField.contains(ColourRole::ListText));
+    for (QAbstractItemView* view : {static_cast<QAbstractItemView*>(list), static_cast<QAbstractItemView*>(tree)}) {
+        const QPoint row = view->visualRect(view->model()->index(0, 0)).center();
+        const QList<ColourRole> ofRow = rolesOf(view->viewport(), view->viewport()->mapToGlobal(row));
+        QVERIFY(ofRow.contains(ColourRole::ListText));
+        QVERIFY(!ofRow.contains(ColourRole::FieldText));
+    }
 }
 
 void TestUiThemeEditor::withoutCodeNamesAndFollowsNoSectionScrollsSideways()

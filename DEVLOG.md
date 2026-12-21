@@ -64,3 +64,6 @@ Append-only: one entry per finished task.
     patches stand in one column; "Show code names" and "Show "follows …"" on the General page of its settings
     window, the code names then in a tooltip a click copies (D-032). The Factory Reset button was dropped: the
     settings window's factory reset already does it (owner).
+46. 2026-12-21, 3.1.44: The text of fields and of lists are separate roles, FieldText ("In fields") and ListText ("In
+    lists"), both following Text (D-033). Lists, trees and tables get ListText through their palette; dropdown lists
+    keep the menus' palette and with it FieldText. An older file's text_in_fields gives both.

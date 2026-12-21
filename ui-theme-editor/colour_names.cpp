@@ -19,9 +19,10 @@
 #include "colour_names.h"
 
 // --- Version ------------------------------------------------------------
-// colour_names.cpp 3.1.38
+// colour_names.cpp 3.1.44
 
 // --- Version history ----------------------------------------------------
+// v3.1.44: The text of fields and the text of lists are separate roles, FieldText and ListText (D-033)
 // v3.1.38: Disabled border, in the Button section after Border (D-026)
 // v3.1.35: Sidebar, Preview, Group, List row and Menu bar background; Field background and List alternate row;
 //          followedName
@@ -59,7 +60,8 @@ QString roleCodeName(ColourRole role)
     case ColourRole::SelectedTab: return QStringLiteral("SelectedTab");
     case ColourRole::GroupBorder: return QStringLiteral("GroupBorder");
     case ColourRole::Text: return QStringLiteral("Text");
-    case ColourRole::TextInFields: return QStringLiteral("TextInFields");
+    case ColourRole::FieldText: return QStringLiteral("FieldText");
+    case ColourRole::ListText: return QStringLiteral("ListText");
     case ColourRole::TextPlaceholder: return QStringLiteral("TextPlaceholder");
     case ColourRole::TextSecondary: return QStringLiteral("TextSecondary");
     case ColourRole::TextDisabled: return QStringLiteral("TextDisabled");
@@ -155,9 +157,11 @@ std::optional<ColourRole> backgroundOfText(ColourRole role)
     case ColourRole::TextLink:
     case ColourRole::TextVisited:
         return ColourRole::WindowBackground;
-    case ColourRole::TextInFields:
+    case ColourRole::FieldText:
     case ColourRole::TextPlaceholder:
         return ColourRole::FieldBackground;
+    case ColourRole::ListText:
+        return ColourRole::ListRowBackground;
     // The text of a button, shown on the button's top colour.
     case ColourRole::ButtonText:
         return ColourRole::ButtonTop;
@@ -174,7 +178,7 @@ QList<RoleGroup> roleGroups()
           ColourRole::PreviewBackground, ColourRole::ToolbarBackground, ColourRole::Tab, ColourRole::SelectedTab}},
         {QStringLiteral("Settings group"), {ColourRole::GroupBackground, ColourRole::GroupBorder}},
         {QStringLiteral("Text"),
-         {ColourRole::Text, ColourRole::TextInFields, ColourRole::TextPlaceholder, ColourRole::TextSecondary,
+         {ColourRole::Text, ColourRole::FieldText, ColourRole::ListText, ColourRole::TextPlaceholder, ColourRole::TextSecondary,
           ColourRole::TextDisabled, ColourRole::TextAlarm, ColourRole::TextLink, ColourRole::TextVisited}},
         {QStringLiteral("Selection and focus"),
          {ColourRole::SelectionBackground, ColourRole::SelectionText, ColourRole::FocusRing}},
@@ -220,7 +224,8 @@ QString roleName(ColourRole role)
     case ColourRole::SelectedTab: return QStringLiteral("Selected tab");
     case ColourRole::GroupBorder: return QStringLiteral("Border");
     case ColourRole::Text: return QStringLiteral("Normal");
-    case ColourRole::TextInFields: return QStringLiteral("In fields and lists");
+    case ColourRole::FieldText: return QStringLiteral("In fields");
+    case ColourRole::ListText: return QStringLiteral("In lists");
     case ColourRole::TextPlaceholder: return QStringLiteral("Placeholder");
     case ColourRole::TextSecondary: return QStringLiteral("Secondary (grey)");
     case ColourRole::TextDisabled: return QStringLiteral("Disabled");

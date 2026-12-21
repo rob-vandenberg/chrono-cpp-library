@@ -215,7 +215,7 @@ lines:
 | `Separator` | `WindowSeparator` |
 | `Frame` | `GroupBorder` |
 | `WindowText` | `Text` |
-| `Text` | `TextInFields` |
+| `Text` | `FieldText`, and `ListText` for lists, trees and tables (3.1.44) |
 | `Placeholder` | `TextPlaceholder` |
 | `DisabledText` | `TextDisabled` |
 | `BrightText` | `TextAlarm` (now the danger red) |

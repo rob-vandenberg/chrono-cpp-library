@@ -24,9 +24,10 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.cpp 3.1.26
+// ui_theme_file.cpp 3.1.44
 
 // --- Version history ----------------------------------------------------
+// v3.1.44: An older file's text_in_fields gives its colour to FieldText and ListText both (D-033)
 // v3.1.26: Base colours and own colours only; an older file's role colour becomes an own colour where it differs
 //          from its base; shades are left alone; colours with opacity, #rrggbbaa
 // v3.1.16: Every role saved as a plain colour; a role read as a colour or a shade
@@ -113,6 +114,17 @@ bool isOldShade(const QString& value)
         && (baseColourFromKey(match.captured(1)).has_value() || match.captured(1) == QLatin1String("black"));
 }
 
+// The roles a key of the file names: one, or none for a key this version does not know. Before 3.1.44 one role,
+// text_in_fields, gave its colour to the text of fields and of lists both; it still does (D-033).
+QList<ColourRole> rolesOfKey(const QString& key)
+{
+    if (key == QLatin1String("text_in_fields"))
+        return {ColourRole::FieldText, ColourRole::ListText};
+    if (const std::optional<ColourRole> role = colourRoleFromKey(key))
+        return {*role};
+    return {};
+}
+
 QString themeSection(const ColourTable& table, const QString& program, const QString& version)
 {
     QStringList lines{sectionHeader(),
@@ -180,19 +192,19 @@ bool readUiTheme(const QString& path, ColourTable& table, QString* problem)
                 table.setBase(*base, *colour);
         } else if (kind == QLatin1String("role")) {
             // An older file: a plain colour, or a shade of a base colour, which is left alone.
-            const std::optional<ColourRole> role = colourRoleFromKey(name);
             const std::optional<QColor> colour = colourOf(line.value);
             if (!colour && !isOldShade(line.value))
                 return wrong(line);
-            if (role && colour)
-                roleColours.append({*role, *colour});
+            if (colour) {
+                for (const ColourRole role : rolesOfKey(name))
+                    roleColours.append({role, *colour});
+            }
         } else if (kind == QLatin1String("own")) {
-            const std::optional<ColourRole> role = colourRoleFromKey(name);
             const std::optional<QColor> colour = colourOf(line.value);
             if (!colour)
                 return wrong(line);
-            if (role)
-                table.setColour(*role, *colour);
+            for (const ColourRole role : rolesOfKey(name))
+                table.setColour(role, *colour);
         } else if (kind == QLatin1String("group")) {
             const qsizetype slash = name.indexOf(QLatin1Char('/'));
             const std::optional<QColor> colour = colourOf(line.value);

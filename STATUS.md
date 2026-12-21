@@ -1,6 +1,7 @@
 # Status of Chrono Cpp Library
 
-Version 3.1.43 is pushed: the UI Theme Editor names the theme's file in its title, lines up the base colour patches,
+Version 3.1.44 is pushed: the text of fields and the text of lists have separate colours, In fields and In lists.
+Before it, 3.1.43: the UI Theme Editor names the theme's file in its title, lines up the base colour patches,
 and can hide the code names and the "follows …" texts; a click on the code-name tooltip copies them. Before it, 3.1.42: in the UI Theme Editor a click on a sample table row selects the whole row and shows
 all its colours as a "Table row". Before it, 3.1.41: the UI Theme Editor has its own colour picker, whose HTML field takes #rrggbbaa
 and whose preview box shows the new colour above the old one. Before it, 3.1.40: the tree of the sample main window in the UI Theme Editor is a fixed showcase, with one

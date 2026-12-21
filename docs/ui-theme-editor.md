@@ -122,6 +122,11 @@ both ticked at first and kept with the editor's settings:
 They apply to every section at once, the Clicked item view included, and are kept, put back or restored like the
 page's other settings (D-032).
 
+The text of fields and the text of lists are separate roles in the Text section: **In fields** (FieldText: fields,
+number boxes, text boxes and the dropdown lists) and **In lists** (ListText: lists, trees and tables). Both follow Text
+until one is ticked; an older UI theme file whose "text in fields and lists" had a colour of its own gives that colour
+to both (D-033).
+
 The six backgrounds are separate roles: Field background (fields, number boxes, text boxes), List row
 background (lists), Sidebar background (the list of sections), Preview background (the preview panel), Menu bar
 background and Group background (the settings groups).
