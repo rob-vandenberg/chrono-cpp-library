@@ -44,3 +44,4 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 40. [D-040](decisions/D-040.md) Names without punctuation
 41. [D-041](decisions/D-041.md) A colour for the title of a group
 42. [D-042](decisions/D-042.md) The colours of a pressed and of a disabled button
+43. [D-043](decisions/D-043.md) UI theme files in JSON, and read from XML too

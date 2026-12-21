@@ -96,7 +96,8 @@ It builds the library and the editor when needed, then starts with the dark UI t
    colour on the background it sits on. The patches stand under **Foreground**, **Background** and **Border**, and
    each caption ends with the role's name in the code, e.g. "Tooltip (TooltipText, TooltipBackground)". Hover the
    sample windows to see the hover colours.
-4. **Save...** writes the UI theme to a file of your choice, every role as a plain colour; **Load...** reads one back.
+4. **Save...** writes the UI theme to a `.json` file of your choice; a name without `.json` gets it. **Load...** reads one
+   back, also from an `.xml` file or an older `.ini` file. Such a file is never written over: saving makes a `.json` file.
 5. **Reset Defaults** goes back to the file last loaded, or to the built-in theme when none was loaded. It is greyed
    out while nothing has changed. With changes it first asks "Save the changes to the UI theme before it goes back to
    its defaults?": OK saves first, Discard resets, Cancel does nothing. After it the theme counts as saved, and Undo
@@ -109,7 +110,7 @@ It builds the library and the editor when needed, then starts with the dark UI t
 A role that is unticked follows another: its caption says which, e.g. "Group" says "follows Window, Line
 soft".
 
-The title bar names the file of the theme being edited, e.g. "my-dark-ui-theme.ini - Colours - UI Theme Editor", or
+The title bar names the file of the theme being edited, e.g. "my-dark-ui-theme.json - Colours - UI Theme Editor", or
 "Built-in dark theme" or "Built-in light theme" when its colours come from no file. Dark and Light each remember
 their own file: Load and Save set it.
 
@@ -154,27 +155,55 @@ Main menu and Group background (the settings groups).
 
 ## The UI theme file
 
-A UI theme file is a text file; its UI theme is in a section of its own, so the same file can hold other sections,
-such as an editor theme, which a save keeps:
+A UI theme file is a JSON file. Its UI theme is in a section of its own, so the same file can hold other sections, such as
+an editor theme, which a save keeps:
 
-```ini
-[ui-theme]
-program = Chrono UI Theme Editor
-version = 3.1.14
-theme = dark
-base.accent = #3daee9
-role.button_top = raised +9
-own.focus_ring = #ff0000
+```json
+{
+    "ui-theme": {
+        "base": {
+            "accent": "#3daee9"
+        },
+        "group": {
+            "search/found": "#00ff00"
+        },
+        "own": {
+            "circle_background": "#aabbcc80",
+            "focus_ring": "#ff0000"
+        },
+        "program": "Chrono UI Theme Editor",
+        "theme": "dark",
+        "version": "3.1.50"
+    }
+}
 ```
 
 1. `program` and `version` name the program that saved it; `theme` says dark or light.
-2. `base.<name>` is a base colour; `role.<name>` is a role as a base colour and a percentage.
-3. `own.<name>` is a colour a role was given alone; `group.<group>/<name>` the same for a role of a program's own
-   group.
-4. Names the library does not know are left alone, so a file from a later version still loads. A file with a wrong
-   value is refused, with the number of its line.
+2. `base` holds the base colours, `own` the colours roles were given alone; every other role follows its base colour.
+   `group` is the same for the roles of a program's own group, and is there only when one has a colour of its own.
+3. A colour is `#rrggbb`, or `#rrggbbaa` with its opacity last. The names stand in alphabetical order.
+4. Names the library does not know are left alone, so a file from a later version still loads. A damaged file or a wrong
+   value is refused with a message, and the theme on screen stays as it was.
 
-The library's own dark and light themes are such files: `art/ui-themes/dark.ini` and `art/ui-themes/light.ini`. A
+Two other formats are read, never written; the content of a file says which it is, not its name (D-043).
+
+XML, where `<ui-theme>` may also be the outermost element:
+
+```xml
+<chrono-themes>
+    <ui-theme program="Chrono UI Theme Editor" version="3.1.50" theme="dark">
+        <base name="accent" colour="#3daee9"/>
+        <own name="focus_ring" colour="#ff0000"/>
+        <group name="search/found" colour="#00ff00"/>
+    </ui-theme>
+</chrono-themes>
+```
+
+And the `.ini` files saved before 3.1.50: a section `[ui-theme]` with lines as `base.accent = #3daee9`,
+`own.focus_ring = #ff0000` and `group.search/found = #00ff00`. Older ones also have `role.<name>`, a role as a colour or as
+a base colour and a percentage.
+
+The library's own dark and light themes are such files: `art/ui-themes/dark.json` and `art/ui-themes/light.json`. A
 program reads a file with `loadUiTheme` and shows it with `useColours` ([look and scaling](look-and-scaling.md)).
 
 ## Its classes

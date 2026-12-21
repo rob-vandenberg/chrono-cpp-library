@@ -25,30 +25,38 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.h 3.1.26
+// ui_theme_file.h 3.1.50
 
 // --- Version history ----------------------------------------------------
+// v3.1.50: Saved as JSON; read as JSON, XML and the older files (D-043)
 // v3.1.26: Base colours and own colours only; older files are still read; colours with opacity, #rrggbbaa
 // v3.1.13: New: UI theme files, Load and Save; the built-in themes are such files
 
 namespace chrono {
 
-// A UI theme file is a text file of sections; the UI theme is in its own section, so the file can hold other
-// sections too, such as an editor theme:
+// A UI theme file is a JSON file; the UI theme is in its own section, so the file can hold other sections too, such as
+// an editor theme:
 //
-//   [ui-theme]
-//   program = Chrono UI Theme Editor     the program that saved it
-//   version = 3.1.13                     and its version
-//   theme = dark                         dark or light
-//   base.accent = #3daee9                a base colour
-//   own.focus_ring = #ff0000             a role's own colour; a role without one follows its base colour
-//   own.circle_background = #aabbcc80    any colour may have an opacity, last: 80 is 50%
-//   group.search/found = #00ff00         a colour a role of a program's own group was given alone
+//   {
+//       "ui-theme": {
+//           "program": "Chrono UI Theme Editor",       the program that saved it
+//           "version": "3.1.50",                       and its version
+//           "theme": "dark",                           dark or light
+//           "base": { "accent": "#3daee9" },           the base colours
+//           "own": { "focus_ring": "#ff0000",          a role's own colour; a role without one follows its base colour
+//                    "circle_background": "#aabbcc80" },   any colour may have an opacity, last: 80 is 50%
+//           "group": { "search/found": "#00ff00" }     a colour a role of a program's own group was given alone
+//       }
+//   }
 //
-// Lines starting with # or ; are comments. Names the library does not know are left alone, for later versions.
-// A role has an own colour exactly when the file has an own line for it. Older files hold "role.<name> = #hex" for
-// every role, which becomes an own colour where it differs from the role's base colour, or "role.<name> = base +N",
-// which is left alone: the role follows its base colour.
+// Two other formats are read, never written; the content of a file says which it is, not its name (D-043):
+//   XML:            <ui-theme program="..." version="..." theme="dark"> with <base name="accent" colour="#3daee9"/>, <own .../>
+//                   and <group .../> in it, as the outermost element or inside it
+//   before 3.1.50:  a text file with the section [ui-theme] and lines as "base.accent = #3daee9"; # and ; are comments
+//
+// Names the library does not know are left alone, for later versions. A role has an own colour exactly when the file
+// names one. Older files hold "role.<name> = #hex" for every role, which becomes an own colour where it differs from
+// the role's base colour, or "role.<name> = base +N", which is left alone: the role follows its base colour.
 inline constexpr const char* uiThemeSection = "ui-theme";
 
 // A colour as a UI theme file writes it: "#rrggbb", or "#rrggbbaa" when it is not fully opaque (the opacity last).
@@ -61,7 +69,7 @@ bool readUiTheme(const QString& path, ColourTable& table, QString* problem);
 // The UI theme of the file: the built-in dark or light theme it names, with the file's colours on it.
 std::optional<ColourTable> loadUiTheme(const QString& path, QString* problem);
 
-// Saves the table as the file's UI theme, keeping the file's other sections. False, with the reason in words, when it
+// Saves the table as the file's UI theme, in JSON, keeping the other sections of a JSON file. False, with the reason in words, when it
 // cannot be written; the file is then as it was.
 bool saveUiTheme(const QString& path, const ColourTable& table, const QString& program, const QString& version,
                  QString* problem);

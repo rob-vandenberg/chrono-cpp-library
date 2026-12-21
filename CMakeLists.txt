@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 3.1.49 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 3.1.50 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
 # CMakeLists.txt 3.1.49
 
 # --- Version history ----------------------------------------------------
+# v3.1.50: UI theme files are saved as JSON, and read as JSON, XML and the older .ini
 # v3.1.49: Group title, the pressed and disabled colours of a button; the UI Theme Editor: a box per element, About
 # v3.1.48: Text colours of their own for the menu bar, and for menus and dropdown lists
 # v3.1.47: Rows and disabled colours of their own for the parts of a slider
@@ -88,6 +89,9 @@ add_library(chrono_cpp STATIC
     src/chrono/look/underlined_letters.cpp
     src/chrono/look/colour_table.cpp
     src/chrono/look/ui_theme_file.cpp
+    src/chrono/look/ui_theme_ini.cpp
+    src/chrono/look/ui_theme_json.cpp
+    src/chrono/look/ui_theme_xml.cpp
     src/chrono/look/busy_progress.cpp
     src/chrono/look/role_background.cpp
     src/chrono/look/window_colours.cpp
@@ -169,7 +173,7 @@ qt_add_resources(chrono_cpp chrono_cpp_icons PREFIX "/chrono" BASE art
     art/icons-light/view-list.svg)
 # The built-in UI themes, as UI theme files
 qt_add_resources(chrono_cpp chrono_cpp_ui_themes PREFIX "/chrono" BASE art
-    FILES art/ui-themes/dark.ini art/ui-themes/light.ini)
+    FILES art/ui-themes/dark.json art/ui-themes/light.json)
 qt_add_resources(chrono_cpp chrono_cpp_fonts PREFIX "/"
     FILES fonts/NotoSans-Regular.ttf fonts/NotoSans-Bold.ttf fonts/NotoSansMono-Regular.ttf)
 

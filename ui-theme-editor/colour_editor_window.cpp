@@ -55,9 +55,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 3.1.49
+// colour_editor_window.cpp 3.1.50
 
 // --- Version history ----------------------------------------------------
+// v3.1.50: Themes are saved as .json; Load also offers .xml and .ini (D-043)
 // v3.1.49: A box per element in every section, with its own column names (D-039); the label "Theme:"
 // v3.1.47: "follows" names the row followed, never the row itself (D-036)
 // v3.1.46: A third column, Border, for the states of a tick box and a radio button (D-035)
@@ -1009,6 +1010,22 @@ void ColourEditorWindow::addRoleRow(QGridLayout* grid, int row, const RoleRow& r
     }
 }
 
+namespace {
+
+// A UI theme is saved as JSON (D-043): a name without .json gets it, in place of the ending of an older or XML file, so
+// such a file is never written over.
+QString jsonPath(const QString& chosen)
+{
+    QString path = chosen;
+    for (const QString& other : {QStringLiteral(".ini"), QStringLiteral(".xml")}) {
+        if (path.endsWith(other, Qt::CaseInsensitive))
+            path.chop(other.size());
+    }
+    return path.endsWith(QStringLiteral(".json"), Qt::CaseInsensitive) ? path : path + QStringLiteral(".json");
+}
+
+} // namespace
+
 bool ColourEditorWindow::load(const QString& path, QString* problem)
 {
     const std::optional<ColourTable> loaded = chrono::loadUiTheme(path, problem);
@@ -1043,7 +1060,7 @@ bool ColourEditorWindow::save(const QString& path, QString* problem)
 void ColourEditorWindow::askLoad()
 {
     const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("Load a UI theme"), QDir::homePath(),
-                                                      QStringLiteral("UI theme files (*.ini);;All files (*)"));
+                                                      QStringLiteral("UI theme files (*.json *.xml *.ini);;All files (*)"));
     if (path.isEmpty())
         return;
     QString problem;
@@ -1053,12 +1070,21 @@ void ColourEditorWindow::askLoad()
 
 bool ColourEditorWindow::askSave()
 {
-    const QString first = QDir::home().filePath(m_isDark ? QStringLiteral("my-dark-ui-theme.ini")
-                                                         : QStringLiteral("my-light-ui-theme.ini"));
-    const QString path = QFileDialog::getSaveFileName(this, QStringLiteral("Save the UI theme"), first,
-                                                      QStringLiteral("UI theme files (*.ini);;All files (*)"));
-    if (path.isEmpty())
-        return false;
+    QString path = QDir::home().filePath(m_isDark ? QStringLiteral("my-dark-ui-theme.json")
+                                                  : QStringLiteral("my-light-ui-theme.json"));
+    while (true) {
+        const QString chosen = QFileDialog::getSaveFileName(this, QStringLiteral("Save the UI theme"), path,
+                                                            QStringLiteral("UI theme files (*.json);;All files (*)"));
+        if (chosen.isEmpty())
+            return false;
+        path = jsonPath(chosen);
+        // The dialog asked about the name chosen; a name that got its .json here is asked about here.
+        if (path == chosen || !QFileInfo::exists(path)
+            || CMessageBox::question(this, QStringLiteral("Save the UI theme"),
+                                     QStringLiteral("%1 already exists. Do you want to replace it?").arg(QFileInfo(path).fileName()),
+                                     CMessageBox::Ok | CMessageBox::Cancel, CMessageBox::Cancel) == CMessageBox::Ok)
+            break;
+    }
     QString problem;
     if (!save(path, &problem)) {
         CMessageBox::warning(this, QStringLiteral("Save the UI theme"), problem);

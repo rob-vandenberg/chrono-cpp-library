@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 3.1.49 is pushed: the title of a group has a colour of its own, and so have the bottom of a
+Version 3.1.50 is pushed: UI themes are saved as JSON, and read from JSON, XML and the older `.ini`
+files.
+Before it, 3.1.49: the title of a group has a colour of its own, and so have the bottom of a
 pressed button and the background and text of a disabled one. The UI Theme Editor shows every section in boxes, a row per
 state of an element, and its Help > About opens the library's About window as a sample.
 Before it, 3.1.48: the menu bar has a text colour of its own, and so have menus and opened dropdown

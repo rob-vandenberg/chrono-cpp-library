@@ -251,11 +251,12 @@ colour or a shade of one, so a theme reaches them too.
 
 A program on library 3.0 builds on 3.1 unchanged; nothing on screen changes. What 3.1 adds:
 
-1. The built-in dark and light themes are UI theme files, `art/ui-themes/dark.ini` and `art/ui-themes/light.ini`,
-   built into the library. `ColourTable::dark()` and `ColourTable::light()` read them.
+1. The built-in dark and light themes are UI theme files, `art/ui-themes/dark.json` and `art/ui-themes/light.json`
+   (`.ini` files before 3.1.50), built into the library. `ColourTable::dark()` and `ColourTable::light()` read them.
 2. `#include "chrono/look/ui_theme_file.h"` gives `loadUiTheme(path, problem)` and
-   `saveUiTheme(path, table, program, version, problem)`: a UI theme is a section `[ui-theme]` of its own, so the file
-   can hold other sections too. The [UI Theme Editor](docs/ui-theme-editor.md) makes such files.
+   `saveUiTheme(path, table, program, version, problem)`: a UI theme is a section `ui-theme` of its own, so the file
+   can hold other sections too. Since 3.1.50 a UI theme is saved as JSON, and read from JSON, XML and the older files
+   (D-043); the calls are the same. The [UI Theme Editor](docs/ui-theme-editor.md) makes such files.
 3. `useColours(table)` (in `theme.h`) shows a table at once in every window that has no colours of its own;
    `useTheme(theme)` uses it.
 4. `ColourTable::setShade(role, shade)` makes a role another shade.

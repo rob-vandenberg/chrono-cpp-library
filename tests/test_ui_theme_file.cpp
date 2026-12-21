@@ -20,14 +20,17 @@
 #include "chrono/look/ui_theme_file.h"
 
 #include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_file.cpp 3.1.49
+// test_ui_theme_file.cpp 3.1.50
 
 // --- Version history ----------------------------------------------------
+// v3.1.50: Saved as JSON; the same theme in JSON, XML and an older file; damaged and wrong files (D-043)
 // v3.1.49: Group title and the states of a button (D-041, D-042)
 // v3.1.48: The text colours of the menu bar and of menus (D-037)
 // v3.1.47: The colours of the parts of a slider (D-036)
@@ -56,6 +59,22 @@ QByteArray read(const QString& path)
 {
     QFile file(path);
     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
+// The UI theme of a saved file, which is always JSON.
+QJsonObject savedTheme(const QString& path)
+{
+    return QJsonDocument::fromJson(read(path)).object().value(QLatin1String(uiThemeSection)).toObject();
+}
+
+// Whether a saved file holds a colour: "own.text = #102030", or "own.text = " for any colour.
+bool holds(const QString& path, const char* entry)
+{
+    const QString text = QString::fromLatin1(entry);
+    const QString key = text.section(QStringLiteral(" = "), 0, 0);
+    const QString wanted = text.section(QStringLiteral(" = "), 1);
+    const QString value = savedTheme(path).value(key.section(QLatin1Char('.'), 0, 0)).toObject().value(key.section(QLatin1Char('.'), 1)).toString();
+    return wanted.isEmpty() ? !value.isEmpty() : value == wanted;
 }
 
 // Two tables are the same when every base, own colour and colour is.
@@ -104,6 +123,11 @@ private slots:
     void theMenuTextColoursAreSavedAndRead();
     void theGroupTitleAndTheButtonStatesAreSavedAndRead();
 
+    void aThemeIsTheSameInEveryFormat();
+    void aDamagedOrWrongFileIsRefused_data();
+    void aDamagedOrWrongFileIsRefused();
+    void theBottomOfAPressedButtonWinsWhereverItStands();
+
 private:
     QTemporaryDir m_folder;
 };
@@ -129,22 +153,23 @@ void TestUiThemeFile::aSavedThemeComesBackUnchanged()
     table.setColour(ColourRole::HeaderTop, QColor());
     table.setColour(ColourRole::FocusRing, QColor(0xab, 0xcd, 0xef));
     table.setColour(QStringLiteral("search"), QStringLiteral("found"), QColor(0x01, 0x02, 0x03));
-    const QString path = m_folder.filePath(QStringLiteral("round-trip.ini"));
+    const QString path = m_folder.filePath(QStringLiteral("round-trip.json"));
     QString problem;
     QVERIFY2(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1.2.3"), &problem), qPrintable(problem));
     const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
     QVERIFY2(loaded.has_value(), qPrintable(problem));
     QVERIFY(sameTable(*loaded, table));
-    const QByteArray text = read(path);
-    QVERIFY(text.contains("program = Test"));
-    QVERIFY(text.contains("version = 1.2.3"));
-    QVERIFY(text.contains(dark ? "theme = dark" : "theme = light"));
+    const QJsonObject theme = savedTheme(path);
+    QCOMPARE(theme.value(QStringLiteral("program")).toString(), QStringLiteral("Test"));
+    QCOMPARE(theme.value(QStringLiteral("version")).toString(), QStringLiteral("1.2.3"));
+    QCOMPARE(theme.value(QStringLiteral("theme")).toString(), dark ? QStringLiteral("dark") : QStringLiteral("light"));
+    QCOMPARE(theme.value(QStringLiteral("group")).toObject(), QJsonObject({{QStringLiteral("search/found"), QStringLiteral("#010203")}}));
 }
 
 void TestUiThemeFile::theBuiltInThemesComeBackUnchanged()
 {
     for (const ColourTable& table : {ColourTable::dark(), ColourTable::light()}) {
-        const QString path = m_folder.filePath(QStringLiteral("built-in.ini"));
+        const QString path = m_folder.filePath(QStringLiteral("built-in.json"));
         QString problem;
         QVERIFY2(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
         const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
@@ -156,15 +181,22 @@ void TestUiThemeFile::theBuiltInThemesComeBackUnchanged()
 
 void TestUiThemeFile::savingKeepsTheFilesOtherSections()
 {
-    const QString path = m_folder.filePath(QStringLiteral("with-editor-theme.ini"));
-    write(path, "[editor-theme]\nkeyword = #ff0000\n\n[ui-theme]\ntheme = dark\n");
+    const QString path = m_folder.filePath(QStringLiteral("with-editor-theme.json"));
+    write(path, R"({"editor-theme": {"keyword": "#ff0000"}, "ui-theme": {"theme": "dark", "own": {"text": "#010203"}}})");
     QString problem;
     QVERIFY2(saveUiTheme(path, ColourTable::light(), QStringLiteral("Test"), QStringLiteral("1"), &problem),
              qPrintable(problem));
-    const QByteArray text = read(path);
-    QVERIFY(text.contains("[editor-theme]\nkeyword = #ff0000"));
-    QCOMPARE(text.count("[ui-theme]"), 1);
-    QVERIFY(text.contains("theme = light"));
+    const QJsonObject sections = QJsonDocument::fromJson(read(path)).object();
+    QCOMPARE(sections.keys(), QStringList({QStringLiteral("editor-theme"), QStringLiteral("ui-theme")}));
+    QCOMPARE(sections.value(QStringLiteral("editor-theme")).toObject(), QJsonObject({{QStringLiteral("keyword"), QStringLiteral("#ff0000")}}));
+    QVERIFY(sameTable(*loadUiTheme(path, &problem), ColourTable::light()));
+    // Without a colour of a program's own group, the file has no such part.
+    QVERIFY(!savedTheme(path).contains(QStringLiteral("group")));
+    // A file that is no JSON is replaced whole.
+    write(path, "a letter to a friend\n");
+    QVERIFY2(saveUiTheme(path, ColourTable::dark(), QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
+    QVERIFY(!read(path).contains("friend"));
+    QVERIFY(sameTable(*loadUiTheme(path, &problem), ColourTable::dark()));
 }
 
 void TestUiThemeFile::aWrongValueNamesItsLine()
@@ -188,25 +220,29 @@ void TestUiThemeFile::aFileWithoutAThemeIsRefused()
 void TestUiThemeFile::aMissingFileIsRefused()
 {
     QString problem;
-    QVERIFY(!loadUiTheme(m_folder.filePath(QStringLiteral("not-there.ini")), &problem).has_value());
+    QVERIFY(!loadUiTheme(m_folder.filePath(QStringLiteral("not-there.json")), &problem).has_value());
     QVERIFY(!problem.isEmpty());
 }
 
 void TestUiThemeFile::aFileThatCannotBeWrittenIsLeftAsItWas()
 {
     QString problem;
-    QVERIFY(!saveUiTheme(m_folder.filePath(QStringLiteral("no-such-folder/theme.ini")), ColourTable::dark(),
+    QVERIFY(!saveUiTheme(m_folder.filePath(QStringLiteral("no-such-folder/theme.json")), ColourTable::dark(),
                          QStringLiteral("Test"), QStringLiteral("1"), &problem));
     QVERIFY(!problem.isEmpty());
 }
 
 void TestUiThemeFile::theShippedThemesHoldOnlyBaseAndOwnColours()
 {
-    static const QRegularExpression line(QStringLiteral("^(base|own)\\.[a-z_]+ = #[0-9a-f]{6}([0-9a-f]{2})?$"));
-    for (const QString& path : {QStringLiteral(":/chrono/ui-themes/dark.ini"), QStringLiteral(":/chrono/ui-themes/light.ini")}) {
-        for (const QString& text : QString::fromUtf8(read(path)).split(QLatin1Char('\n'))) {
-            if (text.contains(QLatin1Char('.')) && !text.startsWith(QLatin1Char('#')) && !text.startsWith(QLatin1String("version")))
-                QVERIFY2(line.match(text).hasMatch(), qPrintable(text));
+    static const QRegularExpression colour(QStringLiteral("^#[0-9a-f]{6}([0-9a-f]{2})?$"));
+    for (const QString& path : {QStringLiteral(":/chrono/ui-themes/dark.json"), QStringLiteral(":/chrono/ui-themes/light.json")}) {
+        const QJsonObject theme = savedTheme(path);
+        QCOMPARE(theme.keys(), QStringList({QStringLiteral("base"), QStringLiteral("own"), QStringLiteral("program"),
+                                            QStringLiteral("theme"), QStringLiteral("version")}));
+        QCOMPARE(theme.value(QStringLiteral("base")).toObject().size(), baseColourCount);
+        for (const char* part : {"base", "own"}) {
+            for (const QJsonValue& value : theme.value(QLatin1String(part)).toObject())
+                QVERIFY2(colour.match(value.toString()).hasMatch(), qPrintable(value.toString()));
         }
     }
     // The headers show the gradient of the base colours (D-034).
@@ -241,26 +277,25 @@ void TestUiThemeFile::theNewBackgroundsAreSavedAndRead()
     // Their own colours are saved under their keys and read back; a file without them gives the starting values.
     ColourTable table = ColourTable::dark();
     const std::pair<ColourRole, const char*> roles[] = {
-        {ColourRole::ListRowBackground, "own.list_row_background = #010203\n"},
-        {ColourRole::SidebarBackground, "own.sidebar_background = #010204\n"},
-        {ColourRole::PreviewBackground, "own.preview_background = #010205\n"},
-        {ColourRole::MenuBarBackground, "own.menu_bar_background = #010206\n"},
-        {ColourRole::GroupBackground, "own.group_background = #010207\n"},
-        {ColourRole::DisabledBorder, "own.disabled_border = #010208\n"},
-        {ColourRole::HeaderText, "own.header_text = #010209\n"},
-        {ColourRole::HeaderAlternateText, "own.header_alternate_text = #01020a\n"},
-        {ColourRole::HeaderAlternateTop, "own.header_alternate_top = #01020b\n"},
-        {ColourRole::HeaderAlternateBottom, "own.header_alternate_bottom = #01020c\n"},
+        {ColourRole::ListRowBackground, "own.list_row_background = #010203"},
+        {ColourRole::SidebarBackground, "own.sidebar_background = #010204"},
+        {ColourRole::PreviewBackground, "own.preview_background = #010205"},
+        {ColourRole::MenuBarBackground, "own.menu_bar_background = #010206"},
+        {ColourRole::GroupBackground, "own.group_background = #010207"},
+        {ColourRole::DisabledBorder, "own.disabled_border = #010208"},
+        {ColourRole::HeaderText, "own.header_text = #010209"},
+        {ColourRole::HeaderAlternateText, "own.header_alternate_text = #01020a"},
+        {ColourRole::HeaderAlternateTop, "own.header_alternate_top = #01020b"},
+        {ColourRole::HeaderAlternateBottom, "own.header_alternate_bottom = #01020c"},
     };
     int blue = 3;
     for (const auto& [role, line] : roles)
         table.setColour(role, QColor(1, 2, blue++));
-    const QString path = m_folder.filePath(QStringLiteral("backgrounds.ini"));
+    const QString path = m_folder.filePath(QStringLiteral("backgrounds.json"));
     QString problem;
     QVERIFY2(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
-    const QByteArray text = read(path);
     for (const auto& [role, line] : roles)
-        QVERIFY2(text.contains(line), line);
+        QVERIFY2(holds(path, line), line);
     const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
     QVERIFY2(loaded.has_value(), qPrintable(problem));
     for (const auto& [role, line] : roles)
@@ -282,13 +317,12 @@ void TestUiThemeFile::aColourWithOpacityHasItsOpacityLast()
     ColourTable table = ColourTable::dark();
     table.setColour(ColourRole::CircleBackground, QColor(0xaa, 0xbb, 0xcc, 0x80));
     table.setBase(BaseColour::Accent, QColor(0x12, 0x34, 0x56, 0x40));
-    const QString path = m_folder.filePath(QStringLiteral("opacity.ini"));
+    const QString path = m_folder.filePath(QStringLiteral("opacity.json"));
     QString problem;
     QVERIFY2(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
-    const QByteArray text = read(path);
-    QVERIFY(text.contains("own.circle_background = #aabbcc80\n"));
-    QVERIFY(text.contains("base.accent = #12345640\n"));
-    QVERIFY(text.contains("base.background = #202326\n"));
+    QVERIFY(holds(path, "own.circle_background = #aabbcc80"));
+    QVERIFY(holds(path, "base.accent = #12345640"));
+    QVERIFY(holds(path, "base.background = #202326"));
     const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
     QVERIFY2(loaded.has_value(), qPrintable(problem));
     QCOMPARE(loaded->colour(ColourRole::CircleBackground), QColor(0xaa, 0xbb, 0xcc, 0x80));
@@ -296,14 +330,13 @@ void TestUiThemeFile::aColourWithOpacityHasItsOpacityLast()
     QCOMPARE(loaded->base(BaseColour::Background).alpha(), 255);
 }
 
-QTEST_MAIN(TestUiThemeFile)
 void TestUiThemeFile::theTextOfFieldsAndOfListsAreSavedApart()
 {
     for (const ColourRole role : {ColourRole::FieldText, ColourRole::ListText}) {
         const ColourRole other = role == ColourRole::FieldText ? ColourRole::ListText : ColourRole::FieldText;
         ColourTable table = ColourTable::dark();
         table.setColour(role, QColor(0x12, 0x34, 0x56));
-        const QString path = m_folder.filePath(QStringLiteral("text-apart.ini"));
+        const QString path = m_folder.filePath(QStringLiteral("text-apart.json"));
         QString problem;
         QVERIFY2(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
         const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
@@ -339,7 +372,7 @@ void TestUiThemeFile::theRowBordersOfAnOlderFileAreLeftOut()
     QVERIFY2(loaded.has_value(), qPrintable(problem));
     QVERIFY(problem.isEmpty());
     QCOMPARE(loaded->ownColour(ColourRole::SelectedFill), QColor(0x10, 0x20, 0x34));
-    const QString again = m_folder.filePath(QStringLiteral("without-borders.ini"));
+    const QString again = m_folder.filePath(QStringLiteral("without-borders.json"));
     QVERIFY2(saveUiTheme(again, *loaded, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
     QVERIFY(!read(again).contains("selected_border"));
     QVERIFY(!read(again).contains("hover_border"));
@@ -404,10 +437,10 @@ void TestUiThemeFile::theTickBoxColoursAreSavedAndRead()
     int blue = 4;
     for (const ColourRole role : roles)
         table.setColour(role, QColor(1, 2, blue++));
-    const QString path = m_folder.filePath(QStringLiteral("tick-boxes.ini"));
+    const QString path = m_folder.filePath(QStringLiteral("tick-boxes.json"));
     QString problem;
     QVERIFY2(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
-    QVERIFY(read(path).contains("base.line_strong = #010203\n"));
+    QVERIFY(holds(path, "base.line_strong = #010203"));
     const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
     QVERIFY2(loaded.has_value(), qPrintable(problem));
     QVERIFY(sameTable(*loaded, table));
@@ -423,11 +456,11 @@ void TestUiThemeFile::theSliderColoursAreSavedAndRead()
     int blue = 4;
     for (int i = static_cast<int>(ColourRole::SliderGroove); i <= static_cast<int>(ColourRole::SliderTickAlternateDisabled); ++i)
         table.setColour(static_cast<ColourRole>(i), QColor(1, 2, blue++));
-    const QString path = m_folder.filePath(QStringLiteral("slider.ini"));
+    const QString path = m_folder.filePath(QStringLiteral("slider.json"));
     QString problem;
     QVERIFY2(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
-    QVERIFY(read(path).contains("own.slider_handle_border = "));
-    QVERIFY(read(path).contains("own.slider_tick_alternate_disabled = "));
+    QVERIFY(holds(path, "own.slider_handle_border = "));
+    QVERIFY(holds(path, "own.slider_tick_alternate_disabled = "));
     const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
     QVERIFY2(loaded.has_value(), qPrintable(problem));
     QVERIFY(sameTable(*loaded, table));
@@ -440,11 +473,11 @@ void TestUiThemeFile::theMenuTextColoursAreSavedAndRead()
     int blue = 4;
     for (const ColourRole role : {MenuBarText, MenuBarTextDisabled, MenuText, MenuTextDisabled})
         table.setColour(role, QColor(1, 2, blue++));
-    const QString path = m_folder.filePath(QStringLiteral("menus.ini"));
+    const QString path = m_folder.filePath(QStringLiteral("menus.json"));
     QString problem;
     QVERIFY2(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
     for (const char* key : {"own.menu_bar_text = ", "own.menu_bar_text_disabled = ", "own.menu_text = ", "own.menu_text_disabled = "})
-        QVERIFY(read(path).contains(key));
+        QVERIFY(holds(path, key));
     std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
     QVERIFY2(loaded.has_value(), qPrintable(problem));
     QVERIFY(sameTable(*loaded, table));
@@ -466,7 +499,7 @@ void TestUiThemeFile::theGroupTitleAndTheButtonStatesAreSavedAndRead()
     int blue = 4;
     for (const ColourRole role : {GroupTitle, ButtonPressed, ButtonPressedBottom, ButtonDisabledTop, ButtonDisabledBottom, ButtonTextDisabled})
         table.setColour(role, QColor(1, 2, blue++));
-    const QString path = m_folder.filePath(QStringLiteral("button-states.ini"));
+    const QString path = m_folder.filePath(QStringLiteral("button-states.json"));
     QString problem;
     QVERIFY2(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
     std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
@@ -484,4 +517,85 @@ void TestUiThemeFile::theGroupTitleAndTheButtonStatesAreSavedAndRead()
     QCOMPARE(loaded->colour(GroupTitle), QColor(0xa0, 0xb0, 0xc0));
 }
 
+void TestUiThemeFile::aThemeIsTheSameInEveryFormat()
+{
+    const QByteArray json = R"({"ui-theme": {"program": "Test", "version": "1", "theme": "light",
+        "base": {"accent": "#123456"}, "own": {"focus_ring": "#ff0000", "circle_background": "#aabbcc80", "later": "#010203"},
+        "group": {"search/found": "#00ff00"}}, "editor-theme": {"keyword": "#ff0000"}})";
+    const QByteArray theme = R"(<ui-theme program="Test" version="1" theme="light">
+        <!-- a remark --><base name="accent" colour="#123456"/>
+        <own name="focus_ring" colour="#ff0000"/><own name="circle_background" colour="#aabbcc80"/><own name="later" colour="#010203"/>
+        <group name="search/found" colour="#00ff00"/></ui-theme>)";
+    const QByteArray xml = R"(<?xml version="1.0" encoding="UTF-8"?>
+        <chrono-themes><editor-theme><keyword colour="#ff0000"/></editor-theme>)" + theme + "</chrono-themes>\n";
+    const QByteArray ini = "# a remark\n[ui-theme]\nprogram = Test\nversion = 1\ntheme = light\nbase.accent = #123456\nown.focus_ring = #ff0000\n"
+                           "own.circle_background = #aabbcc80\nown.later = #010203\ngroup.search/found = #00ff00\n[editor-theme]\nkeyword = #ff0000\n";
+    ColourTable wanted = ColourTable::light();
+    // A file names every own colour: the built-in theme's own ones are gone.
+    for (int i = 0; i < colourRoleCount; ++i)
+        wanted.setColour(static_cast<ColourRole>(i), QColor());
+    wanted.setBase(BaseColour::Accent, QColor(0x12, 0x34, 0x56));
+    wanted.setColour(ColourRole::FocusRing, QColor(0xff, 0, 0));
+    wanted.setColour(ColourRole::CircleBackground, QColor(0xaa, 0xbb, 0xcc, 0x80));
+    wanted.setColour(QStringLiteral("search"), QStringLiteral("found"), QColor(0, 0xff, 0));
+    // Whatever the file is called: its content says what it is. Some editors put a mark in front of the text.
+    for (const char* ending : {"json", "xml", "ini", "txt"}) {
+        for (const QByteArray& content : {json, xml, theme, ini, "\xEF\xBB\xBF" + json, "\n  " + json}) {
+            const QString path = m_folder.filePath(QStringLiteral("any-format.") + QLatin1String(ending));
+            write(path, content);
+            QString problem;
+            const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
+            QVERIFY2(loaded.has_value(), qPrintable(problem));
+            QVERIFY2(sameTable(*loaded, wanted), content.constData());
+        }
+    }
+}
+
+void TestUiThemeFile::aDamagedOrWrongFileIsRefused_data()
+{
+    QTest::addColumn<QByteArray>("content");
+    QTest::addColumn<QString>("reason");
+    QTest::newRow("cut-off JSON") << QByteArray("{\n\"ui-theme\": {\n\"theme\": \"dark\",\n\"own\": {") << QStringLiteral("line 4: this JSON cannot be read");
+    QTest::newRow("cut-off XML") << QByteArray("<a>\n<ui-theme theme=\"dark\">\n<own name=") << QStringLiteral("line 3: this XML cannot be read");
+    QTest::newRow("XML cut off after the theme") << QByteArray("<a>\n<ui-theme theme=\"dark\"/>\n") << QStringLiteral("this XML cannot be read");
+    QTest::newRow("empty") << QByteArray() << QStringLiteral("holds no UI theme");
+    QTest::newRow("JSON without a UI theme") << QByteArray("{\"editor-theme\": {}}") << QStringLiteral("holds no UI theme");
+    QTest::newRow("XML without a UI theme") << QByteArray("<a><b/></a>") << QStringLiteral("holds no UI theme");
+    QTest::newRow("JSON without dark or light") << QByteArray("{\"ui-theme\": {}}") << QStringLiteral("dark or light");
+    QTest::newRow("XML without dark or light") << QByteArray("<ui-theme/>") << QStringLiteral("dark or light");
+    QTest::newRow("JSON, neither dark nor light") << QByteArray("{\"ui-theme\": {\"theme\": \"blue\"}}") << QStringLiteral("\"theme = blue\" is not");
+    QTest::newRow("JSON, a wrong colour") << QByteArray("{\"ui-theme\": {\"theme\": \"dark\", \"own\": {\"focus_ring\": \"nonsense\"}}}")
+                                          << QStringLiteral("\"own.focus_ring = nonsense\" is not");
+    QTest::newRow("JSON, a number for a colour") << QByteArray("{\"ui-theme\": {\"theme\": \"dark\", \"base\": {\"accent\": 5}}}")
+                                                 << QStringLiteral("\"base.accent = 5\" is not");
+    QTest::newRow("JSON, a colour for the colours") << QByteArray("{\"ui-theme\": {\"theme\": \"dark\", \"own\": \"#ff0000\"}}")
+                                                    << QStringLiteral("\"own = #ff0000\" is not");
+    QTest::newRow("XML, a wrong colour") << QByteArray("<ui-theme theme=\"dark\">\n<own name=\"focus_ring\" colour=\"red\"/>\n</ui-theme>")
+                                         << QStringLiteral("line 2: \"own.focus_ring = red\" is not");
+}
+
+void TestUiThemeFile::aDamagedOrWrongFileIsRefused()
+{
+    QFETCH(QByteArray, content);
+    QFETCH(QString, reason);
+    const QString path = m_folder.filePath(QStringLiteral("refused.json"));
+    write(path, content);
+    QString problem;
+    QVERIFY(!loadUiTheme(path, &problem).has_value());
+    QVERIFY2(problem.contains(reason), qPrintable(problem));
+    QVERIFY2(problem.startsWith(path), qPrintable(problem));
+}
+
+void TestUiThemeFile::theBottomOfAPressedButtonWinsWhereverItStands()
+{
+    const QString path = m_folder.filePath(QStringLiteral("pressed.xml"));
+    write(path, R"(<ui-theme theme="dark"><own name="button_pressed_bottom" colour="#010203"/><own name="button_pressed" colour="#040506"/></ui-theme>)");
+    QString problem;
+    const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
+    QVERIFY2(loaded.has_value(), qPrintable(problem));
+    QCOMPARE(loaded->ownColour(ColourRole::ButtonPressed), QColor(4, 5, 6));
+    QCOMPARE(loaded->ownColour(ColourRole::ButtonPressedBottom), QColor(1, 2, 3));
+}
+
+QTEST_MAIN(TestUiThemeFile)
 #include "test_ui_theme_file.moc"

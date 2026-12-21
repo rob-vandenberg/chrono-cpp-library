@@ -81,3 +81,6 @@ Append-only: one entry per finished task.
 51. 2026-12-21, 3.1.49: GroupTitle, ButtonPressedBottom, ButtonDisabledTop, ButtonDisabledBottom and ButtonTextDisabled; the
     colour editor's sections in boxes with a row per state (role_layout.cpp), names without punctuation, the label "Theme",
     and the sample About window (D-038 to D-042).
+52. 2026-12-21, 3.1.50: UI themes saved as JSON and read as JSON, XML and .ini, each format in files of its own
+    (ui_theme_json, ui_theme_xml, ui_theme_ini); the built-in themes as dark.json and light.json, compared colour by colour
+    with the .ini files before those were deleted; the editor's file dialogs (D-043).

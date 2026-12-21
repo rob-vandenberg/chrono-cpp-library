@@ -22,9 +22,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 3.1.49
+// colour_table.cpp 3.1.50
 
 // --- Version history ----------------------------------------------------
+// v3.1.50: The built-in themes are JSON files (D-043)
 // v3.1.49: Group title; the bottom of a pressed button; the background and text of a disabled button (D-041, D-042)
 // v3.1.48: The text colours of the menu bar and of menus and dropdown lists (D-037)
 // v3.1.47: The handle border, the alternate tick mark and the disabled colours of a slider (D-036)
@@ -289,7 +290,7 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
 // A built-in theme from its file; the file is part of the library, so a fault in it is the library's.
 ColourTable builtIn(bool dark)
 {
-    const QString path = dark ? QStringLiteral(":/chrono/ui-themes/dark.ini") : QStringLiteral(":/chrono/ui-themes/light.ini");
+    const QString path = dark ? QStringLiteral(":/chrono/ui-themes/dark.json") : QStringLiteral(":/chrono/ui-themes/light.json");
     ColourTable table(dark);
     QString problem;
     if (!readUiTheme(path, table, &problem))

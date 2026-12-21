@@ -103,9 +103,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.49
+// test_ui_theme_editor.cpp 3.1.50
 
 // --- Version history ----------------------------------------------------
+// v3.1.50: Themes saved as .json, the file dialogs, a refused file (D-043)
 // v3.1.49: The boxes and rows of every section (D-039), names without punctuation (D-040), the group title, the About window
 // v3.1.48: The rows of the main menu and of menus, the click finder, and disabled menus that open nothing (D-037)
 // v3.1.47: The ten rows of a slider, and the click finder (D-036)
@@ -299,6 +300,8 @@ private slots:
     void escClosesThePickerAndPutsTheOldColourBack();
     void theBaseColourPatchesStandInOneColumn();
     void theTitleNamesTheThemesFile();
+    void aThemeIsSavedAsJson();
+    void aRefusedFileLeavesTheThemeOnScreen();
     void theCodeNamesAndTheFollowsTextsCanBeHidden();
     void theTwoTickBoxesAreKeptWithTheEditorsSettings();
     void aClickOnTheCodeNameTooltipCopiesTheCodeNames();
@@ -401,7 +404,7 @@ void TestUiThemeEditor::theEditorKeepsItsOwnColours()
 
 void TestUiThemeEditor::aLoadedThemeReachesTheSamples()
 {
-    const QString path = m_folder.filePath(QStringLiteral("light-with-accent.ini"));
+    const QString path = m_folder.filePath(QStringLiteral("light-with-accent.json"));
     ColourTable saved = ColourTable::light();
     saved.setBase(BaseColour::Accent, probe);
     QString problem;
@@ -431,7 +434,7 @@ void TestUiThemeEditor::theSwitchTellsTheOtherTheme()
 void TestUiThemeEditor::theEditorSavesWhatItShows()
 {
     ColourEditorWindow editor(false);
-    const QString path = m_folder.filePath(QStringLiteral("saved-by-editor.ini"));
+    const QString path = m_folder.filePath(QStringLiteral("saved-by-editor.json"));
     QString problem;
     QVERIFY2(editor.save(path, &problem), qPrintable(problem));
     const std::optional<ColourTable> loaded = chrono::loadUiTheme(path, &problem);
@@ -439,7 +442,7 @@ void TestUiThemeEditor::theEditorSavesWhatItShows()
     QVERIFY(!loaded->isDark());
     QFile file(path);
     QVERIFY(file.open(QIODevice::ReadOnly));
-    QVERIFY(file.readAll().contains("program = Chrono UI Theme Editor"));
+    QVERIFY(file.readAll().contains("\"program\": \"Chrono UI Theme Editor\""));
 }
 
 void TestUiThemeEditor::qtGetsNoGrab()
@@ -654,6 +657,9 @@ public:
     }
 
     QStringList asked;
+    // Of each file dialog: its first filter and the name it starts with.
+    QStringList offered;
+    QStringList names;
 
 private:
     void answer()
@@ -677,6 +683,9 @@ private:
             QMetaObject::invokeMethod(button, &QAbstractButton::click, Qt::QueuedConnection);
         } else if (auto* files = qobject_cast<QFileDialog*>(modal)) {
             asked.append(QStringLiteral("file dialog"));
+            offered.append(files->nameFilters().constFirst());
+            if (auto* name = files->findChild<QLineEdit*>(QStringLiteral("fileNameEdit")))
+                names.append(QFileInfo(name->text()).fileName());
             if (step.startsWith(QLatin1String("file:"))) {
                 // Typed into its name field, as a person does.
                 if (auto* name = files->findChild<QLineEdit*>(QStringLiteral("fileNameEdit")))
@@ -777,7 +786,7 @@ void TestUiThemeEditor::aClickOnARolesPatchChoosesItsColour()
     const ColourRole role = roleGroups().at(0).roles().at(0);
     QCOMPARE(shown.colour(role), chosen);
     // Saved as that plain colour.
-    const QString file = m_folder.filePath(QStringLiteral("picked.ini"));
+    const QString file = m_folder.filePath(QStringLiteral("picked.json"));
     QString problem;
     QVERIFY(chrono::saveUiTheme(file, shown, QStringLiteral("test"), QStringLiteral("1"), &problem));
     const std::optional<ColourTable> loaded = chrono::loadUiTheme(file, &problem);
@@ -1353,7 +1362,7 @@ void TestUiThemeEditor::changesNotSavedAreAskedAboutOnClosing()
     }
     {
         // Save, and saved: the program closes, the file holds the theme.
-        const QString file = m_folder.filePath(QStringLiteral("saved-theme.ini"));
+        const QString file = m_folder.filePath(QStringLiteral("saved-theme.json"));
         Answers answers({QStringLiteral("save"), QStringLiteral("file:") + file});
         QVERIFY(editor.close());
         QVERIFY(QFile::exists(file));
@@ -1457,7 +1466,7 @@ void TestUiThemeEditor::aRowsTickBoxChoosesItsOwnColoursOrItsBase()
     for (int i = 0; i < chrono::colourRoleCount; ++i)
         saved.setColour(static_cast<ColourRole>(i), QColor());
     saved.setColour(ColourRole::ButtonBorder, QColor(0x10, 0x20, 0x30));
-    const QString file = m_folder.filePath(QStringLiteral("one-own.ini"));
+    const QString file = m_folder.filePath(QStringLiteral("one-own.json"));
     QString problem;
     QVERIFY(chrono::saveUiTheme(file, saved, QStringLiteral("test"), QStringLiteral("1"), &problem));
     QVERIFY2(editor.load(file, &problem), qPrintable(problem));
@@ -1761,10 +1770,9 @@ void TestUiThemeEditor::theButtonsHaveNoBackgroundOfTheirOwn()
     // An older theme file that still holds a button background loads; the value is ignored.
     const QString file = m_folder.filePath(QStringLiteral("old-button.ini"));
     QString problem;
-    QVERIFY(chrono::saveUiTheme(file, ColourTable::dark(), QStringLiteral("test"), QStringLiteral("1"), &problem));
     QFile old(file);
-    QVERIFY(old.open(QIODevice::Append | QIODevice::Text));
-    old.write("own.button_background = #123456\n");
+    QVERIFY(old.open(QIODevice::WriteOnly | QIODevice::Text));
+    old.write("[ui-theme]\ntheme = dark\nown.button_background = #123456\n");
     old.close();
     const std::optional<ColourTable> loaded = chrono::loadUiTheme(file, &problem);
     QVERIFY2(loaded.has_value(), qPrintable(problem));
@@ -2570,7 +2578,7 @@ void TestUiThemeEditor::resetDefaultsPutsBackTheLoadedOrBuiltInTheme()
     // A theme loaded: Reset Defaults goes back to that file; the light theme stays as it was.
     ColourTable own = ColourTable::dark();
     own.setColour(ColourRole::Text, QColor(0x10, 0x20, 0x30));
-    const QString file = m_folder.filePath(QStringLiteral("reset.ini"));
+    const QString file = m_folder.filePath(QStringLiteral("reset.json"));
     QString problem;
     QVERIFY2(chrono::saveUiTheme(file, own, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
     QVERIFY2(editor.load(file, &problem), qPrintable(problem));
@@ -3640,9 +3648,113 @@ void TestUiThemeEditor::theBaseColourPatchesStandInOneColumn()
         QCOMPARE(x, column);
 }
 
+void TestUiThemeEditor::aThemeIsSavedAsJson()
+{
+    const auto button = [](ColourEditorWindow& editor, const QString& text) {
+        for (QPushButton* one : editor.findChildren<QPushButton*>()) {
+            if (one->text() == text)
+                return one;
+        }
+        return static_cast<QPushButton*>(nullptr);
+    };
+    const auto read = [](const QString& path) {
+        QFile file(path);
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    };
+    QDir folder(m_folder.path());
+    QVERIFY(folder.mkpath(QStringLiteral("as-json")));
+    folder.cd(QStringLiteral("as-json"));
+    const QString filter = QStringLiteral("UI theme files (*.json)");
+
+    // An older file is opened; saved under its own name it stays as it is, and a .json stands beside it.
+    const QString old = folder.filePath(QStringLiteral("old.ini"));
+    const QByteArray oldText = "[ui-theme]\ntheme = dark\nown.focus_ring = #ff0000\n";
+    {
+        QFile file(old);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(oldText);
+    }
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    {
+        Answers answers({QStringLiteral("file:") + old});
+        button(editor, QStringLiteral("L&oad..."))->click();
+        QCOMPARE(answers.offered, QStringList({QStringLiteral("UI theme files (*.json *.xml *.ini)")}));
+    }
+    QCOMPARE(editor.windowTitle(), QStringLiteral("old.ini - Colours - UI Theme Editor"));
+    {
+        Answers answers({QStringLiteral("file:") + folder.filePath(QStringLiteral("old"))});
+        button(editor, QStringLiteral("&Save..."))->click();
+        QCOMPARE(answers.offered, QStringList({filter}));
+        QCOMPARE(answers.names, QStringList({QStringLiteral("my-dark-ui-theme.json")}));
+        QCOMPARE(answers.asked.size(), 1);
+    }
+    QCOMPARE(read(old), oldText);
+    const QString json = folder.filePath(QStringLiteral("old.json"));
+    QVERIFY(read(json).contains("\"focus_ring\": \"#ff0000\""));
+    QCOMPARE(editor.windowTitle(), QStringLiteral("old.json - Colours - UI Theme Editor"));
+
+    // A name with the ending of another format gets .json in its place, and a file already there is asked about.
+    const QString question = QStringLiteral("old.json already exists. Do you want to replace it?");
+    for (const QString& name : {QStringLiteral("old.xml"), QStringLiteral("old.XML"), QStringLiteral("old")}) {
+        {
+            QFile file(json);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write("{\"editor-theme\": {}}");
+        }
+        // Cancel goes back to the file dialog, with the name it was about.
+        Answers answers({QStringLiteral("file:") + folder.filePath(name), QStringLiteral("cancel"), QStringLiteral("no-file")});
+        button(editor, QStringLiteral("&Save..."))->click();
+        QCOMPARE(answers.asked, QStringList({QStringLiteral("file dialog"), question, QStringLiteral("file dialog")}));
+        QCOMPARE(answers.names.constLast(), QStringLiteral("old.json"));
+        QCOMPARE(read(json), QByteArray("{\"editor-theme\": {}}"));
+        Answers yes({QStringLiteral("file:") + folder.filePath(name), QStringLiteral("ok")});
+        button(editor, QStringLiteral("&Save..."))->click();
+        QCOMPARE(yes.asked, QStringList({QStringLiteral("file dialog"), question}));
+        QVERIFY(read(json).contains("\"focus_ring\": \"#ff0000\""));
+        QVERIFY(read(json).contains("\"editor-theme\""));
+    }
+    QVERIFY(!folder.exists(QStringLiteral("old.xml")) && !folder.exists(QStringLiteral("old")));
+    QCOMPARE(read(old), oldText);
+    // The light theme has a first name of its own.
+    editor.findChildren<QRadioButton*>().at(1)->click();
+    Answers answers({QStringLiteral("no-file")});
+    button(editor, QStringLiteral("&Save..."))->click();
+    QCOMPARE(answers.names, QStringList({QStringLiteral("my-light-ui-theme.json")}));
+}
+
+void TestUiThemeEditor::aRefusedFileLeavesTheThemeOnScreen()
+{
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    changeAColour(editor);
+    const ColourTable shown = editor.colours();
+    const QString title = editor.windowTitle();
+    const QString path = m_folder.filePath(QStringLiteral("refused.json"));
+    for (const QByteArray& content : {QByteArray("{\"ui-theme\": {\"theme\": \"dark\", \"base\": {\"accent\": \"#010203\"}, \"own\": {\"text\": 5}}}"),
+                                      QByteArray("{\"ui-theme\": {"), QByteArray("<ui-theme theme=\"dark\">")}) {
+        {
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(content);
+        }
+        QString problem;
+        QVERIFY(!editor.load(path, &problem));
+        QVERIFY(!problem.isEmpty());
+        QCOMPARE(editor.windowTitle(), title);
+        QVERIFY(editor.hasUnsavedChanges());
+        for (int i = 0; i < chrono::baseColourCount; ++i)
+            QCOMPARE(editor.colours().base(static_cast<BaseColour>(i)), shown.base(static_cast<BaseColour>(i)));
+        for (int i = 0; i < chrono::colourRoleCount; ++i)
+            QCOMPARE(editor.colours().ownColour(static_cast<ColourRole>(i)), shown.ownColour(static_cast<ColourRole>(i)));
+    }
+}
+
 void TestUiThemeEditor::theTitleNamesTheThemesFile()
 {
-    const QString lightFile = m_folder.filePath(QStringLiteral("title-light.ini"));
+    const QString lightFile = m_folder.filePath(QStringLiteral("title-light.json"));
     {
         ColourEditorWindow light(false);
         QString problem;
@@ -3655,16 +3767,16 @@ void TestUiThemeEditor::theTitleNamesTheThemesFile()
     QCOMPARE(editor.windowTitle(), QStringLiteral("Built-in light theme - Colours - UI Theme Editor"));
     QString problem;
     QVERIFY2(editor.load(lightFile, &problem), qPrintable(problem));
-    QCOMPARE(editor.windowTitle(), QStringLiteral("title-light.ini - Colours - UI Theme Editor"));
+    QCOMPARE(editor.windowTitle(), QStringLiteral("title-light.json - Colours - UI Theme Editor"));
     // Each theme its own file.
     choices.at(0)->click();
     QCOMPARE(editor.windowTitle(), QStringLiteral("Built-in dark theme - Colours - UI Theme Editor"));
-    QVERIFY2(editor.save(m_folder.filePath(QStringLiteral("title-dark.ini")), &problem), qPrintable(problem));
-    QCOMPARE(editor.windowTitle(), QStringLiteral("title-dark.ini - Colours - UI Theme Editor"));
+    QVERIFY2(editor.save(m_folder.filePath(QStringLiteral("title-dark.json")), &problem), qPrintable(problem));
+    QCOMPARE(editor.windowTitle(), QStringLiteral("title-dark.json - Colours - UI Theme Editor"));
     choices.at(1)->click();
-    QCOMPARE(editor.windowTitle(), QStringLiteral("title-light.ini - Colours - UI Theme Editor"));
-    QVERIFY2(editor.save(m_folder.filePath(QStringLiteral("title-light-2.ini")), &problem), qPrintable(problem));
-    QCOMPARE(editor.windowTitle(), QStringLiteral("title-light-2.ini - Colours - UI Theme Editor"));
+    QCOMPARE(editor.windowTitle(), QStringLiteral("title-light.json - Colours - UI Theme Editor"));
+    QVERIFY2(editor.save(m_folder.filePath(QStringLiteral("title-light-2.json")), &problem), qPrintable(problem));
+    QCOMPARE(editor.windowTitle(), QStringLiteral("title-light-2.json - Colours - UI Theme Editor"));
 }
 
 namespace {
@@ -3714,7 +3826,7 @@ void TestUiThemeEditor::theCodeNamesAndTheFollowsTextsCanBeHidden()
 
 void TestUiThemeEditor::theTwoTickBoxesAreKeptWithTheEditorsSettings()
 {
-    const QString file = m_folder.filePath(QStringLiteral("row-texts.ini"));
+    const QString file = m_folder.filePath(QStringLiteral("row-texts.json"));
     QList<std::pair<bool, bool>> told;
     {
         QSettings settings(file, QSettings::IniFormat);

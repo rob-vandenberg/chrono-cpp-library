@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// The Chrono C++ library, shared by every Chrono program.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+
+#include "chrono/look/ui_theme_json.h"
+
+#include "chrono/look/colour_table.h"
+#include "chrono/look/ui_theme_file.h"
+
+#include <QJsonDocument>
+#include <QJsonObject>
+
+// --- Version ------------------------------------------------------------
+// ui_theme_json.cpp 3.1.50
+
+// --- Version history ----------------------------------------------------
+// v3.1.50: New: UI themes in JSON, read and written (D-043)
+
+namespace chrono {
+
+namespace {
+
+// The text of a value; one that is no text keeps a form a person recognises, and is refused as a colour.
+QString textOf(const QJsonValue& value)
+{
+    if (value.isObject())
+        return QStringLiteral("{...}");
+    if (value.isArray())
+        return QStringLiteral("[...]");
+    return value.isNull() ? QStringLiteral("null") : value.toVariant().toString();
+}
+
+} // namespace
+
+std::optional<QList<UiThemeEntry>> readUiThemeJson(const QString& path, const QByteArray& content, QString* problem)
+{
+    QJsonParseError error;
+    const QJsonDocument document = QJsonDocument::fromJson(content, &error);
+    if (error.error != QJsonParseError::NoError) {
+        const auto line = content.first(qBound(0, error.offset, content.size())).count('\n') + 1;
+        *problem = QStringLiteral("%1, line %2: this JSON cannot be read: %3.").arg(path).arg(line).arg(error.errorString());
+        return std::nullopt;
+    }
+    const QJsonValue theme = document.object().value(QLatin1String(uiThemeSection));
+    if (!theme.isObject()) {
+        *problem = QStringLiteral("%1 holds no UI theme: it has no \"%2\".").arg(path, QLatin1String(uiThemeSection));
+        return std::nullopt;
+    }
+    QList<UiThemeEntry> entries;
+    const QJsonObject parts = theme.toObject();
+    for (auto part = parts.begin(); part != parts.end(); ++part) {
+        if (!part.value().isObject()) {
+            for (const char* colours : {"base", "own", "group"}) {
+                if (part.key() == QLatin1String(colours)) {
+                    *problem = QStringLiteral("%1: \"%2 = %3\" is not a UI theme value.").arg(path, part.key(), textOf(part.value()));
+                    return std::nullopt;
+                }
+            }
+            entries.append({0, part.key(), textOf(part.value())});
+            continue;
+        }
+        const QJsonObject colours = part.value().toObject();
+        for (auto colour = colours.begin(); colour != colours.end(); ++colour)
+            entries.append({0, part.key() + QLatin1Char('.') + colour.key(), textOf(colour.value())});
+    }
+    return entries;
+}
+
+QByteArray uiThemeJson(const QByteArray& existing, const ColourTable& table, const QString& program, const QString& version)
+{
+    QJsonObject bases;
+    for (int i = 0; i < baseColourCount; ++i) {
+        const auto base = static_cast<BaseColour>(i);
+        bases.insert(baseColourKey(base), uiThemeColourText(table.base(base)));
+    }
+    QJsonObject own;
+    for (int i = 0; i < colourRoleCount; ++i) {
+        const auto role = static_cast<ColourRole>(i);
+        // Only the roles with an own colour; the others follow their base colour.
+        if (table.ownColour(role).isValid())
+            own.insert(colourRoleKey(role), uiThemeColourText(table.ownColour(role)));
+    }
+    QJsonObject group;
+    const QHash<QString, QColor>& programColours = table.programColoursGivenAlone();
+    for (auto colour = programColours.begin(); colour != programColours.end(); ++colour)
+        group.insert(colour.key(), uiThemeColourText(colour.value()));
+
+    QJsonObject theme{{QStringLiteral("program"), program},
+                      {QStringLiteral("version"), version},
+                      {QStringLiteral("theme"), table.isDark() ? QStringLiteral("dark") : QStringLiteral("light")},
+                      {QStringLiteral("base"), bases},
+                      {QStringLiteral("own"), own}};
+    if (!group.isEmpty())
+        theme.insert(QStringLiteral("group"), group);
+    QJsonObject sections = QJsonDocument::fromJson(existing).object();
+    sections.insert(QLatin1String(uiThemeSection), theme);
+    return QJsonDocument(sections).toJson(QJsonDocument::Indented);
+}
+
+} // namespace chrono

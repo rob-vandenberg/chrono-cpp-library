@@ -18,15 +18,21 @@
 
 #include "chrono/look/ui_theme_file.h"
 
+#include "chrono/look/ui_theme_ini.h"
+#include "chrono/look/ui_theme_json.h"
+#include "chrono/look/ui_theme_xml.h"
+
 #include <QFile>
 #include <QRegularExpression>
 #include <QSaveFile>
-#include <QStringList>
+
+#include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.cpp 3.1.49
+// ui_theme_file.cpp 3.1.50
 
 // --- Version history ----------------------------------------------------
+// v3.1.50: Saved as JSON; read as JSON, XML and the older files, each in files of its own (D-043)
 // v3.1.49: An older file's pressed colour goes to both colours of a pressed button (D-042)
 // v3.1.46: An older file's indicator_inside, indicator_mark and indicator_border go to the states of a tick box
 //          and a radio button (D-035)
@@ -43,60 +49,32 @@ namespace {
 // The key of the one border of tick boxes and radio buttons in a file from before 3.1.46.
 constexpr const char* oldIndicatorBorder = "indicator_border";
 
-struct Line {
-    int number;
-    QString key;
-    QString value;
-};
-
-QString sectionHeader()
-{
-    return QLatin1Char('[') + QLatin1String(uiThemeSection) + QLatin1Char(']');
-}
-
-bool isComment(const QString& trimmed)
-{
-    return trimmed.isEmpty() || trimmed.startsWith(QLatin1Char('#')) || trimmed.startsWith(QLatin1Char(';'));
-}
-
-bool isSectionHeader(const QString& trimmed)
-{
-    return trimmed.startsWith(QLatin1Char('[')) && trimmed.endsWith(QLatin1Char(']'));
-}
-
-std::optional<QString> readText(const QString& path, QString* problem)
+std::optional<QByteArray> contentOf(const QString& path, QString* problem)
 {
     QFile file(path);
-    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+    if (!file.open(QIODevice::ReadOnly)) {
         *problem = QStringLiteral("%1 cannot be read: %2").arg(path, file.errorString());
         return std::nullopt;
     }
-    return QString::fromUtf8(file.readAll());
+    QByteArray content = file.readAll();
+    // Some editors put a mark in front of UTF-8 text.
+    if (content.startsWith("\xEF\xBB\xBF"))
+        content.remove(0, 3);
+    return content;
 }
 
-// The key = value lines of the UI theme section; nothing when the file has no such section.
-std::optional<QList<Line>> sectionLines(const QString& text)
+// The entries of the file's UI theme. The content says what the file is, whatever its name.
+std::optional<QList<UiThemeEntry>> entriesOf(const QString& path, QString* problem)
 {
-    std::optional<QList<Line>> lines;
-    bool inside = false;
-    const QStringList all = text.split(QLatin1Char('\n'));
-    for (int i = 0; i < all.size(); ++i) {
-        const QString trimmed = all.at(i).trimmed();
-        if (isSectionHeader(trimmed)) {
-            inside = trimmed == sectionHeader();
-            if (inside && !lines)
-                lines = QList<Line>();
-            continue;
-        }
-        if (!inside || isComment(trimmed))
-            continue;
-        const qsizetype equals = trimmed.indexOf(QLatin1Char('='));
-        if (equals < 0)
-            lines->append({i + 1, trimmed, QString()});
-        else
-            lines->append({i + 1, trimmed.left(equals).trimmed(), trimmed.mid(equals + 1).trimmed()});
-    }
-    return lines;
+    const std::optional<QByteArray> content = contentOf(path, problem);
+    if (!content)
+        return std::nullopt;
+    const QByteArray start = content->trimmed().first(qMin<qsizetype>(1, content->trimmed().size()));
+    if (start == "{")
+        return readUiThemeJson(path, *content, problem);
+    if (start == "<")
+        return readUiThemeXml(path, *content, problem);
+    return readUiThemeIni(path, *content, problem);
 }
 
 // "#rrggbb", or "#rrggbbaa" with the opacity last (Qt's own order is #aarrggbb).
@@ -145,30 +123,72 @@ QList<ColourRole> rolesOfKey(const QString& key)
     return {};
 }
 
-QString themeSection(const ColourTable& table, const QString& program, const QString& version)
+// Puts the entries on the table. False, with the reason in words, at a wrong value.
+bool applyEntries(const QString& path, const QList<UiThemeEntry>& entries, ColourTable& table, QString* problem)
 {
-    QStringList lines{sectionHeader(),
-                      QStringLiteral("program = ") + program,
-                      QStringLiteral("version = ") + version,
-                      QStringLiteral("theme = ") + (table.isDark() ? QStringLiteral("dark") : QStringLiteral("light")),
-                      QString()};
-    for (int i = 0; i < baseColourCount; ++i) {
-        const auto base = static_cast<BaseColour>(i);
-        lines.append(QStringLiteral("base.%1 = %2").arg(baseColourKey(base), uiThemeColourText(table.base(base))));
+    const auto wrong = [&](const UiThemeEntry& entry) {
+        const QString place = entry.line > 0 ? QStringLiteral("%1, line %2").arg(path).arg(entry.line) : path;
+        *problem = QStringLiteral("%1: \"%2 = %3\" is not a UI theme value.").arg(place, entry.key, entry.value);
+        return false;
+    };
+    // The file says which roles have an own colour: none but the ones it names.
+    for (int i = 0; i < colourRoleCount; ++i)
+        table.setColour(static_cast<ColourRole>(i), QColor());
+    // An older file names one colour for a pressed button; the bottom's own entry wins, wherever it stands (D-042).
+    const bool hasPressedBottom = std::any_of(entries.begin(), entries.end(), [](const UiThemeEntry& entry) {
+        return entry.key == QLatin1String("own.button_pressed_bottom");
+    });
+    // An older file's role colours, set once every base colour is read, where they differ from their base.
+    QList<std::pair<ColourRole, QColor>> roleColours;
+    for (const UiThemeEntry& entry : entries) {
+        // A colour is "kind.name"; program, version and theme have no dot.
+        const qsizetype dot = entry.key.indexOf(QLatin1Char('.'));
+        const QString kind = dot < 0 ? QString() : entry.key.left(dot);
+        const QString name = dot < 0 ? QString() : entry.key.mid(dot + 1);
+        if (kind == QLatin1String("base")) {
+            const std::optional<BaseColour> base = baseColourFromKey(name);
+            const std::optional<QColor> colour = colourOf(entry.value);
+            if (!colour)
+                return wrong(entry);
+            if (base)
+                table.setBase(*base, *colour);
+        } else if (kind == QLatin1String("role")) {
+            // An older file: a plain colour, or a shade of a base colour, which is left alone.
+            const std::optional<QColor> colour = colourOf(entry.value);
+            if (!colour && !isOldShade(entry.value))
+                return wrong(entry);
+            if (colour) {
+                for (const ColourRole role : rolesOfKey(name))
+                    roleColours.append({role, *colour});
+            }
+        } else if (kind == QLatin1String("own")) {
+            const std::optional<QColor> colour = colourOf(entry.value);
+            if (!colour)
+                return wrong(entry);
+            for (const ColourRole role : rolesOfKey(name)) {
+                // Every older file saved from a built-in theme names the border, also when nobody chose it: it becomes
+                // an own colour only where it differs from Line, strong, like an older file's role colours.
+                if (name == QLatin1String(oldIndicatorBorder))
+                    roleColours.append({role, *colour});
+                else if (role != ColourRole::ButtonPressedBottom || name != QLatin1String("button_pressed") || !hasPressedBottom)
+                    table.setColour(role, *colour);
+            }
+        } else if (kind == QLatin1String("group")) {
+            const qsizetype slash = name.indexOf(QLatin1Char('/'));
+            const std::optional<QColor> colour = colourOf(entry.value);
+            if (slash <= 0 || !colour)
+                return wrong(entry);
+            table.setColour(name.left(slash), name.mid(slash + 1), *colour);
+        } else if (entry.key == QLatin1String("theme")) {
+            if (entry.value != QLatin1String("dark") && entry.value != QLatin1String("light"))
+                return wrong(entry);
+        }
     }
-    lines.append(QString());
-    for (int i = 0; i < colourRoleCount; ++i) {
-        const auto role = static_cast<ColourRole>(i);
-        // Only the roles with an own colour; the others follow their base colour.
-        if (table.ownColour(role).isValid())
-            lines.append(QStringLiteral("own.%1 = %2").arg(colourRoleKey(role), uiThemeColourText(table.ownColour(role))));
+    for (const auto& [role, colour] : roleColours) {
+        if (!table.ownColour(role).isValid() && colour != table.base(baseOf(role)))
+            table.setColour(role, colour);
     }
-    const QHash<QString, QColor>& programColours = table.programColoursGivenAlone();
-    QStringList programKeys = programColours.keys();
-    programKeys.sort();
-    for (const QString& key : programKeys)
-        lines.append(QStringLiteral("group.%1 = %2").arg(key, uiThemeColourText(programColours.value(key))));
-    return lines.join(QLatin1Char('\n')) + QLatin1Char('\n');
+    return true;
 }
 
 } // namespace
@@ -181,95 +201,26 @@ QString uiThemeColourText(const QColor& colour)
 
 bool readUiTheme(const QString& path, ColourTable& table, QString* problem)
 {
-    const std::optional<QString> text = readText(path, problem);
-    if (!text)
-        return false;
-    const std::optional<QList<Line>> lines = sectionLines(*text);
-    if (!lines) {
-        *problem = QStringLiteral("%1 holds no UI theme: it has no [%2] section.").arg(path, QLatin1String(uiThemeSection));
-        return false;
-    }
-    const auto wrong = [&](const Line& line) {
-        *problem = QStringLiteral("%1, line %2: \"%3 = %4\" is not a UI theme value.").arg(path).arg(line.number).arg(line.key, line.value);
-        return false;
-    };
-    // The file says which roles have an own colour: none but the ones it names.
-    for (int i = 0; i < colourRoleCount; ++i)
-        table.setColour(static_cast<ColourRole>(i), QColor());
-    // An older file's role colours, set once every base colour is read, where they differ from their base.
-    QList<std::pair<ColourRole, QColor>> roleColours;
-    for (const Line& line : *lines) {
-        // A colour is "kind.name"; program, version and theme have no dot.
-        const qsizetype dot = line.key.indexOf(QLatin1Char('.'));
-        const QString kind = dot < 0 ? QString() : line.key.left(dot);
-        const QString name = dot < 0 ? QString() : line.key.mid(dot + 1);
-        if (kind == QLatin1String("base")) {
-            const std::optional<BaseColour> base = baseColourFromKey(name);
-            const std::optional<QColor> colour = colourOf(line.value);
-            if (!colour)
-                return wrong(line);
-            if (base)
-                table.setBase(*base, *colour);
-        } else if (kind == QLatin1String("role")) {
-            // An older file: a plain colour, or a shade of a base colour, which is left alone.
-            const std::optional<QColor> colour = colourOf(line.value);
-            if (!colour && !isOldShade(line.value))
-                return wrong(line);
-            if (colour) {
-                for (const ColourRole role : rolesOfKey(name))
-                    roleColours.append({role, *colour});
-            }
-        } else if (kind == QLatin1String("own")) {
-            const std::optional<QColor> colour = colourOf(line.value);
-            if (!colour)
-                return wrong(line);
-            for (const ColourRole role : rolesOfKey(name)) {
-                // Every older file saved from a built-in theme names the border, also when nobody chose it: it becomes
-                // an own colour only where it differs from Line, strong, like an older file's role colours.
-                if (name == QLatin1String(oldIndicatorBorder))
-                    roleColours.append({role, *colour});
-                else
-                    table.setColour(role, *colour);
-            }
-        } else if (kind == QLatin1String("group")) {
-            const qsizetype slash = name.indexOf(QLatin1Char('/'));
-            const std::optional<QColor> colour = colourOf(line.value);
-            if (slash <= 0 || !colour)
-                return wrong(line);
-            table.setColour(name.left(slash), name.mid(slash + 1), *colour);
-        } else if (line.key == QLatin1String("theme")) {
-            if (line.value != QLatin1String("dark") && line.value != QLatin1String("light"))
-                return wrong(line);
-        }
-    }
-    for (const auto& [role, colour] : roleColours) {
-        if (!table.ownColour(role).isValid() && colour != table.base(baseOf(role)))
-            table.setColour(role, colour);
-    }
-    return true;
+    const std::optional<QList<UiThemeEntry>> entries = entriesOf(path, problem);
+    return entries && applyEntries(path, *entries, table, problem);
 }
 
 std::optional<ColourTable> loadUiTheme(const QString& path, QString* problem)
 {
-    const std::optional<QString> text = readText(path, problem);
-    if (!text)
+    const std::optional<QList<UiThemeEntry>> entries = entriesOf(path, problem);
+    if (!entries)
         return std::nullopt;
-    const std::optional<QList<Line>> lines = sectionLines(*text);
-    if (!lines) {
-        *problem = QStringLiteral("%1 holds no UI theme: it has no [%2] section.").arg(path, QLatin1String(uiThemeSection));
-        return std::nullopt;
-    }
     std::optional<bool> dark;
-    for (const Line& line : *lines) {
-        if (line.key == QLatin1String("theme"))
-            dark = line.value == QLatin1String("dark");
+    for (const UiThemeEntry& entry : *entries) {
+        if (entry.key == QLatin1String("theme"))
+            dark = entry.value == QLatin1String("dark");
     }
     if (!dark) {
         *problem = QStringLiteral("%1 does not say whether its UI theme is dark or light (theme = dark or light).").arg(path);
         return std::nullopt;
     }
     ColourTable table = *dark ? ColourTable::dark() : ColourTable::light();
-    if (!readUiTheme(path, table, problem))
+    if (!applyEntries(path, *entries, table, problem))
         return std::nullopt;
     return table;
 }
@@ -277,28 +228,16 @@ std::optional<ColourTable> loadUiTheme(const QString& path, QString* problem)
 bool saveUiTheme(const QString& path, const ColourTable& table, const QString& program, const QString& version,
                  QString* problem)
 {
-    // The file's other sections stay as they are; the UI theme section takes the place of the old one.
-    QStringList kept;
+    // The file's other sections stay as they are; the UI theme takes the place of the old one.
+    QByteArray existing;
     if (QFile::exists(path)) {
-        const std::optional<QString> text = readText(path, problem);
-        if (!text)
+        const std::optional<QByteArray> content = contentOf(path, problem);
+        if (!content)
             return false;
-        bool inside = false;
-        for (const QString& line : text->split(QLatin1Char('\n'))) {
-            const QString trimmed = line.trimmed();
-            if (isSectionHeader(trimmed))
-                inside = trimmed == sectionHeader();
-            if (!inside)
-                kept.append(line);
-        }
-        while (!kept.isEmpty() && kept.constLast().trimmed().isEmpty())
-            kept.removeLast();
+        existing = *content;
     }
-    QString text = themeSection(table, program, version);
-    if (!kept.isEmpty())
-        text += QLatin1Char('\n') + kept.join(QLatin1Char('\n')) + QLatin1Char('\n');
     QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Text) || file.write(text.toUtf8()) < 0 || !file.commit()) {
+    if (!file.open(QIODevice::WriteOnly) || file.write(uiThemeJson(existing, table, program, version)) < 0 || !file.commit()) {
         *problem = QStringLiteral("%1 cannot be written: %2").arg(path, file.errorString());
         return false;
     }
