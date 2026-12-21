@@ -21,9 +21,10 @@
 #include "role_layout.h"
 
 // --- Version ------------------------------------------------------------
-// colour_names.cpp 3.1.49
+// colour_names.cpp 4.0.51
 
 // --- Version history ----------------------------------------------------
+// v4.0.51: The groups Shades and Gradients, and their names (D-044)
 // v3.1.49: No punctuation in a name (D-040); a colour is named after its row; the sections and rows moved to role_layout.cpp (D-039)
 // v3.1.48: The rows Main menu and Menu dropdown, each with its text and a disabled one (D-037)
 // v3.1.47: The ten rows of a slider (D-036)
@@ -225,11 +226,19 @@ QString baseColourName(BaseColour base)
 {
     switch (base) {
     case BaseColour::Shadow: return QStringLiteral("Shadow");
-    case BaseColour::Surface: return QStringLiteral("Surface");
-    case BaseColour::Background: return QStringLiteral("Background");
-    case BaseColour::Raised: return QStringLiteral("Raised");
+    case BaseColour::Subdued: return QStringLiteral("Subdued");
+    case BaseColour::Neutral: return QStringLiteral("Neutral");
+    case BaseColour::Present: return QStringLiteral("Present");
+    case BaseColour::Featured: return QStringLiteral("Featured");
+    case BaseColour::Prominent: return QStringLiteral("Prominent");
+    case BaseColour::Highlight: return QStringLiteral("Highlight");
+    case BaseColour::Emphasized: return QStringLiteral("Emphasized");
     case BaseColour::GradientTop: return QStringLiteral("Gradient top");
     case BaseColour::GradientBottom: return QStringLiteral("Gradient bottom");
+    case BaseColour::GradientPressedTop: return QStringLiteral("Gradient pressed top");
+    case BaseColour::GradientPressedBottom: return QStringLiteral("Gradient pressed bottom");
+    case BaseColour::GradientDisabledTop: return QStringLiteral("Gradient disabled top");
+    case BaseColour::GradientDisabledBottom: return QStringLiteral("Gradient disabled bottom");
     case BaseColour::Text: return QStringLiteral("Text");
     case BaseColour::TextMuted: return QStringLiteral("Text muted");
     case BaseColour::TextDisabled: return QStringLiteral("Text disabled");
@@ -250,8 +259,11 @@ QString baseColourName(BaseColour base)
 QList<BaseGroup> baseGroups()
 {
     return {
-        {QStringLiteral("Base colors"),
-         {BaseColour::Shadow, BaseColour::Surface, BaseColour::Background, BaseColour::Raised, BaseColour::GradientTop}},
+        {QStringLiteral("Shades"),
+         {BaseColour::Shadow, BaseColour::Subdued, BaseColour::Neutral, BaseColour::Present, BaseColour::Featured,
+          BaseColour::Prominent, BaseColour::Highlight, BaseColour::Emphasized}},
+        {QStringLiteral("Gradients"),
+         {BaseColour::GradientTop, BaseColour::GradientPressedTop, BaseColour::GradientDisabledTop}},
         {QStringLiteral("Lines"), {BaseColour::LineSoft, BaseColour::Line, BaseColour::LineStrong}},
         {QStringLiteral("Text"), {BaseColour::TextDisabled, BaseColour::TextMuted, BaseColour::Text}},
         {QStringLiteral("Messages"),
@@ -263,8 +275,11 @@ QList<BaseGroup> baseGroups()
 
 std::optional<BaseColour> pairedBase(BaseColour top)
 {
-    if (top == BaseColour::GradientTop)
-        return BaseColour::GradientBottom;
-    return std::nullopt;
+    switch (top) {
+    case BaseColour::GradientTop: return BaseColour::GradientBottom;
+    case BaseColour::GradientPressedTop: return BaseColour::GradientPressedBottom;
+    case BaseColour::GradientDisabledTop: return BaseColour::GradientDisabledBottom;
+    default: return std::nullopt;
+    }
 }
 

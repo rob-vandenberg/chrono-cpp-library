@@ -22,9 +22,11 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 3.1.50
+// colour_table.cpp 4.0.51
 
 // --- Version history ----------------------------------------------------
+// v4.0.51: The shades and the gradients of a pressed and a disabled button; only buttons and column headers follow a
+//          gradient (D-044)
 // v3.1.50: The built-in themes are JSON files (D-043)
 // v3.1.49: Group title; the bottom of a pressed button; the background and text of a disabled button (D-041, D-042)
 // v3.1.48: The text colours of the menu bar and of menus and dropdown lists (D-037)
@@ -56,11 +58,19 @@ namespace {
 // The names of the base colours and the roles in a UI theme file, in the order of their enums.
 constexpr std::array<const char*, baseColourCount> baseKeys{
     "shadow",
-    "surface",
-    "background",
-    "raised",
+    "subdued",
+    "neutral",
+    "present",
+    "featured",
+    "prominent",
+    "highlight",
+    "emphasized",
     "gradient_top",
     "gradient_bottom",
+    "gradient_pressed_top",
+    "gradient_pressed_bottom",
+    "gradient_disabled_top",
+    "gradient_disabled_bottom",
     "line_soft",
     "line",
     "line_strong",
@@ -183,19 +193,19 @@ constexpr std::array<const char*, colourRoleCount> roleKeys{
 
 // The base colour each role follows, in the order of its enum; the same in every theme.
 constexpr std::array<BaseColour, colourRoleCount> roleBases{
-    BaseColour::Background,
-    BaseColour::Background,
-    BaseColour::GradientBottom,
-    BaseColour::Line,
-    BaseColour::Background,
+    BaseColour::Neutral,
+    BaseColour::Neutral,
+    BaseColour::Neutral,
+    BaseColour::LineSoft,
+    BaseColour::Neutral,
     BaseColour::TextMuted,
-    BaseColour::Raised,
+    BaseColour::Present,
     BaseColour::TextMuted,
-    BaseColour::Background,
-    BaseColour::Raised,
-    BaseColour::Raised,
+    BaseColour::Neutral,
+    BaseColour::Present,
+    BaseColour::Featured,
     BaseColour::Text,
-    BaseColour::Background,
+    BaseColour::Neutral,
     BaseColour::LineSoft,
     BaseColour::Text,
     BaseColour::Text,
@@ -211,24 +221,24 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::Accent,
     BaseColour::GradientTop,
     BaseColour::GradientBottom,
-    BaseColour::Accent,
-    BaseColour::Accent,
-    BaseColour::GradientTop,
-    BaseColour::GradientBottom,
+    BaseColour::GradientPressedTop,
+    BaseColour::GradientPressedBottom,
+    BaseColour::GradientDisabledTop,
+    BaseColour::GradientDisabledBottom,
     BaseColour::Line,
     BaseColour::LineSoft,
     BaseColour::Text,
     BaseColour::TextDisabled,
-    BaseColour::Raised,
+    BaseColour::Present,
     BaseColour::Line,
-    BaseColour::Raised,
-    BaseColour::Surface,
-    BaseColour::Surface,
+    BaseColour::Subdued,
+    BaseColour::Subdued,
+    BaseColour::Subdued,
     BaseColour::Line,
     BaseColour::Line,
-    BaseColour::Raised,
-    BaseColour::Raised,
-    BaseColour::Raised,
+    BaseColour::Prominent,
+    BaseColour::Emphasized,
+    BaseColour::Highlight,
     BaseColour::Text,
     BaseColour::GradientTop,
     BaseColour::GradientBottom,
@@ -236,54 +246,54 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::GradientTop,
     BaseColour::GradientBottom,
     BaseColour::Line,
-    BaseColour::Raised,
+    BaseColour::Present,
     BaseColour::Text,
     BaseColour::Text,
-    BaseColour::Raised,
+    BaseColour::Present,
     BaseColour::TextDisabled,
     BaseColour::Text,
-    BaseColour::Raised,
+    BaseColour::Present,
     BaseColour::TextDisabled,
-    BaseColour::Surface,
+    BaseColour::Subdued,
     BaseColour::Line,
     BaseColour::Accent,
     BaseColour::Line,
     BaseColour::Accent,
-    BaseColour::GradientTop,
+    BaseColour::Featured,
     BaseColour::Line,
     BaseColour::Line,
     BaseColour::Line,
     BaseColour::Line,
     BaseColour::Line,
-    BaseColour::GradientTop,
+    BaseColour::Featured,
     BaseColour::Line,
     BaseColour::Line,
     BaseColour::Line,
-    BaseColour::Surface,
+    BaseColour::Subdued,
     BaseColour::LineStrong,
     BaseColour::Accent,
-    BaseColour::Surface,
+    BaseColour::Subdued,
     BaseColour::LineStrong,
-    BaseColour::Surface,
-    BaseColour::LineStrong,
-    BaseColour::TextDisabled,
-    BaseColour::Surface,
-    BaseColour::LineStrong,
-    BaseColour::Surface,
-    BaseColour::LineStrong,
-    BaseColour::Accent,
-    BaseColour::Surface,
-    BaseColour::LineStrong,
-    BaseColour::Surface,
+    BaseColour::Subdued,
     BaseColour::LineStrong,
     BaseColour::TextDisabled,
-    BaseColour::Surface,
+    BaseColour::Subdued,
+    BaseColour::LineStrong,
+    BaseColour::Subdued,
+    BaseColour::LineStrong,
+    BaseColour::Accent,
+    BaseColour::Subdued,
+    BaseColour::LineStrong,
+    BaseColour::Subdued,
+    BaseColour::LineStrong,
+    BaseColour::TextDisabled,
+    BaseColour::Subdued,
     BaseColour::LineStrong,
     BaseColour::Text,
     BaseColour::Critical,
     BaseColour::Warning,
     BaseColour::Critical,
-    BaseColour::GradientTop,
+    BaseColour::LineSoft,
     BaseColour::Shadow,
 };
 
@@ -345,9 +355,15 @@ std::optional<BaseColour> baseColourFromKey(const QString& key)
         if (key == QLatin1String(baseKeys.at(i)))
             return static_cast<BaseColour>(i);
     }
-    // The name in older files.
+    // The names in older files.
     if (key == QLatin1String("danger"))
         return BaseColour::Critical;
+    if (key == QLatin1String("surface"))
+        return BaseColour::Subdued;
+    if (key == QLatin1String("background"))
+        return BaseColour::Neutral;
+    if (key == QLatin1String("raised"))
+        return BaseColour::Present;
     return std::nullopt;
 }
 
@@ -403,8 +419,6 @@ std::optional<ColourRole> roleFollowed(ColourRole role)
     switch (role) {
     case ColourRole::GroupTitle: return ColourRole::Text;
     case ColourRole::GroupBackground: return ColourRole::WindowBackground;
-    case ColourRole::ButtonDisabledTop: return ColourRole::ButtonTop;
-    case ColourRole::ButtonDisabledBottom: return ColourRole::ButtonBottom;
     case ColourRole::ButtonTextDisabled: return ColourRole::TextDisabled;
     case ColourRole::MenuBarTextDisabled: return ColourRole::TextDisabled;
     case ColourRole::MenuTextDisabled: return ColourRole::TextDisabled;
@@ -489,14 +503,14 @@ QPalette ColourTable::palette() const
     };
     for (const auto& [paletteRole, role] : roles)
         palette.setColor(paletteRole, colour(role));
-    // Qt's own button colour: no role, for nothing the library draws uses it; from the base colour of raised parts.
-    palette.setColor(QPalette::Button, base(BaseColour::Raised));
+    // Qt's own button colour: no role, for nothing the library draws uses it; from the base colour of menus and tabs.
+    palette.setColor(QPalette::Button, base(BaseColour::Present));
     // Qt's 3D edges, from the base colours.
     const std::pair<QPalette::ColorRole, BaseColour> edges[] = {
-        {QPalette::Light, BaseColour::GradientTop},
-        {QPalette::Midlight, BaseColour::GradientBottom},
-        {QPalette::Mid, BaseColour::Background},
-        {QPalette::Dark, BaseColour::Surface},
+        {QPalette::Light, BaseColour::LineSoft},
+        {QPalette::Midlight, BaseColour::LineSoft},
+        {QPalette::Mid, BaseColour::Neutral},
+        {QPalette::Dark, BaseColour::Subdued},
         {QPalette::Shadow, BaseColour::Shadow},
     };
     for (const auto& [paletteRole, edge] : edges)

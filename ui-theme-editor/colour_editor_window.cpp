@@ -55,9 +55,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 3.1.50
+// colour_editor_window.cpp 4.0.51
 
 // --- Version history ----------------------------------------------------
+// v4.0.51: Three gradients on the page Base colours (D-044)
 // v3.1.50: Themes are saved as .json; Load also offers .xml and .ini (D-043)
 // v3.1.49: A box per element in every section, with its own column names (D-039); the label "Theme:"
 // v3.1.47: "follows" names the row followed, never the row itself (D-036)
@@ -784,7 +785,7 @@ void ColourEditorWindow::showGroup(int group)
         return;
     }
     if (group == baseGroup) {
-        // Group boxes, each dark to light.
+        // Group boxes, in the order of baseGroups().
         const QList<BaseGroup> groups = baseGroups();
         QList<QGridLayout*> grids;
         for (int i = 0; i < groups.size(); ++i) {
@@ -848,7 +849,10 @@ void ColourEditorWindow::addBaseRow(QGridLayout* grid, int row, BaseColour base)
     QList<BaseColour> bases{base};
     if (const std::optional<BaseColour> bottom = pairedBase(base))
         bases.append(*bottom);
-    auto* name = new RowName(bases.size() > 1 ? QStringLiteral("Gradient") : baseColourName(base), box);
+    QString title = baseColourName(base);
+    if (bases.size() > 1)
+        title.chop(QStringLiteral(" top").size());
+    auto* name = new RowName(title, box);
     for (const BaseColour one : bases)
         m_baseLabels.insert(one, name);
     // A base colour is always the theme's own: framed in blue.

@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 3.1.50 is pushed: UI themes are saved as JSON, and read from JSON, XML and the older `.ini`
+Version 4.0.51 is pushed: the base colours have seven shades of background, from Subdued to Emphasized, and
+three gradients, for buttons and column headers only. The built-in themes and older UI theme files keep their look.
+Before it, 3.1.50: UI themes are saved as JSON, and read from JSON, XML and the older `.ini`
 files.
 Before it, 3.1.49: the title of a group has a colour of its own, and so have the bottom of a
 pressed button and the background and text of a disabled one. The UI Theme Editor shows every section in boxes, a row per

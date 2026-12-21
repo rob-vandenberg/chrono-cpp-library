@@ -23,9 +23,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_colour_table.cpp 3.1.49
+// test_colour_table.cpp 4.0.51
 
 // --- Version history ----------------------------------------------------
+// v4.0.51: The shades and gradients; only buttons and column headers follow a gradient (D-044)
 // v3.1.49: Group title, the pressed and the disabled colours of a button (D-041, D-042)
 // v3.1.48: The text colours of the menu bar and of menus (D-037)
 // v3.1.47: The parts of a slider (D-036)
@@ -78,6 +79,8 @@ private slots:
     void theMergedColoursAreOne();
     void aProgramAddsItsOwnGroupOfRoles();
     void thePaletteTakesItsEdgesFromTheBaseColours();
+    void onlyButtonsAndHeadersFollowAGradient();
+    void theOldNamesOfTheShadesAreRead();
     void theMessageColoursStartAsLinkAndAccent();
     void aSelectedRowStartsGreyInItsOwnColours();
     void theToolbarAndTheTabsStartOnTodaysColours();
@@ -108,15 +111,14 @@ void TestColourTable::theFourBackgroundsStartDifferent()
                                  ColourRole::PreviewBackground};
     QSet<QRgb> seen;
     for (const ColourRole role : four) {
-        QVERIFY2(!table.ownColour(role).isValid(), qPrintable(chrono::colourRoleKey(role)));
         seen.insert(table.colour(role).rgb());
     }
     QCOMPARE(seen.size(), four.size());
-    QCOMPARE(baseOf(ColourRole::FieldBackground), BaseColour::Raised);
-    QCOMPARE(baseOf(ColourRole::ListRowBackground), BaseColour::Surface);
-    QCOMPARE(baseOf(ColourRole::SidebarBackground), BaseColour::Background);
-    QCOMPARE(baseOf(ColourRole::PreviewBackground), BaseColour::GradientBottom);
-    QCOMPARE(baseOf(ColourRole::MenuBarBackground), BaseColour::Raised);
+    QCOMPARE(baseOf(ColourRole::FieldBackground), BaseColour::Subdued);
+    QCOMPARE(baseOf(ColourRole::ListRowBackground), BaseColour::Subdued);
+    QCOMPARE(baseOf(ColourRole::SidebarBackground), BaseColour::Neutral);
+    QCOMPARE(baseOf(ColourRole::PreviewBackground), BaseColour::Neutral);
+    QCOMPARE(baseOf(ColourRole::MenuBarBackground), BaseColour::Present);
     // The disabled border starts softer than the border of an enabled button (D-026).
     QCOMPARE(baseOf(ColourRole::DisabledBorder), BaseColour::LineSoft);
     QCOMPARE(baseOf(ColourRole::ButtonBorder), BaseColour::Line);
@@ -157,11 +159,18 @@ void TestColourTable::theRolesFollowTheBasesOfTheirKind()
                                       ColourRole::HeaderAlternateBottom})
             QVERIFY(!table.ownColour(role).isValid());
     }
-    QCOMPARE(baseOf(ColourRole::WindowSeparator), BaseColour::Line);
+    QCOMPARE(baseOf(ColourRole::WindowSeparator), BaseColour::LineSoft);
+    QCOMPARE(baseOf(ColourRole::FrameLight), BaseColour::LineSoft);
+    QCOMPARE(baseOf(ColourRole::Tab), BaseColour::Present);
+    QCOMPARE(baseOf(ColourRole::SelectedTab), BaseColour::Featured);
+    QCOMPARE(baseOf(ColourRole::GroupRowBackground), BaseColour::Prominent);
+    QCOMPARE(baseOf(ColourRole::HoverFill), BaseColour::Highlight);
+    QCOMPARE(baseOf(ColourRole::SelectedFill), BaseColour::Emphasized);
+    QCOMPARE(baseOf(ColourRole::FieldAlternateRow), baseOf(ColourRole::ListRowBackground));
     QCOMPARE(baseOf(ColourRole::ListBorder), BaseColour::Line);
     QCOMPARE(baseOf(ColourRole::FrameDark), BaseColour::Shadow);
-    QCOMPARE(baseOf(ColourRole::PreviewTab), BaseColour::Raised);
-    QCOMPARE(baseOf(ColourRole::SliderHandle), BaseColour::GradientTop);
+    QCOMPARE(baseOf(ColourRole::PreviewTab), BaseColour::Present);
+    QCOMPARE(baseOf(ColourRole::SliderHandle), BaseColour::Featured);
     QCOMPARE(baseOf(ColourRole::KeyFree), BaseColour::Warning);
     // Unticked, the header is the gradient of the base colours.
     ColourTable table = ColourTable::dark();
@@ -310,7 +319,7 @@ void TestColourTable::everyStateOfATickBoxFollowsTheSameColours()
             const std::optional<ColourRole> border = chrono::colourRoleFromKey(start + QStringLiteral("border"));
             const std::optional<ColourRole> mark = chrono::colourRoleFromKey(start + QStringLiteral("mark"));
             QVERIFY(background && border);
-            QCOMPARE(baseOf(*background), BaseColour::Surface);
+            QCOMPARE(baseOf(*background), BaseColour::Subdued);
             QCOMPARE(baseOf(*border), BaseColour::LineStrong);
             QCOMPARE(mark.has_value(), QByteArray(state).startsWith("on"));
             if (mark)
@@ -380,11 +389,9 @@ void TestColourTable::menusHaveTextColoursOfTheirOwn()
             QCOMPARE(table.colour(role), unusual);
         }
     }
-    // Group title and the disabled colours of a button, unticked in both built-in themes (D-041, D-042).
+    // Group title and the text of a disabled button, unticked in both built-in themes (D-041, D-042).
     const std::tuple<ColourRole, ColourRole, QString> following[] = {
         {GroupTitle, Text, QStringLiteral("group_title")},
-        {ButtonDisabledTop, ButtonTop, QStringLiteral("button_disabled_top")},
-        {ButtonDisabledBottom, ButtonBottom, QStringLiteral("button_disabled_bottom")},
         {ButtonTextDisabled, TextDisabled, QStringLiteral("button_text_disabled")},
     };
     for (const auto& [role, followed, key] : following) {
@@ -397,6 +404,11 @@ void TestColourTable::menusHaveTextColoursOfTheirOwn()
             QCOMPARE(table.colour(role), unusual);
         }
     }
+    // The background of a disabled button has base colours of its own (D-044).
+    QCOMPARE(chrono::roleFollowed(ButtonDisabledTop), std::nullopt);
+    QCOMPARE(chrono::roleFollowed(ButtonDisabledBottom), std::nullopt);
+    QCOMPARE(colourRoleKey(ButtonDisabledTop), QStringLiteral("button_disabled_top"));
+    QCOMPARE(colourRoleKey(ButtonDisabledBottom), QStringLiteral("button_disabled_bottom"));
     // The bottom of a pressed button: the colour a pressed button had.
     QCOMPARE(colourRoleKey(ButtonPressedBottom), QStringLiteral("button_pressed_bottom"));
     QCOMPARE(ColourTable::dark().ownColour(ButtonPressedBottom), ColourTable::dark().ownColour(ButtonPressed));
@@ -460,11 +472,11 @@ void TestColourTable::thePaletteTakesItsEdgesFromTheBaseColours()
     for (const ColourTable& table : {ColourTable::dark(), ColourTable::light()}) {
         const QPalette palette = table.palette();
         QCOMPARE(palette.color(QPalette::Shadow), table.base(BaseColour::Shadow));
-        QCOMPARE(palette.color(QPalette::Dark), table.base(BaseColour::Surface));
-        QCOMPARE(palette.color(QPalette::Mid), table.base(BaseColour::Background));
-        QCOMPARE(palette.color(QPalette::Button), table.base(BaseColour::Raised));
-        QCOMPARE(palette.color(QPalette::Midlight), table.base(BaseColour::GradientBottom));
-        QCOMPARE(palette.color(QPalette::Light), table.base(BaseColour::GradientTop));
+        QCOMPARE(palette.color(QPalette::Dark), table.base(BaseColour::Subdued));
+        QCOMPARE(palette.color(QPalette::Mid), table.base(BaseColour::Neutral));
+        QCOMPARE(palette.color(QPalette::Button), table.base(BaseColour::Present));
+        QCOMPARE(palette.color(QPalette::Midlight), table.base(BaseColour::LineSoft));
+        QCOMPARE(palette.color(QPalette::Light), table.base(BaseColour::LineSoft));
         // The buttons follow the gradient.
         QCOMPARE(table.colour(ColourRole::ButtonTop), table.base(BaseColour::GradientTop));
         QCOMPARE(table.colour(ColourRole::ButtonBottom), table.base(BaseColour::GradientBottom));
@@ -474,6 +486,58 @@ void TestColourTable::thePaletteTakesItsEdgesFromTheBaseColours()
     QCOMPARE(ColourTable::dark().base(BaseColour::GradientBottom), QColor(0x34, 0x37, 0x3a));
     QCOMPARE(ColourTable::light().base(BaseColour::GradientTop), QColor(0xfc, 0xfc, 0xfc));
     QCOMPARE(ColourTable::light().base(BaseColour::GradientBottom), QColor(0xf2, 0xf2, 0xf2));
+}
+
+void TestColourTable::onlyButtonsAndHeadersFollowAGradient()
+{
+    using enum ColourRole;
+    // The gradients are for what has a gradient (D-044). Every base colour gets a colour no other has: what shows a
+    // gradient's colour follows it.
+    ColourTable table = ColourTable::dark();
+    for (int i = 0; i < colourRoleCount; ++i)
+        table.setColour(static_cast<ColourRole>(i), QColor());
+    for (int i = 0; i < baseColourCount; ++i)
+        table.setBase(static_cast<BaseColour>(i), QColor(200, 100, i + 1));
+    const QList<std::pair<ColourRole, BaseColour>> gradients{
+        {ButtonTop, BaseColour::GradientTop},
+        {ButtonBottom, BaseColour::GradientBottom},
+        {ButtonPressed, BaseColour::GradientPressedTop},
+        {ButtonPressedBottom, BaseColour::GradientPressedBottom},
+        {ButtonDisabledTop, BaseColour::GradientDisabledTop},
+        {ButtonDisabledBottom, BaseColour::GradientDisabledBottom},
+        {HeaderTop, BaseColour::GradientTop},
+        {HeaderBottom, BaseColour::GradientBottom},
+        {HeaderAlternateTop, BaseColour::GradientTop},
+        {HeaderAlternateBottom, BaseColour::GradientBottom},
+    };
+    QList<QColor> colours;
+    QList<ColourRole> roles;
+    for (const auto& [role, base] : gradients) {
+        QCOMPARE(table.colour(role), table.base(base));
+        colours.append(table.base(base));
+        roles.append(role);
+    }
+    for (int i = 0; i < colourRoleCount; ++i) {
+        const auto role = static_cast<ColourRole>(i);
+        if (!roles.contains(role))
+            QVERIFY2(!colours.contains(table.colour(role)), qPrintable(colourRoleKey(role)));
+    }
+    for (const QPalette& palette : {table.palette(), table.listPalette(), table.menuPalette()}) {
+        for (const QPalette::ColorGroup group : {QPalette::Active, QPalette::Inactive, QPalette::Disabled}) {
+            for (int place = 0; place < QPalette::NColorRoles; ++place)
+                QVERIFY2(!colours.contains(palette.color(group, static_cast<QPalette::ColorRole>(place))), qPrintable(QString::number(place)));
+        }
+    }
+}
+
+void TestColourTable::theOldNamesOfTheShadesAreRead()
+{
+    QCOMPARE(baseColourFromKey(QStringLiteral("surface")), BaseColour::Subdued);
+    QCOMPARE(baseColourFromKey(QStringLiteral("background")), BaseColour::Neutral);
+    QCOMPARE(baseColourFromKey(QStringLiteral("raised")), BaseColour::Present);
+    QCOMPARE(baseColourCount, 27);
+    for (int i = 0; i < baseColourCount; ++i)
+        QCOMPARE(baseColourFromKey(baseColourKey(static_cast<BaseColour>(i))), static_cast<BaseColour>(i));
 }
 
 QTEST_GUILESS_MAIN(TestColourTable)

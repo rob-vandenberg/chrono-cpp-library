@@ -88,8 +88,10 @@ It builds the library and the editor when needed, then starts with the dark UI t
 
 1. Choose **Dark** or **Light** at the top of the colour editor. Each keeps its own colours while the editor is open;
    the switch shows the other one in the samples.
-2. **Base colours** come first: the 19 colours the theme is made of. Click a colour to choose another one. Every
-   role made from it follows. The colour patches of all groups stand in one column.
+2. **Base colours** come first: the 27 colours the theme is made of, in the groups Shades, Gradients, Lines, Text,
+   Messages, Links and Accent (D-044). The shades stand from the least to the most attention: Subdued, Neutral, Present,
+   Featured, Prominent, Highlight and Emphasized. A gradient has its top and its bottom on one row. Click a colour to
+   choose another one. Every role made from it follows. The colour patches of all groups stand in one column.
 3. Every other group holds **roles**: what an element on screen is painted with. Each element has a box, and each of its
    states a row with its colours, two side by side being a gradient (D-039): click a patch to choose its colour, and the
    samples change at once. Every text shows "Sample text" in its
@@ -108,7 +110,7 @@ It builds the library and the editor when needed, then starts with the dark UI t
    them. Each is one Undo step. In the base colours they do nothing.
 
 A role that is unticked follows another: its caption says which, e.g. "Group" says "follows Window, Line
-soft".
+soft". Only buttons and column headers follow a gradient.
 
 The title bar names the file of the theme being edited, e.g. "my-dark-ui-theme.json - Colours - UI Theme Editor", or
 "Built-in dark theme" or "Built-in light theme" when its colours come from no file. Dark and Light each remember
@@ -173,7 +175,7 @@ an editor theme, which a save keeps:
         },
         "program": "Chrono UI Theme Editor",
         "theme": "dark",
-        "version": "3.1.50"
+        "version": "4.0.51"
     }
 }
 ```
@@ -182,7 +184,9 @@ an editor theme, which a save keeps:
 2. `base` holds the base colours, `own` the colours roles were given alone; every other role follows its base colour.
    `group` is the same for the roles of a program's own group, and is there only when one has a colour of its own.
 3. A colour is `#rrggbb`, or `#rrggbbaa` with its opacity last. The names stand in alphabetical order.
-4. Names the library does not know are left alone, so a file from a later version still loads. A damaged file or a wrong
+4. A file from before 4.0.51 has the base colours `surface`, `background` and `raised`, now `subdued`, `neutral` and
+   `present`. It keeps its look: what follows another colour now gets the colour it had as its own (D-044).
+5. Names the library does not know are left alone, so a file from a later version still loads. A damaged file or a wrong
    value is refused with a message, and the theme on screen stays as it was.
 
 Two other formats are read, never written; the content of a file says which it is, not its name (D-043).

@@ -25,13 +25,15 @@
 #include <QFile>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QSet>
 
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.cpp 3.1.50
+// ui_theme_file.cpp 4.0.51
 
 // --- Version history ----------------------------------------------------
+// v4.0.51: The base colours of 4.0.51; a file from before it keeps its look (D-044)
 // v3.1.50: Saved as JSON; read as JSON, XML and the older files, each in files of its own (D-043)
 // v3.1.49: An older file's pressed colour goes to both colours of a pressed button (D-042)
 // v3.1.46: An older file's indicator_inside, indicator_mark and indicator_border go to the states of a tick box
@@ -123,6 +125,62 @@ QList<ColourRole> rolesOfKey(const QString& key)
     return {};
 }
 
+// The names of the base colours that are new in 4.0.51.
+bool isNewIn4(const QString& name)
+{
+    static const QSet<QString> names{
+        QStringLiteral("subdued"),
+        QStringLiteral("neutral"),
+        QStringLiteral("present"),
+        QStringLiteral("featured"),
+        QStringLiteral("prominent"),
+        QStringLiteral("highlight"),
+        QStringLiteral("emphasized"),
+        QStringLiteral("gradient_pressed_top"),
+        QStringLiteral("gradient_pressed_bottom"),
+        QStringLiteral("gradient_disabled_top"),
+        QStringLiteral("gradient_disabled_bottom"),
+    };
+    return names.contains(name);
+}
+
+// A file from before 4.0.51 keeps its look (D-044). It has the shades Subdued, Neutral and Present under older names;
+// what followed Raised or Accent follows a base colour of its own now, which gets that colour.
+void completeOlderBases(const QSet<BaseColour>& named, ColourTable& table)
+{
+    const std::pair<BaseColour, BaseColour> sources[] = {
+        {BaseColour::Featured, BaseColour::Present},
+        {BaseColour::Prominent, BaseColour::Present},
+        {BaseColour::Highlight, BaseColour::Present},
+        {BaseColour::Emphasized, BaseColour::Present},
+        {BaseColour::GradientPressedTop, BaseColour::Accent},
+        {BaseColour::GradientPressedBottom, BaseColour::Accent},
+    };
+    for (const auto& [base, source] : sources) {
+        if (!named.contains(base))
+            table.setBase(base, table.base(source));
+    }
+}
+
+// The roles that follow another colour than before get the one they followed as their own, except those the file
+// names itself. A disabled button followed the button, its own colours too.
+void completeOlderRoles(const QSet<ColourRole>& named, ColourTable& table)
+{
+    const std::pair<ColourRole, BaseColour> followed[] = {
+        {ColourRole::PreviewBackground, BaseColour::GradientBottom},
+        {ColourRole::WindowSeparator, BaseColour::Line},
+        {ColourRole::FieldBackground, BaseColour::Present},
+        {ColourRole::SliderHandle, BaseColour::GradientTop},
+        {ColourRole::FrameLight, BaseColour::GradientTop},
+    };
+    for (const auto& [role, base] : followed) {
+        if (!named.contains(role) && table.colour(role) != table.base(base))
+            table.setColour(role, table.base(base));
+    }
+    table.setBase(BaseColour::GradientDisabledTop, table.colour(ColourRole::ButtonTop));
+    table.setBase(BaseColour::GradientDisabledBottom, table.colour(ColourRole::ButtonBottom));
+}
+
 // Puts the entries on the table. False, with the reason in words, at a wrong value.
 bool applyEntries(const QString& path, const QList<UiThemeEntry>& entries, ColourTable& table, QString* problem)
 {
@@ -140,6 +198,10 @@ bool applyEntries(const QString& path, const QList<UiThemeEntry>& entries, Colou
     });
     // An older file's role colours, set once every base colour is read, where they differ from their base.
     QList<std::pair<ColourRole, QColor>> roleColours;
+    QSet<BaseColour> namedBases;
+    QSet<ColourRole> namedRoles;
+    // A file from before 4.0.51 names none of the base colours that are new in it.
+    bool isOlder = true;
     for (const UiThemeEntry& entry : entries) {
         // A colour is "kind.name"; program, version and theme have no dot.
         const qsizetype dot = entry.key.indexOf(QLatin1Char('.'));
@@ -150,22 +212,28 @@ bool applyEntries(const QString& path, const QList<UiThemeEntry>& entries, Colou
             const std::optional<QColor> colour = colourOf(entry.value);
             if (!colour)
                 return wrong(entry);
-            if (base)
+            if (base) {
                 table.setBase(*base, *colour);
+                namedBases.insert(*base);
+                isOlder = isOlder && !isNewIn4(name);
+            }
         } else if (kind == QLatin1String("role")) {
             // An older file: a plain colour, or a shade of a base colour, which is left alone.
             const std::optional<QColor> colour = colourOf(entry.value);
             if (!colour && !isOldShade(entry.value))
                 return wrong(entry);
             if (colour) {
-                for (const ColourRole role : rolesOfKey(name))
+                for (const ColourRole role : rolesOfKey(name)) {
                     roleColours.append({role, *colour});
+                    namedRoles.insert(role);
+                }
             }
         } else if (kind == QLatin1String("own")) {
             const std::optional<QColor> colour = colourOf(entry.value);
             if (!colour)
                 return wrong(entry);
             for (const ColourRole role : rolesOfKey(name)) {
+                namedRoles.insert(role);
                 // Every older file saved from a built-in theme names the border, also when nobody chose it: it becomes
                 // an own colour only where it differs from Line, strong, like an older file's role colours.
                 if (name == QLatin1String(oldIndicatorBorder))
@@ -184,10 +252,14 @@ bool applyEntries(const QString& path, const QList<UiThemeEntry>& entries, Colou
                 return wrong(entry);
         }
     }
+    if (isOlder)
+        completeOlderBases(namedBases, table);
     for (const auto& [role, colour] : roleColours) {
         if (!table.ownColour(role).isValid() && colour != table.base(baseOf(role)))
             table.setColour(role, colour);
     }
+    if (isOlder)
+        completeOlderRoles(namedRoles, table);
     return true;
 }
 

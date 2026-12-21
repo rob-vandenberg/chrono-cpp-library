@@ -84,3 +84,6 @@ Append-only: one entry per finished task.
 52. 2026-12-21, 3.1.50: UI themes saved as JSON and read as JSON, XML and .ini, each format in files of its own
     (ui_theme_json, ui_theme_xml, ui_theme_ini); the built-in themes as dark.json and light.json, compared colour by colour
     with the .ini files before those were deleted; the editor's file dialogs (D-043).
+53. 2026-12-22, 4.0.51: the shades Subdued to Emphasized and the gradients of a pressed and a disabled button; Surface,
+    Background and Raised renamed; older files and the built-in themes checked against the look of 3.1.50, role by role
+    (tests/ui-themes-3.1.50, D-044).

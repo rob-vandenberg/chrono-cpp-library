@@ -5,8 +5,9 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
 1. **The colour table** (`colour_table.h`): `ColourTable`, the same in every Chrono program, with a dark
    (`ColourTable::dark()`) and a light (`ColourTable::light()`) table, read from the UI theme files
    `art/ui-themes/dark.json` and `art/ui-themes/light.json` built into the library.
-   1. 19 base colours (`BaseColour`): shadow, surface, background, raised, gradient_top, gradient_bottom, line_soft,
-      line, line_strong, text_disabled, text_muted, text, accent, link, visited, warning, critical, information,
+   1. 27 base colours (`BaseColour`): shadow; the shades subdued, neutral, present, featured, prominent, highlight and
+      emphasized; gradient_top, gradient_bottom, gradient_pressed_top, gradient_pressed_bottom, gradient_disabled_top and
+      gradient_disabled_bottom, only for buttons and column headers (D-044); line_soft, line, line_strong, text_disabled, text_muted, text, accent, link, visited, warning, critical, information,
       question.
    2. 102 roles (`ColourRole`) in 14 groups: window, settings group, text, selection and focus, button, field and list,
       list header, tooltip and menu, scroll bar, slider, radio buttons and checkboxes, icons, keys, and

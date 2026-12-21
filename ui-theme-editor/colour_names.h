@@ -25,9 +25,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// colour_names.h 3.1.49
+// colour_names.h 4.0.51
 
 // --- Version history ----------------------------------------------------
+// v4.0.51: Three gradients, each on one row (D-044)
 // v3.1.49: The sections and rows moved to role_layout.h (D-039)
 // v3.1.46: A row can have a border (D-035)
 // v3.1.45: RoleRow, rowOf and rowsOf in place of the pairs of roles (D-034)
@@ -43,7 +44,7 @@ QString baseColourName(chrono::BaseColour base);
 // The name of a role another role follows, as its "follows" text names it: its row.
 QString followedName(chrono::ColourRole role);
 
-// A group box of the Base colours section, dark to light. The gradient is one row: its top stands for both.
+// A group box of the Base colours section. A gradient is one row: its top stands for both.
 struct BaseGroup {
     QString name;
     QList<chrono::BaseColour> bases;

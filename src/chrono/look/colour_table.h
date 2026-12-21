@@ -28,9 +28,11 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// colour_table.h 3.1.49
+// colour_table.h 4.0.51
 
 // --- Version history ----------------------------------------------------
+// v4.0.51: Seven shades, Subdued to Emphasized, in place of Surface, Background and Raised; the gradients of a pressed
+//          and of a disabled button (D-044)
 // v3.1.49: Group title; the bottom of a pressed button; the background and text of a disabled button (D-041, D-042)
 // v3.1.48: The text colours of the menu bar and of menus and dropdown lists (D-037)
 // v3.1.47: The handle border, the alternate tick mark and the disabled colours of a slider (D-036)
@@ -57,12 +59,23 @@ namespace chrono {
 // The colours a theme starts from, each group dark to light. Every role below follows one of them unless it has an
 // own colour, so changing a base colour changes every role that follows it.
 enum class BaseColour {
+    // The darkest colour, no shade
     Shadow,
-    Surface,
-    Background,
-    Raised,
+    // The shades of the backgrounds, from the least to the most attention
+    Subdued,
+    Neutral,
+    Present,
+    Featured,
+    Prominent,
+    Highlight,
+    Emphasized,
+    // The gradients, only for what has a gradient: buttons and column headers
     GradientTop,
     GradientBottom,
+    GradientPressedTop,
+    GradientPressedBottom,
+    GradientDisabledTop,
+    GradientDisabledBottom,
     LineSoft,
     Line,
     LineStrong,

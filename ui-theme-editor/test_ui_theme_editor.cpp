@@ -103,9 +103,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.50
+// test_ui_theme_editor.cpp 4.0.51
 
 // --- Version history ----------------------------------------------------
+// v4.0.51: The groups Shades and Gradients, and what the rows follow (D-044)
 // v3.1.50: Themes saved as .json, the file dialogs, a refused file (D-043)
 // v3.1.49: The boxes and rows of every section (D-039), names without punctuation (D-040), the group title, the About window
 // v3.1.48: The rows of the main menu and of menus, the click finder, and disabled menus that open nothing (D-037)
@@ -246,7 +247,7 @@ private slots:
     void theEditorButtonsBringBackTheSampleWindows();
     void closingTheEditorClosesTheProgram();
     void changesNotSavedAreAskedAboutOnClosing();
-    void theBaseColoursStandInSixGroups();
+    void theBaseColoursStandInSevenGroups();
     void aRowsTickBoxChoosesItsOwnColoursOrItsBase();
     void aSunkenFrameHasTheFrameColoursAndOpensFrames();
     void theDialogsShowTheirIconsInTheMessagesColours();
@@ -1377,7 +1378,7 @@ void TestUiThemeEditor::changesNotSavedAreAskedAboutOnClosing()
     QVERIFY(!editor.isVisible());
 }
 
-void TestUiThemeEditor::theBaseColoursStandInSixGroups()
+void TestUiThemeEditor::theBaseColoursStandInSevenGroups()
 {
     ColourEditorWindow editor(true);
     editor.show();
@@ -1387,9 +1388,9 @@ void TestUiThemeEditor::theBaseColoursStandInSixGroups()
     QStringList titles;
     for (QGroupBox* box : editor.findChildren<QGroupBox*>())
         titles.append(box->title());
-    QCOMPARE(titles, QStringList({QStringLiteral("Base colors"), QStringLiteral("Lines"), QStringLiteral("Text"),
+    QCOMPARE(titles, QStringList({QStringLiteral("Shades"), QStringLiteral("Gradients"), QStringLiteral("Lines"), QStringLiteral("Text"),
                                   QStringLiteral("Messages"), QStringLiteral("Links"), QStringLiteral("Accent")}));
-    QGroupBox* messages = editor.findChildren<QGroupBox*>().at(3);
+    QGroupBox* messages = editor.findChildren<QGroupBox*>().at(4);
     QStringList messageNames;
     for (QLabel* label : messages->findChildren<QLabel*>()) {
         if (!label->text().startsWith(QLatin1Char('#')))
@@ -1398,7 +1399,7 @@ void TestUiThemeEditor::theBaseColoursStandInSixGroups()
     QCOMPARE(messageNames, QStringList({QStringLiteral("Information"), QStringLiteral("Question"),
                                         QStringLiteral("Warning"), QStringLiteral("Critical")}));
     QStringList lineNames;
-    for (QLabel* label : editor.findChildren<QGroupBox*>().at(1)->findChildren<QLabel*>()) {
+    for (QLabel* label : editor.findChildren<QGroupBox*>().at(2)->findChildren<QLabel*>()) {
         if (!label->text().startsWith(QLatin1Char('#')))
             lineNames.append(label->text());
     }
@@ -1411,11 +1412,22 @@ void TestUiThemeEditor::theBaseColoursStandInSixGroups()
         if (!label->text().startsWith(QLatin1Char('#')))
             names.append(label->text());
     }
-    QCOMPARE(names, QStringList({QStringLiteral("Shadow"), QStringLiteral("Surface"), QStringLiteral("Background"),
-                                 QStringLiteral("Raised"), QStringLiteral("Gradient")}));
-    QList<QPushButton*> patches = first->findChildren<QPushButton*>();
-    QCOMPARE(patches.size(), 6);
-    QCOMPARE(first->findChildren<QLabel*>().constLast()->text(), ColourTable::dark().base(BaseColour::GradientBottom).name());
+    QCOMPARE(names, QStringList({QStringLiteral("Shadow"), QStringLiteral("Subdued"), QStringLiteral("Neutral"),
+                                 QStringLiteral("Present"), QStringLiteral("Featured"), QStringLiteral("Prominent"),
+                                 QStringLiteral("Highlight"), QStringLiteral("Emphasized")}));
+    QCOMPARE(first->findChildren<QPushButton*>().size(), 8);
+    QGroupBox* gradients = editor.findChildren<QGroupBox*>().at(1);
+    QStringList gradientNames;
+    QStringList gradientValues;
+    for (QLabel* label : gradients->findChildren<QLabel*>())
+        (label->text().startsWith(QLatin1Char('#')) ? gradientValues : gradientNames).append(label->text());
+    QCOMPARE(gradientNames, QStringList({QStringLiteral("Gradient"), QStringLiteral("Gradient pressed"), QStringLiteral("Gradient disabled")}));
+    QCOMPARE(gradients->findChildren<QPushButton*>().size(), 6);
+    QStringList wanted;
+    for (const BaseColour base : {BaseColour::GradientTop, BaseColour::GradientBottom, BaseColour::GradientPressedTop,
+                                  BaseColour::GradientPressedBottom, BaseColour::GradientDisabledTop, BaseColour::GradientDisabledBottom})
+        wanted.append(ColourTable::dark().base(base).name());
+    QCOMPARE(gradientValues, wanted);
 }
 
 void TestUiThemeEditor::aRowsTickBoxChoosesItsOwnColoursOrItsBase()
@@ -1432,9 +1444,9 @@ void TestUiThemeEditor::aRowsTickBoxChoosesItsOwnColoursOrItsBase()
     QCheckBox* box = tickBoxOf(pressed);
     QVERIFY(box->isChecked());
     QVERIFY(pressed->isEnabled());
-    // Not ticked: it follows Accent, greyed, and says so.
+    // Not ticked: it follows the gradient of a pressed button, greyed, and says so.
     box->setChecked(false);
-    QCOMPARE(shown.colour(ColourRole::ButtonPressed), shown.base(BaseColour::Accent));
+    QCOMPARE(shown.colour(ColourRole::ButtonPressed), shown.base(BaseColour::GradientPressedTop));
     QVERIFY(!shown.ownColour(ColourRole::ButtonPressed).isValid());
     QVERIFY(!pressed->isEnabled());
     QVERIFY(!editor.roleLabel(ColourRole::ButtonPressed)->isEnabled());
@@ -1444,10 +1456,10 @@ void TestUiThemeEditor::aRowsTickBoxChoosesItsOwnColoursOrItsBase()
             follows = caption;
     }
     QVERIFY(follows != nullptr);
-    QCOMPARE(follows->text(), QStringLiteral("follows Accent"));
+    QCOMPARE(follows->text(), QStringLiteral("follows Gradient pressed top, Gradient pressed bottom"));
     // Ticked again: it starts on what it shows, no jump.
     box->setChecked(true);
-    QCOMPARE(shown.ownColour(ColourRole::ButtonPressed), shown.base(BaseColour::Accent));
+    QCOMPARE(shown.ownColour(ColourRole::ButtonPressed), shown.base(BaseColour::GradientPressedTop));
     QVERIFY(follows->isHidden());
     // The gradient of the button: one row, top then bottom, following the gradient base colours.
     QWidget* gradient = editor.roleLabel(ColourRole::ButtonTop);
@@ -1509,10 +1521,12 @@ void TestUiThemeEditor::aSunkenFrameHasTheFrameColoursAndOpensFrames()
     QCOMPARE(image.pixelColor(image.width() / 2, bottom), QColor(0xff, 0x00, 0x00));
     QCOMPARE(image.pixelColor(right, image.height() / 2), QColor(0xff, 0x00, 0x00));
     chrono::useColours(ColourTable::dark());
-    // Unticked, they follow Gradient top and Shadow.
-    QCOMPARE(ColourTable::dark().colour(ColourRole::FrameLight), ColourTable::dark().base(BaseColour::GradientTop));
+    // Unticked, they follow Line soft and Shadow; the light side has a colour of its own in both themes (D-044).
+    ColourTable unticked = ColourTable::dark();
+    unticked.setColour(ColourRole::FrameLight, QColor());
+    QCOMPARE(unticked.colour(ColourRole::FrameLight), unticked.base(BaseColour::LineSoft));
     QCOMPARE(ColourTable::light().colour(ColourRole::FrameDark), ColourTable::light().base(BaseColour::Shadow));
-    QVERIFY(!ColourTable::dark().ownColour(ColourRole::FrameLight).isValid());
+    QVERIFY(ColourTable::dark().ownColour(ColourRole::FrameLight).isValid());
     // A click on it shows the rows of Frames, from the base colours too, with both highlighted.
     editor.findChild<QListWidget*>()->setCurrentRow(0);
     QTest::mouseClick(panel, Qt::LeftButton, {}, QPoint(1, panel->height() / 2));
@@ -1776,7 +1790,7 @@ void TestUiThemeEditor::theButtonsHaveNoBackgroundOfTheirOwn()
     old.close();
     const std::optional<ColourTable> loaded = chrono::loadUiTheme(file, &problem);
     QVERIFY2(loaded.has_value(), qPrintable(problem));
-    QCOMPARE(loaded->palette().color(QPalette::Button), loaded->base(BaseColour::Raised));
+    QCOMPARE(loaded->palette().color(QPalette::Button), loaded->base(BaseColour::Present));
 }
 
 void TestUiThemeEditor::aDisabledIconIsItsShapeInTheDisabledTextColour()
@@ -2331,7 +2345,7 @@ void TestUiThemeEditor::aSliderHasEightRows()
     using enum ColourRole;
     const Row rows[] = {
         {SliderFill, QStringLiteral("Slider (SliderFill, SliderGroove)"), QStringLiteral("follows Accent, Line")},
-        {SliderHandle, QStringLiteral("Slider handle (SliderHandle, SliderHandleBorder)"), QStringLiteral("follows Gradient top, Line")},
+        {SliderHandle, QStringLiteral("Slider handle (SliderHandle, SliderHandleBorder)"), QStringLiteral("follows Featured, Line")},
         {SliderTick, QStringLiteral("Slider tick marks (SliderTick)"), QStringLiteral("follows Line")},
         {SliderTickAlternate, QStringLiteral("Slider tick marks alternate (SliderTickAlternate)"),
          QStringLiteral("follows Slider tick marks")},
@@ -2397,7 +2411,7 @@ void TestUiThemeEditor::theMainMenuAndMenusHaveFourRows()
     using enum ColourRole;
     const std::tuple<ColourRole, QString, QString> rows[] = {
         {TooltipText, QStringLiteral("Tooltip (TooltipText, TooltipBackground)"), QString()},
-        {MenuBarText, QStringLiteral("Main menu (MenuBarText, MenuBarBackground)"), QStringLiteral("follows Text, Raised")},
+        {MenuBarText, QStringLiteral("Main menu (MenuBarText, MenuBarBackground)"), QStringLiteral("follows Text, Present")},
         {MenuBarTextDisabled, QStringLiteral("Main menu disabled (MenuBarTextDisabled)"), QStringLiteral("follows Disabled text")},
         {MenuText, QStringLiteral("Menu dropdown (MenuText, MenuBackground)"), QString()},
         {MenuTextDisabled, QStringLiteral("Menu dropdown disabled (MenuTextDisabled)"), QStringLiteral("follows Disabled text")},
@@ -3109,7 +3123,7 @@ void TestUiThemeEditor::theNewRowsSayWhatTheyFollow()
         {GroupTitle, QStringLiteral("follows Normal text")},
         {GroupBackground, QStringLiteral("follows Window, Line soft")},
         {MessageDanger, QStringLiteral("follows Critical")},
-        {ButtonTextDisabled, QStringLiteral("follows Disabled text, Button, Line soft")},
+        {ButtonTextDisabled, QStringLiteral("follows Disabled text, Gradient disabled top, Gradient disabled bottom, Line soft")},
     };
     for (const auto& [role, expected] : rows) {
         editor.findChild<QListWidget*>()->setCurrentRow(groupOf(role));
@@ -3915,13 +3929,14 @@ void TestUiThemeEditor::theTextOfFieldsAndOfListsAreTwoRows()
         QCOMPARE(lists->text(), QStringLiteral("List row (ListText, ListRowBackground)"));
         // Each in the box of its element: Field, then List.
         QVERIFY(placeOf(editor, fields).y() < placeOf(editor, lists).y());
-        // Both unticked, following Text.
-        QVERIFY(!tickBoxOf(patchesBeside(editor, fields).at(0))->isChecked());
+        // Field is ticked for its background alone (D-044); both texts follow Text.
+        QVERIFY(tickBoxOf(patchesBeside(editor, fields).at(0))->isChecked());
+        QVERIFY(!editor.colours().ownColour(ColourRole::FieldText).isValid());
         QVERIFY(!tickBoxOf(patchesBeside(editor, lists).at(0))->isChecked());
         int followText = 0;
         for (QLabel* caption : editor.findChildren<QLabel*>(QStringLiteral("follows")))
             followText += caption->isVisibleTo(&editor) && caption->text().startsWith(QStringLiteral("follows Text,")) ? 1 : 0;
-        QCOMPARE(followText, 2);
+        QCOMPARE(followText, 1);
     }
 }
 

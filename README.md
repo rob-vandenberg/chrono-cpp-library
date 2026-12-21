@@ -191,6 +191,21 @@ currency and the long date. Its Language list has the 13 languages of the Chrono
 fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
 library's translation, and the names of days and months) and kept for the next start.
 
+## Moving to library 4 (the shades)
+
+Library 4 renames three base colours and adds eight (D-044). The names of the roles do not change. A program that names
+one of these in its code changes it:
+
+| Library 3 (`BaseColour::`) | Library 4 (`BaseColour::`) |
+|---|---|
+| `Surface` | `Subdued` |
+| `Background` | `Neutral` |
+| `Raised` | `Present` |
+
+New are `Featured`, `Prominent`, `Highlight` and `Emphasized`, and `GradientPressedTop`, `GradientPressedBottom`,
+`GradientDisabledTop` and `GradientDisabledBottom`. The built-in themes and older UI theme files keep their look. In the Qt
+palette, `Light` and `Midlight` are now `LineSoft`.
+
 ## Moving to library 3 (the colour table)
 
 Library 3 replaces the 51 named colours of library 2 with a colour table ([look and scaling](docs/look-and-scaling.md)):
@@ -224,7 +239,7 @@ lines:
 | `Highlight` | `SelectionBackground` |
 | `HighlightedText` | `SelectionText` |
 | `Focus` | `FocusRing` |
-| `Button` | no role: `coloursOf(widget).base(BaseColour::Raised)` |
+| `Button` | no role: `coloursOf(widget).base(BaseColour::Present)` (before library 4: `Raised`) |
 | `ButtonTop`, `ButtonBottom`, `ButtonPressed`, `ButtonBorder`, `ButtonText` | the same; the bottom of a pressed button is `ButtonPressedBottom`, a disabled button is `ButtonDisabledTop`, `ButtonDisabledBottom` and `ButtonTextDisabled` (3.1.49) |
 | `Base` | `ListRowBackground` (a field: `FieldBackground`) |
 | `AlternateBase` | `FieldAlternateRow` |

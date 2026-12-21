@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 3.1.50 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 4.0.51 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
 # CMakeLists.txt 3.1.49
 
 # --- Version history ----------------------------------------------------
+# v4.0.51: Seven shades and three gradients among the base colours; Surface, Background and Raised are renamed
 # v3.1.50: UI theme files are saved as JSON, and read as JSON, XML and the older .ini
 # v3.1.49: Group title, the pressed and disabled colours of a button; the UI Theme Editor: a box per element, About
 # v3.1.48: Text colours of their own for the menu bar, and for menus and dropdown lists
