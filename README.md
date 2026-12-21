@@ -206,6 +206,10 @@ New are `Featured`, `Prominent`, `Highlight` and `Emphasized`, and `GradientPres
 `GradientDisabledTop` and `GradientDisabledBottom`. The built-in themes and older UI theme files keep their look. In the Qt
 palette, `Light` and `Midlight` are now `LineSoft`.
 
+Since 4.0.52 a theme has links of its own from the roles to the base colours (D-045): `ColourTable::followed(role)` gives
+the base colour a role follows in that theme, `setFollowed(role, base)` links it to another one, and `baseOf(role)` is the
+standard link. No role follows another role any more, so `roleFollowed` is gone.
+
 ## Moving to library 3 (the colour table)
 
 Library 3 replaces the 51 named colours of library 2 with a colour table ([look and scaling](docs/look-and-scaling.md)):

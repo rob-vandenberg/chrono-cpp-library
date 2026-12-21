@@ -22,6 +22,7 @@
      colour editor, names without punctuation, Help > About and the label "Theme" (3.1.49).
 4.P. Done: UI theme files saved as JSON, and read as JSON, XML and the older kind (3.1.50).
 4.Q. Done: seven shades and three gradients among the base colours (4.0.51).
+4.R. Done: the follow colours chosen with a dropdown, and saved in the theme (4.0.52).
 5. Waiting for the owner: column resizing in the sample lists, which the owner reports not working.
 6. Later: the Windows twin of the library, set up together with Chrono Text's.
 7. Later: Chrono Text takes the UI theme feature with FetchContent when it is finished.

@@ -23,9 +23,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_colour_table.cpp 4.0.51
+// test_colour_table.cpp 4.0.52
 
 // --- Version history ----------------------------------------------------
+// v4.0.52: A theme has links of its own; no role follows another role (D-045)
 // v4.0.51: The shades and gradients; only buttons and column headers follow a gradient (D-044)
 // v3.1.49: Group title, the pressed and the disabled colours of a button (D-041, D-042)
 // v3.1.48: The text colours of the menu bar and of menus (D-037)
@@ -81,6 +82,7 @@ private slots:
     void thePaletteTakesItsEdgesFromTheBaseColours();
     void onlyButtonsAndHeadersFollowAGradient();
     void theOldNamesOfTheShadesAreRead();
+    void aThemeHasLinksOfItsOwn();
     void theMessageColoursStartAsLinkAndAccent();
     void aSelectedRowStartsGreyInItsOwnColours();
     void theToolbarAndTheTabsStartOnTodaysColours();
@@ -129,15 +131,12 @@ void TestColourTable::theFourBackgroundsStartDifferent()
 
 void TestColourTable::theGroupBackgroundFollowsTheWindowBackground()
 {
-    // Unticked, Group background shows the window's colour, also a window colour of its own; ticked, its own.
+    // Both follow Neutral. An own colour of the window is the window's alone (D-045).
     ColourTable table = ColourTable::dark();
+    QCOMPARE(baseOf(ColourRole::GroupBackground), baseOf(ColourRole::WindowBackground));
     QCOMPARE(table.colour(ColourRole::GroupBackground), table.colour(ColourRole::WindowBackground));
     table.setColour(ColourRole::WindowBackground, unusual);
-    QCOMPARE(table.colour(ColourRole::GroupBackground), unusual);
-    table.setColour(ColourRole::GroupBackground, Qt::white);
-    QCOMPARE(table.colour(ColourRole::GroupBackground), QColor(Qt::white));
-    QCOMPARE(chrono::roleFollowed(ColourRole::GroupBackground), std::optional<ColourRole>(ColourRole::WindowBackground));
-    QCOMPARE(chrono::roleFollowed(ColourRole::WindowBackground), std::nullopt);
+    QCOMPARE(table.colour(ColourRole::GroupBackground), table.base(BaseColour::Neutral));
 }
 
 void TestColourTable::theRolesFollowTheBasesOfTheirKind()
@@ -202,8 +201,9 @@ void TestColourTable::everyRoleIsItsBaseOrItsOwnColour()
     const ColourTable table = dark ? ColourTable::dark() : ColourTable::light();
     for (const ColourRole role : everyRole()) {
         const QColor own = table.ownColour(role);
-        const std::optional<ColourRole> followed = chrono::roleFollowed(role);
-        QCOMPARE(table.colour(role), own.isValid() ? own : followed ? table.colour(*followed) : table.base(baseOf(role)));
+        // The built-in themes have the standard links (D-045).
+        QCOMPARE(table.followed(role), baseOf(role));
+        QCOMPARE(table.colour(role), own.isValid() ? own : table.base(baseOf(role)));
     }
 }
 
@@ -221,9 +221,7 @@ void TestColourTable::changingABaseChangesExactlyItsRoles()
         changed.setBase(base, unusual);
         QCOMPARE(changed.base(base), unusual);
         for (const ColourRole role : everyRole()) {
-            const std::optional<ColourRole> followed = chrono::roleFollowed(role);
-            const bool fromItsSource = followed ? changed.colour(*followed) != before.colour(*followed) : baseOf(role) == base;
-            const bool madeFromIt = fromItsSource && !before.ownColour(role).isValid();
+            const bool madeFromIt = baseOf(role) == base && !before.ownColour(role).isValid();
             QCOMPARE(changed.colour(role) != before.colour(role), madeFromIt);
         }
     }
@@ -235,21 +233,14 @@ void TestColourTable::aRoleAloneChangesOnlyItself()
     for (const ColourRole role : everyRole()) {
         ColourTable changed = before;
         changed.setColour(role, unusual);
-        // Only the role itself changes, and a role that follows it without an own colour (Group background), also by way
-        // of another one (the disabled filled part of a slider).
-        for (const ColourRole other : everyRole()) {
-            std::optional<ColourRole> source = other;
-            while (source && source != role)
-                source = before.ownColour(*source).isValid() ? std::nullopt : chrono::roleFollowed(*source);
-            const bool follows = source == role;
-            QCOMPARE(changed.colour(other), other == role || follows ? unusual : before.colour(other));
-        }
-        // The role keeps its own colour when its base changes, and follows its base (or its role) again once given none.
-        changed.setBase(baseOf(role), Qt::white);
+        // Only the role itself changes: none follows another one (D-045).
+        for (const ColourRole other : everyRole())
+            QCOMPARE(changed.colour(other), other == role ? unusual : before.colour(other));
+        // The role keeps its own colour when its base changes, and follows its base again once given none.
+        changed.setBase(before.followed(role), Qt::white);
         QCOMPARE(changed.colour(role), unusual);
         changed.setColour(role, QColor());
-        const std::optional<ColourRole> followed = chrono::roleFollowed(role);
-        QCOMPARE(changed.colour(role), followed ? changed.colour(*followed) : QColor(Qt::white));
+        QCOMPARE(changed.colour(role), QColor(Qt::white));
     }
 }
 
@@ -341,8 +332,8 @@ void TestColourTable::thePartsOfASliderFollowEachOther()
 {
     using enum ColourRole;
     QCOMPARE(baseOf(SliderHandleBorder), BaseColour::Line);
-    QCOMPARE(chrono::roleFollowed(SliderHandleBorder), std::nullopt);
-    const std::pair<ColourRole, ColourRole> followers[] = {
+    // Each follows the base colour of the part it belongs to; none follows another row (D-045).
+    const std::pair<ColourRole, ColourRole> sameBase[] = {
         {SliderTickAlternate, SliderTick},
         {SliderGrooveDisabled, SliderGroove},
         {SliderFillDisabled, SliderGrooveDisabled},
@@ -351,20 +342,8 @@ void TestColourTable::thePartsOfASliderFollowEachOther()
         {SliderTickDisabled, SliderTick},
         {SliderTickAlternateDisabled, SliderTickDisabled},
     };
-    for (const auto& [role, followed] : followers) {
-        QCOMPARE(chrono::roleFollowed(role), std::optional<ColourRole>(followed));
-        for (ColourTable table : {ColourTable::dark(), ColourTable::light()}) {
-            QVERIFY(!table.ownColour(role).isValid());
-            table.setColour(followed, unusual);
-            QCOMPARE(table.colour(role), unusual);
-        }
-    }
-    // Along the whole chain: the groove's colour reaches the disabled filled part, the marks' the disabled larger mark.
-    ColourTable table = ColourTable::dark();
-    table.setColour(SliderGroove, unusual);
-    table.setColour(SliderTick, Qt::white);
-    QCOMPARE(table.colour(SliderFillDisabled), unusual);
-    QCOMPARE(table.colour(SliderTickAlternateDisabled), QColor(Qt::white));
+    for (const auto& [role, other] : sameBase)
+        QCOMPARE(baseOf(role), baseOf(other));
     QCOMPARE(colourRoleKey(SliderHandleBorder), QStringLiteral("slider_handle_border"));
     QCOMPARE(colourRoleKey(SliderTickAlternate), QStringLiteral("slider_tick_alternate"));
     QCOMPARE(colourRoleKey(SliderTickAlternateDisabled), QStringLiteral("slider_tick_alternate_disabled"));
@@ -377,36 +356,19 @@ void TestColourTable::thePartsOfASliderFollowEachOther()
 void TestColourTable::menusHaveTextColoursOfTheirOwn()
 {
     using enum ColourRole;
-    for (const ColourRole role : {MenuBarText, MenuText}) {
+    for (const ColourRole role : {MenuBarText, MenuText, GroupTitle})
         QCOMPARE(baseOf(role), BaseColour::Text);
-        QCOMPARE(chrono::roleFollowed(role), std::nullopt);
+    for (const ColourRole role : {MenuBarTextDisabled, MenuTextDisabled, ButtonTextDisabled}) {
+        QCOMPARE(baseOf(role), BaseColour::TextDisabled);
+        QVERIFY(!ColourTable::dark().ownColour(role).isValid() && !ColourTable::light().ownColour(role).isValid());
     }
-    for (const ColourRole role : {MenuBarTextDisabled, MenuTextDisabled}) {
-        QCOMPARE(chrono::roleFollowed(role), std::optional<ColourRole>(TextDisabled));
-        for (ColourTable table : {ColourTable::dark(), ColourTable::light()}) {
-            QVERIFY(!table.ownColour(role).isValid());
-            table.setColour(TextDisabled, unusual);
-            QCOMPARE(table.colour(role), unusual);
-        }
-    }
-    // Group title and the text of a disabled button, unticked in both built-in themes (D-041, D-042).
-    const std::tuple<ColourRole, ColourRole, QString> following[] = {
-        {GroupTitle, Text, QStringLiteral("group_title")},
-        {ButtonTextDisabled, TextDisabled, QStringLiteral("button_text_disabled")},
-    };
-    for (const auto& [role, followed, key] : following) {
-        QCOMPARE(chrono::roleFollowed(role), std::optional<ColourRole>(followed));
-        QCOMPARE(colourRoleKey(role), key);
-        for (ColourTable table : {ColourTable::dark(), ColourTable::light()}) {
-            QVERIFY(!table.ownColour(role).isValid());
-            QCOMPARE(table.colour(role), table.colour(followed));
-            table.setColour(followed, unusual);
-            QCOMPARE(table.colour(role), unusual);
-        }
-    }
+    // Unticked in both built-in themes (D-041, D-042).
+    QVERIFY(!ColourTable::dark().ownColour(GroupTitle).isValid() && !ColourTable::light().ownColour(GroupTitle).isValid());
+    QCOMPARE(colourRoleKey(GroupTitle), QStringLiteral("group_title"));
+    QCOMPARE(colourRoleKey(ButtonTextDisabled), QStringLiteral("button_text_disabled"));
     // The background of a disabled button has base colours of its own (D-044).
-    QCOMPARE(chrono::roleFollowed(ButtonDisabledTop), std::nullopt);
-    QCOMPARE(chrono::roleFollowed(ButtonDisabledBottom), std::nullopt);
+    QCOMPARE(baseOf(ButtonDisabledTop), BaseColour::GradientDisabledTop);
+    QCOMPARE(baseOf(ButtonDisabledBottom), BaseColour::GradientDisabledBottom);
     QCOMPARE(colourRoleKey(ButtonDisabledTop), QStringLiteral("button_disabled_top"));
     QCOMPARE(colourRoleKey(ButtonDisabledBottom), QStringLiteral("button_disabled_bottom"));
     // The bottom of a pressed button: the colour a pressed button had.
@@ -528,6 +490,36 @@ void TestColourTable::onlyButtonsAndHeadersFollowAGradient()
                 QVERIFY2(!colours.contains(palette.color(group, static_cast<QPalette::ColorRole>(place))), qPrintable(QString::number(place)));
         }
     }
+}
+
+void TestColourTable::aThemeHasLinksOfItsOwn()
+{
+    using enum ColourRole;
+    // Another link shows at once, in this table alone, and stays while the role has an own colour (D-045).
+    ColourTable table = ColourTable::dark();
+    table.setBase(BaseColour::Critical, unusual);
+    ColourTable linked = table;
+    QVERIFY(linked == table);
+    linked.setFollowed(TextLink, BaseColour::Critical);
+    QVERIFY(linked != table);
+    QCOMPARE(linked.colour(TextLink), unusual);
+    QCOMPARE(linked.palette().color(QPalette::Link), unusual);
+    QCOMPARE(table.followed(TextLink), baseOf(TextLink));
+    linked.setColour(TextLink, Qt::white);
+    QCOMPARE(linked.followed(TextLink), BaseColour::Critical);
+    linked.setColour(TextLink, QColor());
+    QCOMPARE(linked.colour(TextLink), unusual);
+    // A gradient is for a gradient, a top for a top (D-044); every other link leaves the table as it was.
+    linked = table;
+    linked.setFollowed(ButtonTop, BaseColour::GradientPressedTop);
+    QCOMPARE(linked.followed(ButtonTop), BaseColour::GradientPressedTop);
+    linked = table;
+    linked.setFollowed(ButtonTop, BaseColour::GradientBottom);
+    linked.setFollowed(ButtonTop, BaseColour::Accent);
+    linked.setFollowed(TextLink, BaseColour::GradientTop);
+    QVERIFY(linked == table);
+    for (const ColourRole role : everyRole())
+        QVERIFY(chrono::canFollow(role, baseOf(role)));
 }
 
 void TestColourTable::theOldNamesOfTheShadesAreRead()

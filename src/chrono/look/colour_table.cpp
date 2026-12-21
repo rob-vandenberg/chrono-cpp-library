@@ -22,9 +22,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 4.0.51
+// colour_table.cpp 4.0.52
 
 // --- Version history ----------------------------------------------------
+// v4.0.52: followed, setFollowed and canFollow; roleFollowed is gone (D-045)
 // v4.0.51: The shades and the gradients of a pressed and a disabled button; only buttons and column headers follow a
 //          gradient (D-044)
 // v3.1.50: The built-in themes are JSON files (D-043)
@@ -336,6 +337,26 @@ BaseColour baseOf(ColourRole role)
     return roleBases.at(indexOf(role));
 }
 
+bool canFollow(ColourRole role, BaseColour base)
+{
+    enum class Kind { Plain, Top, Bottom };
+    const auto kindOf = [](BaseColour one) {
+        switch (one) {
+        case BaseColour::GradientTop:
+        case BaseColour::GradientPressedTop:
+        case BaseColour::GradientDisabledTop:
+            return Kind::Top;
+        case BaseColour::GradientBottom:
+        case BaseColour::GradientPressedBottom:
+        case BaseColour::GradientDisabledBottom:
+            return Kind::Bottom;
+        default:
+            return Kind::Plain;
+        }
+    };
+    return kindOf(baseOf(role)) == kindOf(base);
+}
+
 void addColourGroup(const QString& group, const QList<ProgramRole>& roles)
 {
     QHash<QString, ProgramRole> named;
@@ -383,6 +404,7 @@ std::optional<ColourRole> colourRoleFromKey(const QString& key)
 
 ColourTable::ColourTable(bool dark)
     : m_dark(dark)
+    , m_followed(roleBases)
 {
     m_bases.fill(QColor(Qt::black));
 }
@@ -414,23 +436,15 @@ void ColourTable::setBase(BaseColour base, const QColor& colour)
     m_bases.at(indexOf(base)) = colour;
 }
 
-std::optional<ColourRole> roleFollowed(ColourRole role)
+BaseColour ColourTable::followed(ColourRole role) const
 {
-    switch (role) {
-    case ColourRole::GroupTitle: return ColourRole::Text;
-    case ColourRole::GroupBackground: return ColourRole::WindowBackground;
-    case ColourRole::ButtonTextDisabled: return ColourRole::TextDisabled;
-    case ColourRole::MenuBarTextDisabled: return ColourRole::TextDisabled;
-    case ColourRole::MenuTextDisabled: return ColourRole::TextDisabled;
-    case ColourRole::SliderTickAlternate: return ColourRole::SliderTick;
-    case ColourRole::SliderGrooveDisabled: return ColourRole::SliderGroove;
-    case ColourRole::SliderFillDisabled: return ColourRole::SliderGrooveDisabled;
-    case ColourRole::SliderHandleDisabled: return ColourRole::SliderHandle;
-    case ColourRole::SliderHandleBorderDisabled: return ColourRole::SliderHandleBorder;
-    case ColourRole::SliderTickDisabled: return ColourRole::SliderTick;
-    case ColourRole::SliderTickAlternateDisabled: return ColourRole::SliderTickDisabled;
-    default: return std::nullopt;
-    }
+    return m_followed.at(indexOf(role));
+}
+
+void ColourTable::setFollowed(ColourRole role, BaseColour base)
+{
+    if (canFollow(role, base))
+        m_followed.at(indexOf(role)) = base;
 }
 
 QColor ColourTable::colour(ColourRole role) const
@@ -438,9 +452,7 @@ QColor ColourTable::colour(ColourRole role) const
     const QColor& own = m_ownColours.at(indexOf(role));
     if (own.isValid())
         return own;
-    if (const std::optional<ColourRole> followed = roleFollowed(role))
-        return colour(*followed);
-    return base(baseOf(role));
+    return base(followed(role));
 }
 
 QColor ColourTable::ownColour(ColourRole role) const

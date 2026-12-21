@@ -25,14 +25,16 @@
 #include <QFile>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QHash>
 #include <QSet>
 
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.cpp 4.0.51
+// ui_theme_file.cpp 4.0.52
 
 // --- Version history ----------------------------------------------------
+// v4.0.52: The links of a theme, the section "follow"; a file without them keeps its look (D-045)
 // v4.0.51: The base colours of 4.0.51; a file from before it keeps its look (D-044)
 // v3.1.50: Saved as JSON; read as JSON, XML and the older files, each in files of its own (D-043)
 // v3.1.49: An older file's pressed colour goes to both colours of a pressed button (D-042)
@@ -181,6 +183,56 @@ void completeOlderRoles(const QSet<ColourRole>& named, ColourTable& table)
     table.setBase(BaseColour::GradientDisabledBottom, table.colour(ColourRole::ButtonBottom));
 }
 
+// The role a role followed in a file from before 4.0.52, which has no links: its colour was that of the other role, an
+// own colour of that one too (D-045).
+std::optional<ColourRole> roleFollowedBefore(ColourRole role)
+{
+    switch (role) {
+    case ColourRole::GroupTitle: return ColourRole::Text;
+    case ColourRole::GroupBackground: return ColourRole::WindowBackground;
+    case ColourRole::ButtonTextDisabled: return ColourRole::TextDisabled;
+    case ColourRole::MenuBarTextDisabled: return ColourRole::TextDisabled;
+    case ColourRole::MenuTextDisabled: return ColourRole::TextDisabled;
+    case ColourRole::SliderTickAlternate: return ColourRole::SliderTick;
+    case ColourRole::SliderGrooveDisabled: return ColourRole::SliderGroove;
+    case ColourRole::SliderFillDisabled: return ColourRole::SliderGrooveDisabled;
+    case ColourRole::SliderHandleDisabled: return ColourRole::SliderHandle;
+    case ColourRole::SliderHandleBorderDisabled: return ColourRole::SliderHandleBorder;
+    case ColourRole::SliderTickDisabled: return ColourRole::SliderTick;
+    case ColourRole::SliderTickAlternateDisabled: return ColourRole::SliderTickDisabled;
+    default: return std::nullopt;
+    }
+}
+
+// In a file without links, a role that showed the own colour of the role it followed gets that colour as its own.
+void completeRolesThatFollowedRoles(ColourTable& table)
+{
+    for (int i = 0; i < colourRoleCount; ++i) {
+        const auto role = static_cast<ColourRole>(i);
+        std::optional<ColourRole> source = role;
+        while (source && !table.ownColour(*source).isValid())
+            source = roleFollowedBefore(*source);
+        if (source && *source != role)
+            table.setColour(role, table.ownColour(*source));
+    }
+}
+
+// The roles whose top and bottom are one gradient, and so follow the top and the bottom of one and the same.
+const std::pair<ColourRole, ColourRole> gradientRoles[] = {
+    {ColourRole::ButtonTop, ColourRole::ButtonBottom},
+    {ColourRole::ButtonPressed, ColourRole::ButtonPressedBottom},
+    {ColourRole::ButtonDisabledTop, ColourRole::ButtonDisabledBottom},
+    {ColourRole::HeaderTop, ColourRole::HeaderBottom},
+    {ColourRole::HeaderAlternateTop, ColourRole::HeaderAlternateBottom},
+};
+
+bool areOneGradient(BaseColour top, BaseColour bottom)
+{
+    return (top == BaseColour::GradientTop && bottom == BaseColour::GradientBottom)
+        || (top == BaseColour::GradientPressedTop && bottom == BaseColour::GradientPressedBottom)
+        || (top == BaseColour::GradientDisabledTop && bottom == BaseColour::GradientDisabledBottom);
+}
+
 // Puts the entries on the table. False, with the reason in words, at a wrong value.
 bool applyEntries(const QString& path, const QList<UiThemeEntry>& entries, ColourTable& table, QString* problem)
 {
@@ -189,9 +241,15 @@ bool applyEntries(const QString& path, const QList<UiThemeEntry>& entries, Colou
         *problem = QStringLiteral("%1: \"%2 = %3\" is not a UI theme value.").arg(place, entry.key, entry.value);
         return false;
     };
-    // The file says which roles have an own colour: none but the ones it names.
-    for (int i = 0; i < colourRoleCount; ++i)
-        table.setColour(static_cast<ColourRole>(i), QColor());
+    // The file says which roles have an own colour: none but the ones it names. A link it leaves out is the standard one.
+    for (int i = 0; i < colourRoleCount; ++i) {
+        const auto role = static_cast<ColourRole>(i);
+        table.setColour(role, QColor());
+        table.setFollowed(role, baseOf(role));
+    }
+    // A file from before 4.0.52 has no links at all.
+    bool hasLinks = false;
+    QHash<ColourRole, UiThemeEntry> links;
     // An older file names one colour for a pressed button; the bottom's own entry wins, wherever it stands (D-042).
     const bool hasPressedBottom = std::any_of(entries.begin(), entries.end(), [](const UiThemeEntry& entry) {
         return entry.key == QLatin1String("own.button_pressed_bottom");
@@ -241,6 +299,17 @@ bool applyEntries(const QString& path, const QList<UiThemeEntry>& entries, Colou
                 else if (role != ColourRole::ButtonPressedBottom || name != QLatin1String("button_pressed") || !hasPressedBottom)
                     table.setColour(role, *colour);
             }
+        } else if (kind == QLatin1String("follow")) {
+            hasLinks = true;
+            const std::optional<BaseColour> base = baseColourFromKey(entry.value);
+            if (!base)
+                return wrong(entry);
+            if (const std::optional<ColourRole> role = colourRoleFromKey(name)) {
+                if (!canFollow(*role, *base))
+                    return wrong(entry);
+                table.setFollowed(*role, *base);
+                links.insert(*role, entry);
+            }
         } else if (kind == QLatin1String("group")) {
             const qsizetype slash = name.indexOf(QLatin1Char('/'));
             const std::optional<QColor> colour = colourOf(entry.value);
@@ -252,14 +321,21 @@ bool applyEntries(const QString& path, const QList<UiThemeEntry>& entries, Colou
                 return wrong(entry);
         }
     }
+    for (const auto& [top, bottom] : gradientRoles) {
+        // Standard links are one gradient, so where the two differ the file names at least one of them.
+        if (!areOneGradient(table.followed(top), table.followed(bottom)))
+            return wrong(links.contains(bottom) ? links.value(bottom) : links.value(top));
+    }
     if (isOlder)
         completeOlderBases(namedBases, table);
     for (const auto& [role, colour] : roleColours) {
-        if (!table.ownColour(role).isValid() && colour != table.base(baseOf(role)))
+        if (!table.ownColour(role).isValid() && colour != table.base(table.followed(role)))
             table.setColour(role, colour);
     }
-    if (isOlder)
+    if (isOlder && !hasLinks)
         completeOlderRoles(namedRoles, table);
+    if (!hasLinks)
+        completeRolesThatFollowedRoles(table);
     return true;
 }
 

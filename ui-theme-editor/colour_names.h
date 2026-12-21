@@ -25,9 +25,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// colour_names.h 4.0.51
+// colour_names.h 4.0.52
 
 // --- Version history ----------------------------------------------------
+// v4.0.52: baseRowName; followedName is gone: no role follows another one (D-045)
 // v4.0.51: Three gradients, each on one row (D-044)
 // v3.1.49: The sections and rows moved to role_layout.h (D-039)
 // v3.1.46: A row can have a border (D-035)
@@ -41,8 +42,8 @@
 // The name of a colour, for the title of the colour picker: its row, and which colour of the row: "Button border".
 QString roleName(chrono::ColourRole role);
 QString baseColourName(chrono::BaseColour base);
-// The name of a role another role follows, as its "follows" text names it: its row.
-QString followedName(chrono::ColourRole role);
+// The name of its row in the Base colours section: a gradient's top without the word "top".
+QString baseRowName(chrono::BaseColour base);
 
 // A group box of the Base colours section. A gradient is one row: its top stands for both.
 struct BaseGroup {

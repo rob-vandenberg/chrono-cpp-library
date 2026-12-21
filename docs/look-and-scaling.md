@@ -13,7 +13,9 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
       list header, tooltip and menu, scroll bar, slider, radio buttons and checkboxes, icons, keys, and
       frames. Each
       role is a base colour or a shade of one (`Shade`: the base, mixed towards white or black by a percentage).
-   3. `setBase` changes a base colour and every role made from it; `setShade(role, shade)` makes a role another shade;
+   3. `setFollowed(role, base)` links a role to another base colour in this table alone; `followed(role)` gives the link.
+      A role with a gradient follows a gradient and nothing else does (D-045). `baseOf(role)` is the standard link.
+      `setBase` changes a base colour and every role made from it; `setShade(role, shade)` makes a role another shade;
       `setColour(role, colour)` changes that role alone, and an invalid colour makes it follow its shade again.
    4. A program adds its own group of roles with `addColourGroup(group, roles)`, each with its shade in both themes,
       and reads them with `colour(group, name)`.

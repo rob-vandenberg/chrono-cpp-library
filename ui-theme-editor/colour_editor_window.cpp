@@ -19,8 +19,10 @@
 #include "colour_editor_window.h"
 
 #include "colour_names.h"
+#include "colour_patch.h"
 #include "colour_picker.h"
 #include "code_name_tip.h"
+#include "follow_picker.h"
 #include "role_layout.h"
 
 #include "chrono/look/program_scale.h"
@@ -55,9 +57,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 4.0.51
+// colour_editor_window.cpp 4.0.52
 
 // --- Version history ----------------------------------------------------
+// v4.0.52: After "follows" a dropdown per colour with the base colour it follows (D-045)
 // v4.0.51: Three gradients on the page Base colours (D-044)
 // v3.1.50: Themes are saved as .json; Load also offers .xml and .ini (D-043)
 // v3.1.49: A box per element in every section, with its own column names (D-039); the label "Theme:"
@@ -250,32 +253,14 @@ protected:
     {
         if (isFlat()) {
             QPainter painter(this);
-            paintColour(painter, rect());
+            paintColourPatch(painter, rect(), m_colour);
             painter.setPen(QPen(coloursOf(this).colour(ColourRole::FieldBorder), 1));
             painter.drawRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5));
             return;
         }
         QPushButton::paintEvent(event);
         QPainter painter(this);
-        paintColour(painter, rect().adjusted(scaledSize(6), scaledSize(5), -scaledSize(6), -scaledSize(5)));
-    }
-
-    // The colour, on a chequerboard where it is see-through.
-    void paintColour(QPainter& painter, const QRect& place) const
-    {
-        if (m_colour.alpha() < 255) {
-            const int square = scaledSize(6);
-            painter.save();
-            painter.setClipRect(place);
-            for (int y = place.top(); y <= place.bottom(); y += square) {
-                for (int x = place.left(); x <= place.right(); x += square) {
-                    const bool light = ((x - place.left()) / square + (y - place.top()) / square) % 2 == 0;
-                    painter.fillRect(QRect(x, y, square, square), light ? QColor(0xff, 0xff, 0xff) : QColor(0xc0, 0xc0, 0xc0));
-                }
-            }
-            painter.restore();
-        }
-        painter.fillRect(place, m_colour);
+        paintColourPatch(painter, rect().adjusted(scaledSize(6), scaledSize(5), -scaledSize(6), -scaledSize(5)), m_colour);
     }
 
 private:
@@ -849,10 +834,7 @@ void ColourEditorWindow::addBaseRow(QGridLayout* grid, int row, BaseColour base)
     QList<BaseColour> bases{base};
     if (const std::optional<BaseColour> bottom = pairedBase(base))
         bases.append(*bottom);
-    QString title = baseColourName(base);
-    if (bases.size() > 1)
-        title.chop(QStringLiteral(" top").size());
-    auto* name = new RowName(title, box);
+    auto* name = new RowName(baseRowName(base), box);
     for (const BaseColour one : bases)
         m_baseLabels.insert(one, name);
     // A base colour is always the theme's own: framed in blue.
@@ -910,18 +892,8 @@ void ColourEditorWindow::addRoleRow(QGridLayout* grid, int row, const RoleRow& r
     const QList<ColourRole> rowRoles = roleRow.roles();
     // The name, and after it the roles' names in the code.
     QStringList codes;
-    QStringList follows;
-    for (const ColourRole one : rowRoles) {
+    for (const ColourRole one : rowRoles)
         codes.append(roleCodeName(one));
-        // A role that follows another role names that role, any other its base colour.
-        std::optional<ColourRole> followed = chrono::roleFollowed(one);
-        // Following another colour of this row, it follows what that one does.
-        while (followed && rowRoles.contains(*followed))
-            followed = chrono::roleFollowed(*followed);
-        const QString source = followed ? followedName(*followed) : baseColourName(chrono::baseOf(one));
-        if (!follows.contains(source))
-            follows.append(source);
-    }
     // The code names after the name, or, when they are not shown, in a tooltip a click copies (D-032).
     const QString codeText = codes.join(QStringLiteral(", "));
     auto* name = new RowName(m_showCodeNames ? QStringLiteral("%1 (%2)").arg(roleRow.name, codeText) : roleRow.name, box);
@@ -947,9 +919,30 @@ void ColourEditorWindow::addRoleRow(QGridLayout* grid, int row, const RoleRow& r
         preview = new TextPreview(box);
         grid->addWidget(preview, row, previewColumn);
     }
-    auto* caption = new QLabel(QStringLiteral("follows ") + follows.join(QStringLiteral(", ")), box);
-    caption->setObjectName(QStringLiteral("follows"));
-    grid->addWidget(caption, row, 6);
+    // After the word "follows" a dropdown per colour, in the order of the columns; a gradient has one (D-045).
+    auto* links = new QWidget(box);
+    links->setObjectName(QStringLiteral("follows"));
+    auto* linksRow = new QHBoxLayout(links);
+    linksRow->setContentsMargins(0, 0, 0, 0);
+    linksRow->addWidget(new QLabel(QStringLiteral("follows"), links));
+    QList<std::pair<FollowPicker*, QList<ColourRole>>> pickers;
+    const auto addPicker = [&](const QList<ColourRole>& roles) {
+        auto* picker = new FollowPicker(edited(), roles.constFirst(), links);
+        linksRow->addWidget(picker);
+        pickers.append({picker, roles});
+    };
+    for (const QList<ColourRole>& column : {roleRow.foreground, roleRow.background, roleRow.border}) {
+        if (column.isEmpty())
+            continue;
+        if (pairedBase(chrono::baseOf(column.constFirst()))) {
+            addPicker(column);
+            continue;
+        }
+        for (const ColourRole one : column)
+            addPicker({one});
+    }
+    linksRow->addStretch();
+    grid->addWidget(links, row, 6);
     // One colour patch per colour, in the row's columns; a gradient's two side by side, top first.
     QList<std::pair<ColourRole, Swatch*>> patches;
     const auto addPatches = [&](int column, const QList<ColourRole>& roles, const QString& tip) {
@@ -977,7 +970,7 @@ void ColourEditorWindow::addRoleRow(QGridLayout* grid, int row, const RoleRow& r
     addPatches(backgroundColumn, roleRow.background, QStringLiteral("Background colour"));
     addPatches(borderColumn, roleRow.border, QStringLiteral("Border colour"));
     // What the row shows: its colours, greyed and with its base colours named when it follows them.
-    const auto refresh = [this, patches, preview, first, sitsOn, own, name, caption, found] {
+    const auto refresh = [this, patches, preview, first, sitsOn, own, name, links, found] {
         if (found)
             highlight(name, coloursOf(this), own->isChecked());
         for (const auto& [one, swatch] : patches) {
@@ -989,7 +982,7 @@ void ColourEditorWindow::addRoleRow(QGridLayout* grid, int row, const RoleRow& r
             preview->setEnabled(own->isChecked());
         }
         name->setEnabled(own->isChecked());
-        caption->setVisible(m_showFollows && !own->isChecked());
+        links->setVisible(m_showFollows && !own->isChecked());
     };
     refresh();
     connect(own, &QCheckBox::toggled, this, [this, rowRoles, refresh](bool ticked) {
@@ -999,6 +992,16 @@ void ColourEditorWindow::addRoleRow(QGridLayout* grid, int row, const RoleRow& r
         refresh();
         changedByHand();
     });
+    for (const auto& [picker, roles] : pickers) {
+        connect(picker, &QComboBox::activated, this, [this, picker, roles, refresh] {
+            const BaseColour base = picker->chosen();
+            edited().setFollowed(roles.constFirst(), base);
+            if (const std::optional<BaseColour> bottom = pairedBase(base))
+                edited().setFollowed(roles.constLast(), *bottom);
+            refresh();
+            changedByHand();
+        });
+    }
     for (const auto& [one, swatch] : patches) {
         connect(swatch, &QPushButton::clicked, this, [this, one, refresh] {
             const auto show = [this, one, refresh](const QColor& colour) {

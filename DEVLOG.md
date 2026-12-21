@@ -87,3 +87,6 @@ Append-only: one entry per finished task.
 53. 2026-12-22, 4.0.51: the shades Subdued to Emphasized and the gradients of a pressed and a disabled button; Surface,
     Background and Raised renamed; older files and the built-in themes checked against the look of 3.1.50, role by role
     (tests/ui-themes-3.1.50, D-044).
+54. 2026-12-22, 4.0.52: every theme has its own links from the roles to the base colours, in the section "follow" of its
+    file; a dropdown per colour in the colour editor; no role follows another role; the look of 4.0.51 checked role by role
+    (tests/ui-themes-4.0.51, D-045).

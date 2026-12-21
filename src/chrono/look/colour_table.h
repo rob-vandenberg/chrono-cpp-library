@@ -28,9 +28,11 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// colour_table.h 4.0.51
+// colour_table.h 4.0.52
 
 // --- Version history ----------------------------------------------------
+// v4.0.52: Every theme has its own links from the roles to the base colours: followed, setFollowed, canFollow; no role
+//          follows another role any more (D-045)
 // v4.0.51: Seven shades, Subdued to Emphasized, in place of Surface, Background and Raised; the gradients of a pressed
 //          and of a disabled button (D-044)
 // v3.1.49: Group title; the bottom of a pressed button; the background and text of a disabled button (D-041, D-042)
@@ -220,11 +222,11 @@ enum class ColourRole {
 };
 inline constexpr int colourRoleCount = static_cast<int>(ColourRole::FrameDark) + 1;
 
-// The base colour a role follows, the same in every theme.
+// The base colour a role follows when the theme names no other: the standard link (D-045).
 BaseColour baseOf(ColourRole role);
-// The one role a role follows in place of its base colour, while it has no own colour: Group background follows
-// Window background (D-023). Nothing for every other role.
-std::optional<ColourRole> roleFollowed(ColourRole role);
+// Whether a theme may link the role to the base colour. Only a role with a gradient follows a gradient, and nothing
+// else: its top a top, its bottom a bottom (D-044).
+bool canFollow(ColourRole role, BaseColour base);
 
 // The names in a UI theme file: "text_muted", "window_separator". Nothing for a name that is none of them.
 QString baseColourKey(BaseColour base);
@@ -253,7 +255,7 @@ public:
     static ColourTable dark();
     static ColourTable light();
 
-    // A table with every base black and every role the background, to be filled from a UI theme file.
+    // A table with every base black and every role on its standard link, to be filled from a UI theme file.
     explicit ColourTable(bool dark);
 
     bool isDark() const;
@@ -261,6 +263,11 @@ public:
     QColor base(BaseColour base) const;
     // Every role that follows this base follows, except a role with an own colour.
     void setBase(BaseColour base, const QColor& colour);
+
+    // The base colour the role follows in this theme while it has no own colour (D-045). setFollowed links it to
+    // another one; a base colour the role cannot follow (canFollow) changes nothing.
+    BaseColour followed(ColourRole role) const;
+    void setFollowed(ColourRole role, BaseColour base);
 
     QColor colour(ColourRole role) const;
     // The role's own colour; an invalid colour when it follows its base.
@@ -286,6 +293,7 @@ private:
     bool m_dark;
     std::array<QColor, baseColourCount> m_bases;
     std::array<QColor, colourRoleCount> m_ownColours;
+    std::array<BaseColour, colourRoleCount> m_followed;
     QHash<QString, QColor> m_ownProgramColours;
 };
 

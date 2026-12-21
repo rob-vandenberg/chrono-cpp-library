@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 4.0.51 is pushed: the base colours have seven shades of background, from Subdued to Emphasized, and
+Version 4.0.52 is pushed: in the UI Theme Editor a dropdown chooses which base colour each colour follows.
+The choices belong to the theme and are saved in its file. The built-in themes and older files keep their look.
+Before it, 4.0.51: the base colours have seven shades of background, from Subdued to Emphasized, and
 three gradients, for buttons and column headers only. The built-in themes and older UI theme files keep their look.
 Before it, 3.1.50: UI themes are saved as JSON, and read from JSON, XML and the older `.ini`
 files.

@@ -25,9 +25,10 @@
 #include <QJsonObject>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_json.cpp 3.1.50
+// ui_theme_json.cpp 4.0.52
 
 // --- Version history ----------------------------------------------------
+// v4.0.52: The section "follow" (D-045)
 // v3.1.50: New: UI themes in JSON, read and written (D-043)
 
 namespace chrono {
@@ -88,11 +89,14 @@ QByteArray uiThemeJson(const QByteArray& existing, const ColourTable& table, con
         bases.insert(baseColourKey(base), uiThemeColourText(table.base(base)));
     }
     QJsonObject own;
+    // Every link, so that the theme keeps its look when a standard link changes (D-045).
+    QJsonObject follow;
     for (int i = 0; i < colourRoleCount; ++i) {
         const auto role = static_cast<ColourRole>(i);
         // Only the roles with an own colour; the others follow their base colour.
         if (table.ownColour(role).isValid())
             own.insert(colourRoleKey(role), uiThemeColourText(table.ownColour(role)));
+        follow.insert(colourRoleKey(role), baseColourKey(table.followed(role)));
     }
     QJsonObject group;
     const QHash<QString, QColor>& programColours = table.programColoursGivenAlone();
@@ -103,6 +107,7 @@ QByteArray uiThemeJson(const QByteArray& existing, const ColourTable& table, con
                       {QStringLiteral("version"), version},
                       {QStringLiteral("theme"), table.isDark() ? QStringLiteral("dark") : QStringLiteral("light")},
                       {QStringLiteral("base"), bases},
+                      {QStringLiteral("follow"), follow},
                       {QStringLiteral("own"), own}};
     if (!group.isEmpty())
         theme.insert(QStringLiteral("group"), group);

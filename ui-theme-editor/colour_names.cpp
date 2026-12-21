@@ -21,9 +21,10 @@
 #include "role_layout.h"
 
 // --- Version ------------------------------------------------------------
-// colour_names.cpp 4.0.51
+// colour_names.cpp 4.0.52
 
 // --- Version history ----------------------------------------------------
+// v4.0.52: baseRowName; followedName is gone (D-045)
 // v4.0.51: The groups Shades and Gradients, and their names (D-044)
 // v3.1.49: No punctuation in a name (D-040); a colour is named after its row; the sections and rows moved to role_layout.cpp (D-039)
 // v3.1.48: The rows Main menu and Menu dropdown, each with its text and a disabled one (D-037)
@@ -217,9 +218,12 @@ QString roleName(ColourRole role)
     return row.name + (role == row.background.constFirst() ? QStringLiteral(" background top") : QStringLiteral(" background bottom"));
 }
 
-QString followedName(ColourRole role)
+QString baseRowName(BaseColour base)
 {
-    return rowOf(role).name;
+    QString name = baseColourName(base);
+    if (pairedBase(base))
+        name.chop(QStringLiteral(" top").size());
+    return name;
 }
 
 QString baseColourName(BaseColour base)

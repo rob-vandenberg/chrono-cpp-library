@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# ui-theme-editor/CMakeLists.txt 3.1.49
+# ui-theme-editor/CMakeLists.txt 4.0.52
 
 # --- Version history ----------------------------------------------------
+# v4.0.52: The dropdown after "follows" (follow_picker.cpp, colour_patch.cpp)
 # v3.1.49: The sections and rows (role_layout.cpp); the sample About window (sample_about.cpp) with the licence text
 # v3.1.43: The editor's own General page and the clickable code-name tooltip
 # v3.1.41: The editor's own colour picker (colour_picker.cpp and its parts)
@@ -28,7 +29,9 @@ add_library(chrono_ui_theme_editor_parts STATIC
     sample_about.cpp
     sample_message.cpp
     role_layout.cpp
+    colour_patch.cpp
     colour_picker.cpp
+    follow_picker.cpp
     colour_grid.cpp
     custom_colours.cpp
     editor_general_section.cpp

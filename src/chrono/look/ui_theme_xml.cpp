@@ -23,9 +23,10 @@
 #include <QXmlStreamReader>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_xml.cpp 3.1.50
+// ui_theme_xml.cpp 4.0.52
 
 // --- Version history ----------------------------------------------------
+// v4.0.52: <follow name="…" base="…"/> (D-045)
 // v3.1.50: New: UI themes in XML, read (D-043)
 
 namespace chrono {
@@ -40,9 +41,11 @@ QList<UiThemeEntry> entriesOf(QXmlStreamReader& reader)
     for (const QXmlStreamAttribute& attribute : reader.attributes())
         entries.append({line, attribute.name().toString(), attribute.value().toString()});
     while (reader.readNextStartElement()) {
+        // A <follow> names a base colour, every other element a colour.
+        const QLatin1String value(reader.name() == QLatin1String("follow") ? "base" : "colour");
         entries.append({static_cast<int>(reader.lineNumber()),
                         reader.name().toString() + QLatin1Char('.') + reader.attributes().value(QLatin1String("name")).toString(),
-                        reader.attributes().value(QLatin1String("colour")).toString()});
+                        reader.attributes().value(value).toString()});
         reader.skipCurrentElement();
     }
     return entries;

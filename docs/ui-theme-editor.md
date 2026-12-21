@@ -109,8 +109,11 @@ It builds the library and the editor when needed, then starts with the dark UI t
 7. **Ctrl+A** ticks every box in the view shown, each role keeping the colour it showed; **Ctrl+Shift+A** unticks
    them. Each is one Undo step. In the base colours they do nothing.
 
-A role that is unticked follows another: its caption says which, e.g. "Group" says "follows Window, Line
-soft". Only buttons and column headers follow a gradient.
+A row that is unticked follows base colours. After the word "follows" stands a dropdown per colour, in the order
+Foreground, Background, Border, with a patch and the name of the base colour (D-045). Its list has the base colours in the
+groups of the section Base colours. A gradient has one dropdown, with Gradient, Gradient pressed and Gradient disabled;
+only buttons and column headers have it. A choice shows at once, and is one step of Undo. The mouse wheel scrolls the
+page, also over a dropdown. Dark and Light each have their own choices.
 
 The title bar names the file of the theme being edited, e.g. "my-dark-ui-theme.json - Colours - UI Theme Editor", or
 "Built-in dark theme" or "Built-in light theme" when its colours come from no file. Dark and Light each remember
@@ -120,7 +123,8 @@ The editor's settings window (the cogwheel) has a group **Colour editor** on its
 both ticked at first and kept with the editor's settings:
 1. **Show code names**: the code names after each role's name. Without them, resting the mouse on the name shows them
    in a tooltip, and a click on that tooltip copies them, exactly as shown, to the clipboard.
-2. **Show "follows …"**: the text of an unticked row that says what it follows.
+2. **Show "follows …"**: the word "follows" and the dropdowns of an unticked row. With them, the wider rows need a wider
+   window, or the scroll bar below the section.
 
 They apply to every section at once, the Clicked item view included, and are kept, put back or restored like the
 page's other settings (D-032).
@@ -141,7 +145,7 @@ A partly ticked box has the colours of Ticked. Unticked, the borders follow the 
 
 The section **Slider** has a row for each part: Slider (Foreground is the filled part, Background the groove), Slider
 handle (with its border), Slider tick marks and Slider tick marks alternate, the one larger mark a slider can have. The
-same four follow for a disabled slider; unticked, each follows its enabled row (D-036).
+same four follow for a disabled slider; unticked, each follows the same base colour as its enabled row (D-036, D-045).
 
 The section **Button** has the rows Button, Button pressed and Button disabled, and a box for the round button (D-042).
 The section **Settings group** has the row Group title, the colour of the titles of group boxes and of the headings in a
@@ -166,6 +170,9 @@ an editor theme, which a save keeps:
         "base": {
             "accent": "#3daee9"
         },
+        "follow": {
+            "tab": "present"
+        },
         "group": {
             "search/found": "#00ff00"
         },
@@ -175,19 +182,22 @@ an editor theme, which a save keeps:
         },
         "program": "Chrono UI Theme Editor",
         "theme": "dark",
-        "version": "4.0.51"
+        "version": "4.0.52"
     }
 }
 ```
 
 1. `program` and `version` name the program that saved it; `theme` says dark or light.
 2. `base` holds the base colours, `own` the colours roles were given alone; every other role follows its base colour.
+   `follow` says which base colour each role follows; a save writes every one, and a role left out has the standard one.
    `group` is the same for the roles of a program's own group, and is there only when one has a colour of its own.
 3. A colour is `#rrggbb`, or `#rrggbbaa` with its opacity last. The names stand in alphabetical order.
 4. A file from before 4.0.51 has the base colours `surface`, `background` and `raised`, now `subdued`, `neutral` and
    `present`. It keeps its look: what follows another colour now gets the colour it had as its own (D-044).
-5. Names the library does not know are left alone, so a file from a later version still loads. A damaged file or a wrong
-   value is refused with a message, and the theme on screen stays as it was.
+5. A file from before 4.0.52 has no `follow`. It keeps its look: a colour that showed the own colour of another row gets
+   that colour as its own (D-045).
+6. Names the library does not know are left alone, so a file from a later version still loads. A damaged file or a wrong
+   value, such as a base colour in `follow` that does not exist or a gradient where none belongs, is refused with a message, and the theme on screen stays as it was.
 
 Two other formats are read, never written; the content of a file says which it is, not its name (D-043).
 
@@ -198,6 +208,7 @@ XML, where `<ui-theme>` may also be the outermost element:
     <ui-theme program="Chrono UI Theme Editor" version="3.1.50" theme="dark">
         <base name="accent" colour="#3daee9"/>
         <own name="focus_ring" colour="#ff0000"/>
+        <follow name="tab" base="present"/>
         <group name="search/found" colour="#00ff00"/>
     </ui-theme>
 </chrono-themes>
@@ -217,6 +228,7 @@ The editor is in `ui-theme-editor/`, a program of its own built from the library
 ```
 QWidget
 ├── ColourEditorWindow                 the colour editor, with Load and Save
+├── FollowPicker (a QComboBox)          the dropdown with the base colour a colour follows
 ├── PreviewPanel                       the content of the preview panel
 ├── RoundButton                        the round (i) "Details" button
 ├── RoleText                           a line of text in the colour of one role

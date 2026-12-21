@@ -27,9 +27,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_file.cpp 4.0.51
+// test_ui_theme_file.cpp 4.0.52
 
 // --- Version history ----------------------------------------------------
+// v4.0.52: The links of a theme (D-045); the look of files of 4.0.51
 // v4.0.51: The base colours of 4.0.51; older files and the built-in themes look as in 3.1.50 (D-044)
 // v3.1.50: Saved as JSON; the same theme in JSON, XML and an older file; damaged and wrong files (D-043)
 // v3.1.49: Group title and the states of a button (D-041, D-042)
@@ -88,8 +89,9 @@ bool sameTable(const ColourTable& one, const ColourTable& other)
             return false;
     for (int i = 0; i < colourRoleCount; ++i) {
         const auto role = static_cast<ColourRole>(i);
-        // A role comes back with its colour, and with an own colour exactly when it had one.
-        if (one.colour(role) != other.colour(role) || one.ownColour(role) != other.ownColour(role))
+        // A role comes back with its colour and its link, and with an own colour exactly when it had one.
+        if (one.colour(role) != other.colour(role) || one.ownColour(role) != other.ownColour(role)
+            || one.followed(role) != other.followed(role))
             return false;
     }
     return true;
@@ -132,6 +134,8 @@ private slots:
     void anOlderFileLooksTheSame();
     void theBuiltInThemesLookAsIn3150();
     void aFileOfThisVersionGetsNoOwnColours();
+    void theLinksAreSavedAndRead();
+    void aLinkLeftOutIsTheStandardOne();
 
 private:
     QTemporaryDir m_folder;
@@ -242,9 +246,10 @@ void TestUiThemeFile::theShippedThemesHoldOnlyBaseAndOwnColours()
     static const QRegularExpression colour(QStringLiteral("^#[0-9a-f]{6}([0-9a-f]{2})?$"));
     for (const QString& path : {QStringLiteral(":/chrono/ui-themes/dark.json"), QStringLiteral(":/chrono/ui-themes/light.json")}) {
         const QJsonObject theme = savedTheme(path);
-        QCOMPARE(theme.keys(), QStringList({QStringLiteral("base"), QStringLiteral("own"), QStringLiteral("program"),
-                                            QStringLiteral("theme"), QStringLiteral("version")}));
+        QCOMPARE(theme.keys(), QStringList({QStringLiteral("base"), QStringLiteral("follow"), QStringLiteral("own"),
+                                            QStringLiteral("program"), QStringLiteral("theme"), QStringLiteral("version")}));
         QCOMPARE(theme.value(QStringLiteral("base")).toObject().size(), baseColourCount);
+        QCOMPARE(theme.value(QStringLiteral("follow")).toObject().size(), colourRoleCount);
         for (const char* part : {"base", "own"}) {
             for (const QJsonValue& value : theme.value(QLatin1String(part)).toObject())
                 QVERIFY2(colour.match(value.toString()).hasMatch(), qPrintable(value.toString()));
@@ -577,6 +582,18 @@ void TestUiThemeFile::aDamagedOrWrongFileIsRefused_data()
                                                  << QStringLiteral("\"base.accent = 5\" is not");
     QTest::newRow("JSON, a colour for the colours") << QByteArray("{\"ui-theme\": {\"theme\": \"dark\", \"own\": \"#ff0000\"}}")
                                                     << QStringLiteral("\"own = #ff0000\" is not");
+    // Links (D-045): no such base colour, a gradient for a colour without one, and a gradient's bottom of another gradient.
+    QTest::newRow("JSON, a wrong link") << QByteArray("{\"ui-theme\": {\"theme\": \"dark\", \"follow\": {\"tab\": \"presnt\"}}}")
+                                        << QStringLiteral("\"follow.tab = presnt\" is not");
+    QTest::newRow("a gradient for a tab") << QByteArray("{\"ui-theme\": {\"theme\": \"dark\", \"follow\": {\"tab\": \"gradient_top\"}}}")
+                                          << QStringLiteral("\"follow.tab = gradient_top\" is not");
+    QTest::newRow("a plain colour for a button") << QByteArray("{\"ui-theme\": {\"theme\": \"dark\", \"follow\": {\"button_top\": \"accent\"}}}")
+                                                 << QStringLiteral("\"follow.button_top = accent\" is not");
+    QTest::newRow("two gradients") << QByteArray("{\"ui-theme\": {\"theme\": \"dark\", \"follow\": {\"button_top\": \"gradient_top\", "
+                                                 "\"button_bottom\": \"gradient_pressed_bottom\"}}}")
+                                   << QStringLiteral("\"follow.button_bottom = gradient_pressed_bottom\" is not");
+    QTest::newRow("XML, a wrong link") << QByteArray("<ui-theme theme=\"dark\">\n<follow name=\"tab\" base=\"red\"/>\n</ui-theme>")
+                                       << QStringLiteral("line 2: \"follow.tab = red\" is not");
     QTest::newRow("XML, a wrong colour") << QByteArray("<ui-theme theme=\"dark\">\n<own name=\"focus_ring\" colour=\"red\"/>\n</ui-theme>")
                                          << QStringLiteral("line 2: \"own.focus_ring = red\" is not");
 }
@@ -606,16 +623,19 @@ void TestUiThemeFile::theBottomOfAPressedButtonWinsWhereverItStands()
 
 void TestUiThemeFile::anOlderFileLooksTheSame_data()
 {
+    QTest::addColumn<QString>("folder");
     QTest::addColumn<QString>("name");
     for (const char* name : {"dark.json", "light.json", "no-own-colours.json", "own-button.json", "before-3.1.26.ini", "by-hand.xml"})
-        QTest::newRow(name) << QString::fromLatin1(name);
+        QTest::addRow("3.1.50 %s", name) << QFINDTESTDATA("ui-themes-3.1.50") << QString::fromLatin1(name);
+    for (const char* name : {"dark.json", "light.json", "rows-that-follow-rows.json", "rows-before-4.0.51.json"})
+        QTest::addRow("4.0.51 %s", name) << QFINDTESTDATA("ui-themes-4.0.51") << QString::fromLatin1(name);
 }
 
 void TestUiThemeFile::anOlderFileLooksTheSame()
 {
-    // Files of 3.1.50 and before, and the colour every role had in 3.1.50 (looks.json).
+    // Files of the version of their folder and before, and the colour every role had in that version (looks.json).
+    QFETCH(QString, folder);
     QFETCH(QString, name);
-    const QString folder = QFINDTESTDATA("ui-themes-3.1.50");
     const QJsonObject look = QJsonDocument::fromJson(read(folder + QStringLiteral("/looks.json"))).object().value(name).toObject();
     QCOMPARE(look.size(), colourRoleCount);
     QString problem;
@@ -659,6 +679,51 @@ void TestUiThemeFile::aFileOfThisVersionGetsNoOwnColours()
     const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
     QVERIFY2(loaded.has_value(), qPrintable(problem));
     QVERIFY(sameTable(*loaded, table));
+}
+
+void TestUiThemeFile::theLinksAreSavedAndRead()
+{
+    // Every link is in the file, the standard ones too (D-045).
+    ColourTable table = ColourTable::light();
+    table.setFollowed(ColourRole::Tab, BaseColour::Critical);
+    table.setFollowed(ColourRole::HeaderTop, BaseColour::GradientPressedTop);
+    table.setFollowed(ColourRole::HeaderBottom, BaseColour::GradientPressedBottom);
+    const QString path = m_folder.filePath(QStringLiteral("links.json"));
+    QString problem;
+    QVERIFY2(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
+    const QJsonObject links = savedTheme(path).value(QStringLiteral("follow")).toObject();
+    QCOMPARE(links.size(), colourRoleCount);
+    for (int i = 0; i < colourRoleCount; ++i) {
+        const auto role = static_cast<ColourRole>(i);
+        QCOMPARE(links.value(colourRoleKey(role)).toString(), baseColourKey(table.followed(role)));
+    }
+    const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
+    QVERIFY2(loaded.has_value(), qPrintable(problem));
+    QVERIFY(sameTable(*loaded, table));
+}
+
+void TestUiThemeFile::aLinkLeftOutIsTheStandardOne()
+{
+    // An unknown role is left alone, and a shade may have its name from before 4.0.51. JSON and XML alike.
+    const QByteArray contents[] = {
+        R"({"ui-theme": {"theme": "dark", "own": {"text": "#010203"}, "follow": {"tab": "raised", "no_such_role": "accent", "text_link": "critical"}}})",
+        R"(<ui-theme theme="dark"><own name="text" colour="#010203"/><follow name="tab" base="raised"/><follow name="no_such_role" base="accent"/><follow name="text_link" base="critical"/></ui-theme>)",
+    };
+    for (const QByteArray& content : contents) {
+        const QString path = m_folder.filePath(QStringLiteral("some-links.json"));
+        write(path, content);
+        QString problem;
+        const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
+        QVERIFY2(loaded.has_value(), qPrintable(problem));
+        for (int i = 0; i < colourRoleCount; ++i) {
+            const auto role = static_cast<ColourRole>(i);
+            QCOMPARE(loaded->followed(role), role == ColourRole::Tab         ? BaseColour::Present
+                                                 : role == ColourRole::TextLink ? BaseColour::Critical
+                                                                                : chrono::baseOf(role));
+        }
+        // A file with links is no older file: Group title has no colour of its own because Text has one.
+        QVERIFY(!loaded->ownColour(ColourRole::GroupTitle).isValid());
+    }
 }
 
 QTEST_MAIN(TestUiThemeFile)
