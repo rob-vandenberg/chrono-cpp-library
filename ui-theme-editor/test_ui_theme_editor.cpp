@@ -100,9 +100,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.44
+// test_ui_theme_editor.cpp 3.1.45
 
 // --- Version history ----------------------------------------------------
+// v3.1.45: The List header rows, the header text and the toggle that is on or off; flat grey rows (D-034)
 // v3.1.44: The text of fields and of lists are two rows; the click finder gives each its own (D-033)
 // v3.1.43: Base colour patches in one column; the file name in the title; Show code names and Show "follows …"; the
 //          code-name tooltip a click copies; no horizontal scroll bar at 960 px (D-032)
@@ -253,6 +254,8 @@ private slots:
     void theFocusedRowHasNoFocusFrame();
     void inRowModeEveryCellHasTheStateOfItsRow();
     void inCellModeEachCellHasItsOwnState();
+    void theListHeaderHasThreeRows();
+    void theHeaderToggleIsOnOrOff();
     void aClickShowsOneViewOfEveryRowTheItemUses();
     void resetDefaultsPutsBackTheLoadedOrBuiltInTheme();
     void undoAndRedoStepThroughTheChanges();
@@ -1620,7 +1623,7 @@ void TestUiThemeEditor::aSelectedRowIsGreyAndTheFocusedRowBlue()
     window.activateWindow();
     QVERIFY(QTest::qWaitForWindowActive(&window));
     auto* tree = window.findChild<QTreeWidget*>();
-    // A selected row that is not the blue row: grey with a 1 px border, the text in the list's own colour.
+    // A selected row that is not the blue row: flat grey without a border (D-034), the text in the list's own colour.
     QTreeWidgetItem* selected = tree->findItems(QStringLiteral("192.0.2.31"), Qt::MatchExactly | Qt::MatchRecursive, 0).constFirst();
     QVERIFY(selected->isSelected());
     const chrono::ColourTable& colours = chrono::coloursOf(tree);
@@ -1630,16 +1633,17 @@ void TestUiThemeEditor::aSelectedRowIsGreyAndTheFocusedRowBlue()
     const int x = tree->viewport()->width() - 4;
     QImage image = tree->viewport()->grab().toImage();
     QCOMPARE(image.pixelColor(x, row.center().y()), colours.colour(ColourRole::SelectedFill));
-    QCOMPARE(image.pixelColor(x, row.top()), colours.colour(ColourRole::SelectedBorder));
-    QCOMPARE(image.pixelColor(x, row.bottom()), colours.colour(ColourRole::SelectedBorder));
-    // Also the panel under the branches, left of the first column: grey, with the band's left line.
+    QCOMPARE(image.pixelColor(x, row.top()), colours.colour(ColourRole::SelectedFill));
+    QCOMPARE(image.pixelColor(x, row.bottom()), colours.colour(ColourRole::SelectedFill));
+    // Also the panel under the branches, left of the first column.
     QCOMPARE(image.pixelColor(row.left() / 2, row.center().y()), colours.colour(ColourRole::SelectedFill));
-    QCOMPARE(image.pixelColor(0, row.center().y()), colours.colour(ColourRole::SelectedBorder));
+    QCOMPARE(image.pixelColor(0, row.center().y()), colours.colour(ColourRole::SelectedFill));
     QCOMPARE(image.pixelColor(row.left(), row.center().y()), colours.colour(ColourRole::SelectedFill));
     // The editor points to Selected for it, a row of "Field and list".
     QVERIFY(roleGroups().at(groupOf(ColourRole::SelectedFill) - 1).name == QStringLiteral("Field and list"));
-    QCOMPARE(groupOf(ColourRole::SelectedBorder), groupOf(ColourRole::SelectedFill));
-    QCOMPARE(pairedRole(ColourRole::SelectedFill), std::optional<ColourRole>(ColourRole::SelectedBorder));
+    // Selected and Hover have one colour each, the fill.
+    QCOMPARE(rowOf(ColourRole::SelectedFill).roles(), QList<ColourRole>{ColourRole::SelectedFill});
+    QCOMPARE(rowOf(ColourRole::HoverFill).roles(), QList<ColourRole>{ColourRole::HoverFill});
     // The blue row, 192.0.2.20, without the focus: the selection blue (D-029).
     QVERIFY(!tree->hasFocus());
     QCOMPARE(tree->currentItem()->text(0), QStringLiteral("192.0.2.20"));
@@ -1803,8 +1807,8 @@ void TestUiThemeEditor::aRowIsARowFocusedOrUnderTheMouse()
     image = tree->viewport()->grab().toImage();
     QCOMPARE(image.pixelColor(row.left() / 2, row.center().y()), colours.colour(ColourRole::HoverFill));
     QCOMPARE(image.pixelColor(row.left() + 1, row.center().y()), colours.colour(ColourRole::HoverFill));
-    QCOMPARE(image.pixelColor(tree->viewport()->width() - 4, row.top()), colours.colour(ColourRole::HoverBorder));
-    QCOMPARE(image.pixelColor(0, row.center().y()), colours.colour(ColourRole::HoverBorder));
+    QCOMPARE(image.pixelColor(tree->viewport()->width() - 4, row.top()), colours.colour(ColourRole::HoverFill));
+    QCOMPARE(image.pixelColor(0, row.center().y()), colours.colour(ColourRole::HoverFill));
     // The mouse elsewhere: the row is the grey of Selected again.
     QTest::mouseMove(tree->viewport(), QPoint(tree->viewport()->width() - 20, row.center().y() + 3 * row.height()));
     QVERIFY(QTest::qWaitFor([tree, row] {
@@ -2013,13 +2017,125 @@ void TestUiThemeEditor::inCellModeEachCellHasItsOwnState()
     const QRect first = table.visualRect(table.model()->index(0, 0));
     const QRect current = table.visualRect(table.model()->index(0, 1));
     const QRect plain = table.visualRect(table.model()->index(0, 2));
-    // The selected cell that is not the current one: grey, framed on its own, its right edge included.
+    // The selected cell that is not the current one: grey on its own, its right edge included.
     QCOMPARE(image.pixelColor(first.center()), colours.colour(ColourRole::SelectedFill));
-    QCOMPARE(image.pixelColor(first.right(), first.center().y()), colours.colour(ColourRole::SelectedBorder));
+    QCOMPARE(image.pixelColor(first.right(), first.center().y()), colours.colour(ColourRole::SelectedFill));
     // The current cell: blue on its own, not the rest of its row.
     QCOMPARE(image.pixelColor(current.right() - 3, current.center().y()), colours.colour(ColourRole::SelectionBackground));
     QVERIFY(image.pixelColor(plain.center()) != colours.colour(ColourRole::SelectionBackground));
     QVERIFY(image.pixelColor(plain.center()) != colours.colour(ColourRole::SelectedFill));
+}
+
+void TestUiThemeEditor::theListHeaderHasThreeRows()
+{
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::HeaderTop));
+    QCoreApplication::processEvents();
+    // Header, Header alternate, Border: a text with the two colours of the gradient behind it, and one colour.
+    const QStringList gradientRow{QStringLiteral("Foreground colour"), QStringLiteral("Top colour"), QStringLiteral("Bottom colour")};
+    const std::tuple<ColourRole, QString, QStringList> rows[] = {
+        {ColourRole::HeaderText, QStringLiteral("Header (HeaderText, HeaderTop, HeaderBottom)"), gradientRow},
+        {ColourRole::HeaderAlternateText,
+         QStringLiteral("Header alternate (HeaderAlternateText, HeaderAlternateTop, HeaderAlternateBottom)"), gradientRow},
+        {ColourRole::HeaderBorder, QStringLiteral("Border (HeaderBorder)"), {QStringLiteral("Background colour")}},
+    };
+    int below = -1;
+    for (const auto& [role, title, tips] : rows) {
+        QWidget* name = editor.roleLabel(role);
+        QVERIFY(name != nullptr);
+        QCOMPARE(qobject_cast<QLabel*>(name)->text(), title);
+        QVERIFY(name->y() > below);
+        below = name->y();
+        QStringList shown;
+        QList<QPushButton*> patches;
+        for (QPushButton* patch : editor.findChildren<QPushButton*>()) {
+            const int middle = patch->mapTo(&editor, patch->rect().center()).y();
+            if (!patch->toolTip().isEmpty() && patch->toolTip().endsWith(QStringLiteral(" colour"))
+                && qAbs(middle - name->mapTo(&editor, name->rect().center()).y()) < patch->height() / 2)
+                patches.append(patch);
+        }
+        std::sort(patches.begin(), patches.end(), [&editor](QPushButton* one, QPushButton* other) {
+            return one->mapTo(&editor, QPoint()).x() < other->mapTo(&editor, QPoint()).x();
+        });
+        for (const QPushButton* patch : patches)
+            shown.append(patch->toolTip());
+        QCOMPARE(shown, tips);
+    }
+    QCOMPARE(editor.findChildren<QCheckBox*>(QStringLiteral("ownColours")).size(), 3);
+    // One tick box for the whole row: ticked, every colour of it is its own, as it was shown; not ticked, none is.
+    QCheckBox* tick = tickBoxOf(patchesBeside(editor, editor.roleLabel(ColourRole::HeaderText)).at(0));
+    QVERIFY(tick != nullptr && !tick->isChecked());
+    const ColourTable before = editor.colours();
+    tick->click();
+    for (const ColourRole role : {ColourRole::HeaderText, ColourRole::HeaderTop, ColourRole::HeaderBottom})
+        QCOMPARE(editor.colours().ownColour(role), before.colour(role));
+    QVERIFY(!editor.colours().ownColour(ColourRole::HeaderAlternateTop).isValid());
+    tick->click();
+    QVERIFY(editor.colours() == before);
+}
+
+void TestUiThemeEditor::theHeaderToggleIsOnOrOff()
+{
+    ColourTable colours = ColourTable::dark();
+    colours.setColour(ColourRole::HeaderText, QColor(0x01, 0xf0, 0x01));
+    colours.setColour(ColourRole::HeaderTop, QColor(0x10, 0x10, 0x10));
+    colours.setColour(ColourRole::HeaderBottom, QColor(0x10, 0x10, 0x10));
+    colours.setColour(ColourRole::HeaderAlternateText, QColor(0x02, 0x02, 0xf0));
+    colours.setColour(ColourRole::HeaderAlternateTop, QColor(0x60, 0x60, 0x60));
+    colours.setColour(ColourRole::HeaderAlternateBottom, QColor(0x60, 0x60, 0x60));
+    chrono::useColours(colours);
+    const auto restore = qScopeGuard([] { chrono::useColours(ColourTable::dark()); });
+    QSettings settings(m_folder.filePath(QStringLiteral("toggle.ini")), QSettings::IniFormat);
+    SampleMainWindow window(settings);
+    ColourEditorWindow editor(true);
+    ClickToFind finder(&editor, {&window});
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto* tree = window.findChild<QTreeWidget*>();
+    HeaderToggle* toggle = static_cast<ToggleHeader*>(tree->header())->toggle();
+    const auto shows = [toggle](const QColor& back, const QColor& arrows) {
+        const QImage image = toggle->grab().toImage();
+        bool drawn = false;
+        for (int y = 0; y < image.height(); ++y)
+            for (int x = 0; x < image.width(); ++x)
+                drawn = drawn || image.pixelColor(x, y) == arrows;
+        // The middle, between the two arrows: the outline under the mouse is at the edge.
+        return image.pixelColor(image.width() / 2, image.height() / 2) == back && drawn;
+    };
+    const QList<ColourRole> off{ColourRole::HeaderText, ColourRole::HeaderTop, ColourRole::HeaderBottom};
+    const QList<ColourRole> on{ColourRole::HeaderAlternateText, ColourRole::HeaderAlternateTop, ColourRole::HeaderAlternateBottom};
+    // It starts off, in the header's colours; each click switches it. The colours after the click
+    // are framed, all of them are listed.
+    QVERIFY(shows(colours.colour(ColourRole::HeaderTop), colours.colour(ColourRole::HeaderText)));
+    for (const bool switchedOn : {true, false}) {
+        QTest::mouseClick(toggle, Qt::LeftButton);
+        QVERIFY(switchedOn ? shows(colours.colour(ColourRole::HeaderAlternateTop), colours.colour(ColourRole::HeaderAlternateText))
+                           : shows(colours.colour(ColourRole::HeaderTop), colours.colour(ColourRole::HeaderText)));
+        QCOMPARE(editor.findChild<QLabel*>(QStringLiteral("clickedItemTitle"))->text(),
+                 QStringLiteral("Clicked item: Expand and collapse button"));
+        for (const ColourRole role : off + on + QList<ColourRole>{ColourRole::HeaderBorder, ColourRole::FocusRing})
+            QVERIFY(editor.shownRoles().contains(role));
+        QVERIFY(!editor.shownRoles().contains(ColourRole::Icon));
+        QCOMPARE(isFramed(editor.roleLabel(ColourRole::HeaderAlternateText)), switchedOn);
+        QCOMPARE(isFramed(editor.roleLabel(ColourRole::HeaderText)), !switchedOn);
+    }
+    // The groups of the fixed showcase stay open (D-029); in any other tree, on is collapsed.
+    QTest::mouseClick(toggle, Qt::LeftButton);
+    QVERIFY(tree->topLevelItem(0)->isExpanded());
+    SampleTree folding(true);
+    QVERIFY(folding.topLevelItem(0)->isExpanded());
+    for (const bool switchedOn : {true, false}) {
+        static_cast<ToggleHeader*>(folding.header())->toggle()->click();
+        QCOMPARE(folding.topLevelItem(0)->isExpanded(), !switchedOn);
+    }
+    // A click on a header section lists the header's text, not the button's.
+    QTest::mouseClick(tree->header()->viewport(), Qt::LeftButton, {},
+                      QPoint(tree->header()->sectionViewportPosition(1) + 5, tree->header()->height() / 2));
+    for (const ColourRole role : off + QList<ColourRole>{ColourRole::HeaderBorder})
+        QVERIFY(editor.shownRoles().contains(role));
+    QVERIFY(!editor.shownRoles().contains(ColourRole::ButtonText));
 }
 
 void TestUiThemeEditor::aClickShowsOneViewOfEveryRowTheItemUses()

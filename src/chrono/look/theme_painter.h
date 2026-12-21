@@ -27,9 +27,10 @@ class QStyleOptionComplex;
 class QWidget;
 
 // --- Version ------------------------------------------------------------
-// theme_painter.h 3.1.35
+// theme_painter.h 3.1.45
 
 // --- Version history ----------------------------------------------------
+// v3.1.45: paintSelectedRow draws a flat row, without a border (D-034)
 // v3.1.35: The menu bar, the progress bar, the scroll corner, the size grip and the toolbar separator
 // v3.1.33: paintSelectedRow reads the state it is given, for a whole row or one cell
 // v3.1.31: paintSelectedRow
@@ -55,11 +56,9 @@ bool paintThemedPrimitive(const ColourTable& colours, QStyle::PrimitiveElement e
 bool paintThemedControl(const ColourTable& colours, QStyle::ControlElement element, const QStyleOption* option, QPainter* painter,
                         const QWidget* widget);
 // The background of a selected item that is not focused (State_Selected without State_HasFocus in the option), also
-// the panel under a tree row's branches: grey with a 1 px border, Hover's colours under the mouse. In row mode
-// (`wholeRow`) the border goes around the whole row as one band; in cell mode around each cell. A focused item keeps
-// the selection blue. False for an item this does not draw; after true the caller draws the item as not selected.
-bool paintSelectedRow(const ColourTable& colours, const QStyleOption* option, QPainter* painter, const QWidget* widget,
-                      bool wholeRow);
+// the panel under a tree row's branches: flat grey, Hover's under the mouse. A focused item keeps the
+// selection blue. False for an item this does not draw; after true the caller draws the item as not selected.
+bool paintSelectedRow(const ColourTable& colours, const QStyleOption* option, QPainter* painter);
 // The scroll bar, the slider and the number box, each as a whole.
 bool paintThemedComplex(const ColourTable& colours, const QStyle* style, QStyle::ComplexControl control, const QStyleOptionComplex* option,
                         QPainter* painter, const QWidget* widget);

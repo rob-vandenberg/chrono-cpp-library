@@ -67,3 +67,6 @@ Append-only: one entry per finished task.
 46. 2026-12-21, 3.1.44: The text of fields and of lists are separate roles, FieldText ("In fields") and ListText ("In
     lists"), both following Text (D-033). Lists, trees and tables get ListText through their palette; dropdown lists
     keep the menus' palette and with it FieldText. An older file's text_in_fields gives both.
+47. 2026-12-21, 3.1.45: Grey selected rows are flat; SelectedBorder and HoverBorder removed. New roles HeaderText,
+    HeaderAlternateText, HeaderAlternateTop and HeaderAlternateBottom; the editor's rows Header, Header alternate and
+    Border; the sample header toggle is on or off; the section Icons and glyphs (D-034).

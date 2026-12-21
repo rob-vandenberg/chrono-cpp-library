@@ -18,6 +18,7 @@
 
 #pragma once
 
+#include "colour_names.h"
 #include "element_roles.h"
 #include "chrono/look/colour_table.h"
 
@@ -37,9 +38,10 @@ class QUndoStack;
 class QToolButton;
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.h 3.1.43
+// colour_editor_window.h 3.1.45
 
 // --- Version history ----------------------------------------------------
+// v3.1.45: addRoleRow takes a RoleRow (D-034)
 // v3.1.43: The file name in the title; the code names and "follows …" can be hidden (D-032)
 // v3.1.36: showElement: the clicked element's name in the title; only its part framed
 // v3.1.35: Click to find shows one view of every row the item uses; Reset Defaults; Undo and Redo per theme;
@@ -114,7 +116,7 @@ private:
     chrono::ColourTable& edited();
     void showGroup(int group);
     void addBaseRow(QGridLayout* grid, int row, chrono::BaseColour base);
-    void addRoleRow(int row, chrono::ColourRole role);
+    void addRoleRow(int row, const RoleRow& roleRow);
     void changed();
     void changedByHand();
     // A change by hand as one step of Undo, when the theme shown differs from the last step.

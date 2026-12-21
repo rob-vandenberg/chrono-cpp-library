@@ -22,9 +22,11 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 3.1.44
+// colour_table.cpp 3.1.45
 
 // --- Version history ----------------------------------------------------
+// v3.1.45: The keys header_text, header_alternate_text, header_alternate_top and header_alternate_bottom;
+//          selected_border and hover_border removed (D-034)
 // v3.1.44: The text of fields and the text of lists are separate roles, FieldText and ListText (D-033)
 // v3.1.38: The key disabled_border, base Line soft
 // v3.1.35: The keys sidebar_background, preview_background, group_background, list_row_background and
@@ -109,11 +111,13 @@ constexpr std::array<const char*, colourRoleCount> roleKeys{
     "list_border",
     "group_row_background",
     "selected_fill",
-    "selected_border",
     "hover_fill",
-    "hover_border",
+    "header_text",
     "header_top",
     "header_bottom",
+    "header_alternate_text",
+    "header_alternate_top",
+    "header_alternate_bottom",
     "header_border",
     "tooltip_background",
     "tooltip_text",
@@ -179,9 +183,11 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::Line,
     BaseColour::Raised,
     BaseColour::Raised,
-    BaseColour::Line,
     BaseColour::Raised,
-    BaseColour::Line,
+    BaseColour::Text,
+    BaseColour::GradientTop,
+    BaseColour::GradientBottom,
+    BaseColour::Text,
     BaseColour::GradientTop,
     BaseColour::GradientBottom,
     BaseColour::Line,

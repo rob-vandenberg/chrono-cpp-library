@@ -56,9 +56,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 3.1.44
+// element_roles.cpp 3.1.45
 
 // --- Version history ----------------------------------------------------
+// v3.1.45: No row borders; a header lists Header text; an element that names its colours can name those to frame (D-034)
 // v3.1.44: The text of fields and the text of lists are separate roles, FieldText and ListText (D-033)
 // v3.1.42: A click on a table row is named "Table row" (D-031)
 // v3.1.40: The fixed sample tree: its blue row frames Selection; the empty part frames the list background (D-029)
@@ -82,6 +83,7 @@ namespace {
 
 constexpr const char* rolesName = "chronoColourRoles";
 constexpr const char* elementName = "chronoElementName";
+constexpr const char* partName = "chronoColourPart";
 
 using Roles = QList<ColourRole>;
 
@@ -133,8 +135,7 @@ Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place, QString*
     if (view->alternatingRowColors())
         add(roles, {ColourRole::FieldAlternateRow});
     // Every state of a row: under the mouse, selected without the focus (grey), selected with the focus (blue).
-    add(roles, {ColourRole::HoverFill, ColourRole::HoverBorder, ColourRole::SelectedFill, ColourRole::SelectedBorder,
-                ColourRole::SelectionBackground, ColourRole::SelectionText});
+    add(roles, {ColourRole::HoverFill, ColourRole::SelectedFill, ColourRole::SelectionBackground, ColourRole::SelectionText});
     if ((index.flags() & Qt::ItemIsUserCheckable) != 0)
         add(roles, {ColourRole::IndicatorBorder, ColourRole::IndicatorInside, ColourRole::IndicatorMark});
     // After the click the row is the current row and selected: by the click, or, in a view a click does not select
@@ -150,7 +151,7 @@ Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place, QString*
     if (selected && focused)
         *part = {ColourRole::SelectionBackground, ColourRole::SelectionText};
     else if (selected)
-        *part = {ColourRole::SelectedFill, ColourRole::SelectedBorder, ColourRole::ListText};
+        *part = {ColourRole::SelectedFill, ColourRole::ListText};
     else
         *part = {group ? ColourRole::GroupRowBackground : background, ColourRole::ListText};
     return roles;
@@ -254,7 +255,7 @@ ClickedElement kindElement(const QWidget* widget, const QPoint& globalPlace)
         roles = {ColourRole::ScrollbarGroove, ColourRole::ScrollbarHandle, ColourRole::ScrollbarHandleHover};
         name = QStringLiteral("Scroll bar");
     } else if (qobject_cast<const QHeaderView*>(widget) != nullptr) {
-        roles = {ColourRole::HeaderTop, ColourRole::HeaderBottom, ColourRole::HeaderBorder, ColourRole::ButtonText};
+        roles = {ColourRole::HeaderText, ColourRole::HeaderTop, ColourRole::HeaderBottom, ColourRole::HeaderBorder};
         name = QStringLiteral("Header");
     } else if (qobject_cast<const QAbstractSlider*>(widget) != nullptr) {
         roles = {ColourRole::SliderGroove, ColourRole::SliderFill,   ColourRole::SliderHandle,
@@ -354,15 +355,21 @@ ClickedElement kindElement(const QWidget* widget, const QPoint& globalPlace)
     return {name, roles, part};
 }
 
-} // namespace
-
-void giveColourRoles(QWidget* element, const QList<ColourRole>& roles, const QString& name)
+QVariantList valuesOf(const Roles& roles)
 {
-    element->setProperty(elementName, name);
     QVariantList values;
     for (const ColourRole role : roles)
         values.append(static_cast<int>(role));
-    element->setProperty(rolesName, values);
+    return values;
+}
+
+} // namespace
+
+void giveColourRoles(QWidget* element, const QList<ColourRole>& roles, const QString& name, const QList<ColourRole>& part)
+{
+    element->setProperty(elementName, name);
+    element->setProperty(rolesName, valuesOf(roles));
+    element->setProperty(partName, valuesOf(part));
 }
 
 std::optional<chrono::BaseColour> messageColourOf(const QWidget* clicked)
@@ -392,6 +399,8 @@ ClickedElement elementAt(const QWidget* clicked, const QPoint& globalPlace)
             add(element.roles, {static_cast<ColourRole>(value.toInt())});
         if (!element.roles.isEmpty()) {
             element.name = widget->property(elementName).toString();
+            for (const QVariant& value : widget->property(partName).toList())
+                element.part.append(static_cast<ColourRole>(value.toInt()));
             if (!widget->isEnabled() && qobject_cast<const QAbstractButton*>(widget) != nullptr) {
                 useDisabledBorder(element.roles);
                 add(element.roles, {ColourRole::TextDisabled});

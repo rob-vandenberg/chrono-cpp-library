@@ -24,15 +24,16 @@
 #include <QTreeWidget>
 
 // --- Version ------------------------------------------------------------
-// sample_tree.h 3.1.40
+// sample_tree.h 3.1.45
 
 // --- Version history ----------------------------------------------------
+// v3.1.45: The header toggle is on or off, in the alternate header colours while it is on (D-034)
 // v3.1.40: The tree of the sample main window is a fixed showcase (D-029)
 // v3.1.35: A group row's indent in the group row background
 // v3.1.13: Initial release: the tree of the sample windows, with group rows, grey rows and the header toggle
 
-// The button at the left end of the header that expands or collapses every group: the header's colours, its arrows
-// the icon colour, the outline of the focus under the mouse.
+// The button at the left end of the header that expands or collapses every group: the header's colours while it
+// is off, the alternate ones while it is on, the outline of the focus under the mouse. On is collapsed (D-034).
 class HeaderToggle : public QAbstractButton
 {
 public:
@@ -43,8 +44,11 @@ protected:
     bool event(QEvent* event) override;
 
 private:
+    // Names its colours for click to find; those after the next click are framed (D-028).
+    void nameColours();
+
     QTreeView* m_tree;
-    bool m_expanded = true;
+    bool m_on = false;
 };
 
 // A header whose first section starts after the toggle.

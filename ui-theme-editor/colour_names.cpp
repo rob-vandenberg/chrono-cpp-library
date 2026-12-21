@@ -19,9 +19,10 @@
 #include "colour_names.h"
 
 // --- Version ------------------------------------------------------------
-// colour_names.cpp 3.1.44
+// colour_names.cpp 3.1.45
 
 // --- Version history ----------------------------------------------------
+// v3.1.45: The rows Header and Header alternate; no row borders; Icons and glyphs; RoleRow, rowOf and rowsOf (D-034)
 // v3.1.44: The text of fields and the text of lists are separate roles, FieldText and ListText (D-033)
 // v3.1.38: Disabled border, in the Button section after Border (D-026)
 // v3.1.35: Sidebar, Preview, Group, List row and Menu bar background; Field background and List alternate row;
@@ -87,11 +88,13 @@ QString roleCodeName(ColourRole role)
     case ColourRole::ListBorder: return QStringLiteral("ListBorder");
     case ColourRole::GroupRowBackground: return QStringLiteral("GroupRowBackground");
     case ColourRole::SelectedFill: return QStringLiteral("SelectedFill");
-    case ColourRole::SelectedBorder: return QStringLiteral("SelectedBorder");
     case ColourRole::HoverFill: return QStringLiteral("HoverFill");
-    case ColourRole::HoverBorder: return QStringLiteral("HoverBorder");
+    case ColourRole::HeaderText: return QStringLiteral("HeaderText");
     case ColourRole::HeaderTop: return QStringLiteral("HeaderTop");
     case ColourRole::HeaderBottom: return QStringLiteral("HeaderBottom");
+    case ColourRole::HeaderAlternateText: return QStringLiteral("HeaderAlternateText");
+    case ColourRole::HeaderAlternateTop: return QStringLiteral("HeaderAlternateTop");
+    case ColourRole::HeaderAlternateBottom: return QStringLiteral("HeaderAlternateBottom");
     case ColourRole::HeaderBorder: return QStringLiteral("HeaderBorder");
     case ColourRole::TooltipBackground: return QStringLiteral("TooltipBackground");
     case ColourRole::TooltipText: return QStringLiteral("TooltipText");
@@ -129,22 +132,52 @@ bool isForeground(ColourRole role)
     }
 }
 
-std::optional<ColourRole> pairedBackground(ColourRole text)
+namespace {
+
+// The rows that hold more than one role.
+const QList<RoleRow>& sharedRows()
 {
-    switch (text) {
-    case ColourRole::SelectionText: return ColourRole::SelectionBackground;
-    case ColourRole::TooltipText: return ColourRole::TooltipBackground;
-    default: return std::nullopt;
-    }
+    static const QList<RoleRow> rows{
+        {QStringLiteral("Selection"), {ColourRole::SelectionText}, {ColourRole::SelectionBackground}},
+        {QStringLiteral("Tooltip"), {ColourRole::TooltipText}, {ColourRole::TooltipBackground}},
+        {QStringLiteral("Gradient"), {}, {ColourRole::ButtonTop, ColourRole::ButtonBottom}},
+        {QStringLiteral("Header"), {ColourRole::HeaderText}, {ColourRole::HeaderTop, ColourRole::HeaderBottom}},
+        {QStringLiteral("Header alternate"),
+         {ColourRole::HeaderAlternateText},
+         {ColourRole::HeaderAlternateTop, ColourRole::HeaderAlternateBottom}},
+    };
+    return rows;
 }
 
-QString pairName(ColourRole text)
+} // namespace
+
+QList<ColourRole> RoleRow::roles() const
 {
-    switch (text) {
-    case ColourRole::SelectionText: return QStringLiteral("Selection");
-    case ColourRole::TooltipText: return QStringLiteral("Tooltip");
-    default: return roleName(text);
+    return foreground + background;
+}
+
+RoleRow rowOf(ColourRole role)
+{
+    for (const RoleRow& row : sharedRows()) {
+        if (row.roles().contains(role))
+            return row;
     }
+    if (isForeground(role))
+        return {roleName(role), {role}, {}};
+    return {roleName(role), {}, {role}};
+}
+
+QList<RoleRow> rowsOf(const QList<ColourRole>& roles)
+{
+    QList<RoleRow> rows;
+    QList<ColourRole> placed;
+    for (const ColourRole role : roles) {
+        if (placed.contains(role))
+            continue;
+        rows.append(rowOf(role));
+        placed.append(rows.constLast().roles());
+    }
+    return rows;
 }
 
 std::optional<ColourRole> backgroundOfText(ColourRole role)
@@ -165,8 +198,17 @@ std::optional<ColourRole> backgroundOfText(ColourRole role)
     // The text of a button, shown on the button's top colour.
     case ColourRole::ButtonText:
         return ColourRole::ButtonTop;
+    case ColourRole::SelectionText:
+        return ColourRole::SelectionBackground;
+    case ColourRole::TooltipText:
+        return ColourRole::TooltipBackground;
+    // The text of a header, shown on the top of its gradient.
+    case ColourRole::HeaderText:
+        return ColourRole::HeaderTop;
+    case ColourRole::HeaderAlternateText:
+        return ColourRole::HeaderAlternateTop;
     default:
-        return pairedBackground(role);
+        return std::nullopt;
     }
 }
 
@@ -188,9 +230,10 @@ QList<RoleGroup> roleGroups()
           ColourRole::CircleBorder}},
         {QStringLiteral("Field and list"),
          {ColourRole::FieldBackground, ColourRole::ListRowBackground, ColourRole::FieldAlternateRow, ColourRole::FieldBorder, ColourRole::ListBorder,
-          ColourRole::GroupRowBackground, ColourRole::SelectedFill, ColourRole::SelectedBorder,
-          ColourRole::HoverFill, ColourRole::HoverBorder}},
-        {QStringLiteral("List header"), {ColourRole::HeaderTop, ColourRole::HeaderBottom, ColourRole::HeaderBorder}},
+          ColourRole::GroupRowBackground, ColourRole::SelectedFill, ColourRole::HoverFill}},
+        {QStringLiteral("List header"),
+         {ColourRole::HeaderText, ColourRole::HeaderTop, ColourRole::HeaderBottom, ColourRole::HeaderAlternateText,
+          ColourRole::HeaderAlternateTop, ColourRole::HeaderAlternateBottom, ColourRole::HeaderBorder}},
         {QStringLiteral("Tooltip and menu"),
          {ColourRole::TooltipBackground, ColourRole::TooltipText, ColourRole::MenuBarBackground, ColourRole::MenuBackground}},
         {QStringLiteral("Scroll bar"),
@@ -199,7 +242,7 @@ QList<RoleGroup> roleGroups()
          {ColourRole::SliderGroove, ColourRole::SliderFill, ColourRole::SliderHandle, ColourRole::SliderTick}},
         {QStringLiteral("Tick box and radio"),
          {ColourRole::IndicatorBorder, ColourRole::IndicatorInside, ColourRole::IndicatorMark}},
-        {QStringLiteral("Icon"), {ColourRole::Icon}},
+        {QStringLiteral("Icons and glyphs"), {ColourRole::Icon}},
         {QStringLiteral("Messages and keys"), {ColourRole::MessageDanger, ColourRole::KeyFree, ColourRole::KeyTaken}},
         {QStringLiteral("Frames"), {ColourRole::FrameLight, ColourRole::FrameDark}},
     };
@@ -251,11 +294,13 @@ QString roleName(ColourRole role)
     case ColourRole::ListBorder: return QStringLiteral("List border");
     case ColourRole::GroupRowBackground: return QStringLiteral("Group row background");
     case ColourRole::SelectedFill: return QStringLiteral("Selected");
-    case ColourRole::SelectedBorder: return QStringLiteral("Selected border");
     case ColourRole::HoverFill: return QStringLiteral("Hover");
-    case ColourRole::HoverBorder: return QStringLiteral("Hover border");
-    case ColourRole::HeaderTop: return QStringLiteral("Top");
-    case ColourRole::HeaderBottom: return QStringLiteral("Bottom");
+    case ColourRole::HeaderText: return QStringLiteral("Header text");
+    case ColourRole::HeaderTop: return QStringLiteral("Header top");
+    case ColourRole::HeaderBottom: return QStringLiteral("Header bottom");
+    case ColourRole::HeaderAlternateText: return QStringLiteral("Header alternate text");
+    case ColourRole::HeaderAlternateTop: return QStringLiteral("Header alternate top");
+    case ColourRole::HeaderAlternateBottom: return QStringLiteral("Header alternate bottom");
     case ColourRole::HeaderBorder: return QStringLiteral("Border");
     case ColourRole::TooltipBackground: return QStringLiteral("Tooltip background");
     case ColourRole::TooltipText: return QStringLiteral("Tooltip text");
@@ -270,7 +315,7 @@ QString roleName(ColourRole role)
     case ColourRole::IndicatorBorder: return QStringLiteral("Border");
     case ColourRole::IndicatorInside: return QStringLiteral("Inside");
     case ColourRole::IndicatorMark: return QStringLiteral("Mark");
-    case ColourRole::Icon: return QStringLiteral("Icon");
+    case ColourRole::Icon: return QStringLiteral("Icons and glyphs");
     case ColourRole::MessageDanger: return QStringLiteral("Danger");
     case ColourRole::KeyFree: return QStringLiteral("Key that can be taken (orange)");
     case ColourRole::KeyTaken: return QStringLiteral("Key in use (red)");
@@ -334,13 +379,3 @@ std::optional<BaseColour> pairedBase(BaseColour top)
     return std::nullopt;
 }
 
-std::optional<ColourRole> pairedRole(ColourRole top)
-{
-    switch (top) {
-    case ColourRole::ButtonTop: return ColourRole::ButtonBottom;
-    case ColourRole::HeaderTop: return ColourRole::HeaderBottom;
-    case ColourRole::SelectedFill: return ColourRole::SelectedBorder;
-    case ColourRole::HoverFill: return ColourRole::HoverBorder;
-    default: return std::nullopt;
-    }
-}

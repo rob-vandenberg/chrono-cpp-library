@@ -54,9 +54,10 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 3.1.40
+// scaled_style.cpp 3.1.45
 
 // --- Version history ----------------------------------------------------
+// v3.1.45: Header labels and arrows in Header text; a grey selected row without a border (D-034)
 // v3.1.40: A view with the property chronoShowsFocus shows its current row as the focused row
 // v3.1.37: A busy progress bar's block moves
 // v3.1.35: Table grid lines in the header border colour; the hovered menu item flat in the selection colours
@@ -942,7 +943,7 @@ void ScaledStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* op
     if (element == PE_FrameFocusRect && isRowTarget(listPaintedOn(widget, painter))) {
         return;
     }
-    if (element == PE_PanelItemViewRow && paintSelectedRow(m_colours, option, painter, widget, isRowTarget(widget))) {
+    if (element == PE_PanelItemViewRow && paintSelectedRow(m_colours, option, painter)) {
         return;
     }
     if (paintThemedPrimitive(m_colours, element, option, painter, widget)) {
@@ -1007,6 +1008,21 @@ void ScaledStyle::drawStyledControl(ControlElement element, const QStyleOption* 
             flatItem.palette.setColor(role, text);
         option = &flatItem;
     }
+    // The text and the arrow of a header in Header text; a colour a program gave a header itself stays.
+    QStyleOptionHeaderV2 header;
+    if (element == CE_Header || element == CE_HeaderLabel) {
+        if (const auto* given = qstyleoption_cast<const QStyleOptionHeader*>(option);
+            given != nullptr && (given->state & State_Enabled) != 0
+            && given->palette.color(QPalette::ButtonText) == m_colours.colour(ColourRole::ButtonText)) {
+            if (const auto* newer = qstyleoption_cast<const QStyleOptionHeaderV2*>(option); newer != nullptr)
+                header = *newer;
+            else
+                static_cast<QStyleOptionHeader&>(header) = *given;
+            for (const QPalette::ColorRole role : {QPalette::Text, QPalette::WindowText, QPalette::ButtonText})
+                header.palette.setColor(role, m_colours.colour(ColourRole::HeaderText));
+            option = &header;
+        }
+    }
     // A selected row that is not the focused row: the grey background first, then the row as not selected, so its
     // text keeps the list's own text colour.
     // In row mode every cell is focused when its row is; in cell mode each cell keeps its own state.
@@ -1016,7 +1032,7 @@ void ScaledStyle::drawStyledControl(ControlElement element, const QStyleOption* 
         option = &row;
     }
     QStyleOptionViewItem unselected;
-    if (element == CE_ItemViewItem && paintSelectedRow(m_colours, option, painter, widget, rowMode)) {
+    if (element == CE_ItemViewItem && paintSelectedRow(m_colours, option, painter)) {
         unselected = *qstyleoption_cast<const QStyleOptionViewItem*>(option);
         unselected.state &= ~State_Selected;
         option = &unselected;

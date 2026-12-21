@@ -25,9 +25,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// colour_names.h 3.1.35
+// colour_names.h 3.1.45
 
 // --- Version history ----------------------------------------------------
+// v3.1.45: RoleRow, rowOf and rowsOf in place of the pairs of roles (D-034)
 // v3.1.35: followedName
 // v3.1.26: The base colour groups; the gradient rows
 // v3.1.18: The code names of the roles; which roles are foreground colours
@@ -54,16 +55,23 @@ struct BaseGroup {
 QList<BaseGroup> baseGroups();
 // The bottom of a gradient shown on one row with its top; none for any other base colour.
 std::optional<chrono::BaseColour> pairedBase(chrono::BaseColour top);
-// The same for a role: the bottom of a gradient (button, header) shown on one row with its top.
-std::optional<chrono::ColourRole> pairedRole(chrono::ColourRole top);
-
 // The role's name in the code (chrono::ColourRole), as the colour editor shows it after the name.
 QString roleCodeName(chrono::ColourRole role);
 // A colour drawn on top of something (a text, an icon, a mark), shown in the Foreground column.
 bool isForeground(chrono::ColourRole role);
-// A text role shown on one row with its background (selection, tooltip, button): that background.
-std::optional<chrono::ColourRole> pairedBackground(chrono::ColourRole text);
-// The name of such a row.
-QString pairName(chrono::ColourRole text);
+// A row of the colour editor: its name, and its colours for the Foreground and the Background column. Two colours in
+// one column are a gradient, its top first.
+struct RoleRow {
+    QString name;
+    QList<chrono::ColourRole> foreground;
+    QList<chrono::ColourRole> background;
+
+    // Every role of the row, the foreground first.
+    QList<chrono::ColourRole> roles() const;
+};
+// The row `role` stands on.
+RoleRow rowOf(chrono::ColourRole role);
+// The rows of a list of roles, each where the first of its roles stands.
+QList<RoleRow> rowsOf(const QList<chrono::ColourRole>& roles);
 // The background a text role is drawn on, for its preview; none for a role that is no text.
 std::optional<chrono::ColourRole> backgroundOfText(chrono::ColourRole role);

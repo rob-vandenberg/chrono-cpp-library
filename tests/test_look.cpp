@@ -37,6 +37,8 @@
 #include <QProgressBar>
 #include <QScrollBar>
 #include <QSizeGrip>
+#include <QHeaderView>
+#include <QTreeWidget>
 #include <QToolBar>
 #include <QScopeGuard>
 #include <QPushButton>
@@ -50,9 +52,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_look.cpp 3.1.38
+// test_look.cpp 3.1.45
 
 // --- Version history ----------------------------------------------------
+// v3.1.45: A header is written in its own text colour (D-034)
 // v3.1.38: A disabled button or dropdown has the disabled border
 // v3.1.37: A busy progress bar in its roles, its block moving
 // v3.1.35: Fields, lists, groups, the menu bar, menus, the progress bar, the scroll corner, the size grip, the toolbar
@@ -83,6 +86,7 @@ private slots:
     void theKeptSizeIsAt100Percent();
     void theUnderlinesShowOnlyWhileAltIsHeld();
     void theNewBackgroundsAndFlatPartsAreDrawnInTheirRoles();
+    void aHeaderIsWrittenInItsOwnTextColour();
     void aBusyProgressBarIsDrawnInItsRolesAndMoves();
     void aDisabledButtonOrDropdownHasTheDisabledBorder();
 
@@ -281,6 +285,46 @@ int count(QWidget* widget, const QColor& colour)
 }
 
 } // namespace
+
+void TestLook::aHeaderIsWrittenInItsOwnTextColour()
+{
+    ColourTable colours = ColourTable::dark();
+    const QColor headerText(0x01, 0xf0, 0x01);
+    const QColor buttonText(0xf0, 0x01, 0x01);
+    colours.setColour(ColourRole::HeaderText, headerText);
+    colours.setColour(ColourRole::ButtonText, buttonText);
+    useColours(colours);
+    const auto restore = qScopeGuard([] { useColours(ColourTable::light()); });
+    // Smoothed text and arrows hold few pixels of the exact colour: those that are more green, or more red.
+    const auto tinted = [](QWidget* widget, bool green) {
+        const QImage image = widget->grab().toImage();
+        int found = 0;
+        for (int y = 0; y < image.height(); ++y) {
+            for (int x = 0; x < image.width(); ++x) {
+                const QColor colour = image.pixelColor(x, y);
+                found += (green ? colour.green() - qMax(colour.red(), colour.blue()) : colour.red() - qMax(colour.green(), colour.blue())) > 40 ? 1 : 0;
+            }
+        }
+        return found;
+    };
+    // The label of a column, and on its own the arrow of the sorted column.
+    for (const bool arrow : {false, true}) {
+        QTreeWidget list;
+        list.setHeaderLabels({arrow ? QString() : QStringLiteral("HHHHHH")});
+        list.setSortingEnabled(arrow);
+        list.resize(200, 100);
+        list.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&list));
+        QVERIFY2(tinted(list.header(), true) > 0, arrow ? "arrow" : "label");
+        QCOMPARE(tinted(list.header(), false), 0);
+    }
+    QPushButton button(QStringLiteral("HHHHHH"));
+    button.resize(120, 30);
+    button.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&button));
+    QVERIFY(tinted(&button, false) > 0);
+    QCOMPARE(tinted(&button, true), 0);
+}
 
 void TestLook::theNewBackgroundsAndFlatPartsAreDrawnInTheirRoles()
 {

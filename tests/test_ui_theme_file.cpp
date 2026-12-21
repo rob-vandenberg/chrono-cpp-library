@@ -25,9 +25,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_file.cpp 3.1.44
+// test_ui_theme_file.cpp 3.1.45
 
 // --- Version history ----------------------------------------------------
+// v3.1.45: The header colours; the row borders of an older file (D-034)
 // v3.1.44: The text of fields and of lists apart (D-033)
 // v3.1.38: The disabled border is saved and read; an older file without it loads
 // v3.1.35: The new backgrounds are saved and read; the header follows the gradient
@@ -92,6 +93,7 @@ private slots:
     void aColourWithOpacityHasItsOpacityLast();
     void theTextOfFieldsAndOfListsAreSavedApart();
     void anOlderFilesTextInFieldsGivesBoth();
+    void theRowBordersOfAnOlderFileAreLeftOut();
 
 private:
     QTemporaryDir m_folder;
@@ -198,11 +200,11 @@ void TestUiThemeFile::theShippedThemesHoldOnlyBaseAndOwnColours()
                 QVERIFY2(line.match(text).hasMatch(), qPrintable(text));
         }
     }
-    // The headers have their own colours, exactly as before.
-    QCOMPARE(ColourTable::dark().ownColour(ColourRole::HeaderTop), QColor(0x36, 0x39, 0x3c));
-    QCOMPARE(ColourTable::dark().ownColour(ColourRole::HeaderBottom), QColor(0x32, 0x34, 0x38));
-    QCOMPARE(ColourTable::light().ownColour(ColourRole::HeaderTop), QColor(0xf3, 0xf4, 0xf5));
-    QCOMPARE(ColourTable::light().ownColour(ColourRole::HeaderBottom), QColor(0xe5, 0xe6, 0xe7));
+    // The headers show the gradient of the base colours (D-034).
+    QCOMPARE(ColourTable::dark().colour(ColourRole::HeaderTop), QColor(0x3c, 0x3f, 0x43));
+    QCOMPARE(ColourTable::dark().colour(ColourRole::HeaderBottom), QColor(0x34, 0x37, 0x3a));
+    QCOMPARE(ColourTable::light().colour(ColourRole::HeaderTop), QColor(0xfc, 0xfc, 0xfc));
+    QCOMPARE(ColourTable::light().colour(ColourRole::HeaderBottom), QColor(0xf2, 0xf2, 0xf2));
 }
 
 void TestUiThemeFile::anOlderFileIsRead()
@@ -236,6 +238,10 @@ void TestUiThemeFile::theNewBackgroundsAreSavedAndRead()
         {ColourRole::MenuBarBackground, "own.menu_bar_background = #010206\n"},
         {ColourRole::GroupBackground, "own.group_background = #010207\n"},
         {ColourRole::DisabledBorder, "own.disabled_border = #010208\n"},
+        {ColourRole::HeaderText, "own.header_text = #010209\n"},
+        {ColourRole::HeaderAlternateText, "own.header_alternate_text = #01020a\n"},
+        {ColourRole::HeaderAlternateTop, "own.header_alternate_top = #01020b\n"},
+        {ColourRole::HeaderAlternateBottom, "own.header_alternate_bottom = #01020c\n"},
     };
     int blue = 3;
     for (const auto& [role, line] : roles)
@@ -311,6 +317,23 @@ void TestUiThemeFile::anOlderFilesTextInFieldsGivesBoth()
         QCOMPARE(loaded->ownColour(ColourRole::FieldText), QColor(0x10, 0x20, 0x30));
         QCOMPARE(loaded->ownColour(ColourRole::ListText), QColor(0x10, 0x20, 0x30));
     }
+}
+
+void TestUiThemeFile::theRowBordersOfAnOlderFileAreLeftOut()
+{
+    // Up to 3.1.44 the grey selected row had a border (D-034): its keys load without a problem and are not written.
+    const QString path = m_folder.filePath(QStringLiteral("older-borders.ini"));
+    write(path, "[ui-theme]\ntheme = dark\nown.selected_border = #102030\nown.hover_border = #102031\n"
+                "role.selected_border = #102032\nrole.hover_border = #102033\nown.selected_fill = #102034\n");
+    QString problem;
+    const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
+    QVERIFY2(loaded.has_value(), qPrintable(problem));
+    QVERIFY(problem.isEmpty());
+    QCOMPARE(loaded->ownColour(ColourRole::SelectedFill), QColor(0x10, 0x20, 0x34));
+    const QString again = m_folder.filePath(QStringLiteral("without-borders.ini"));
+    QVERIFY2(saveUiTheme(again, *loaded, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
+    QVERIFY(!read(again).contains("selected_border"));
+    QVERIFY(!read(again).contains("hover_border"));
 }
 
 #include "test_ui_theme_file.moc"

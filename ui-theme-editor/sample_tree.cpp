@@ -31,9 +31,10 @@
 #include <QPainterPath>
 
 // --- Version ------------------------------------------------------------
-// sample_tree.cpp 3.1.40
+// sample_tree.cpp 3.1.45
 
 // --- Version history ----------------------------------------------------
+// v3.1.45: The header toggle is on or off, in the alternate header colours while it is on (D-034)
 // v3.1.40: The tree of the sample main window is a fixed showcase: five selected rows, one always blue, fewer rows (D-029)
 // v3.1.36: The name of the expand and collapse button, for the Clicked item view
 // v3.1.35: A group row's indent in the group row background
@@ -49,18 +50,30 @@ HeaderToggle::HeaderToggle(QTreeView* tree, QHeaderView* header)
     : QAbstractButton(header)
     , m_tree(tree)
 {
-    giveColourRoles(this, {ColourRole::HeaderTop, ColourRole::HeaderBottom, ColourRole::HeaderBorder, ColourRole::FocusRing,
-                           ColourRole::Icon},
-                    QStringLiteral("Expand and collapse button"));
+    nameColours();
     setToolTip(QStringLiteral("Expand or collapse every group"));
     setAttribute(Qt::WA_Hover);
     connect(this, &QAbstractButton::clicked, this, [this] {
-        m_expanded = !m_expanded;
-        if (m_expanded)
-            m_tree->expandAll();
-        else
+        m_on = !m_on;
+        // In the fixed showcase only the button itself changes, the groups stay open (D-029).
+        const auto* sample = dynamic_cast<const SampleTree*>(m_tree);
+        const bool fixed = sample != nullptr && sample->isFixed();
+        if (!fixed && m_on)
             m_tree->collapseAll();
+        else if (!fixed)
+            m_tree->expandAll();
+        nameColours();
+        update();
     });
+}
+
+void HeaderToggle::nameColours()
+{
+    const QList<ColourRole> off{ColourRole::HeaderText, ColourRole::HeaderTop, ColourRole::HeaderBottom};
+    const QList<ColourRole> on{ColourRole::HeaderAlternateText, ColourRole::HeaderAlternateTop,
+                               ColourRole::HeaderAlternateBottom};
+    giveColourRoles(this, off + on + QList<ColourRole>{ColourRole::HeaderBorder, ColourRole::FocusRing},
+                    QStringLiteral("Expand and collapse button"), m_on ? off : on);
 }
 
 bool HeaderToggle::event(QEvent* event)
@@ -75,8 +88,8 @@ void HeaderToggle::paintEvent(QPaintEvent*)
     QPainter painter(this);
     const chrono::ColourTable& colours = coloursOf(this);
     QLinearGradient gradient(0, 0, 0, height());
-    gradient.setColorAt(0, colours.colour(ColourRole::HeaderTop));
-    gradient.setColorAt(1, colours.colour(ColourRole::HeaderBottom));
+    gradient.setColorAt(0, colours.colour(m_on ? ColourRole::HeaderAlternateTop : ColourRole::HeaderTop));
+    gradient.setColorAt(1, colours.colour(m_on ? ColourRole::HeaderAlternateBottom : ColourRole::HeaderBottom));
     painter.fillRect(rect(), gradient);
     painter.setPen(QPen(colours.colour(ColourRole::HeaderBorder), 1));
     painter.drawLine(QPointF(width() - 0.5, 0), QPointF(width() - 0.5, height()));
@@ -100,7 +113,7 @@ void HeaderToggle::paintEvent(QPaintEvent*)
     arrows.lineTo(middle.x() + size, middle.y() + size / 2);
     arrows.closeSubpath();
     painter.setPen(Qt::NoPen);
-    painter.setBrush(colours.colour(ColourRole::Icon));
+    painter.setBrush(colours.colour(m_on ? ColourRole::HeaderAlternateText : ColourRole::HeaderText));
     painter.drawPath(arrows);
 }
 
@@ -264,7 +277,6 @@ SampleTree::SampleTree(bool withTickBoxes, QWidget* parent)
         // The blue row is the current row, shown as focused without the focus.
         setProperty("chronoShowsFocus", true);
         header()->setSectionsClickable(false);
-        QObject::disconnect(static_cast<ToggleHeader*>(header())->toggle(), &QAbstractButton::clicked, nullptr, nullptr);
         setItemsExpandable(false);
     }
     // The rows stay selected as they are: a click shows the colours of a row, it does not select it.

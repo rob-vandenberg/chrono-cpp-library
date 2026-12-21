@@ -66,7 +66,7 @@ the bottom half puts the old colour back. The custom colours keep their alpha wh
 shows at once in the editor and the sample windows; Cancel, Esc and the close button put the old colour back.
 
 One click on a row of a list, tree or table shows every colour a row can have: its background (and alternate or
-group row), text, border, Hover, Selected and Selection, and the tick box where it has one. The frame goes on the
+group row), text, Hover, Selected and Selection, and the tick box where it has one. The frame goes on the
 state the row has after the click, so the answer never depends on which window had the focus before. A tab shows Tab
 and Selected tab with Selected tab framed; a menu bar item shows Hover and Selection with Selection framed.
 
@@ -126,6 +126,11 @@ The text of fields and the text of lists are separate roles in the Text section:
 number boxes, text boxes and the dropdown lists) and **In lists** (ListText: lists, trees and tables). Both follow Text
 until one is ticked; an older UI theme file whose "text in fields and lists" had a colour of its own gives that colour
 to both (D-033).
+
+The section **List header** has three rows: **Header** (its text and the two colours of the gradient behind it),
+**Header alternate** (the same for a part of a header that is switched on, such as the expand and collapse button of the
+sample lists after a click) and **Border**. Each has one tick box for the whole row. Unticked, both follow Text and the
+gradient of the base colours (D-034).
 
 The six backgrounds are separate roles: Field background (fields, number boxes, text boxes), List row
 background (lists), Sidebar background (the list of sections), Preview background (the preview panel), Menu bar

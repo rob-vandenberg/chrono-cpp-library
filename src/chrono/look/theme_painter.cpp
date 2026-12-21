@@ -30,9 +30,7 @@
 #include <QPainterPath>
 #include <QSlider>
 #include <QTransform>
-#include <QTreeView>
 #include <QTabBar>
-#include <QHeaderView>
 #include <QVariant>
 #include <QStyleOption>
 #include <QIcon>
@@ -43,9 +41,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// theme_painter.cpp 3.1.38
+// theme_painter.cpp 3.1.45
 
 // --- Version history ----------------------------------------------------
+// v3.1.45: A grey selected row is flat, without a border (D-034)
 // v3.1.38: A disabled button or dropdown in the disabled border (D-026)
 // v3.1.37: The busy progress bar drawn by us: a block in the selection colour that moves
 // v3.1.35: Fields in the field background, a settings group inside its frame in the group background; the menu bar,
@@ -721,8 +720,7 @@ bool paintThemedControl(const ColourTable& colours, QStyle::ControlElement eleme
     return false;
 }
 
-bool paintSelectedRow(const ColourTable& colours, const QStyleOption* option, QPainter* painter, const QWidget* widget,
-                      bool wholeRow)
+bool paintSelectedRow(const ColourTable& colours, const QStyleOption* option, QPainter* painter)
 {
     // The state is the one given: in row mode the caller gave every cell of the row the state of the row.
     const auto* item = qstyleoption_cast<const QStyleOptionViewItem*>(option);
@@ -730,29 +728,10 @@ bool paintSelectedRow(const ColourTable& colours, const QStyleOption* option, QP
         || (item->state & QStyle::State_HasFocus) != 0) {
         return false;
     }
-    // Under the mouse the slightly lighter grey of Hover, around the whole row as well.
+    // Flat, without a border; under the mouse the slightly lighter grey of Hover.
     const bool hovered = (item->state & QStyle::State_MouseOver) != 0;
     const RealPixels real(*painter, item->rect);
-    const QRect row = real.rect();
-    painter->fillRect(row, colours.colour(hovered ? ColourRole::HoverFill : ColourRole::SelectedFill));
-    // A row of several columns is one framed band: the inner column edges get no line.
-    const QColor border = colours.colour(hovered ? ColourRole::HoverBorder : ColourRole::SelectedBorder);
-    const auto position = item->viewItemPosition;
-    bool first = !wholeRow || (position != QStyleOptionViewItem::Middle && position != QStyleOptionViewItem::End);
-    // In a tree the panel under the branches starts the band, so its first column has no left line.
-    if (const auto* tree = qobject_cast<const QTreeView*>(widget);
-        wholeRow && tree != nullptr && item->index.isValid() && tree->header()->visualIndex(item->index.column()) == 0) {
-        first = false;
-    }
-    const bool last = !wholeRow || (position != QStyleOptionViewItem::Middle && position != QStyleOptionViewItem::Beginning);
-    painter->fillRect(QRect(row.left(), row.top(), row.width(), 1), border);
-    painter->fillRect(QRect(row.left(), row.bottom(), row.width(), 1), border);
-    if (first) {
-        painter->fillRect(QRect(row.left(), row.top(), 1, row.height()), border);
-    }
-    if (last) {
-        painter->fillRect(QRect(row.right(), row.top(), 1, row.height()), border);
-    }
+    painter->fillRect(real.rect(), colours.colour(hovered ? ColourRole::HoverFill : ColourRole::SelectedFill));
     return true;
 }
 

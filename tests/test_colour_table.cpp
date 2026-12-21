@@ -23,9 +23,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_colour_table.cpp 3.1.38
+// test_colour_table.cpp 3.1.45
 
 // --- Version history ----------------------------------------------------
+// v3.1.45: The header colours, the same in both kinds; no row borders (D-034)
 // v3.1.38: The disabled border's base
 // v3.1.35: The four backgrounds start different; Group background follows Window background; the bases of their
 //          kind; Qt's Base is the list row background
@@ -134,6 +135,21 @@ void TestColourTable::theRolesFollowTheBasesOfTheirKind()
 {
     QCOMPARE(baseOf(ColourRole::HeaderTop), BaseColour::GradientTop);
     QCOMPARE(baseOf(ColourRole::HeaderBottom), BaseColour::GradientBottom);
+    // The alternate header follows the same gradient, and both texts the text; no built-in theme ticks them (D-034).
+    QCOMPARE(baseOf(ColourRole::HeaderAlternateTop), BaseColour::GradientTop);
+    QCOMPARE(baseOf(ColourRole::HeaderAlternateBottom), BaseColour::GradientBottom);
+    QCOMPARE(baseOf(ColourRole::HeaderText), BaseColour::Text);
+    QCOMPARE(baseOf(ColourRole::HeaderAlternateText), BaseColour::Text);
+    QCOMPARE(colourRoleKey(ColourRole::HeaderText), QStringLiteral("header_text"));
+    QCOMPARE(colourRoleKey(ColourRole::HeaderAlternateText), QStringLiteral("header_alternate_text"));
+    QCOMPARE(colourRoleKey(ColourRole::HeaderAlternateTop), QStringLiteral("header_alternate_top"));
+    QCOMPARE(colourRoleKey(ColourRole::HeaderAlternateBottom), QStringLiteral("header_alternate_bottom"));
+    for (const ColourTable& table : {ColourTable::dark(), ColourTable::light()}) {
+        for (const ColourRole role : {ColourRole::HeaderText, ColourRole::HeaderTop, ColourRole::HeaderBottom,
+                                      ColourRole::HeaderAlternateText, ColourRole::HeaderAlternateTop,
+                                      ColourRole::HeaderAlternateBottom})
+            QVERIFY(!table.ownColour(role).isValid());
+    }
     QCOMPARE(baseOf(ColourRole::WindowSeparator), BaseColour::Line);
     QCOMPARE(baseOf(ColourRole::ListBorder), BaseColour::Line);
     QCOMPARE(baseOf(ColourRole::FrameDark), BaseColour::Shadow);
@@ -257,23 +273,19 @@ void TestColourTable::aSelectedRowStartsGreyInItsOwnColours()
 {
     // The grey of a selected row that is not the focused row, its own colour in both themes.
     QCOMPARE(ColourTable::dark().colour(ColourRole::SelectedFill), QColor(0x23, 0x30, 0x35));
-    QCOMPARE(ColourTable::dark().colour(ColourRole::SelectedBorder), QColor(0x2a, 0x36, 0x3d));
     QCOMPARE(ColourTable::light().colour(ColourRole::SelectedFill), QColor(0xdd, 0xe4, 0xe8));
-    QCOMPARE(ColourTable::light().colour(ColourRole::SelectedBorder), QColor(0xc9, 0xd3, 0xd9));
     for (const ColourTable& table : {ColourTable::dark(), ColourTable::light()}) {
         QVERIFY(table.ownColour(ColourRole::SelectedFill).isValid());
-        QVERIFY(table.ownColour(ColourRole::SelectedBorder).isValid());
     }
     QCOMPARE(colourRoleKey(ColourRole::SelectedFill), QStringLiteral("selected_fill"));
-    QCOMPARE(colourRoleKey(ColourRole::SelectedBorder), QStringLiteral("selected_border"));
+    // No border around either (D-034).
+    QVERIFY(!chrono::colourRoleFromKey(QStringLiteral("selected_border")));
+    QVERIFY(!chrono::colourRoleFromKey(QStringLiteral("hover_border")));
     // The slightly lighter grey of a selected row under the mouse, also its own colour.
     QCOMPARE(ColourTable::dark().colour(ColourRole::HoverFill), QColor(0x2a, 0x2d, 0x31));
-    QCOMPARE(ColourTable::dark().colour(ColourRole::HoverBorder), QColor(0x3a, 0x3d, 0x41));
     QCOMPARE(ColourTable::light().colour(ColourRole::HoverFill), QColor(0xe8, 0xec, 0xef));
-    QCOMPARE(ColourTable::light().colour(ColourRole::HoverBorder), QColor(0xd5, 0xda, 0xdd));
     for (const ColourTable& table : {ColourTable::dark(), ColourTable::light()}) {
         QVERIFY(table.ownColour(ColourRole::HoverFill).isValid());
-        QVERIFY(table.ownColour(ColourRole::HoverBorder).isValid());
     }
 }
 

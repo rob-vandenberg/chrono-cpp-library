@@ -230,7 +230,7 @@ lines:
 | `AlternateBase` | `FieldAlternateRow` |
 | `FieldBorder` | the same |
 | `ViewBorder` | `ListBorder` |
-| `HeaderTop`, `HeaderBottom`, `HeaderBorder` | the same |
+| `HeaderTop`, `HeaderBottom`, `HeaderBorder` | the same; the text of a header is `HeaderText` (3.1.45) |
 | `TooltipBase` | `TooltipBackground` |
 | `TooltipText` | the same |
 | `MenuBase` | `MenuBackground` |

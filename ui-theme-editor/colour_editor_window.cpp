@@ -51,9 +51,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 3.1.43
+// colour_editor_window.cpp 3.1.45
 
 // --- Version history ----------------------------------------------------
+// v3.1.45: The rows come from RoleRow, a text and a gradient behind it on one row (D-034)
 // v3.1.43: Base colour patches in one column; the file name in the title; code names and "follows …" can be hidden, the code names then in a tooltip a click copies (D-032)
 // v3.1.41: The colour patches open the editor's own colour picker (D-030)
 // v3.1.36: The title names the clicked element; a progress bar shows all its colours, its part clicked framed
@@ -114,34 +115,6 @@ private:
     std::function<void(const ColourTable&)> m_apply;
     bool m_first = true;
 };
-
-// The rows of a list of roles: a text and its background on one row, and a gradient's top and bottom, where the
-// first of the two stands.
-QList<ColourRole> rowsOf(const QList<ColourRole>& roles)
-{
-    QList<ColourRole> rows;
-    for (const ColourRole role : roles) {
-        ColourRole first = role;
-        for (const ColourRole other : roles) {
-            if (pairedBackground(other) == role || pairedRole(other) == role)
-                first = other;
-        }
-        if (!rows.contains(first))
-            rows.append(first);
-    }
-    return rows;
-}
-
-// The roles on the row of `role`.
-QList<ColourRole> rowRolesOf(ColourRole role)
-{
-    QList<ColourRole> roles{role};
-    if (const std::optional<ColourRole> background = pairedBackground(role))
-        roles.append(*background);
-    if (const std::optional<ColourRole> bottom = pairedRole(role))
-        roles.append(*bottom);
-    return roles;
-}
 
 // The name of a row; a row the click to find found has a frame of 1 pixel around it, inside its own rectangle, so
 // that no row changes its height. The frame's colour is the property "frame"; none without it.
@@ -673,13 +646,13 @@ void ColourEditorWindow::showClickedItem()
     // A block per group in the order of the list; a role in two groups shows once, in the first.
     QList<ColourRole> shown;
     for (const RoleGroup& group : roleGroups()) {
-        QList<ColourRole> block;
-        for (const ColourRole first : rowsOf(group.roles)) {
+        QList<RoleRow> block;
+        for (const RoleRow& line : rowsOf(group.roles)) {
             bool uses = false;
-            for (const ColourRole one : rowRolesOf(first))
+            for (const ColourRole one : line.roles())
                 uses = uses || (m_found.contains(one) && !shown.contains(one));
             if (uses)
-                block.append(first);
+                block.append(line);
         }
         if (block.isEmpty())
             continue;
@@ -690,9 +663,9 @@ void ColourEditorWindow::showClickedItem()
         small.setPointSizeF(small.pointSizeF() * 0.9);
         heading->setFont(small);
         m_rows->addWidget(heading, row++, 0, 1, 6);
-        for (const ColourRole first : block) {
-            addRoleRow(row++, first);
-            shown.append(rowRolesOf(first));
+        for (const RoleRow& line : block) {
+            addRoleRow(row++, line);
+            shown.append(line.roles());
         }
     }
     m_rows->setColumnStretch(6, 1);
@@ -785,7 +758,7 @@ void ColourEditorWindow::showGroup(int group)
         }
     } else {
         const QList<ColourRole> roles = roleGroups().at(group - 1).roles;
-        const QList<ColourRole> rows = rowsOf(roles);
+        const QList<RoleRow> rows = rowsOf(roles);
         // The two patch columns, named once at the top.
         m_rows->addWidget(new QLabel(QStringLiteral("Foreground"), m_page), 0, 2, Qt::AlignHCenter);
         m_rows->addWidget(new QLabel(QStringLiteral("Background"), m_page), 0, 3, Qt::AlignHCenter);
@@ -850,16 +823,9 @@ void ColourEditorWindow::addBaseRow(QGridLayout* grid, int row, BaseColour base)
     grid->addWidget(values, row, 2);
 }
 
-void ColourEditorWindow::addRoleRow(int row, ColourRole role)
+void ColourEditorWindow::addRoleRow(int row, const RoleRow& roleRow)
 {
-    const std::optional<ColourRole> background = pairedBackground(role);
-    const std::optional<ColourRole> bottom = pairedRole(role);
-    // The roles of the row: a text and its background, a gradient's top and bottom, or one role.
-    QList<ColourRole> rowRoles{role};
-    if (background)
-        rowRoles.append(*background);
-    if (bottom)
-        rowRoles.append(*bottom);
+    const QList<ColourRole> rowRoles = roleRow.roles();
     // The name, and after it the roles' names in the code.
     QStringList codes;
     QStringList follows;
@@ -871,12 +837,9 @@ void ColourEditorWindow::addRoleRow(int row, ColourRole role)
         if (!follows.contains(source))
             follows.append(source);
     }
-    // A row's fill and border stand on one row as "Selected" or "Hover"; any other pair is a gradient.
-    const bool selected = role == ColourRole::SelectedFill || role == ColourRole::HoverFill;
-    const QString title = background ? pairName(role) : bottom && !selected ? QStringLiteral("Gradient") : roleName(role);
     // The code names after the name, or, when they are not shown, in a tooltip a click copies (D-032).
     const QString codeText = codes.join(QStringLiteral(", "));
-    auto* name = new RowName(m_showCodeNames ? QStringLiteral("%1 (%2)").arg(title, codeText) : title, m_page);
+    auto* name = new RowName(m_showCodeNames ? QStringLiteral("%1 (%2)").arg(roleRow.name, codeText) : roleRow.name, m_page);
     if (!m_showCodeNames)
         giveCodeNameTip(name, codeText);
     bool found = false;
@@ -892,7 +855,8 @@ void ColourEditorWindow::addRoleRow(int row, ColourRole role)
     m_rows->addWidget(own, row, 0);
     m_rows->addWidget(name, row, 1);
     // A text, its preview in its own colour on the background it sits on.
-    const std::optional<ColourRole> sitsOn = backgroundOfText(role);
+    const ColourRole first = rowRoles.constFirst();
+    const std::optional<ColourRole> sitsOn = backgroundOfText(first);
     TextPreview* preview = nullptr;
     if (sitsOn) {
         preview = new TextPreview(m_page);
@@ -901,38 +865,33 @@ void ColourEditorWindow::addRoleRow(int row, ColourRole role)
     auto* caption = new QLabel(QStringLiteral("follows ") + follows.join(QStringLiteral(", ")), m_page);
     caption->setObjectName(QStringLiteral("follows"));
     m_rows->addWidget(caption, row, 5);
-    // One colour patch per colour, each in its column; a gradient's two side by side, top first.
+    // One colour patch per colour, in the row's columns; a gradient's two side by side, top first.
     QList<std::pair<ColourRole, Swatch*>> patches;
-    QWidget* gradient = nullptr;
-    if (bottom) {
-        gradient = new QWidget(m_page);
-        auto* pair = new QHBoxLayout(gradient);
-        pair->setContentsMargins(0, 0, 0, 0);
-        for (const ColourRole one : {role, *bottom}) {
-            auto* swatch = new Swatch(gradient);
-            if (selected)
-                swatch->setToolTip(one == role ? QStringLiteral("Fill colour") : QStringLiteral("Border colour"));
-            else
-                swatch->setToolTip(one == role ? QStringLiteral("Top colour") : QStringLiteral("Bottom colour"));
-            pair->addWidget(swatch);
-            patches.append({one, swatch});
-        }
-        m_rows->addWidget(gradient, row, 3, Qt::AlignHCenter);
-    } else {
-        QList<std::pair<ColourRole, bool>> columns;
-        if (background)
-            columns = {{role, true}, {*background, false}};
-        else
-            columns = {{role, isForeground(role)}};
-        for (const auto& [one, foreground] : columns) {
+    const auto addPatches = [&](int column, const QList<ColourRole>& roles, const QString& tip) {
+        if (roles.isEmpty())
+            return;
+        if (roles.size() == 1) {
             auto* swatch = new Swatch(m_page);
-            swatch->setToolTip(foreground ? QStringLiteral("Foreground colour") : QStringLiteral("Background colour"));
-            m_rows->addWidget(swatch, row, foreground ? 2 : 3, Qt::AlignHCenter);
+            swatch->setToolTip(tip);
+            m_rows->addWidget(swatch, row, column, Qt::AlignHCenter);
+            patches.append({roles.constFirst(), swatch});
+            return;
+        }
+        auto* cell = new QWidget(m_page);
+        auto* side = new QHBoxLayout(cell);
+        side->setContentsMargins(0, 0, 0, 0);
+        for (const ColourRole one : roles) {
+            auto* swatch = new Swatch(cell);
+            swatch->setToolTip(one == roles.constFirst() ? QStringLiteral("Top colour") : QStringLiteral("Bottom colour"));
+            side->addWidget(swatch);
             patches.append({one, swatch});
         }
-    }
+        m_rows->addWidget(cell, row, column, Qt::AlignHCenter);
+    };
+    addPatches(2, roleRow.foreground, QStringLiteral("Foreground colour"));
+    addPatches(3, roleRow.background, QStringLiteral("Background colour"));
     // What the row shows: its colours, greyed and with its base colours named when it follows them.
-    const auto refresh = [this, patches, preview, role, sitsOn, own, name, caption, found] {
+    const auto refresh = [this, patches, preview, first, sitsOn, own, name, caption, found] {
         if (found)
             highlight(name, coloursOf(this), own->isChecked());
         for (const auto& [one, swatch] : patches) {
@@ -940,7 +899,7 @@ void ColourEditorWindow::addRoleRow(int row, ColourRole role)
             swatch->setEnabled(own->isChecked());
         }
         if (preview != nullptr) {
-            preview->setColours(edited().colour(role), edited().colour(*sitsOn));
+            preview->setColours(edited().colour(first), edited().colour(*sitsOn));
             preview->setEnabled(own->isChecked());
         }
         name->setEnabled(own->isChecked());

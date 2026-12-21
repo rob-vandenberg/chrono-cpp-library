@@ -28,9 +28,11 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// colour_table.h 3.1.44
+// colour_table.h 3.1.45
 
 // --- Version history ----------------------------------------------------
+// v3.1.45: HeaderText, HeaderAlternateText, HeaderAlternateTop and HeaderAlternateBottom; SelectedBorder and HoverBorder
+//          removed (D-034)
 // v3.1.44: The text of fields and the text of lists are separate roles, FieldText and ListText (D-033)
 // v3.1.38: DisabledBorder: the border of a disabled button or dropdown (D-026)
 // v3.1.35: SidebarBackground, PreviewBackground, GroupBackground (follows WindowBackground), ListRowBackground,
@@ -123,13 +125,15 @@ enum class ColourRole {
     GroupRowBackground,
     // A selected row that is not the focused row: grey, as on Windows; the focused row keeps SelectionBackground
     SelectedFill,
-    SelectedBorder,
-    // A grey selected row under the mouse: a slightly lighter grey with its border, around the whole row
+    // A grey selected row under the mouse: a slightly lighter grey, over the whole row
     HoverFill,
-    HoverBorder,
-    // List header
+    // List header: its text and its gradient, and the same for a part of a header that is switched on
+    HeaderText,
     HeaderTop,
     HeaderBottom,
+    HeaderAlternateText,
+    HeaderAlternateTop,
+    HeaderAlternateBottom,
     HeaderBorder,
     // Tooltip and menu
     TooltipBackground,

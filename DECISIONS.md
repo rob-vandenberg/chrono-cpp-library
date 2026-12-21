@@ -35,3 +35,4 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 31. [D-031](decisions/D-031.md) A table row in the sample windows is a row
 32. [D-032](decisions/D-032.md) The UI Theme Editor names its file and can hide the code names and "follows …"
 33. [D-033](decisions/D-033.md) The text of fields and the text of lists have separate colours
+34. [D-034](decisions/D-034.md) Flat grey rows, and a list header with its own text and alternate colours
