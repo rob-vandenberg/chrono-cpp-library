@@ -39,3 +39,8 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 35. [D-035](decisions/D-035.md) The eight states of tick boxes and radio buttons, and the base colour Line, strong
 36. [D-036](decisions/D-036.md) A row for every part of a slider, enabled and disabled
 37. [D-037](decisions/D-037.md) Text colours for the main menu, and for menus and dropdown lists
+38. [D-038](decisions/D-038.md) Help > About in the UI Theme Editor
+39. [D-039](decisions/D-039.md) One layout for every section of the colour editor
+40. [D-040](decisions/D-040.md) Names without punctuation
+41. [D-041](decisions/D-041.md) A colour for the title of a group
+42. [D-042](decisions/D-042.md) The colours of a pressed and of a disabled button

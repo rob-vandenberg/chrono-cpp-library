@@ -8,9 +8,9 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
    1. 19 base colours (`BaseColour`): shadow, surface, background, raised, gradient_top, gradient_bottom, line_soft,
       line, line_strong, text_disabled, text_muted, text, accent, link, visited, warning, critical, information,
       question.
-   2. 51 roles (`ColourRole`) in 14 groups: window, settings group, text, selection and focus, button, field and list,
-      list header, tooltip and menu, scroll bar, slider, tick box and radio, icon, messages and keys, and Qt's 3D
-      edges. Each
+   2. 102 roles (`ColourRole`) in 14 groups: window, settings group, text, selection and focus, button, field and list,
+      list header, tooltip and menu, scroll bar, slider, radio buttons and checkboxes, icons, keys, and
+      frames. Each
       role is a base colour or a shade of one (`Shade`: the base, mixed towards white or black by a percentage).
    3. `setBase` changes a base colour and every role made from it; `setShade(role, shade)` makes a role another shade;
       `setColour(role, colour)` changes that role alone, and an invalid colour makes it follow its shade again.

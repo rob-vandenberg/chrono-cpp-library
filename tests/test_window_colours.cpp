@@ -24,6 +24,7 @@
 #include <QAbstractItemView>
 #include <QApplication>
 #include <QComboBox>
+#include <QGroupBox>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPlainTextEdit>
@@ -37,9 +38,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_window_colours.cpp 3.1.48
+// test_window_colours.cpp 3.1.49
 
 // --- Version history ----------------------------------------------------
+// v3.1.49: A group title and a disabled button in a window's own colours
 // v3.1.48: The text of an opened dropdown list is that of menus (D-037)
 // v3.1.44: The text of fields and of lists apart (D-033)
 // v3.1.35: The palette Base is the list row background
@@ -151,6 +153,31 @@ void TestWindowColours::theColoursOfAWindowCanBeChangedAgain()
     giveOwnColours(&window, edited);
     QCOMPARE(coloursOf(button).colour(ColourRole::WindowBackground), QColor(Qt::darkRed));
     QCOMPARE(window.palette().color(QPalette::Window), QColor(Qt::darkRed));
+    // A group title and a disabled button are drawn from the window's own table too (D-041, D-042).
+    auto *box = new QGroupBox(QStringLiteral("HHH"), &window);
+    QFont plain = box->font();
+    plain.setStyleStrategy(QFont::NoAntialias);
+    box->setFont(plain);
+    box->resize(160, 60);
+    button->setText(QStringLiteral("HHH"));
+    button->setFont(plain);
+    button->resize(100, 30);
+    button->setEnabled(false);
+    edited.setColour(ColourRole::GroupTitle, QColor(0xf0, 0x01, 0x01));
+    edited.setColour(ColourRole::ButtonTextDisabled, QColor(0x01, 0xf0, 0x01));
+    giveOwnColours(&window, edited);
+    const auto holds = [](QWidget *widget, const QColor &colour) {
+        const QImage image = widget->grab().toImage();
+        for (int y = 0; y < image.height(); ++y) {
+            for (int x = 0; x < image.width(); ++x) {
+                if (image.pixelColor(x, y) == colour)
+                    return true;
+            }
+        }
+        return false;
+    };
+    QVERIFY(holds(box, QColor(0xf0, 0x01, 0x01)));
+    QVERIFY(holds(button, QColor(0x01, 0xf0, 0x01)));
     QCOMPARE(window.findChildren<QObject *>(QStringLiteral("chronoOwnColours"), Qt::FindDirectChildrenOnly).size(), 1);
 }
 

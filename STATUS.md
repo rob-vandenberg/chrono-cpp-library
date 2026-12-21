@@ -1,6 +1,9 @@
 # Status of Chrono Cpp Library
 
-Version 3.1.48 is pushed: the menu bar has a text colour of its own, and so have menus and opened dropdown
+Version 3.1.49 is pushed: the title of a group has a colour of its own, and so have the bottom of a
+pressed button and the background and text of a disabled one. The UI Theme Editor shows every section in boxes, a row per
+state of an element, and its Help > About opens the library's About window as a sample.
+Before it, 3.1.48: the menu bar has a text colour of its own, and so have menus and opened dropdown
 lists, each with one for disabled items.
 Before it, 3.1.47: the handle border, the larger tick mark and every part of a disabled slider have
 colours of their own.

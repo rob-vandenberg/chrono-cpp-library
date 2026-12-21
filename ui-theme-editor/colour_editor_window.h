@@ -20,6 +20,7 @@
 
 #include "colour_names.h"
 #include "element_roles.h"
+#include "role_layout.h"
 #include "chrono/look/colour_table.h"
 
 #include <QHash>
@@ -38,9 +39,10 @@ class QUndoStack;
 class QToolButton;
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.h 3.1.46
+// colour_editor_window.h 3.1.49
 
 // --- Version history ----------------------------------------------------
+// v3.1.49: The rows of a section stand in boxes (D-039)
 // v3.1.46: addColumnNames (D-035)
 // v3.1.45: addRoleRow takes a RoleRow (D-034)
 // v3.1.43: The file name in the title; the code names and "follows …" can be hidden (D-032)
@@ -118,8 +120,8 @@ private:
     void showGroup(int group);
     void addBaseRow(QGridLayout* grid, int row, chrono::BaseColour base);
     // The names of the patch columns the rows use, on one line above them.
-    void addColumnNames(int row, const QList<RoleRow>& rows);
-    void addRoleRow(int row, const RoleRow& roleRow);
+    void addColumnNames(QGridLayout* grid, int row, const QList<RoleRow>& rows);
+    void addRoleRow(QGridLayout* grid, int row, const RoleRow& roleRow);
     void changed();
     void changedByHand();
     // A change by hand as one step of Undo, when the theme shown differs from the last step.

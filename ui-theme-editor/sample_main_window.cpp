@@ -21,6 +21,7 @@
 #include "more_button.h"
 #include "preview_panel.h"
 #include "round_button.h"
+#include "sample_about.h"
 #include "sample_message.h"
 #include "sample_tree.h"
 
@@ -51,9 +52,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// sample_main_window.cpp 3.1.48
+// sample_main_window.cpp 3.1.49
 
 // --- Version history ----------------------------------------------------
+// v3.1.49: Help > About opens the sample About window (D-038)
 // v3.1.48: A disabled menu in the menu bar (D-037)
 // v3.1.40: The status bar and the history count the devices of the fixed tree (D-029)
 // v3.1.38: The sample message boxes do not block (D-027)
@@ -116,7 +118,8 @@ QAction* addMenus(QMainWindow* window)
     QObject::connect(dialogs->addAction(QStringLiteral("&Critical...")), &QAction::triggered, window, [window] {
         showSampleMessage(window, SampleMessage::Critical);
     });
-    window->menuBar()->addMenu(QStringLiteral("&Help"))->addAction(QStringLiteral("&About"));
+    QObject::connect(window->menuBar()->addMenu(QStringLiteral("&Help"))->addAction(QStringLiteral("&About")), &QAction::triggered,
+                     window, [window] { showSampleAbout(window); });
     QMenu* off = window->menuBar()->addMenu(QStringLiteral("Disa&bled menu"));
     off->addAction(QStringLiteral("&Nothing"));
     off->setEnabled(false);

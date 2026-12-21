@@ -25,15 +25,17 @@
 #include <QLabel>
 #include <QHBoxLayout>
 #include <QPainter>
+#include <QStyle>
 #include <QVBoxLayout>
 
 #include <algorithm>
 #include <initializer_list>
 
 // --- Version ------------------------------------------------------------
-// c_settings_section.cpp 3.1.35
+// c_settings_section.cpp 3.1.49
 
 // --- Version history ----------------------------------------------------
+// v3.1.49: The heading of a group in Group title (D-041)
 // v3.1.35: A group's frame filled with the group background
 // v3.0.12: The frame colour is asked for a widget, in the colours of its window
 // v1.0.0: Moved into the Chrono C++ library
@@ -73,6 +75,30 @@ protected:
     }
 };
 
+// The heading of a group in Group title (D-041); disabled, and in a colour a program gave it, as any text.
+class GroupHeading : public QLabel
+{
+public:
+    explicit GroupHeading(const QString &text) : QLabel(text) { setObjectName(QStringLiteral("settingsGroupHeading")); }
+
+protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        const chrono::ColourTable &colours = chrono::coloursOf(this);
+        if (!isEnabled() || Qt::mightBeRichText(text())
+            || palette().color(foregroundRole()) != colours.colour(chrono::ColourRole::Text)) {
+            QLabel::paintEvent(event);
+            return;
+        }
+        QPalette own = palette();
+        own.setColor(foregroundRole(), colours.colour(chrono::ColourRole::GroupTitle));
+        QPainter painter(this);
+        const Qt::Alignment place = QStyle::visualAlignment(layoutDirection(), alignment());
+        style()->drawItemText(&painter, contentsRect(), static_cast<int>(place) | (wordWrap() ? Qt::TextWordWrap : 0), own, true, text(),
+                              foregroundRole());
+    }
+};
+
 } // namespace
 
 CSettingsSection::CSettingsSection(QWidget *parent)
@@ -94,7 +120,7 @@ QVBoxLayout *CSettingsSection::insertGroup(int index, const QString &heading)
     constexpr int partsOfAGroup = 4;  // the space above, the heading, the space between, the frame
     index = std::clamp(index, 0, groupCount());
     auto *spaceAbove = new QWidget;
-    auto *label = new QLabel(heading);
+    auto *label = new GroupHeading(heading);
     auto *spaceBetween = new QWidget;
     auto *frame = new GroupFrame;
     auto *inside = new QVBoxLayout(frame);

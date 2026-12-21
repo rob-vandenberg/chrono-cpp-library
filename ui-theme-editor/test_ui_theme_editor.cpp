@@ -38,6 +38,7 @@
 #include "window_layout.h"
 
 #include "chrono/look/library_look.h"
+#include "chrono/about_box/c_about_box.h"
 #include "chrono/look/program_scale.h"
 #include "chrono/look/scaled_style.h"
 #include "chrono/look/theme.h"
@@ -50,6 +51,7 @@
 #include "chrono/sections_window/c_settings_window.h"
 
 #include <QApplication>
+#include <QPlainTextEdit>
 #include <QProgressBar>
 
 #include <algorithm>
@@ -101,9 +103,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 3.1.48
+// test_ui_theme_editor.cpp 3.1.49
 
 // --- Version history ----------------------------------------------------
+// v3.1.49: The boxes and rows of every section (D-039), names without punctuation (D-040), the group title, the About window
 // v3.1.48: The rows of the main menu and of menus, the click finder, and disabled menus that open nothing (D-037)
 // v3.1.47: The ten rows of a slider, and the click finder (D-036)
 // v3.1.46: The rows of a tick box and a radio button per state, and the click finder (D-035)
@@ -262,7 +265,7 @@ private slots:
     void theHeaderToggleIsOnOrOff();
     void aTickBoxAndARadioButtonHaveARowPerState();
     void aClickOnATickBoxFramesTheStateAfterIt();
-    void aSliderHasTenRows();
+    void aSliderHasEightRows();
     void aClickOnASliderShowsTheColoursOfItsState();
     void theMainMenuAndMenusHaveFourRows();
     void menusAndDropdownListsShowTheirTextColours();
@@ -276,6 +279,13 @@ private slots:
     void aGroupRowsIndentIsInTheGroupRowBackground();
     void everyElementOfTheSampleWindowsHasAName();
     void aDisabledButtonOrDropdownFindsTheDisabledBorder();
+    void aClickOnAGroupTitleShowsItsColour();
+    void everySectionHasItsBoxesAndRows();
+    void aFoundRowInABoxComesIntoView();
+    void noNameHoldsPunctuation();
+    void theNewRowsSayWhatTheyFollow();
+    void theThemeChoiceIsNamedTheme();
+    void theAboutWindowIsASampleToo();
     void aGroupRowATabAndAMenuBarItemShowAllTheirColours();
     void theSampleMessageBoxesDoNotBlockAndStayOpen();
     void theColourPickerHasEveryPartAndAFixedSize();
@@ -470,7 +480,7 @@ int groupOf(ColourRole role)
 {
     const QList<RoleGroup> groups = roleGroups();
     for (int i = 0; i < groups.size(); ++i) {
-        if (groups.at(i).roles.contains(role))
+        if (groups.at(i).roles().contains(role))
             return i + 1;
     }
     return -1;
@@ -600,11 +610,11 @@ void TestUiThemeEditor::theWindowsOpenInTheFirstLayoutAndKeepTheirPlaces()
         mainWindow.show();
         QVERIFY(QTest::qWaitForWindowExposed(&mainWindow));
         const QRect room = QGuiApplication::primaryScreen()->availableGeometry();
-        QCOMPARE(editor.geometry(), QRect(room.topLeft(), QSize(704, 785)));
+        QCOMPARE(editor.geometry(), QRect(room.topLeft(), QSize(705, 785)));
         QCOMPARE(settingsWindow.geometry(), QRect(QPoint(room.right() + 1 - 900, room.top()), QSize(900, 600)));
         // The preview panel is open at the first start, inside the window's first size: 39 right of the editor.
         QTRY_VERIFY(CPreviewPanel::extraWidth(&mainWindow) > 0);
-        QCOMPARE(mainWindow.geometry(), QRect(room.topLeft() + QPoint(704 + 39, 142), QSize(1000, 680)));
+        QCOMPARE(mainWindow.geometry(), QRect(room.topLeft() + QPoint(705 + 39, 142), QSize(1000, 680)));
         // Each one moved and made a different size; that is kept when it closes.
         editor.setGeometry(10, 20, 750, 700);
         settingsWindow.setGeometry(1000, 30, 820, 560);
@@ -764,7 +774,7 @@ void TestUiThemeEditor::aClickOnARolesPatchChoosesItsColour()
     QVERIFY(editor.findChild<QComboBox*>() == nullptr);
     const QColor chosen(0x12, 0x34, 0x56);
     pickColour(patch, chosen);
-    const ColourRole role = roleGroups().at(0).roles.at(0);
+    const ColourRole role = roleGroups().at(0).roles().at(0);
     QCOMPARE(shown.colour(role), chosen);
     // Saved as that plain colour.
     const QString file = m_folder.filePath(QStringLiteral("picked.ini"));
@@ -775,17 +785,26 @@ void TestUiThemeEditor::aClickOnARolesPatchChoosesItsColour()
     QCOMPARE(loaded->colour(role), chosen);
 }
 
+// The middle of `widget` in the editor's window: rows stand in boxes of their own.
+QPoint placeOf(ColourEditorWindow& editor, QWidget* widget)
+{
+    return widget->mapTo(&editor, widget->rect().center());
+}
+
 // The colour patches on the row of `label`, from left to right.
 QList<QPushButton*> patchesBeside(ColourEditorWindow& editor, QWidget* label)
 {
     QCoreApplication::processEvents();  // the rows have their places
     QList<QPushButton*> patches;
     for (QPushButton* button : editor.findChildren<QPushButton*>()) {
-        if (button->parentWidget() == label->parentWidget() && button->toolTip() != QString()
-            && qAbs(button->geometry().center().y() - label->geometry().center().y()) < button->height() / 2)
+        // The two of a gradient stand in a widget of their own.
+        if (label->parentWidget()->isAncestorOf(button) && button->toolTip() != QString()
+            && qAbs(placeOf(editor, button).y() - placeOf(editor, label).y()) < button->height() / 2)
             patches.append(button);
     }
-    std::sort(patches.begin(), patches.end(), [](QPushButton* one, QPushButton* other) { return one->x() < other->x(); });
+    std::sort(patches.begin(), patches.end(), [&editor](QPushButton* one, QPushButton* other) {
+        return placeOf(editor, one).x() < placeOf(editor, other).x();
+    });
     return patches;
 }
 
@@ -826,7 +845,7 @@ void TestUiThemeEditor::aTextShowsAPreviewOnItsBackground()
     QVERIFY(row != nullptr);
     QWidget* preview = nullptr;
     for (QWidget* found : editor.findChildren<QWidget*>(QStringLiteral("textPreview"))) {
-        if (qAbs(found->geometry().center().y() - row->geometry().center().y()) < found->height() / 2)
+        if (qAbs(placeOf(editor, found).y() - placeOf(editor, row).y()) < found->height() / 2)
             preview = found;
     }
     QVERIFY(preview != nullptr);
@@ -852,23 +871,25 @@ void TestUiThemeEditor::thePatchesStandUnderForegroundAndBackground()
     QLabel* foreground = nullptr;
     QLabel* background = nullptr;
     int headings = 0;
-    for (QLabel* label : editor.findChildren<QLabel*>()) {
+    for (QLabel* label : editor.findChildren<QGroupBox*>().at(0)->findChildren<QLabel*>()) {
         if (label->text() == QStringLiteral("Foreground"))
             foreground = label, ++headings;
         if (label->text() == QStringLiteral("Background"))
             background = label, ++headings;
     }
-    // Once each, at the top, and no other heading in front of a patch.
+    // Once each, at the top of the box "Window".
     QCOMPARE(headings, 2);
     QVERIFY(foreground->y() < editor.roleLabel(ColourRole::WindowBackground)->y());
+    QCOMPARE(foreground->parentWidget(), editor.roleLabel(ColourRole::WindowBackground)->parentWidget());
     const QList<QPushButton*> windowBackground = patchesBeside(editor, editor.roleLabel(ColourRole::WindowBackground));
     QCOMPARE(windowBackground.size(), 1);
     QCOMPARE(windowBackground.at(0)->toolTip(), QStringLiteral("Background colour"));
     QVERIFY(qAbs(windowBackground.at(0)->geometry().center().x() - background->geometry().center().x()) <= 2);
+    // The preview tab's arrow, in a box further down: at the same place across.
     const QList<QPushButton*> arrow = patchesBeside(editor, editor.roleLabel(ColourRole::PreviewTabArrow));
-    QCOMPARE(arrow.size(), 1);
+    QCOMPARE(arrow.size(), 2);
     QCOMPARE(arrow.at(0)->toolTip(), QStringLiteral("Foreground colour"));
-    QVERIFY(qAbs(arrow.at(0)->geometry().center().x() - foreground->geometry().center().x()) <= 2);
+    QVERIFY(qAbs(placeOf(editor, arrow.at(0)).x() - placeOf(editor, foreground).x()) <= 2);
 }
 
 void TestUiThemeEditor::aCaptionShowsTheRolesCodeNames()
@@ -980,8 +1001,10 @@ void TestUiThemeEditor::aClickOnASampleRowKeepsTheSelection()
             for (const ColourRole role : {ColourRole::HoverFill, ColourRole::SelectedFill, ColourRole::SelectionBackground})
                 QVERIFY(editor.shownRoles().contains(role));
             for (const ColourRole state : states) {
+                // Every row but the blue one is written in the text colour of the row "List row".
+                const bool written = state == ColourRole::ListRowBackground && framed != ColourRole::SelectionBackground;
                 if (editor.roleLabel(state) != nullptr)
-                    QCOMPARE(isFramed(editor.roleLabel(state)), state == framed);
+                    QCOMPARE(isFramed(editor.roleLabel(state)), state == framed || written);
             }
             QVERIFY(unchanged());
         }
@@ -1370,7 +1393,7 @@ void TestUiThemeEditor::theBaseColoursStandInSixGroups()
         if (!label->text().startsWith(QLatin1Char('#')))
             lineNames.append(label->text());
     }
-    QCOMPARE(lineNames, QStringList({QStringLiteral("Line, soft"), QStringLiteral("Line"), QStringLiteral("Line, strong")}));
+    QCOMPARE(lineNames, QStringList({QStringLiteral("Line soft"), QStringLiteral("Line"), QStringLiteral("Line strong")}));
     // Base colours have no tick box; the gradient is one row with two patches, top first.
     QVERIFY(editor.findChildren<QCheckBox*>(QStringLiteral("ownColours")).isEmpty());
     QGroupBox* first = editor.findChildren<QGroupBox*>().at(0);
@@ -1408,7 +1431,7 @@ void TestUiThemeEditor::aRowsTickBoxChoosesItsOwnColoursOrItsBase()
     QVERIFY(!editor.roleLabel(ColourRole::ButtonPressed)->isEnabled());
     QLabel* follows = nullptr;
     for (QLabel* caption : editor.findChildren<QLabel*>(QStringLiteral("follows"))) {
-        if (qAbs(caption->geometry().center().y() - box->geometry().center().y()) < caption->height())
+        if (qAbs(placeOf(editor, caption).y() - placeOf(editor, box).y()) < caption->height() / 2)
             follows = caption;
     }
     QVERIFY(follows != nullptr);
@@ -1420,13 +1443,15 @@ void TestUiThemeEditor::aRowsTickBoxChoosesItsOwnColoursOrItsBase()
     // The gradient of the button: one row, top then bottom, following the gradient base colours.
     QWidget* gradient = editor.roleLabel(ColourRole::ButtonTop);
     QCOMPARE(editor.roleLabel(ColourRole::ButtonBottom), gradient);
-    QCOMPARE(qobject_cast<QLabel*>(gradient)->text(), QStringLiteral("Gradient (ButtonTop, ButtonBottom)"));
+    QCOMPARE(qobject_cast<QLabel*>(gradient)->text(), QStringLiteral("Button (ButtonText, ButtonTop, ButtonBottom, ButtonBorder)"));
     QStringList tips;
     for (QPushButton* patch : editor.findChildren<QPushButton*>()) {
         if (patch->toolTip() == QStringLiteral("Top colour") || patch->toolTip() == QStringLiteral("Bottom colour"))
             tips.append(patch->toolTip());
     }
-    QCOMPARE(tips, QStringList({QStringLiteral("Top colour"), QStringLiteral("Bottom colour")}));
+    // The gradients of Button, Button pressed and Button disabled.
+    QCOMPARE(tips, QStringList({QStringLiteral("Top colour"), QStringLiteral("Bottom colour"), QStringLiteral("Top colour"),
+                                QStringLiteral("Bottom colour"), QStringLiteral("Top colour"), QStringLiteral("Bottom colour")}));
     // On load, ticked exactly where the file has an own colour.
     ColourTable saved = ColourTable::dark();
     for (int i = 0; i < chrono::colourRoleCount; ++i)
@@ -1726,13 +1751,13 @@ void TestUiThemeEditor::theToolbarAndTheTabsAreFlatInTheirOwnColours()
 
 void TestUiThemeEditor::theButtonsHaveNoBackgroundOfTheirOwn()
 {
-    // The Buttons row of the text: the text alone.
+    // The row "Button": its text, its gradient and its border, no background of the text.
     ColourEditorWindow editor(true);
     editor.show();
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
     editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::ButtonText));
     QCoreApplication::processEvents();
-    QCOMPARE(qobject_cast<QLabel*>(editor.roleLabel(ColourRole::ButtonText))->text(), QStringLiteral("Text (ButtonText)"));
+    QCOMPARE(qobject_cast<QLabel*>(editor.roleLabel(ColourRole::ButtonText))->text(), QStringLiteral("Button (ButtonText, ButtonTop, ButtonBottom, ButtonBorder)"));
     // An older theme file that still holds a button background loads; the value is ignored.
     const QString file = m_folder.filePath(QStringLiteral("old-button.ini"));
     QString problem;
@@ -2057,7 +2082,7 @@ void TestUiThemeEditor::theListHeaderHasThreeRows()
         {ColourRole::HeaderText, QStringLiteral("Header (HeaderText, HeaderTop, HeaderBottom)"), gradientRow},
         {ColourRole::HeaderAlternateText,
          QStringLiteral("Header alternate (HeaderAlternateText, HeaderAlternateTop, HeaderAlternateBottom)"), gradientRow},
-        {ColourRole::HeaderBorder, QStringLiteral("Border (HeaderBorder)"), {QStringLiteral("Background colour")}},
+        {ColourRole::HeaderBorder, QStringLiteral("Header border (HeaderBorder)"), {QStringLiteral("Border colour")}},
     };
     int below = -1;
     for (const auto& [role, title, tips] : rows) {
@@ -2191,8 +2216,8 @@ void TestUiThemeEditor::aTickBoxAndARadioButtonHaveARowPerState()
         QWidget* name = editor.roleLabel(role);
         QVERIFY(name != nullptr);
         QCOMPARE(qobject_cast<QLabel*>(name)->text(), title);
-        QVERIFY(name->y() > below);
-        below = name->y();
+        QVERIFY(placeOf(editor, name).y() > below);
+        below = placeOf(editor, name).y();
         // The mark, the background and the border, each under its own column; no mark on a "Not ..." row.
         const bool marked = !title.startsWith(QStringLiteral("Not "));
         const QList<QPushButton*> patches = patchesBeside(editor, name);
@@ -2200,12 +2225,12 @@ void TestUiThemeEditor::aTickBoxAndARadioButtonHaveARowPerState()
         for (int i = 0; i < patches.size(); ++i) {
             const int column = marked ? i : i + 1;
             QCOMPARE(patches.at(i)->toolTip(), columnNames[column] + QStringLiteral(" colour"));
-            QVERIFY(qAbs(patches.at(i)->geometry().center().x() - columns[column]->geometry().center().x()) <= 2);
+            QVERIFY(qAbs(placeOf(editor, patches.at(i)).x() - placeOf(editor, columns[column]).x()) <= 2);
         }
         QVERIFY(!tickBoxOf(patches.at(0))->isChecked());
     }
     QCOMPARE(editor.findChildren<QCheckBox*>(QStringLiteral("ownColours")).size(), 8);
-    // Any other section has no Border column.
+    // A section without a border has no Border column.
     editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::ScrollbarGroove));
     for (const QLabel* label : editor.findChildren<QLabel*>())
         QVERIFY(label->text() != QStringLiteral("Border"));
@@ -2281,14 +2306,15 @@ void TestUiThemeEditor::aClickOnATickBoxFramesTheStateAfterIt()
     QVERIFY(editor.shownRoles().contains(ColourRole::TickOnMark));
 }
 
-void TestUiThemeEditor::aSliderHasTenRows()
+void TestUiThemeEditor::aSliderHasEightRows()
 {
     ColourEditorWindow editor(true);
     editor.show();
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
     editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::SliderFill));
     QCoreApplication::processEvents();
-    // What each row says it follows; every row but the handle's is unticked in the dark theme.
+    // What each row says it follows; every row but the handle's is unticked in the dark theme: the handle has a colour of
+    // its own there, its border follows Line.
     struct Row {
         ColourRole role;
         QString title;
@@ -2297,23 +2323,23 @@ void TestUiThemeEditor::aSliderHasTenRows()
     using enum ColourRole;
     const Row rows[] = {
         {SliderFill, QStringLiteral("Slider (SliderFill, SliderGroove)"), QStringLiteral("follows Accent, Line")},
-        {SliderHandle, QStringLiteral("Slider handle (SliderHandle)"), QStringLiteral("follows Gradient top")},
-        {SliderHandleBorder, QStringLiteral("Slider handle border (SliderHandleBorder)"), QStringLiteral("follows Line")},
-        {SliderTick, QStringLiteral("Tick marks (SliderTick)"), QStringLiteral("follows Line")},
-        {SliderTickAlternate, QStringLiteral("Tick marks alternate (SliderTickAlternate)"), QStringLiteral("follows Tick marks")},
+        {SliderHandle, QStringLiteral("Slider handle (SliderHandle, SliderHandleBorder)"), QStringLiteral("follows Gradient top, Line")},
+        {SliderTick, QStringLiteral("Slider tick marks (SliderTick)"), QStringLiteral("follows Line")},
+        {SliderTickAlternate, QStringLiteral("Slider tick marks alternate (SliderTickAlternate)"),
+         QStringLiteral("follows Slider tick marks")},
         {SliderFillDisabled, QStringLiteral("Slider disabled (SliderFillDisabled, SliderGrooveDisabled)"),
          QStringLiteral("follows Slider")},
-        {SliderHandleDisabled, QStringLiteral("Slider handle disabled (SliderHandleDisabled)"), QStringLiteral("follows Slider handle")},
-        {SliderHandleBorderDisabled, QStringLiteral("Slider handle border disabled (SliderHandleBorderDisabled)"),
-         QStringLiteral("follows Slider handle border")},
-        {SliderTickDisabled, QStringLiteral("Tick marks disabled (SliderTickDisabled)"), QStringLiteral("follows Tick marks")},
-        {SliderTickAlternateDisabled, QStringLiteral("Tick marks alternate disabled (SliderTickAlternateDisabled)"),
-         QStringLiteral("follows Tick marks disabled")},
+        {SliderHandleDisabled, QStringLiteral("Slider handle disabled (SliderHandleDisabled, SliderHandleBorderDisabled)"),
+         QStringLiteral("follows Slider handle")},
+        {SliderTickDisabled, QStringLiteral("Slider tick marks disabled (SliderTickDisabled)"),
+         QStringLiteral("follows Slider tick marks")},
+        {SliderTickAlternateDisabled, QStringLiteral("Slider tick marks alternate disabled (SliderTickAlternateDisabled)"),
+         QStringLiteral("follows Slider tick marks disabled")},
     };
     const QList<QLabel*> captions = editor.findChildren<QLabel*>(QStringLiteral("follows"));
-    QCOMPARE(captions.size(), 10);
+    QCOMPARE(captions.size(), 8);
     int below = -1;
-    for (int i = 0; i < 10; ++i) {
+    for (int i = 0; i < 8; ++i) {
         QWidget* name = editor.roleLabel(rows[i].role);
         QVERIFY(name != nullptr);
         QCOMPARE(qobject_cast<QLabel*>(name)->text(), rows[i].title);
@@ -2321,7 +2347,7 @@ void TestUiThemeEditor::aSliderHasTenRows()
         below = name->y();
         QCOMPARE(captions.at(i)->text(), rows[i].follows);
         const QList<QPushButton*> patches = patchesBeside(editor, name);
-        QCOMPARE(patches.size(), i % 5 == 0 ? 2 : 1);
+        QCOMPARE(patches.size(), i % 4 < 2 ? 2 : 1);
         QCOMPARE(patches.at(0)->toolTip(), QStringLiteral("Foreground colour"));
         QCOMPARE(tickBoxOf(patches.at(0))->isChecked(), rows[i].role == SliderHandle);
     }
@@ -2364,9 +2390,9 @@ void TestUiThemeEditor::theMainMenuAndMenusHaveFourRows()
     const std::tuple<ColourRole, QString, QString> rows[] = {
         {TooltipText, QStringLiteral("Tooltip (TooltipText, TooltipBackground)"), QString()},
         {MenuBarText, QStringLiteral("Main menu (MenuBarText, MenuBarBackground)"), QStringLiteral("follows Text, Raised")},
-        {MenuBarTextDisabled, QStringLiteral("Main menu disabled (MenuBarTextDisabled)"), QStringLiteral("follows Text disabled")},
+        {MenuBarTextDisabled, QStringLiteral("Main menu disabled (MenuBarTextDisabled)"), QStringLiteral("follows Disabled text")},
         {MenuText, QStringLiteral("Menu dropdown (MenuText, MenuBackground)"), QString()},
-        {MenuTextDisabled, QStringLiteral("Menu dropdown disabled (MenuTextDisabled)"), QStringLiteral("follows Text disabled")},
+        {MenuTextDisabled, QStringLiteral("Menu dropdown disabled (MenuTextDisabled)"), QStringLiteral("follows Disabled text")},
     };
     const QList<QLabel*> captions = editor.findChildren<QLabel*>(QStringLiteral("follows"));
     QCOMPARE(captions.size(), 5);
@@ -2376,8 +2402,8 @@ void TestUiThemeEditor::theMainMenuAndMenusHaveFourRows()
         QWidget* name = editor.roleLabel(role);
         QVERIFY(name != nullptr);
         QCOMPARE(qobject_cast<QLabel*>(name)->text(), title);
-        QVERIFY(name->y() > below);
-        below = name->y();
+        QVERIFY(placeOf(editor, name).y() > below);
+        below = placeOf(editor, name).y();
         if (!follows.isEmpty())
             QCOMPARE(captions.at(i)->text(), follows);
         // The disabled rows have only a text, shown on the background of their bar or menu.
@@ -2496,12 +2522,11 @@ void TestUiThemeEditor::aClickShowsOneViewOfEveryRowTheItemUses()
     QVERIFY(list->item(groupOf(ColourRole::ButtonText))->font().bold());
     QVERIFY(!list->item(groupOf(ColourRole::SliderGroove))->font().bold());
     QCOMPARE(editor.findChild<QLabel*>(QStringLiteral("clickedItemTitle"))->text(), QStringLiteral("Clicked item"));
-    // A block per group, in the order of the list.
+    // A block per box, in the order of the list.
     QStringList headings;
     for (const QLabel* heading : editor.findChildren<QLabel*>(QStringLiteral("clickedItemGroup")))
         headings.append(heading->text());
-    QCOMPARE(headings, (QStringList{QStringLiteral("Selection and focus"), QStringLiteral("Button"),
-                                    QStringLiteral("Field and list")}));
+    QCOMPARE(headings, (QStringList{QStringLiteral("Selection"), QStringLiteral("Button"), QStringLiteral("Field")}));
     // Each row works as in its own group: framed when found, a patch to choose its colour.
     QVERIFY(isFramed(editor.roleLabel(ColourRole::SelectionBackground)));
     QVERIFY(isFramed(editor.roleLabel(ColourRole::FieldBackground)));
@@ -2682,7 +2707,8 @@ void TestUiThemeEditor::theNewPartsAnswerTheirOwnRoles()
             QVERIFY(editor.roleLabel(role) != nullptr);
         QVERIFY(isFramed(editor.roleLabel(ColourRole::FieldBackground)));
         QVERIFY(!isFramed(editor.roleLabel(ColourRole::SelectionBackground)));
-        QVERIFY(!isFramed(editor.roleLabel(ColourRole::FieldBorder)));
+        // The border of a field stands on the same row as its background.
+        QCOMPARE(editor.roleLabel(ColourRole::FieldBorder), editor.roleLabel(ColourRole::FieldBackground));
         // The window's background is not among them: only a click beside the bar, on the status bar, gives it.
         QVERIFY(editor.roleLabel(ColourRole::WindowBackground) == nullptr);
         QStatusBar* status = mainWindow.statusBar();
@@ -2712,16 +2738,16 @@ void TestUiThemeEditor::theGroupBackgroundSaysItFollowsTheWindowBackground()
     QStringList follows;
     for (const QLabel* caption : editor.findChildren<QLabel*>(QStringLiteral("follows")))
         follows.append(caption->text());
-    QVERIFY2(follows.contains(QStringLiteral("follows Window background")), qPrintable(follows.join(u'|')));
+    QVERIFY2(follows.contains(QStringLiteral("follows Window, Line soft")), qPrintable(follows.join(u'|')));
     // The new rows and the renamed ones, each with its code name.
     QCOMPARE(roleName(ColourRole::FieldBackground), QStringLiteral("Field background"));
-    QCOMPARE(roleName(ColourRole::FieldAlternateRow), QStringLiteral("List alternate row"));
+    QCOMPARE(roleName(ColourRole::FieldAlternateRow), QStringLiteral("List row alternate"));
     QCOMPARE(groupOf(ColourRole::ListRowBackground), groupOf(ColourRole::FieldBackground));
     QCOMPARE(groupOf(ColourRole::SidebarBackground), groupOf(ColourRole::WindowBackground));
     QCOMPARE(groupOf(ColourRole::PreviewBackground), groupOf(ColourRole::WindowBackground));
     QCOMPARE(groupOf(ColourRole::MenuBarBackground), groupOf(ColourRole::MenuBackground));
     editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::ListRowBackground));
-    QVERIFY(qobject_cast<QLabel*>(editor.roleLabel(ColourRole::ListRowBackground))->text().contains(QStringLiteral("(ListRowBackground)")));
+    QVERIFY(qobject_cast<QLabel*>(editor.roleLabel(ColourRole::ListRowBackground))->text().contains(QStringLiteral("(ListText, ListRowBackground)")));
 }
 
 void TestUiThemeEditor::aGroupRowsIndentIsInTheGroupRowBackground()
@@ -2787,11 +2813,10 @@ void TestUiThemeEditor::everyElementOfTheSampleWindowsHasAName()
 
 void TestUiThemeEditor::aDisabledButtonOrDropdownFindsTheDisabledBorder()
 {
-    // The row: in the Button section, right after Border.
-    const QList<ColourRole>& button = roleGroups().at(groupOf(ColourRole::ButtonBorder) - 1).roles;
-    QCOMPARE(button.indexOf(ColourRole::DisabledBorder), button.indexOf(ColourRole::ButtonBorder) + 1);
-    QCOMPARE(roleName(ColourRole::DisabledBorder), QStringLiteral("Disabled border"));
-    // A click on a disabled button or dropdown finds it, in place of the normal border.
+    // The border of the row "Button disabled".
+    QCOMPARE(rowOf(ColourRole::DisabledBorder).name, QStringLiteral("Button disabled"));
+    QCOMPARE(roleName(ColourRole::DisabledBorder), QStringLiteral("Button disabled border"));
+    // A click on a disabled button or dropdown finds the disabled colours, in place of its own.
     QWidget window;
     auto* column = new QVBoxLayout(&window);
     auto* push = new QPushButton(QStringLiteral("Button"));
@@ -2799,8 +2824,10 @@ void TestUiThemeEditor::aDisabledButtonOrDropdownFindsTheDisabledBorder()
     auto* editable = new QComboBox;
     editable->setEditable(true);
     auto* field = new QLineEdit;
+    auto* tool = new QToolButton;
+    tool->setText(QStringLiteral("Tool"));
     for (QWidget* widget : {static_cast<QWidget*>(push), static_cast<QWidget*>(dropdown), static_cast<QWidget*>(editable),
-                            static_cast<QWidget*>(field)})
+                            static_cast<QWidget*>(field), static_cast<QWidget*>(tool)})
         column->addWidget(widget);
     window.setEnabled(false);
     window.show();
@@ -2813,6 +2840,13 @@ void TestUiThemeEditor::aDisabledButtonOrDropdownFindsTheDisabledBorder()
         QVERIFY(at(widget).roles.contains(ColourRole::DisabledBorder));
         QVERIFY(!at(widget).roles.contains(ColourRole::ButtonBorder));
         QVERIFY(!at(widget).roles.contains(ColourRole::FieldBorder));
+        QVERIFY(!at(widget).roles.contains(ColourRole::ButtonText));
+    }
+    for (QWidget* widget : {static_cast<QWidget*>(push), static_cast<QWidget*>(dropdown), static_cast<QWidget*>(tool)}) {
+        for (const ColourRole role : {ColourRole::ButtonDisabledTop, ColourRole::ButtonDisabledBottom, ColourRole::ButtonTextDisabled})
+            QVERIFY(at(widget).roles.contains(role));
+        for (const ColourRole role : {ColourRole::ButtonTop, ColourRole::ButtonBottom, ColourRole::TextDisabled})
+            QVERIFY(!at(widget).roles.contains(role));
     }
     // A disabled field keeps its own border.
     QVERIFY(at(field).roles.contains(ColourRole::FieldBorder));
@@ -2823,6 +2857,372 @@ void TestUiThemeEditor::aDisabledButtonOrDropdownFindsTheDisabledBorder()
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
     editor.showElement(at(push));
     QVERIFY(isFramed(editor.roleLabel(ColourRole::DisabledBorder)));
+}
+
+namespace {
+
+class PlainSection : public CSettingsSection
+{
+public:
+    PlainSection() { addGroup(QStringLiteral("Heading")); }
+    QString title() const override { return QStringLiteral("Section"); }
+    bool hasChanges() const override { return false; }
+    void save() override {}
+    void revert() override {}
+    void restoreDefaults() override {}
+};
+
+} // namespace
+
+void TestUiThemeEditor::aClickOnAGroupTitleShowsItsColour()
+{
+    QWidget window;
+    auto* column = new QVBoxLayout(&window);
+    auto* plain = new QGroupBox(QStringLiteral("Title"));
+    auto* ticked = new QGroupBox(QStringLiteral("With a tick box"));
+    ticked->setCheckable(true);
+    auto* section = new PlainSection;
+    for (QWidget* widget : {static_cast<QWidget*>(plain), static_cast<QWidget*>(ticked), static_cast<QWidget*>(section)}) {
+        widget->setMinimumSize(300, 80);
+        column->addWidget(widget);
+    }
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    using Roles = QList<ColourRole>;
+    for (QGroupBox* box : {plain, ticked}) {
+        QStyleOptionGroupBox option;
+        option.initFrom(box);
+        option.text = box->title();
+        option.lineWidth = 1;
+        option.subControls = QStyle::SC_GroupBoxFrame | QStyle::SC_GroupBoxLabel;
+        if (box->isCheckable())
+            option.subControls |= QStyle::SC_GroupBoxCheckBox;
+        const QPoint title = box->style()->subControlRect(QStyle::CC_GroupBox, &option, QStyle::SC_GroupBoxLabel, box).center();
+        QCOMPARE(elementAt(box, box->mapToGlobal(title)).roles, Roles{ColourRole::GroupTitle});
+        QCOMPARE(elementAt(box, box->mapToGlobal(box->rect().center())).roles,
+                 (Roles{ColourRole::GroupTitle, ColourRole::GroupBackground, ColourRole::GroupBorder}));
+        box->setEnabled(false);
+        QCOMPARE(elementAt(box, box->mapToGlobal(title)).roles, Roles{ColourRole::TextDisabled});
+    }
+    QWidget* heading = section->groupHeading(0);
+    QCOMPARE(elementAt(heading, heading->mapToGlobal(heading->rect().center())).roles, Roles{ColourRole::GroupTitle});
+    section->setEnabled(false);
+    QCOMPARE(elementAt(heading, heading->mapToGlobal(heading->rect().center())).roles, Roles{ColourRole::TextDisabled});
+}
+
+namespace {
+
+// A box of the layout the owner agreed: its title, its column names, its rows; "-" in front of a row is a gap above it.
+struct AgreedBox {
+    QString section;
+    QString box;
+    QStringList columns;
+    QStringList rows;
+};
+
+QList<AgreedBox> agreedLayout()
+{
+    const auto one = [](const char* section, const char* box, const char* columns, const char* rows) {
+        return AgreedBox{QLatin1String(section), QLatin1String(box), QString::fromLatin1(columns).split(u' '),
+                         QString::fromLatin1(rows).split(u'|')};
+    };
+    return {
+        one("Window", "Window", "Foreground Background", "Window|Sidebar|Toolbar|Window separator"),
+        one("Window", "Tabs", "Background", "Tab|Tab selected"),
+        one("Window", "Splitter", "Foreground Background", "Splitter"),
+        one("Window", "Preview panel", "Foreground Background", "Preview panel|Preview tab"),
+        one("Settings group", "Settings group", "Foreground Background Border", "Group title|Group"),
+        one("Text", "Text", "Foreground", "Normal text|Secondary text|Disabled text|Alarm text|Warning text"),
+        one("Text", "Links", "Foreground", "Link|Link visited"),
+        one("Selection and focus", "Selection", "Foreground Background", "Selection"),
+        one("Selection and focus", "Focus and hover outline", "Border", "Focus and hover outline"),
+        one("Button", "Button", "Foreground Background Border", "Button|Button pressed|Button disabled"),
+        one("Button", "Round button", "Background Border", "Round button"),
+        one("Field and list", "Field", "Foreground Background Border", "Field|Field placeholder"),
+        one("Field and list", "List", "Foreground Background Border",
+            "List row|List row alternate|List row selected|List row hover|List group row|List border"),
+        one("List header", "List header", "Foreground Background Border", "Header|Header alternate|Header border"),
+        one("Tooltip and menu", "Tooltip", "Foreground Background", "Tooltip"),
+        one("Tooltip and menu", "Menu", "Foreground Background",
+            "Main menu|Main menu disabled|-Menu dropdown|Menu dropdown disabled"),
+        one("Scroll bar", "Scroll bar", "Background", "Scroll bar|Scroll bar handle|Scroll bar handle hover"),
+        one("Slider", "Slider", "Foreground Background Border",
+            "Slider|Slider handle|Slider tick marks|Slider tick marks alternate|-Slider disabled|Slider handle disabled|"
+            "Slider tick marks disabled|Slider tick marks alternate disabled"),
+        one("Radio buttons and checkboxes", "Radio buttons", "Foreground Background Border",
+            "Not selected|Selected|-Not selected disabled|Selected disabled"),
+        one("Radio buttons and checkboxes", "Checkboxes", "Foreground Background Border",
+            "Not ticked|Ticked|-Not ticked disabled|Ticked disabled"),
+        one("Icons and glyphs", "Icons and glyphs", "Foreground", "Icons and glyphs"),
+        one("Keys", "Keys", "Foreground", "Key that can be taken|Key in use"),
+        one("Frames", "Frames", "Border", "Frame light side|Frame dark side"),
+    };
+}
+
+} // namespace
+
+void TestUiThemeEditor::everySectionHasItsBoxesAndRows()
+{
+    for (const int scale : {100, 115}) {
+        chrono::setProgramScale(scale);
+        const auto restore = qScopeGuard([] { chrono::setProgramScale(100); });
+        ColourEditorWindow editor(true);
+        editor.showRowTexts(false, true);
+        editor.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&editor));
+        auto* groups = editor.findChild<QListWidget*>();
+        const QList<AgreedBox> layout = agreedLayout();
+        QStringList sections;
+        for (const AgreedBox& box : layout) {
+            if (!sections.contains(box.section))
+                sections.append(box.section);
+        }
+        // The list on the left: the base colours, then the sections; every name fits, also bold.
+        QCOMPARE(groups->count(), sections.size() + 1);
+        for (int i = 0; i < groups->count(); ++i) {
+            QFont bold = groups->font();
+            bold.setBold(true);
+            QVERIFY2(QFontMetrics(bold).horizontalAdvance(groups->item(i)->text()) <= groups->viewport()->width() - 6,
+                     qPrintable(groups->item(i)->text()));
+        }
+        for (int section = 0; section < sections.size(); ++section) {
+            QCOMPARE(groups->item(section + 1)->text(), sections.at(section));
+            groups->setCurrentRow(section + 1);
+            QCoreApplication::processEvents();
+            QList<AgreedBox> agreed;
+            for (const AgreedBox& box : layout) {
+                if (box.section == sections.at(section))
+                    agreed.append(box);
+            }
+            const QList<QGroupBox*> boxes = editor.findChildren<QGroupBox*>();
+            QCOMPARE(boxes.size(), agreed.size());
+            // Where each column stands, the same in every box.
+            QHash<QString, int> places;
+            int bottom = -1;
+            for (int i = 0; i < boxes.size(); ++i) {
+                QCOMPARE(boxes.at(i)->title(), agreed.at(i).box);
+                QVERIFY(boxes.at(i)->y() > bottom);
+                bottom = boxes.at(i)->geometry().bottom();
+                QStringList columns;
+                QList<QWidget*> rows;
+                for (QLabel* label : boxes.at(i)->findChildren<QLabel*>()) {
+                    if (QStringList{QStringLiteral("Foreground"), QStringLiteral("Background"), QStringLiteral("Border")}
+                            .contains(label->text())) {
+                        columns.append(label->text());
+                        const int x = placeOf(editor, label).x();
+                        QVERIFY2(qAbs(places.value(label->text(), x) - x) <= 1, qPrintable(boxes.at(i)->title()));
+                        places.insert(label->text(), x);
+                    }
+                }
+                QCOMPARE(columns, agreed.at(i).columns);
+                for (const RoleRow& row : roleGroups().at(section).boxes.at(i).rows)
+                    rows.append(editor.roleLabel(row.roles().constFirst()));
+                QStringList names;
+                int step = 0;
+                for (int row = 0; row < rows.size(); ++row) {
+                    QCOMPARE(rows.at(row)->parentWidget(), boxes.at(i));
+                    QString name = qobject_cast<QLabel*>(rows.at(row))->text();
+                    if (row > 0) {
+                        const int down = placeOf(editor, rows.at(row)).y() - placeOf(editor, rows.at(row - 1)).y();
+                        // The first step between two rows is a plain one in every box; a gap is clearly more.
+                        if (step == 0)
+                            step = down;
+                        if (down > step + 6)
+                            name.prepend(u'-');
+                    }
+                    names.append(name);
+                    // Each patch under the name of its column.
+                    for (QPushButton* patch : patchesBeside(editor, rows.at(row))) {
+                        const QString column = patch->toolTip().section(u' ', 0, 0);
+                        if (places.contains(column))
+                            QVERIFY(qAbs(placeOf(editor, patch).x() - places.value(column)) <= 2);
+                    }
+                }
+                QCOMPARE(names, agreed.at(i).rows);
+            }
+        }
+    }
+}
+
+void TestUiThemeEditor::aFoundRowInABoxComesIntoView()
+{
+    ColourEditorWindow editor(true);
+    editor.resize(960, 400);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    // The last row of the second box, below the bottom of the window.
+    editor.showRoles({ColourRole::TickOnDisabledMark});
+    editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::TickOnDisabledMark));
+    QCoreApplication::processEvents();
+    QWidget* row = editor.roleLabel(ColourRole::TickOnDisabledMark);
+    QVERIFY(isFramed(row));
+    QVERIFY(!row->visibleRegion().isEmpty());
+    QVERIFY(editor.findChild<QScrollArea*>()->verticalScrollBar()->value() > 0);
+}
+
+void TestUiThemeEditor::noNameHoldsPunctuation()
+{
+    const auto plain = [](const QString& name) {
+        return !name.isEmpty() && std::all_of(name.begin(), name.end(), [](QChar one) { return one.isLetterOrNumber() || one == u' '; });
+    };
+    // Only the base colours have the word Gradient.
+    for (const RoleGroup& group : roleGroups()) {
+        QStringList names{group.name};
+        for (const RoleBox& box : group.boxes) {
+            names.append(box.name);
+            for (const RoleRow& row : box.rows)
+                names.append(row.name);
+        }
+        for (const ColourRole role : group.roles())
+            names.append({roleName(role), followedName(role)});
+        for (const QString& name : names) {
+            QVERIFY2(plain(name), qPrintable(name));
+            QVERIFY2(!name.contains(QStringLiteral("Gradient"), Qt::CaseInsensitive), qPrintable(name));
+        }
+    }
+    for (int i = 0; i < chrono::baseColourCount; ++i)
+        QVERIFY2(plain(baseColourName(static_cast<BaseColour>(i))), qPrintable(baseColourName(static_cast<BaseColour>(i))));
+    // The title of the colour picker: the row, and which of its colours.
+    QCOMPARE(roleName(ColourRole::TextLink), QStringLiteral("Link"));
+    QCOMPARE(roleName(ColourRole::ButtonText), QStringLiteral("Button foreground"));
+    QCOMPARE(roleName(ColourRole::ButtonTop), QStringLiteral("Button background top"));
+    QCOMPARE(roleName(ColourRole::ButtonBottom), QStringLiteral("Button background bottom"));
+    QCOMPARE(roleName(ColourRole::ButtonBorder), QStringLiteral("Button border"));
+    QCOMPARE(roleName(ColourRole::TooltipBackground), QStringLiteral("Tooltip background"));
+}
+
+void TestUiThemeEditor::theNewRowsSayWhatTheyFollow()
+{
+    using enum ColourRole;
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    const std::pair<ColourRole, QString> rows[] = {
+        {GroupTitle, QStringLiteral("follows Normal text")},
+        {GroupBackground, QStringLiteral("follows Window, Line soft")},
+        {MessageDanger, QStringLiteral("follows Critical")},
+        {ButtonTextDisabled, QStringLiteral("follows Disabled text, Button, Line soft")},
+    };
+    for (const auto& [role, expected] : rows) {
+        editor.findChild<QListWidget*>()->setCurrentRow(groupOf(role));
+        QCoreApplication::processEvents();
+        QWidget* name = editor.roleLabel(role);
+        QString shown;
+        for (const QLabel* caption : name->parentWidget()->findChildren<QLabel*>(QStringLiteral("follows"))) {
+            if (qAbs(caption->geometry().center().y() - name->geometry().center().y()) < name->height() / 2)
+                shown = caption->text();
+        }
+        QCOMPARE(shown, expected);
+    }
+    // Every text is shown on the background it stands on.
+    QCOMPARE(backgroundOfText(GroupTitle), std::optional<ColourRole>(WindowBackground));
+    QCOMPARE(backgroundOfText(MessageDanger), std::optional<ColourRole>(WindowBackground));
+    QCOMPARE(backgroundOfText(KeyFree), std::optional<ColourRole>(ButtonTop));
+    QCOMPARE(backgroundOfText(KeyTaken), std::optional<ColourRole>(ButtonTop));
+    QCOMPARE(backgroundOfText(ButtonTextDisabled), std::optional<ColourRole>(ButtonDisabledTop));
+    // The keys work on every box of a section.
+    editor.findChild<QListWidget*>()->setCurrentRow(groupOf(WindowBackground));
+    QCoreApplication::processEvents();
+    press(editor, Qt::Key_A, Qt::ControlModifier);
+    for (const ColourRole role : {WindowBackground, SelectedTab, SplitterGrip, PreviewTab})
+        QVERIFY(editor.colours().ownColour(role).isValid());
+    press(editor, Qt::Key_A, Qt::ControlModifier | Qt::ShiftModifier);
+    for (const ColourRole role : {WindowBackground, SelectedTab, SplitterGrip, PreviewTab})
+        QVERIFY(!editor.colours().ownColour(role).isValid());
+}
+
+void TestUiThemeEditor::theThemeChoiceIsNamedTheme()
+{
+    ColourEditorWindow editor(true);
+    QStringList texts;
+    for (const QLabel* label : editor.findChildren<QLabel*>())
+        texts.append(label->text());
+    QVERIFY(texts.contains(QStringLiteral("Theme:")));
+    QVERIFY(!texts.contains(QStringLiteral("UI theme:")));
+}
+
+void TestUiThemeEditor::theAboutWindowIsASampleToo()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("about.ini")), QSettings::IniFormat);
+    SampleMainWindow mainWindow(settings);
+    ColourEditorWindow editor(true);
+    ClickToFind clickToFind(&editor, {&mainWindow});
+    editor.show();
+    mainWindow.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&mainWindow));
+    QAction* about = nullptr;
+    for (QAction* menu : mainWindow.menuBar()->actions()) {
+        if (menu->text() == QStringLiteral("&Help"))
+            about = menu->menu()->actions().constFirst();
+    }
+    QVERIFY(about != nullptr);
+    about->trigger();
+    QPointer<CAboutBox> box = mainWindow.findChild<CAboutBox*>();
+    QVERIFY(box != nullptr);
+    QVERIFY(QTest::qWaitForWindowExposed(box));
+    QVERIFY(!box->isModal());
+    QCOMPARE(QApplication::activeModalWidget(), nullptr);
+    QCOMPARE(box->windowTitle(), QStringLiteral("About Chrono UI Theme Editor"));
+    QStringList texts;
+    QLabel* link = nullptr;
+    for (QLabel* label : box->findChildren<QLabel*>()) {
+        texts.append(label->text());
+        if (label->text().contains(QStringLiteral("https://github.com/rob-vandenberg/chrono-cpp-library")))
+            link = label;
+    }
+    QVERIFY(texts.contains(QStringLiteral("Chrono UI Theme Editor " UI_THEME_EDITOR_VERSION)));
+    QVERIFY(texts.contains(QStringLiteral("Copyright © 2026 Rob Vandenberg")));
+    QVERIFY(link != nullptr && !link->openExternalLinks());
+    auto* license = box->findChild<QPlainTextEdit*>();
+    QVERIFY(license->toPlainText().size() > 500);
+    // A click shows the colours of the part, and leaves the window open.
+    const QList<QPushButton*> buttons = box->findChildren<QPushButton*>();
+    QCOMPARE(buttons.size(), 2);
+    for (QPushButton* button : buttons) {
+        QTest::mouseClick(button, Qt::LeftButton);
+        QVERIFY(editor.shownRoles().contains(ColourRole::ButtonTop));
+    }
+    QTest::mouseClick(license->viewport(), Qt::LeftButton);
+    const QList<ColourRole> shown = editor.shownRoles();
+    QCOMPARE(QSet<ColourRole>(shown.begin(), shown.end()),
+             (QSet<ColourRole>{ColourRole::FieldBackground, ColourRole::FieldText, ColourRole::GroupBorder}));
+    QTest::mouseClick(link, Qt::LeftButton, {}, QPoint(10, link->height() / 2));
+    QVERIFY(editor.shownRoles().contains(ColourRole::TextLink));
+    auto* icon = box->findChild<QLabel*>(QStringLiteral("sampleAboutIcon"));
+    QVERIFY(icon != nullptr);
+    QTest::mouseClick(icon, Qt::LeftButton);
+    QVERIFY(isFramed(editor.baseLabel(BaseColour::Information)));
+    QTest::keyClick(box, Qt::Key_Escape);
+    QTest::keyClick(box, Qt::Key_Return);
+    QVERIFY(box->isVisible());
+    // Chosen again: the same window.
+    about->trigger();
+    QCOMPARE(mainWindow.findChildren<CAboutBox*>().size(), 1);
+    // The colours being edited reach the icon and the frame of the licence.
+    ColourTable colours = ColourTable::dark();
+    colours.setBase(BaseColour::Information, QColor(0x12, 0xc4, 0x56));
+    colours.setColour(ColourRole::GroupBorder, QColor(0xe0, 0x10, 0x20));
+    chrono::useColours(colours);
+    const auto restore = qScopeGuard([] { chrono::useColours(ColourTable::dark()); });
+    const auto holds = [](const QImage& image, const QColor& colour) {
+        for (int y = 0; y < image.height(); ++y) {
+            for (int x = 0; x < image.width(); ++x) {
+                if (image.pixelColor(x, y) == colour)
+                    return true;
+            }
+        }
+        return false;
+    };
+    QTRY_VERIFY(holds(icon->pixmap().toImage(), QColor(0x12, 0xc4, 0x56)));
+    QVERIFY(holds(license->parentWidget()->grab().toImage(), QColor(0xe0, 0x10, 0x20)));
+    // The close button of its title bar closes it; so does its sample main window.
+    QVERIFY(box->close());
+    QTRY_VERIFY(box.isNull());
+    about->trigger();
+    box = mainWindow.findChild<CAboutBox*>();
+    QVERIFY(box != nullptr);
+    mainWindow.close();
+    QTRY_VERIFY(box.isNull());
 }
 
 void TestUiThemeEditor::theSampleMessageBoxesDoNotBlockAndStayOpen()
@@ -3395,23 +3795,21 @@ void TestUiThemeEditor::theTextOfFieldsAndOfListsAreTwoRows()
         editor.show();
         QVERIFY(QTest::qWaitForWindowExposed(&editor));
         QListWidget* groups = editor.findChild<QListWidget*>();
-        groups->setCurrentRow(groups->row(groups->findItems(QStringLiteral("Text"), Qt::MatchExactly).at(0)));
+        groups->setCurrentRow(groups->row(groups->findItems(QStringLiteral("Field and list"), Qt::MatchExactly).at(0)));
         QCoreApplication::processEvents();
         auto* fields = qobject_cast<QLabel*>(editor.roleLabel(ColourRole::FieldText));
         auto* lists = qobject_cast<QLabel*>(editor.roleLabel(ColourRole::ListText));
-        QCOMPARE(fields->text(), QStringLiteral("In fields (FieldText)"));
-        QCOMPARE(lists->text(), QStringLiteral("In lists (ListText)"));
-        // In place of the one row, in this order, right under Text.
-        QVERIFY(editor.roleLabel(ColourRole::Text)->y() < fields->y());
-        QVERIFY(fields->y() < lists->y());
-        QVERIFY(lists->y() < editor.roleLabel(ColourRole::TextPlaceholder)->y());
+        QCOMPARE(fields->text(), QStringLiteral("Field (FieldText, FieldBackground, FieldBorder)"));
+        QCOMPARE(lists->text(), QStringLiteral("List row (ListText, ListRowBackground)"));
+        // Each in the box of its element: Field, then List.
+        QVERIFY(placeOf(editor, fields).y() < placeOf(editor, lists).y());
         // Both unticked, following Text.
         QVERIFY(!tickBoxOf(patchesBeside(editor, fields).at(0))->isChecked());
         QVERIFY(!tickBoxOf(patchesBeside(editor, lists).at(0))->isChecked());
         int followText = 0;
         for (QLabel* caption : editor.findChildren<QLabel*>(QStringLiteral("follows")))
-            followText += caption->isVisibleTo(&editor) && caption->text() == QStringLiteral("follows Text") ? 1 : 0;
-        QVERIFY(followText >= 3);
+            followText += caption->isVisibleTo(&editor) && caption->text().startsWith(QStringLiteral("follows Text,")) ? 1 : 0;
+        QCOMPARE(followText, 2);
     }
 }
 

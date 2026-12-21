@@ -214,7 +214,7 @@ lines:
 | `Window` | `WindowBackground` |
 | `Separator` | `WindowSeparator` |
 | `Frame` | `GroupBorder` |
-| `WindowText` | `Text` |
+| `WindowText` | `Text`; the title of a group is `GroupTitle` (3.1.49) |
 | `Text` | `FieldText`, and `ListText` for lists, trees and tables (3.1.44) |
 | `Placeholder` | `TextPlaceholder` |
 | `DisabledText` | `TextDisabled` |
@@ -225,7 +225,7 @@ lines:
 | `HighlightedText` | `SelectionText` |
 | `Focus` | `FocusRing` |
 | `Button` | no role: `coloursOf(widget).base(BaseColour::Raised)` |
-| `ButtonTop`, `ButtonBottom`, `ButtonPressed`, `ButtonBorder`, `ButtonText` | the same |
+| `ButtonTop`, `ButtonBottom`, `ButtonPressed`, `ButtonBorder`, `ButtonText` | the same; the bottom of a pressed button is `ButtonPressedBottom`, a disabled button is `ButtonDisabledTop`, `ButtonDisabledBottom` and `ButtonTextDisabled` (3.1.49) |
 | `Base` | `ListRowBackground` (a field: `FieldBackground`) |
 | `AlternateBase` | `FieldAlternateRow` |
 | `FieldBorder` | the same |

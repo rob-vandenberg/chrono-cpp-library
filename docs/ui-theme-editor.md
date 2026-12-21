@@ -38,8 +38,7 @@ still does what it always does: a button still opens its message box, a tab stil
 
 The editor then shows one view, "Clicked item: " with what was clicked, e.g. "Clicked item: Progress bar": every
 colour the element uses, in blocks in the order of the list,
-each under the name of its group. A colour that sits in two groups shows once, in the first. No group in the list
-is current then; the groups involved are bold. A click on a group in the list shows that group again. A progress bar
+each under the name of its box. No group in the list is current then; the groups involved are bold. A click on a group in the list shows that group again. A progress bar
 shows all its colours wherever it is clicked (frame, empty part, filled part, and the text over each); only the part
 clicked is framed.
 
@@ -47,7 +46,8 @@ The sample message boxes (Dialogs menu, and the message buttons of the sample ma
 and both sample windows stay usable, and a click on any part of a box shows its colours. Their buttons, Esc and Enter
 leave the box open; only the close button of its title bar closes it, and it closes with the sample main window. One
 box of each kind can be open; choosing it again brings it to the front. The title bar is drawn by the desktop, so a
-click there finds nothing. The editor's own dialogs (Load, Save, its questions and the colour picker) block as usual.
+click there finds nothing. **Help > About** of the sample main window opens the library's About window in the same way,
+about the editor itself (D-038). The editor's own dialogs (Load, Save, its questions and the colour picker) block as usual.
 
 The tree of the sample main window is a fixed showcase: 192.0.2.20 is always the blue focused row, 192.0.2.30 to
 192.0.2.32 and 192.0.2.34 are selected (grey), 192.0.2.33 between them is not. Clicks and keys change nothing in it:
@@ -70,8 +70,8 @@ group row), text, Hover, Selected and Selection, and the tick box where it has o
 state the row has after the click, so the answer never depends on which window had the focus before. A tab shows Tab
 and Selected tab with Selected tab framed; a menu bar item shows Hover and Selection with Selection framed.
 
-A disabled button or dropdown has a border of its own, "Disabled border" in the Button section; disabled fields,
-number boxes and tick boxes keep their own border.
+A disabled button or dropdown has a background, a text and a border of its own, the row "Button disabled" (D-042);
+disabled fields, number boxes and tick boxes keep their own border.
 
 ## How to start it
 
@@ -90,10 +90,10 @@ It builds the library and the editor when needed, then starts with the dark UI t
    the switch shows the other one in the samples.
 2. **Base colours** come first: the 19 colours the theme is made of. Click a colour to choose another one. Every
    role made from it follows. The colour patches of all groups stand in one column.
-3. Every other group holds **roles**: what an element on screen is painted with. Each role is its name and one colour
-   patch: click the patch to choose its colour, and the samples change at once. A text with a background of its own
-   (selection, tooltip, button) has both patches on one row, the text first; every text shows "Sample text" in its
-   colour on the background it sits on. The patches stand in two columns, **Foreground** and **Background**, and
+3. Every other group holds **roles**: what an element on screen is painted with. Each element has a box, and each of its
+   states a row with its colours, two side by side being a gradient (D-039): click a patch to choose its colour, and the
+   samples change at once. Every text shows "Sample text" in its
+   colour on the background it sits on. The patches stand under **Foreground**, **Background** and **Border**, and
    each caption ends with the role's name in the code, e.g. "Tooltip (TooltipText, TooltipBackground)". Hover the
    sample windows to see the hover colours.
 4. **Save...** writes the UI theme to a file of your choice, every role as a plain colour; **Load...** reads one back.
@@ -106,8 +106,8 @@ It builds the library and the editor when needed, then starts with the dark UI t
 7. **Ctrl+A** ticks every box in the view shown, each role keeping the colour it showed; **Ctrl+Shift+A** unticks
    them. Each is one Undo step. In the base colours they do nothing.
 
-A role that is unticked follows another: its caption says which, e.g. "Group background" says "follows Window
-background".
+A role that is unticked follows another: its caption says which, e.g. "Group" says "follows Window, Line
+soft".
 
 The title bar names the file of the theme being edited, e.g. "my-dark-ui-theme.ini - Colours - UI Theme Editor", or
 "Built-in dark theme" or "Built-in light theme" when its colours come from no file. Dark and Light each remember
@@ -122,24 +122,27 @@ both ticked at first and kept with the editor's settings:
 They apply to every section at once, the Clicked item view included, and are kept, put back or restored like the
 page's other settings (D-032).
 
-The text of fields and the text of lists are separate roles in the Text section: **In fields** (FieldText: fields,
-number boxes and text boxes) and **In lists** (ListText: lists, trees and tables). Both follow Text
+The text of fields and the text of lists are separate roles in the section Field and list: on the row **Field** (FieldText:
+fields, number boxes and text boxes) and on the row **List row** (ListText: lists, trees and tables). Both follow Text
 until one is ticked; an older UI theme file whose "text in fields and lists" had a colour of its own gives that colour
 to both (D-033).
 
 The section **List header** has three rows: **Header** (its text and the two colours of the gradient behind it),
 **Header alternate** (the same for a part of a header that is switched on, such as the expand and collapse button of the
-sample lists after a click) and **Border**. Each has one tick box for the whole row. Unticked, both follow Text and the
+sample lists after a click) and **Header border**. Each has one tick box for the whole row. Unticked, both follow Text and the
 gradient of the base colours (D-034).
 
-The section **Tick box and radio** has a row for each state: Not selected, Selected, Not selected disabled and
-Selected disabled for radio buttons, and Not ticked, Ticked, Not ticked disabled and Ticked disabled for tick boxes. It
-is the one section with a third column of patches, **Border**. Foreground is the dot or the tick, Background the inside.
-A partly ticked box has the colours of Ticked. Unticked, the borders follow the base colour **Line, strong** (D-035).
+The section **Radio buttons and checkboxes** has a box for each, with a row for each state: Not selected, Selected, Not selected disabled and
+Selected disabled for radio buttons, and Not ticked, Ticked, Not ticked disabled and Ticked disabled for tick boxes. Foreground is the dot or the tick, Background the inside.
+A partly ticked box has the colours of Ticked. Unticked, the borders follow the base colour **Line strong** (D-035).
 
 The section **Slider** has a row for each part: Slider (Foreground is the filled part, Background the groove), Slider
-handle, Slider handle border, Tick marks and Tick marks alternate, the one larger mark a slider can have. The same five
-follow for a disabled slider; unticked, each follows its enabled row (D-036).
+handle (with its border), Slider tick marks and Slider tick marks alternate, the one larger mark a slider can have. The
+same four follow for a disabled slider; unticked, each follows its enabled row (D-036).
+
+The section **Button** has the rows Button, Button pressed and Button disabled, and a box for the round button (D-042).
+The section **Settings group** has the row Group title, the colour of the titles of group boxes and of the headings in a
+Settings window (D-041).
 
 The section **Tooltip and menu** has, after Tooltip, **Main menu** (the menu bar: its text and background), **Main menu
 disabled**, **Menu dropdown** (every menu, right-click menu and opened dropdown list: text and background) and **Menu
@@ -200,7 +203,8 @@ QObject
 └── ClickToFind                        watches the clicks in the samples and shows their colours in the colour editor
 ```
 
-`colour_names.cpp` holds the names and groups the colour editor shows; `element_roles.cpp` which colours each kind of
+`colour_names.cpp` holds the names the colour editor shows, `role_layout.cpp` its sections, boxes and rows; `sample_dialog.h`
+makes a dialog of the library a sample, for the message boxes and `sample_about.cpp`; `element_roles.cpp` which colours each kind of
 element uses (an element that paints itself names its own with `giveColourRoles`); `window_layout.cpp` the first
 layout of the three windows; `qt_arguments.cpp` gives Qt `-nograb`; `qt_platform.cpp` chooses Xwayland on Wayland. `test_ui_theme_editor` checks that every role
 shows in the sample windows, that the colour editor keeps its own colours, that Load, Save and the switch reach

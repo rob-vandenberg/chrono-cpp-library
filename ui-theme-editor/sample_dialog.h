@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// The Chrono C++ library, shared by every Chrono program.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#pragma once
+
+#include <QCloseEvent>
+#include <QEvent>
+#include <QWidget>
+
+#include <utility>
+
+// --- Version ------------------------------------------------------------
+// sample_dialog.h 3.1.49
+
+// --- Version history ----------------------------------------------------
+// v3.1.49: New: what every sample dialog does, from sample_message.cpp (D-027, D-038)
+
+// A dialog of the library that a click explores: it does not block, its buttons, Esc and Enter leave it open, and only
+// the close button of its title bar closes it; it closes with the window it belongs to.
+template <class Dialog>
+class SampleDialog : public Dialog
+{
+public:
+    // `window`: the window it belongs to; the other arguments are the dialog's own, without its parent.
+    template <class... Arguments>
+    explicit SampleDialog(QWidget* window, Arguments&&... arguments)
+        : Dialog(std::forward<Arguments>(arguments)..., window)
+    {
+        this->setModal(false);
+        this->setWindowModality(Qt::NonModal);
+        window->installEventFilter(this);
+    }
+
+    // A button, Esc and Enter end a dialog through here: the sample stays open.
+    void done(int) override {}
+
+protected:
+    // The close button of the title bar: the only way it closes.
+    void closeEvent(QCloseEvent* event) override
+    {
+        event->accept();
+        this->deleteLater();
+    }
+
+    // It closes with the window it belongs to.
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        if (watched == this->parent() && (event->type() == QEvent::Close || event->type() == QEvent::Hide))
+            this->close();
+        return false;
+    }
+};

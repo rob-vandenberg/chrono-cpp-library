@@ -19,6 +19,7 @@
 #include "chrono/look/program_scale.h"
 #include "chrono/look/scaled_sizes.h"
 #include "chrono/look/scaled_style.h"
+#include "chrono/sections_window/c_settings_section.h"
 #include "chrono/look/theme.h"
 #include "chrono/look/theme_painter.h"
 #include "chrono/look/window_colours.h"
@@ -27,6 +28,9 @@
 #include "chrono/look/window_place.h"
 
 #include <QApplication>
+#include <QToolButton>
+#include <QLabel>
+#include <QCheckBox>
 #include <QAbstractItemView>
 #include <QComboBox>
 #include <QGroupBox>
@@ -56,9 +60,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_look.cpp 3.1.48
+// test_look.cpp 3.1.49
 
 // --- Version history ----------------------------------------------------
+// v3.1.49: The colours of a button per state; the title of a group (D-041, D-042)
 // v3.1.48: The text colours of the menu bar and of menus (D-037)
 // v3.1.47: The colours of the parts of a slider (D-036)
 // v3.1.46: The colours of a tick box and a radio button per state (D-035)
@@ -100,6 +105,8 @@ private slots:
     void menusAreWrittenInTheirOwnTextColours();
     void aBusyProgressBarIsDrawnInItsRolesAndMoves();
     void aDisabledButtonOrDropdownHasTheDisabledBorder();
+    void aButtonHasColoursPerState();
+    void aGroupTitleIsWrittenInItsOwnColour();
 
 private:
     QTemporaryDir m_folder;
@@ -760,6 +767,144 @@ void TestLook::aDisabledButtonOrDropdownHasTheDisabledBorder()
     QCOMPARE(border(editable), disabled);
     // A disabled field keeps the field border.
     QCOMPARE(border(line), field);
+}
+
+void TestLook::aButtonHasColoursPerState()
+{
+    using enum ColourRole;
+    ColourTable colours = ColourTable::dark();
+    const QColor red(0xf0, 0x01, 0x01);
+    // The gradients: each state from one plain colour to another, the disabled text red.
+    colours.setColour(ButtonTop, QColor(0, 0, 0x20));
+    colours.setColour(ButtonBottom, QColor(0, 0, 0xe0));
+    colours.setColour(ButtonPressed, QColor(0, 0x20, 0));
+    colours.setColour(ButtonPressedBottom, QColor(0, 0xe0, 0));
+    colours.setColour(ButtonDisabledTop, QColor(0x20, 0x20, 0));
+    colours.setColour(ButtonDisabledBottom, QColor(0xe0, 0xe0, 0));
+    colours.setColour(ButtonTextDisabled, red);
+    useColours(colours);
+    const auto restore = qScopeGuard([] { useColours(ColourTable::light()); });
+    QFont plain = QApplication::font();
+    plain.setStyleStrategy(QFont::NoAntialias);
+    QWidget window;
+    auto* column = new QVBoxLayout(&window);
+    auto* push = new QPushButton(QStringLiteral("HHH"));
+    push->setCheckable(true);
+    auto* tool = new QToolButton;
+    tool->setText(QStringLiteral("HHH"));
+    tool->setCheckable(true);
+    auto* dropdown = new QComboBox;
+    dropdown->addItem(QStringLiteral("HHH"));
+    auto* tick = new QCheckBox(QStringLiteral("HHH"));
+    auto* field = new QLineEdit(QStringLiteral("HHH"));
+    for (QWidget* widget : {static_cast<QWidget*>(push), static_cast<QWidget*>(tool), static_cast<QWidget*>(dropdown),
+                            static_cast<QWidget*>(tick), static_cast<QWidget*>(field)}) {
+        widget->setFont(plain);
+        widget->setFocusPolicy(Qt::NoFocus);
+        column->addWidget(widget);
+    }
+    window.resize(240, 240);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    // Which gradient a button shows near its left edge, beside its text: dark at the top, bright at the bottom.
+    enum Gradient { Plain, Pressed, Disabled, Other };
+    const auto gradient = [](QWidget* widget) {
+        const QColor top = pixel(widget, QPoint(5, 4));
+        const QColor bottom = pixel(widget, QPoint(5, widget->height() - 5));
+        if (top.blue() < bottom.blue() && bottom.red() == 0 && bottom.green() == 0)
+            return Plain;
+        if (top.green() < bottom.green() && bottom.red() == 0 && bottom.blue() == 0)
+            return Pressed;
+        if (top.green() < bottom.green() && bottom.red() == bottom.green() && bottom.blue() == 0)
+            return Disabled;
+        return Other;
+    };
+    for (QAbstractButton* button : {static_cast<QAbstractButton*>(push), static_cast<QAbstractButton*>(tool)}) {
+        QCOMPARE(gradient(button), Plain);
+        button->setDown(true);
+        QCOMPARE(gradient(button), Pressed);
+        button->setDown(false);
+        button->setChecked(true);
+        QCOMPARE(gradient(button), Pressed);
+        button->setEnabled(false);
+        QCOMPARE(gradient(button), Pressed);
+        QVERIFY(count(button, red) > 0);
+        button->setChecked(false);
+        QCOMPARE(gradient(button), Disabled);
+        QVERIFY(count(button, red) > 0);
+        button->setEnabled(true);
+        QCOMPARE(count(button, red), 0);
+    }
+    QCOMPARE(gradient(dropdown), Plain);
+    QCOMPARE(count(dropdown, red), 0);
+    dropdown->setEnabled(false);
+    QCOMPARE(gradient(dropdown), Disabled);
+    QVERIFY(count(dropdown, red) > 0);
+    // Any other disabled text stays in Disabled text.
+    for (QWidget* widget : {static_cast<QWidget*>(tick), static_cast<QWidget*>(field)}) {
+        widget->setEnabled(false);
+        QCOMPARE(count(widget, red), 0);
+    }
+}
+
+namespace {
+
+class OneGroupSection : public CSettingsSection
+{
+public:
+    OneGroupSection() { addGroup(QStringLiteral("HHH")); }
+    QString title() const override { return QStringLiteral("Section"); }
+    bool hasChanges() const override { return false; }
+    void save() override {}
+    void revert() override {}
+    void restoreDefaults() override {}
+};
+
+} // namespace
+
+void TestLook::aGroupTitleIsWrittenInItsOwnColour()
+{
+    ColourTable colours = ColourTable::dark();
+    const QColor red(0xf0, 0x01, 0x01);
+    const QColor green(0x01, 0xf0, 0x01);
+    colours.setColour(ColourRole::GroupTitle, red);
+    colours.setColour(ColourRole::TextDisabled, green);
+    useColours(colours);
+    const auto restore = qScopeGuard([] { useColours(ColourTable::light()); });
+    QFont plain = QApplication::font();
+    plain.setStyleStrategy(QFont::NoAntialias);
+    QWidget window;
+    auto* column = new QVBoxLayout(&window);
+    auto* box = new QGroupBox(QStringLiteral("HHH"));
+    auto* ticked = new QGroupBox(QStringLiteral("HHH"));
+    ticked->setCheckable(true);
+    auto* section = new OneGroupSection;
+    for (QWidget* widget : {static_cast<QWidget*>(box), static_cast<QWidget*>(ticked), static_cast<QWidget*>(section)}) {
+        widget->setMinimumSize(200, 60);
+        column->addWidget(widget);
+    }
+    box->setFont(plain);
+    ticked->setFont(plain);
+    section->groupHeading(0)->setFont(plain);
+    // Text inside a group keeps its own colour.
+    auto* inside = new QLabel(QStringLiteral("HHH"), box);
+    inside->setFont(plain);
+    inside->move(10, 30);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    for (QWidget* title : {static_cast<QWidget*>(box), static_cast<QWidget*>(ticked), static_cast<QWidget*>(section->groupHeading(0))}) {
+        QVERIFY(count(title, red) > 0);
+        title->setEnabled(false);
+        QCOMPARE(count(title, red), 0);
+        QVERIFY(count(title, green) > 0);
+        title->setEnabled(true);
+    }
+    QCOMPARE(count(inside, red), 0);
+    // It follows a change of the theme at once.
+    colours.setColour(ColourRole::GroupTitle, QColor(0x01, 0x01, 0xf0));
+    useColours(colours);
+    for (QWidget* title : {static_cast<QWidget*>(box), static_cast<QWidget*>(section->groupHeading(0))})
+        QVERIFY(count(title, QColor(0x01, 0x01, 0xf0)) > 0);
 }
 
 QTEST_MAIN(TestLook)

@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 3.1.48 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 3.1.49 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 3.1.48
+# CMakeLists.txt 3.1.49
 
 # --- Version history ----------------------------------------------------
+# v3.1.49: Group title, the pressed and disabled colours of a button; the UI Theme Editor: a box per element, About
 # v3.1.48: Text colours of their own for the menu bar, and for menus and dropdown lists
 # v3.1.47: Rows and disabled colours of their own for the parts of a slider
 # v3.1.46: A tick box and a radio button have colours per state; the base colour Line, strong

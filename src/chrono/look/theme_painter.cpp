@@ -41,9 +41,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// theme_painter.cpp 3.1.48
+// theme_painter.cpp 3.1.49
 
 // --- Version history ----------------------------------------------------
+// v3.1.49: A pressed and a disabled button each in a gradient of their own (D-042)
 // v3.1.48: The menu bar in its own text colours (D-037)
 // v3.1.47: A slider with its own handle border, larger tick mark and disabled colours (D-036)
 // v3.1.46: A tick box and a radio button in the colours of their state (D-035)
@@ -132,15 +133,17 @@ void paintButton(const ColourTable& colours, const QStyleOption& option, QPainte
 {
     const RealPixels real(painter, option.rect);
     const QRectF outline = real.outline();
-    QBrush fill;
-    if ((option.state & (QStyle::State_Sunken | QStyle::State_On)) != 0) {
-        fill = colours.colour(ColourRole::ButtonPressed);
-    } else {
-        QLinearGradient gradient(outline.topLeft(), outline.bottomLeft());
-        gradient.setColorAt(0, colours.colour(ColourRole::ButtonTop));
-        gradient.setColorAt(1, colours.colour(ColourRole::ButtonBottom));
-        fill = gradient;
-    }
+    // Pressed or on, also when disabled; disabled; or as it stands: each a gradient of its own (D-042).
+    const bool pressed = (option.state & (QStyle::State_Sunken | QStyle::State_On)) != 0;
+    const ColourRole top = pressed           ? ColourRole::ButtonPressed
+                           : enabled(option) ? ColourRole::ButtonTop
+                                             : ColourRole::ButtonDisabledTop;
+    const ColourRole bottom = pressed           ? ColourRole::ButtonPressedBottom
+                              : enabled(option) ? ColourRole::ButtonBottom
+                                                : ColourRole::ButtonDisabledBottom;
+    QLinearGradient fill(outline.topLeft(), outline.bottomLeft());
+    fill.setColorAt(0, colours.colour(top));
+    fill.setColorAt(1, colours.colour(bottom));
     // A disabled button or dropdown has a border of its own (D-026).
     const QColor line = hasFocusOrHover(option) ? colours.colour(ColourRole::FocusRing)
                         : enabled(option)       ? colours.colour(ColourRole::ButtonBorder)

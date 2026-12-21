@@ -25,9 +25,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_file.cpp 3.1.48
+// test_ui_theme_file.cpp 3.1.49
 
 // --- Version history ----------------------------------------------------
+// v3.1.49: Group title and the states of a button (D-041, D-042)
 // v3.1.48: The text colours of the menu bar and of menus (D-037)
 // v3.1.47: The colours of the parts of a slider (D-036)
 // v3.1.46: The colours of a tick box and a radio button per state, also from an older file (D-035)
@@ -101,6 +102,7 @@ private slots:
     void theTickBoxColoursAreSavedAndRead();
     void theSliderColoursAreSavedAndRead();
     void theMenuTextColoursAreSavedAndRead();
+    void theGroupTitleAndTheButtonStatesAreSavedAndRead();
 
 private:
     QTemporaryDir m_folder;
@@ -455,6 +457,31 @@ void TestUiThemeFile::theMenuTextColoursAreSavedAndRead()
     QCOMPARE(loaded->colour(MenuBarText), QColor(0x10, 0x20, 0x30));
     QCOMPARE(loaded->colour(MenuTextDisabled), QColor(0x70, 0x80, 0x90));
     QCOMPARE(ColourTable::light().ownColour(MenuText), QColor(0x23, 0x26, 0x29));
+}
+
+void TestUiThemeFile::theGroupTitleAndTheButtonStatesAreSavedAndRead()
+{
+    using enum ColourRole;
+    ColourTable table = ColourTable::dark();
+    int blue = 4;
+    for (const ColourRole role : {GroupTitle, ButtonPressed, ButtonPressedBottom, ButtonDisabledTop, ButtonDisabledBottom, ButtonTextDisabled})
+        table.setColour(role, QColor(1, 2, blue++));
+    const QString path = m_folder.filePath(QStringLiteral("button-states.ini"));
+    QString problem;
+    QVERIFY2(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
+    std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
+    QVERIFY2(loaded.has_value(), qPrintable(problem));
+    QVERIFY(sameTable(*loaded, table));
+    // An older file looks the same: one pressed colour is both of the gradient, a disabled button is as it was.
+    write(path, "[ui-theme]\ntheme = dark\nown.button_pressed = #102030\nown.button_top = #405060\nown.text_disabled = #708090\n"
+                "own.text = #a0b0c0\n");
+    loaded = loadUiTheme(path, &problem);
+    QVERIFY2(loaded.has_value(), qPrintable(problem));
+    QCOMPARE(loaded->colour(ButtonPressed), QColor(0x10, 0x20, 0x30));
+    QCOMPARE(loaded->colour(ButtonPressedBottom), QColor(0x10, 0x20, 0x30));
+    QCOMPARE(loaded->colour(ButtonDisabledTop), QColor(0x40, 0x50, 0x60));
+    QCOMPARE(loaded->colour(ButtonTextDisabled), QColor(0x70, 0x80, 0x90));
+    QCOMPARE(loaded->colour(GroupTitle), QColor(0xa0, 0xb0, 0xc0));
 }
 
 #include "test_ui_theme_file.moc"

@@ -78,3 +78,6 @@ Append-only: one entry per finished task.
 50. 2026-12-21, 3.1.48: MenuBarText, MenuBarTextDisabled, MenuText and MenuTextDisabled; menuPalette() writes menus and
     dropdown lists in MenuText; the editor's rows Main menu and Menu dropdown; a disabled menu in the sample's menu bar
     (D-037).
+51. 2026-12-21, 3.1.49: GroupTitle, ButtonPressedBottom, ButtonDisabledTop, ButtonDisabledBottom and ButtonTextDisabled; the
+    colour editor's sections in boxes with a row per state (role_layout.cpp), names without punctuation, the label "Theme",
+    and the sample About window (D-038 to D-042).

@@ -18,7 +18,9 @@
 4.L. Done: colours per state for tick boxes and radio buttons, and the base colour Line, strong (3.1.46).
 4.M. Done: a row for every part of a slider, enabled and disabled (3.1.47).
 4.N. Done: text colours for the menu bar, and for menus and dropdown lists (3.1.48).
-5. Waiting for the owner: the "Theme" label and the XML/JSON work in the UI Theme Editor.
+4.O. Done: colours for the title of a group and for pressed and disabled buttons; one layout for every section of the
+     colour editor, names without punctuation, Help > About and the label "Theme" (3.1.49).
+5. Approved by the owner, next: UI theme files saved as JSON, and read as JSON, XML and the older kind (3.1.50).
 6. Waiting for the owner: column resizing in the sample lists, which the owner reports not working.
 7. Later: the Windows twin of the library, set up together with Chrono Text's.
 8. Later: Chrono Text takes the UI theme feature with FetchContent when it is finished.

@@ -17,50 +17,30 @@
 
 #include "sample_message.h"
 
+#include "sample_dialog.h"
+
 #include "chrono/message_box/c_message_box.h"
 
-#include <QCloseEvent>
 #include <QDialogButtonBox>
 #include <QPushButton>
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// sample_message.cpp 3.1.38
+// sample_message.cpp 3.1.49
 
 // --- Version history ----------------------------------------------------
+// v3.1.49: What every sample dialog does moved to sample_dialog.h (D-038)
 // v3.1.38: New: the sample message boxes do not block, and only their close button closes them (D-027)
 
 namespace {
 
-// A message box that a click explores: its buttons do nothing, so a click on one only shows its colours.
-class SampleMessageBox : public CMessageBox
+// A message box that a click explores (sample_dialog.h).
+class SampleMessageBox : public SampleDialog<CMessageBox>
 {
 public:
     SampleMessageBox(Icon icon, const QString& text, QWidget* window)
-        : CMessageBox(icon, QStringLiteral("Sample message"), text, NoButton, window)
+        : SampleDialog<CMessageBox>(window, icon, QStringLiteral("Sample message"), text, NoButton)
     {
-        setModal(false);
-        setWindowModality(Qt::NonModal);
-        window->installEventFilter(this);
-    }
-
-    // A button, Esc and Enter end a message box through here: the sample box stays open.
-    void done(int) override {}
-
-protected:
-    // The close button of the title bar: the only way it closes.
-    void closeEvent(QCloseEvent* event) override
-    {
-        event->accept();
-        deleteLater();
-    }
-
-    // It closes with the window it belongs to.
-    bool eventFilter(QObject* watched, QEvent* event) override
-    {
-        if (watched == parent() && (event->type() == QEvent::Close || event->type() == QEvent::Hide))
-            close();
-        return false;
     }
 };
 

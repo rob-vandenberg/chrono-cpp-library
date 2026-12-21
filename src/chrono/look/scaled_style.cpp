@@ -54,9 +54,10 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 3.1.45
+// scaled_style.cpp 3.1.49
 
 // --- Version history ----------------------------------------------------
+// v3.1.49: The text of disabled buttons and dropdowns, and the title of a group box, in their own colours (D-041, D-042)
 // v3.1.45: Header labels and arrows in Header text; a grey selected row without a border (D-034)
 // v3.1.40: A view with the property chronoShowsFocus shows its current row as the focused row
 // v3.1.37: A busy progress bar's block moves
@@ -882,6 +883,16 @@ QHash<const QObject*, TabColour>& tabColours()
     return colours;
 }
 
+// The words of a disabled button in its own text colour; a colour a program gave the button itself stays.
+void giveDisabledButtonText(const ColourTable& colours, QStyleOption& option)
+{
+    const QColor before = colours.colour(ColourRole::TextDisabled);
+    for (const QPalette::ColorRole role : {QPalette::ButtonText, QPalette::WindowText, QPalette::Text}) {
+        if (option.palette.color(role) == before)
+            option.palette.setColor(role, colours.colour(ColourRole::ButtonTextDisabled));
+    }
+}
+
 } // namespace
 
 void letScroll(QMenu* menu)
@@ -1023,6 +1034,29 @@ void ScaledStyle::drawStyledControl(ControlElement element, const QStyleOption* 
             option = &header;
         }
     }
+    // The text of a disabled button, tool button or closed dropdown in its own colour (D-042).
+    QStyleOptionButton button;
+    QStyleOptionToolButton toolButton;
+    QStyleOptionComboBox dropdown;
+    if (option != nullptr && painter != nullptr && (option->state & State_Enabled) == 0) {
+        if (const auto* push = qstyleoption_cast<const QStyleOptionButton*>(option); element == CE_PushButtonLabel && push != nullptr) {
+            button = *push;
+            giveDisabledButtonText(m_colours, button);
+            option = &button;
+        } else if (const auto* tool = qstyleoption_cast<const QStyleOptionToolButton*>(option);
+                   element == CE_ToolButtonLabel && tool != nullptr) {
+            toolButton = *tool;
+            giveDisabledButtonText(m_colours, toolButton);
+            option = &toolButton;
+        } else if (const auto* box = qstyleoption_cast<const QStyleOptionComboBox*>(option);
+                   element == CE_ComboBoxLabel && box != nullptr && !box->editable) {
+            dropdown = *box;
+            giveDisabledButtonText(m_colours, dropdown);
+            option = &dropdown;
+            // The dropdown gives the painter its text colour before it asks for its label.
+            painter->setPen(dropdown.palette.color(QPalette::Disabled, QPalette::Text));
+        }
+    }
     // A selected row that is not the focused row: the grey background first, then the row as not selected, so its
     // text keeps the list's own text colour.
     // In row mode every cell is focused when its row is; in cell mode each cell keeps its own state.
@@ -1099,6 +1133,16 @@ void ScaledStyle::drawComplexControl(ComplexControl control, const QStyleOptionC
     // The scroll bar, the slider and the number boxes from the style's colour table.
     if (paintThemedComplex(m_colours, this, control, option, painter, widget)) {
         return;
+    }
+    // The title of a group box in Group title; a colour a program gave the title itself stays (D-041).
+    QStyleOptionGroupBox group;
+    if (const auto* box = qstyleoption_cast<const QStyleOptionGroupBox*>(option);
+        control == CC_GroupBox && box != nullptr && (box->state & State_Enabled) != 0
+        && box->palette.color(QPalette::WindowText) == m_colours.colour(ColourRole::Text)) {
+        group = *box;
+        group.textColor = m_colours.colour(ColourRole::GroupTitle);
+        group.palette.setColor(QPalette::WindowText, group.textColor);
+        option = &group;
     }
     const double factor = scaleFactor();
     if (factor == 1.0 || measuringAtFullSize || control == CC_GroupBox) {

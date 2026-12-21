@@ -22,9 +22,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 3.1.48
+// colour_table.cpp 3.1.49
 
 // --- Version history ----------------------------------------------------
+// v3.1.49: Group title; the bottom of a pressed button; the background and text of a disabled button (D-041, D-042)
 // v3.1.48: The text colours of the menu bar and of menus and dropdown lists (D-037)
 // v3.1.47: The handle border, the alternate tick mark and the disabled colours of a slider (D-036)
 // v3.1.46: The key line_strong, and those of the states of a tick box and radio button (D-035)
@@ -86,6 +87,7 @@ constexpr std::array<const char*, colourRoleCount> roleKeys{
     "toolbar_background",
     "tab",
     "selected_tab",
+    "group_title",
     "group_background",
     "group_border",
     "text",
@@ -103,9 +105,13 @@ constexpr std::array<const char*, colourRoleCount> roleKeys{
     "button_top",
     "button_bottom",
     "button_pressed",
+    "button_pressed_bottom",
+    "button_disabled_top",
+    "button_disabled_bottom",
     "button_border",
     "disabled_border",
     "button_text",
+    "button_text_disabled",
     "circle_background",
     "circle_border",
     "field_background",
@@ -187,6 +193,7 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::Background,
     BaseColour::Raised,
     BaseColour::Raised,
+    BaseColour::Text,
     BaseColour::Background,
     BaseColour::LineSoft,
     BaseColour::Text,
@@ -204,9 +211,13 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::GradientTop,
     BaseColour::GradientBottom,
     BaseColour::Accent,
+    BaseColour::Accent,
+    BaseColour::GradientTop,
+    BaseColour::GradientBottom,
     BaseColour::Line,
     BaseColour::LineSoft,
     BaseColour::Text,
+    BaseColour::TextDisabled,
     BaseColour::Raised,
     BaseColour::Line,
     BaseColour::Raised,
@@ -389,7 +400,11 @@ void ColourTable::setBase(BaseColour base, const QColor& colour)
 std::optional<ColourRole> roleFollowed(ColourRole role)
 {
     switch (role) {
+    case ColourRole::GroupTitle: return ColourRole::Text;
     case ColourRole::GroupBackground: return ColourRole::WindowBackground;
+    case ColourRole::ButtonDisabledTop: return ColourRole::ButtonTop;
+    case ColourRole::ButtonDisabledBottom: return ColourRole::ButtonBottom;
+    case ColourRole::ButtonTextDisabled: return ColourRole::TextDisabled;
     case ColourRole::MenuBarTextDisabled: return ColourRole::TextDisabled;
     case ColourRole::MenuTextDisabled: return ColourRole::TextDisabled;
     case ColourRole::SliderTickAlternate: return ColourRole::SliderTick;

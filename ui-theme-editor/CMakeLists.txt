@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# ui-theme-editor/CMakeLists.txt 3.1.43
+# ui-theme-editor/CMakeLists.txt 3.1.49
 
 # --- Version history ----------------------------------------------------
+# v3.1.49: The sections and rows (role_layout.cpp); the sample About window (sample_about.cpp) with the licence text
 # v3.1.43: The editor's own General page and the clickable code-name tooltip
 # v3.1.41: The editor's own colour picker (colour_picker.cpp and its parts)
 # v3.1.38: The sample message boxes that do not block (sample_message.cpp)
@@ -24,7 +25,9 @@ add_library(chrono_ui_theme_editor_parts STATIC
     qt_arguments.cpp
     qt_platform.cpp
     sample_main_window.cpp
+    sample_about.cpp
     sample_message.cpp
+    role_layout.cpp
     colour_picker.cpp
     colour_grid.cpp
     custom_colours.cpp
@@ -37,6 +40,9 @@ add_library(chrono_ui_theme_editor_parts STATIC
     sample_settings_window.cpp
     sample_tree.cpp
     window_layout.cpp)
+# The licence text of the sample About window
+qt_add_resources(chrono_ui_theme_editor_parts chrono_ui_theme_editor_license PREFIX "/ui-theme-editor" BASE ${PROJECT_SOURCE_DIR}
+    FILES ${PROJECT_SOURCE_DIR}/LICENSE)
 target_compile_options(chrono_ui_theme_editor_parts PRIVATE -Wall -Wextra -Wpedantic)
 target_compile_definitions(chrono_ui_theme_editor_parts PUBLIC UI_THEME_EDITOR_VERSION="${PROJECT_VERSION}")
 target_include_directories(chrono_ui_theme_editor_parts PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

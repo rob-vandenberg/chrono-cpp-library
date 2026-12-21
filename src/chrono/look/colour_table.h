@@ -28,9 +28,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// colour_table.h 3.1.48
+// colour_table.h 3.1.49
 
 // --- Version history ----------------------------------------------------
+// v3.1.49: Group title; the bottom of a pressed button; the background and text of a disabled button (D-041, D-042)
 // v3.1.48: The text colours of the menu bar and of menus and dropdown lists (D-037)
 // v3.1.47: The handle border, the alternate tick mark and the disabled colours of a slider (D-036)
 // v3.1.46: The base colour LineStrong; the mark, background and border of each state of a tick box and radio
@@ -94,6 +95,7 @@ enum class ColourRole {
     Tab,
     SelectedTab,
     // Settings group
+    GroupTitle,
     GroupBackground,
     GroupBorder,
     // Text
@@ -113,11 +115,16 @@ enum class ColourRole {
     // Button
     ButtonTop,
     ButtonBottom,
+    // The gradient of a pressed button or one that is on, and that of a disabled button
     ButtonPressed,
+    ButtonPressedBottom,
+    ButtonDisabledTop,
+    ButtonDisabledBottom,
     ButtonBorder,
     // The border of a disabled button or dropdown
     DisabledBorder,
     ButtonText,
+    ButtonTextDisabled,
     // The round buttons, (i) and the 3-dot menu: the circle's background and its border
     CircleBackground,
     CircleBorder,

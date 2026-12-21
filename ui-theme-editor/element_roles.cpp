@@ -56,9 +56,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 3.1.48
+// element_roles.cpp 3.1.49
 
 // --- Version history ----------------------------------------------------
+// v3.1.49: Group title; the disabled colours of buttons; both colours of a pressed button (D-041, D-042)
 // v3.1.48: Menus, the main menu and opened dropdown lists with their text colours; disabled items their own (D-037)
 // v3.1.47: A slider lists its own handle border and larger tick mark; a disabled one its disabled colours (D-036)
 // v3.1.46: A tick box and a radio button list every state, the one after the click framed (D-035)
@@ -92,7 +93,8 @@ using Roles = QList<ColourRole>;
 
 const Roles frameRoles{ColourRole::FrameLight, ColourRole::FrameDark};
 const Roles buttonRoles{ColourRole::ButtonTop,    ColourRole::ButtonBottom, ColourRole::ButtonPressed,
-                        ColourRole::ButtonBorder, ColourRole::ButtonText,   ColourRole::FocusRing};
+                        ColourRole::ButtonPressedBottom, ColourRole::ButtonBorder, ColourRole::ButtonText,
+                        ColourRole::FocusRing};
 const Roles fieldRoles{ColourRole::FieldBackground,     ColourRole::FieldText,     ColourRole::TextPlaceholder,
                        ColourRole::FieldBorder,         ColourRole::FocusRing,     ColourRole::SelectionBackground,
                        ColourRole::SelectionText};
@@ -302,8 +304,8 @@ bool onScrollCorner(const QAbstractScrollArea* area, const QPoint& place)
         && place.x() >= downPlace.left() && place.x() <= downPlace.right();
 }
 
-// Whether `place` is inside a group box's frame, not on its title above it.
-bool insideGroupFrame(const QGroupBox* box, const QPoint& place)
+// A group box as its style is asked about its parts.
+QStyleOptionGroupBox groupOption(const QGroupBox* box)
 {
     QStyleOptionGroupBox option;
     option.initFrom(box);
@@ -314,16 +316,37 @@ bool insideGroupFrame(const QGroupBox* box, const QPoint& place)
         option.subControls |= QStyle::SC_GroupBoxCheckBox;
     if (box->isFlat())
         option.features |= QStyleOptionFrame::Flat;
+    return option;
+}
+
+// Whether `place` is inside a group box's frame, not on its title above it.
+bool insideGroupFrame(const QGroupBox* box, const QPoint& place)
+{
+    const QStyleOptionGroupBox option = groupOption(box);
     return box->style()->subControlRect(QStyle::CC_GroupBox, &option, QStyle::SC_GroupBoxFrame, box).contains(place);
 }
 
-// The border roles of a disabled button or dropdown: the disabled border in place of its own.
-void useDisabledBorder(Roles& roles)
+// A disabled button or dropdown: its disabled background, text and border in place of its own (D-026, D-042).
+void useDisabledColours(Roles& roles)
 {
     for (ColourRole& role : roles) {
-        if (role == ColourRole::ButtonBorder || role == ColourRole::FieldBorder)
-            role = ColourRole::DisabledBorder;
+        switch (role) {
+        case ColourRole::ButtonTop: role = ColourRole::ButtonDisabledTop; break;
+        case ColourRole::ButtonBottom: role = ColourRole::ButtonDisabledBottom; break;
+        case ColourRole::ButtonText: role = ColourRole::ButtonTextDisabled; break;
+        case ColourRole::ButtonBorder:
+        case ColourRole::FieldBorder: role = ColourRole::DisabledBorder; break;
+        default: break;
+        }
     }
+}
+
+// Whether `place` is on the title of a group box.
+bool onGroupTitle(const QGroupBox* box, const QPoint& place)
+{
+    QStyleOptionGroupBox option = groupOption(box);
+    return !box->title().isEmpty()
+        && box->style()->subControlRect(QStyle::CC_GroupBox, &option, QStyle::SC_GroupBoxLabel, box).contains(place);
 }
 
 // The element for its kind: its name and roles; no roles for a kind that is not known.
@@ -416,6 +439,9 @@ ClickedElement kindElement(const QWidget* widget, const QPoint& globalPlace)
         roles = {toolbar ? ColourRole::ToolbarBackground : ColourRole::WindowBackground, ColourRole::WindowSeparator,
                  ColourRole::Text};
         name = toolbar ? QStringLiteral("Toolbar") : QStringLiteral("Status bar");
+    } else if (widget->objectName() == QLatin1String("settingsGroupHeading")) {
+        roles = {disabled ? ColourRole::TextDisabled : ColourRole::GroupTitle};
+        name = QStringLiteral("Group title");
     } else if (const auto* label = qobject_cast<const QLabel*>(widget)) {
         const bool link = label->textFormat() == Qt::RichText || label->text().contains(QLatin1String("<a "));
         roles = {link ? ColourRole::TextLink : ColourRole::Text};
@@ -430,12 +456,16 @@ ClickedElement kindElement(const QWidget* widget, const QPoint& globalPlace)
         name = frame->frameShadow() == QFrame::Sunken ? QStringLiteral("Sunken frame") : QStringLiteral("Raised frame");
     } else if (widget->objectName() == QLatin1String("settingsGroupFrame")) {
         // Inside a settings group's frame: its own background; the heading above it stands on the window.
-        roles = {ColourRole::GroupBackground, ColourRole::GroupBorder, ColourRole::Text};
+        roles = {ColourRole::GroupTitle, ColourRole::GroupBackground, ColourRole::GroupBorder};
         name = QStringLiteral("Settings group");
     } else if (const auto* group = qobject_cast<const QGroupBox*>(widget);
                group != nullptr && insideGroupFrame(group, group->mapFromGlobal(globalPlace))) {
-        roles = {ColourRole::GroupBackground, ColourRole::GroupBorder, ColourRole::Text};
+        roles = {ColourRole::GroupTitle, ColourRole::GroupBackground, ColourRole::GroupBorder};
         name = QStringLiteral("Settings group");
+    } else if (const auto* titled = qobject_cast<const QGroupBox*>(widget);
+               titled != nullptr && onGroupTitle(titled, titled->mapFromGlobal(globalPlace))) {
+        roles = {disabled ? ColourRole::TextDisabled : ColourRole::GroupTitle};
+        name = QStringLiteral("Group title");
     } else if (widget->inherits("CSettingsSection")) {
         roles = {ColourRole::WindowBackground, ColourRole::GroupBorder, ColourRole::Text};
         name = QStringLiteral("Settings page");
@@ -444,11 +474,12 @@ ClickedElement kindElement(const QWidget* widget, const QPoint& globalPlace)
         name = QStringLiteral("Window");
     }
     if (disabled && !roles.isEmpty()) {
-        // A disabled button or dropdown has a border of its own (D-026).
-        if (name == QLatin1String("Button") || name == QLatin1String("Dropdown") || name == QLatin1String("Editable dropdown"))
-            useDisabledBorder(roles);
+        // A disabled button or dropdown has colours of its own (D-026, D-042).
+        if (name == QLatin1String("Button") || name == QLatin1String("Toolbar button") || name == QLatin1String("Dropdown")
+            || name == QLatin1String("Editable dropdown"))
+            useDisabledColours(roles);
         // A slider has no text; its parts have disabled colours of their own (D-036).
-        if (qobject_cast<const QAbstractSlider*>(widget) == nullptr)
+        if (qobject_cast<const QAbstractSlider*>(widget) == nullptr && !roles.contains(ColourRole::ButtonTextDisabled))
             add(roles, {ColourRole::TextDisabled});
         name = QStringLiteral("Disabled ") + name.left(1).toLower() + name.mid(1);
     }
@@ -474,6 +505,9 @@ void giveColourRoles(QWidget* element, const QList<ColourRole>& roles, const QSt
 
 std::optional<chrono::BaseColour> messageColourOf(const QWidget* clicked)
 {
+    // The icon of the sample About window is the information icon.
+    if (clicked != nullptr && clicked->objectName() == QLatin1String("sampleAboutIcon"))
+        return chrono::BaseColour::Information;
     if (clicked == nullptr || clicked->objectName() != QLatin1String("qt_msgboxex_icon_label"))
         return std::nullopt;
     const auto* box = qobject_cast<const CMessageBox*>(clicked->parentWidget());
@@ -502,8 +536,9 @@ ClickedElement elementAt(const QWidget* clicked, const QPoint& globalPlace)
             for (const QVariant& value : widget->property(partName).toList())
                 element.part.append(static_cast<ColourRole>(value.toInt()));
             if (!widget->isEnabled() && qobject_cast<const QAbstractButton*>(widget) != nullptr) {
-                useDisabledBorder(element.roles);
-                add(element.roles, {ColourRole::TextDisabled});
+                useDisabledColours(element.roles);
+                if (!element.roles.contains(ColourRole::ButtonTextDisabled))
+                    add(element.roles, {ColourRole::TextDisabled});
                 element.name = QStringLiteral("Disabled ") + element.name.left(1).toLower() + element.name.mid(1);
             }
         }

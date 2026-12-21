@@ -25,9 +25,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// colour_names.h 3.1.46
+// colour_names.h 3.1.49
 
 // --- Version history ----------------------------------------------------
+// v3.1.49: The sections and rows moved to role_layout.h (D-039)
 // v3.1.46: A row can have a border (D-035)
 // v3.1.45: RoleRow, rowOf and rowsOf in place of the pairs of roles (D-034)
 // v3.1.35: followedName
@@ -36,16 +37,10 @@
 // v3.1.17: Text and background on one row; the background a text sits on, for its preview
 // v3.1.13: Initial release: the names of the colours as the UI Theme Editor shows them
 
-// A group of roles as the colour editor lists it, in the order a person meets them on screen.
-struct RoleGroup {
-    QString name;
-    QList<chrono::ColourRole> roles;
-};
-
-QList<RoleGroup> roleGroups();
+// The name of a colour, for the title of the colour picker: its row, and which colour of the row: "Button border".
 QString roleName(chrono::ColourRole role);
 QString baseColourName(chrono::BaseColour base);
-// The name of a role another role follows, as its "follows" text names it: "Window background".
+// The name of a role another role follows, as its "follows" text names it: its row.
 QString followedName(chrono::ColourRole role);
 
 // A group box of the Base colours section, dark to light. The gradient is one row: its top stands for both.
@@ -58,22 +53,5 @@ QList<BaseGroup> baseGroups();
 std::optional<chrono::BaseColour> pairedBase(chrono::BaseColour top);
 // The role's name in the code (chrono::ColourRole), as the colour editor shows it after the name.
 QString roleCodeName(chrono::ColourRole role);
-// A colour drawn on top of something (a text, an icon, a mark), shown in the Foreground column.
-bool isForeground(chrono::ColourRole role);
-// A row of the colour editor: its name, and its colours for the Foreground, the Background and the Border column.
-// Two colours in one column are a gradient, its top first.
-struct RoleRow {
-    QString name;
-    QList<chrono::ColourRole> foreground;
-    QList<chrono::ColourRole> background;
-    QList<chrono::ColourRole> border = {};
-
-    // Every role of the row, the foreground first.
-    QList<chrono::ColourRole> roles() const;
-};
-// The row `role` stands on.
-RoleRow rowOf(chrono::ColourRole role);
-// The rows of a list of roles, each where the first of its roles stands.
-QList<RoleRow> rowsOf(const QList<chrono::ColourRole>& roles);
 // The background a text role is drawn on, for its preview; none for a role that is no text.
 std::optional<chrono::ColourRole> backgroundOfText(chrono::ColourRole role);

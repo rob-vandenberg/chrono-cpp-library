@@ -24,9 +24,10 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.cpp 3.1.46
+// ui_theme_file.cpp 3.1.49
 
 // --- Version history ----------------------------------------------------
+// v3.1.49: An older file's pressed colour goes to both colours of a pressed button (D-042)
 // v3.1.46: An older file's indicator_inside, indicator_mark and indicator_border go to the states of a tick box
 //          and a radio button (D-035)
 // v3.1.44: An older file's text_in_fields gives its colour to FieldText and ListText both (D-033)
@@ -136,6 +137,9 @@ QList<ColourRole> rolesOfKey(const QString& key)
         return {ColourRole::RadioOffBorder, ColourRole::RadioOnBorder, ColourRole::RadioOffDisabledBorder,
                 ColourRole::RadioOnDisabledBorder, ColourRole::TickOffBorder, ColourRole::TickOnBorder,
                 ColourRole::TickOffDisabledBorder, ColourRole::TickOnDisabledBorder};
+    // Before 3.1.49 a pressed button had one colour. A file of a later version names the bottom after it (D-042).
+    if (key == QLatin1String("button_pressed"))
+        return {ColourRole::ButtonPressed, ColourRole::ButtonPressedBottom};
     if (const std::optional<ColourRole> role = colourRoleFromKey(key))
         return {*role};
     return {};

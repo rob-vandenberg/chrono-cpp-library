@@ -23,9 +23,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_colour_table.cpp 3.1.48
+// test_colour_table.cpp 3.1.49
 
 // --- Version history ----------------------------------------------------
+// v3.1.49: Group title, the pressed and the disabled colours of a button (D-041, D-042)
 // v3.1.48: The text colours of the menu bar and of menus (D-037)
 // v3.1.47: The parts of a slider (D-036)
 // v3.1.46: The states of a tick box and a radio button; Line, strong (D-035)
@@ -379,6 +380,27 @@ void TestColourTable::menusHaveTextColoursOfTheirOwn()
             QCOMPARE(table.colour(role), unusual);
         }
     }
+    // Group title and the disabled colours of a button, unticked in both built-in themes (D-041, D-042).
+    const std::tuple<ColourRole, ColourRole, QString> following[] = {
+        {GroupTitle, Text, QStringLiteral("group_title")},
+        {ButtonDisabledTop, ButtonTop, QStringLiteral("button_disabled_top")},
+        {ButtonDisabledBottom, ButtonBottom, QStringLiteral("button_disabled_bottom")},
+        {ButtonTextDisabled, TextDisabled, QStringLiteral("button_text_disabled")},
+    };
+    for (const auto& [role, followed, key] : following) {
+        QCOMPARE(chrono::roleFollowed(role), std::optional<ColourRole>(followed));
+        QCOMPARE(colourRoleKey(role), key);
+        for (ColourTable table : {ColourTable::dark(), ColourTable::light()}) {
+            QVERIFY(!table.ownColour(role).isValid());
+            QCOMPARE(table.colour(role), table.colour(followed));
+            table.setColour(followed, unusual);
+            QCOMPARE(table.colour(role), unusual);
+        }
+    }
+    // The bottom of a pressed button: the colour a pressed button had.
+    QCOMPARE(colourRoleKey(ButtonPressedBottom), QStringLiteral("button_pressed_bottom"));
+    QCOMPARE(ColourTable::dark().ownColour(ButtonPressedBottom), ColourTable::dark().ownColour(ButtonPressed));
+    QCOMPARE(ColourTable::light().ownColour(ButtonPressedBottom), ColourTable::light().ownColour(ButtonPressed));
     QCOMPARE(colourRoleKey(MenuBarText), QStringLiteral("menu_bar_text"));
     QCOMPARE(colourRoleKey(MenuText), QStringLiteral("menu_text"));
     QCOMPARE(colourRoleKey(MenuBarTextDisabled), QStringLiteral("menu_bar_text_disabled"));
