@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# ui-theme-editor/CMakeLists.txt 4.0.52
+# ui-theme-editor/CMakeLists.txt 4.0.53
 
 # --- Version history ----------------------------------------------------
+# v4.0.53: The HSV numbers of the colours (hsv_colour, edited_theme, hsv_table_file) and theme_file_dialog.cpp
 # v4.0.52: The dropdown after "follows" (follow_picker.cpp, colour_patch.cpp)
 # v3.1.49: The sections and rows (role_layout.cpp); the sample About window (sample_about.cpp) with the licence text
 # v3.1.43: The editor's own General page and the clickable code-name tooltip
@@ -19,6 +20,7 @@ add_library(chrono_ui_theme_editor_parts STATIC
     colour_editor_window.cpp
     colour_names.cpp
     editor_general.cpp
+    edited_theme.cpp
     element_roles.cpp
     more_button.cpp
     preview_panel.cpp
@@ -32,6 +34,8 @@ add_library(chrono_ui_theme_editor_parts STATIC
     colour_patch.cpp
     colour_picker.cpp
     follow_picker.cpp
+    hsv_colour.cpp
+    hsv_table_file.cpp
     colour_grid.cpp
     custom_colours.cpp
     editor_general_section.cpp
@@ -42,6 +46,7 @@ add_library(chrono_ui_theme_editor_parts STATIC
     screen_colour_picking.cpp
     sample_settings_window.cpp
     sample_tree.cpp
+    theme_file_dialog.cpp
     window_layout.cpp)
 # The licence text of the sample About window
 qt_add_resources(chrono_ui_theme_editor_parts chrono_ui_theme_editor_license PREFIX "/ui-theme-editor" BASE ${PROJECT_SOURCE_DIR}

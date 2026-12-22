@@ -210,6 +210,10 @@ Since 4.0.52 a theme has links of its own from the roles to the base colours (D-
 the base colour a role follows in that theme, `setFollowed(role, base)` links it to another one, and `baseOf(role)` is the
 standard link. No role follows another role any more, so `roleFollowed` is gone.
 
+A UI theme file saved by the UI Theme Editor also has its colours in HSV, for the editor alone (D-046). `loadUiTheme` uses
+the RGB table and leaves the rest alone. A program that has parts of its own to add to a theme gives them to `saveUiTheme`
+as `added`.
+
 ## Moving to library 3 (the colour table)
 
 Library 3 replaces the 51 named colours of library 2 with a colour table ([look and scaling](docs/look-and-scaling.md)):

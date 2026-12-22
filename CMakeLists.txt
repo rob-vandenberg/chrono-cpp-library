@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 4.0.52 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 4.0.53 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 4.0.52
+# CMakeLists.txt 4.0.53
 
 # --- Version history ----------------------------------------------------
+# v4.0.53: The UI Theme Editor keeps the Hue, Sat and Val entered for a colour, also in the theme file
 # v4.0.52: Every theme has its own links from the roles to the base colours, chosen in the UI Theme Editor
 # v4.0.51: Seven shades and three gradients among the base colours; Surface, Background and Raised are renamed
 # v3.1.50: UI theme files are saved as JSON, and read as JSON, XML and the older .ini

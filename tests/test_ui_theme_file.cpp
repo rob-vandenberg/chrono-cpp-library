@@ -27,9 +27,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_file.cpp 4.0.52
+// test_ui_theme_file.cpp 4.0.53
 
 // --- Version history ----------------------------------------------------
+// v4.0.53: Parts a program adds for itself (D-046)
 // v4.0.52: The links of a theme (D-045); the look of files of 4.0.51
 // v4.0.51: The base colours of 4.0.51; older files and the built-in themes look as in 3.1.50 (D-044)
 // v3.1.50: Saved as JSON; the same theme in JSON, XML and an older file; damaged and wrong files (D-043)
@@ -136,6 +137,7 @@ private slots:
     void aFileOfThisVersionGetsNoOwnColours();
     void theLinksAreSavedAndRead();
     void aLinkLeftOutIsTheStandardOne();
+    void partsForAProgramAloneAreSavedAndLeftAloneAtReading();
 
 private:
     QTemporaryDir m_folder;
@@ -723,6 +725,36 @@ void TestUiThemeFile::aLinkLeftOutIsTheStandardOne()
         }
         // A file with links is no older file: Group title has no colour of its own because Text has one.
         QVERIFY(!loaded->ownColour(ColourRole::GroupTitle).isValid());
+    }
+}
+
+void TestUiThemeFile::partsForAProgramAloneAreSavedAndLeftAloneAtReading()
+{
+    // The UI Theme Editor's HSV table (D-046): the theme is the same with and without it, whatever it holds.
+    ColourTable table = ColourTable::dark();
+    table.setColour(ColourRole::FocusRing, QColor(0xab, 0xcd, 0xef));
+    const QString plain = m_folder.filePath(QStringLiteral("without-parts.json"));
+    const QString path = m_folder.filePath(QStringLiteral("with-parts.json"));
+    QString problem;
+    QVERIFY(saveUiTheme(plain, table, QStringLiteral("Test"), QStringLiteral("1"), &problem));
+    const QJsonObject parts[] = {
+        {{QStringLiteral("color-space"), QStringLiteral("hsv")},
+         {QStringLiteral("hsv"), QJsonObject{{QStringLiteral("base"), QJsonObject{{QStringLiteral("accent"), QStringLiteral("1, 2, 3")}}}}}},
+        {{QStringLiteral("color-space"), QStringLiteral("no such")}, {QStringLiteral("hsv"), QStringLiteral("damaged")}},
+        // None takes the place of a part of the theme.
+        {{QStringLiteral("base"), QJsonObject{{QStringLiteral("accent"), QStringLiteral("#010203")}}}},
+    };
+    for (const QJsonObject& added : parts) {
+        QVERIFY(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1"), &problem, added));
+        const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
+        QVERIFY2(loaded.has_value(), qPrintable(problem));
+        QVERIFY(sameTable(*loaded, table));
+        for (const char* part : {"base", "own", "follow"})
+            QCOMPARE(savedTheme(path).value(QLatin1String(part)), savedTheme(plain).value(QLatin1String(part)));
+        for (auto part = added.begin(); part != added.end(); ++part) {
+            if (part.key() != QLatin1String("base"))
+                QCOMPARE(savedTheme(path).value(part.key()), part.value());
+        }
     }
 }
 

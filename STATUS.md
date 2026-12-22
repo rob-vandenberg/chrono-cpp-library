@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 4.0.52 is pushed: in the UI Theme Editor a dropdown chooses which base colour each colour follows.
+Version 4.0.53 is pushed: the UI Theme Editor keeps the Hue, Sat and Val entered for a colour, also in the
+theme file, and has a switch between HSV and RGB. Programs use the RGB colours, as before.
+Before it, 4.0.52: in the UI Theme Editor a dropdown chooses which base colour each colour follows.
 The choices belong to the theme and are saved in its file. The built-in themes and older files keep their look.
 Before it, 4.0.51: the base colours have seven shades of background, from Subdued to Emphasized, and
 three gradients, for buttons and column headers only. The built-in themes and older UI theme files keep their look.

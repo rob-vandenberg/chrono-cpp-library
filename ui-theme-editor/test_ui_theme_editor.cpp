@@ -27,6 +27,8 @@
 #include "custom_colours.h"
 #include "element_roles.h"
 #include "follow_picker.h"
+#include "hsv_table_file.h"
+#include "theme_file_dialog.h"
 #include "sample_tree.h"
 #include "code_name_tip.h"
 #include "editor_general.h"
@@ -66,6 +68,9 @@
 #include <QSpinBox>
 #include <QComboBox>
 #include <QFileDialog>
+#include <QGridLayout>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QLayout>
 #include <QLineEdit>
@@ -96,6 +101,7 @@
 #include <QScrollBar>
 #include <QStyleOptionSlider>
 #include <QToolTip>
+#include <QTreeView>
 #include <QTreeWidget>
 #include <QToolBar>
 #include <QSettings>
@@ -104,9 +110,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 4.0.52
+// test_ui_theme_editor.cpp 4.0.53
 
 // --- Version history ----------------------------------------------------
+// v4.0.53: The numbers entered in HSV, the switch, and the choice at Load and Save (D-046)
 // v4.0.52: The dropdowns with the base colour a colour follows (D-045)
 // v4.0.51: The groups Shades and Gradients, and what the rows follow (D-044)
 // v3.1.50: Themes saved as .json, the file dialogs, a refused file (D-043)
@@ -331,6 +338,14 @@ private slots:
     void theDropdownsListTheBaseColoursInTheirGroups();
     void aFollowColourIsChosenInItsRow();
     void theWheelScrollsThePageOverADropdown();
+    void theNumbersEnteredInHsvComeBack();
+    void aColourNobodyTouchedStaysAsItIs();
+    void aColourFromRgbKeepsItsRgbInHsv();
+    void workingWithRgbIsAsBefore();
+    void theTableChosenAtLoadCounts();
+    void theLoadWindowSaysHowAFileWasSavedAndAsksOnce();
+    void theSaveWindowHasTheChoiceAndAsks();
+    void theColourSpaceIsKeptWithTheEditorsSettings();
     void theTextOfFieldsAndOfListsAreTwoRows();
     void aClickOnAFieldOrAListShowsItsOwnText();
 
@@ -681,6 +696,9 @@ public:
         m_timer.start();
     }
 
+    QStringList titles;
+    QStringList folders;
+    QStringList choices;
     QStringList asked;
     // Of each file dialog: its first filter and the name it starts with.
     QStringList offered;
@@ -696,6 +714,7 @@ private:
         const QString step = m_steps.takeFirst();
         if (auto* box = qobject_cast<CMessageBox*>(modal)) {
             asked.append(box->text());
+            titles.append(box->windowTitle());
             // The question about changes not saved: OK saves, Discard (the button at the left) does not save.
             QAbstractButton* button = box->button(step == QLatin1String("cancel") ? CMessageBox::Cancel : CMessageBox::Ok);
             if (step == QLatin1String("dont-save")) {
@@ -711,10 +730,20 @@ private:
             offered.append(files->nameFilters().constFirst());
             if (auto* name = files->findChild<QLineEdit*>(QStringLiteral("fileNameEdit")))
                 names.append(QFileInfo(name->text()).fileName());
-            if (step.startsWith(QLatin1String("file:"))) {
+            folders.append(files->directory().absolutePath());
+            // "hsv:" or "rgb:" in front of "file:" clicks that choice first.
+            if (auto* hsv = files->findChild<QRadioButton*>(QStringLiteral("chooseHsv"))) {
+                choices.append(hsv->isChecked() ? QStringLiteral("hsv") : QStringLiteral("rgb"));
+                if (step.startsWith(QLatin1String("hsv:")))
+                    hsv->click();
+                else if (step.startsWith(QLatin1String("rgb:")))
+                    files->findChild<QRadioButton*>(QStringLiteral("chooseRgb"))->click();
+            }
+            const qsizetype file = step.indexOf(QLatin1String("file:"));
+            if (file == 0 || file == 4) {
                 // Typed into its name field, as a person does.
                 if (auto* name = files->findChild<QLineEdit*>(QStringLiteral("fileNameEdit")))
-                    name->setText(step.mid(5));
+                    name->setText(step.mid(file + 5));
                 QMetaObject::invokeMethod(files, "accept", Qt::QueuedConnection);
             } else {
                 QMetaObject::invokeMethod(files, &QDialog::reject, Qt::QueuedConnection);
@@ -3716,7 +3745,8 @@ void TestUiThemeEditor::aThemeIsSavedAsJson()
     editor.show();
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
     {
-        Answers answers({QStringLiteral("file:") + old});
+        // It has no HSV table: the question about it, answered with OK.
+        Answers answers({QStringLiteral("file:") + old, QStringLiteral("ok")});
         button(editor, QStringLiteral("L&oad..."))->click();
         QCOMPARE(answers.offered, QStringList({QStringLiteral("UI theme files (*.json *.xml *.ini)")}));
     }
@@ -4141,6 +4171,472 @@ void TestUiThemeEditor::theWheelScrollsThePageOverADropdown()
     QCOMPARE(picker->currentText(), choice);
     QVERIFY(editor.colours() == ColourTable::dark());
     QVERIFY(!picker->hasFocus());
+}
+
+namespace {
+
+// The patch of a base colour on the page Base colours: beside its name.
+QPushButton* basePatch(ColourEditorWindow& editor, BaseColour base)
+{
+    editor.findChild<QListWidget*>()->setCurrentRow(0);
+    QWidget* name = editor.baseLabel(base);
+    auto* grid = qobject_cast<QGridLayout*>(name->parentWidget()->layout());
+    int row = 0;
+    int column = 0;
+    int rows = 0;
+    int columns = 0;
+    grid->getItemPosition(grid->indexOf(name), &row, &column, &rows, &columns);
+    return grid->itemAtPosition(row, column + 1)->widget()->findChild<QPushButton*>();
+}
+
+// Opens the picker of a patch, does something in it, and closes it with OK.
+void inPicker(QPushButton* patch, const std::function<void(ColourPicker&)>& work, bool accepts = true)
+{
+    QTimer answer;
+    QObject::connect(&answer, &QTimer::timeout, [&answer, &work, accepts] {
+        if (auto* picker = qobject_cast<ColourPicker*>(QApplication::activeModalWidget())) {
+            answer.stop();
+            work(*picker);
+            QMetaObject::invokeMethod(picker, accepts ? &QDialog::accept : &QDialog::reject, Qt::QueuedConnection);
+        }
+    });
+    answer.start(5);
+    patch->click();
+}
+
+using Numbers = QList<int>;
+
+// Hue, Sat and Val as the picker opens on them.
+Numbers numbersOf(QPushButton* patch)
+{
+    Numbers numbers;
+    inPicker(patch, [&numbers](ColourPicker& picker) {
+        for (const char* box : {"hue", "saturation", "value"})
+            numbers.append(numberOf(picker, box)->value());
+    });
+    return numbers;
+}
+
+void enter(QPushButton* patch, const char* box, int number)
+{
+    inPicker(patch, [box, number](ColourPicker& picker) { numberOf(picker, box)->setValue(number); });
+}
+
+QJsonObject themeIn(const QString& path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("ui-theme")).toObject() : QJsonObject();
+}
+
+QPushButton* button(ColourEditorWindow& editor, const QString& text)
+{
+    for (QPushButton* one : editor.findChildren<QPushButton*>()) {
+        if (one->text() == text)
+            return one;
+    }
+    return nullptr;
+}
+
+void writeFile(const QString& path, const QJsonObject& theme)
+{
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write(QJsonDocument(QJsonObject{{QStringLiteral("ui-theme"), theme}}).toJson());
+}
+
+} // namespace
+
+void TestUiThemeEditor::theNumbersEnteredInHsvComeBack()
+{
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    const auto neutral = [&editor] { return basePatch(editor, BaseColour::Neutral); };
+    // #1a1c1f fits many hues: the one entered comes back.
+    inPicker(neutral(), [](ColourPicker& picker) {
+        numberOf(picker, "hue")->setValue(216);
+        numberOf(picker, "saturation")->setValue(41);
+        numberOf(picker, "value")->setValue(31);
+    });
+    QCOMPARE(numbersOf(neutral()), Numbers({216, 41, 31}));
+    // Val alone, down to black and up again; then without colour.
+    for (const int value : {27, 3, 0, 90}) {
+        enter(neutral(), "value", value);
+        QCOMPARE(numbersOf(neutral()), Numbers({216, 41, value}));
+        QCOMPARE(editor.colours().base(BaseColour::Neutral), QColor(QColor::fromHsv(216, 41, value).rgb()));
+    }
+    enter(neutral(), "saturation", 0);
+    enter(neutral(), "value", 91);
+    QCOMPARE(numbersOf(neutral()), Numbers({216, 0, 91}));
+    // Only the alpha: the numbers stay.
+    enter(neutral(), "alpha", 128);
+    QCOMPARE(numbersOf(neutral()), Numbers({216, 0, 91}));
+    // Cancel puts the old numbers back.
+    inPicker(neutral(), [](ColourPicker& picker) { numberOf(picker, "hue")->setValue(10); }, false);
+    QCOMPARE(numbersOf(neutral()), Numbers({216, 0, 91}));
+    // So does a click on the old colour in the picker.
+    inPicker(neutral(), [](ColourPicker& picker) {
+        numberOf(picker, "hue")->setValue(10);
+        auto* preview = picker.findChild<ColourPreview*>();
+        QTest::mouseClick(preview, Qt::LeftButton, {}, preview->oldHalf().center());
+        QCOMPARE(numberOf(picker, "hue")->value(), 216);
+    });
+    // Saved, read by another editor.
+    const QString path = m_folder.filePath(QStringLiteral("entered.json"));
+    QString problem;
+    for (const ColourSpace savedIn : {ColourSpace::Hsv, ColourSpace::Rgb}) {
+        QVERIFY2(editor.save(path, &problem, savedIn), qPrintable(problem));
+        QCOMPARE(themeIn(path).value(QStringLiteral("color-space")).toString(), savedIn == ColourSpace::Hsv ? QStringLiteral("hsv") : QStringLiteral("rgb"));
+        for (const ColourSpace table : {ColourSpace::Hsv, ColourSpace::Rgb}) {
+            ColourEditorWindow next(true);
+            next.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&next));
+            QVERIFY2(next.load(path, &problem, table), qPrintable(problem));
+            QCOMPARE(numbersOf(basePatch(next, BaseColour::Neutral)), Numbers({216, 0, 91}));
+            QVERIFY(next.colours() == editor.colours());
+            QVERIFY(!next.hasUnsavedChanges());
+        }
+    }
+    // A change of Hue that does not show is a change: to be saved, undone and reset.
+    ColourEditorWindow next(true);
+    next.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&next));
+    QVERIFY(next.load(path, &problem, ColourSpace::Hsv));
+    const auto grey = [&next] { return basePatch(next, BaseColour::Neutral); };
+    enter(grey(), "hue", 100);
+    QVERIFY(next.colours() == editor.colours());
+    QVERIFY(next.hasUnsavedChanges());
+    // Two editors are open: the keys are for the active one.
+    editor.hide();
+    const auto pressInNext = [&next](Qt::Key key) {
+        next.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&next));
+        press(next, key, Qt::ControlModifier);
+    };
+    pressInNext(Qt::Key_Z);
+    QCOMPARE(numbersOf(grey()), Numbers({216, 0, 91}));
+    QVERIFY(!next.hasUnsavedChanges());
+    pressInNext(Qt::Key_Y);
+    QCOMPARE(numbersOf(grey()), Numbers({100, 0, 91}));
+    next.resetToDefaults();
+    QCOMPARE(numbersOf(grey()), Numbers({216, 0, 91}));
+}
+
+void TestUiThemeEditor::aColourNobodyTouchedStaysAsItIs()
+{
+    // Colours that fit no whole numbers, light, dark and partly see-through, loaded and saved again and again.
+    ColourTable table = ColourTable::light();
+    const QStringList colours{QStringLiteral("#3daee9"), QStringLiteral("#d9302c"), QStringLiteral("#f67400"), QStringLiteral("#9b59b6"),
+                              QStringLiteral("#1a1c1f"), QStringLiteral("#010203"), QStringLiteral("#fdfeff")};
+    for (int i = 0; i < chrono::baseColourCount; ++i)
+        table.setBase(static_cast<BaseColour>(i), QColor(colours.at(i % colours.size())));
+    table.setColour(ColourRole::FocusRing, QColor(0x3d, 0xae, 0xe9, 0x81));
+    const QString first = m_folder.filePath(QStringLiteral("untouched.json"));
+    QString problem;
+    QVERIFY(chrono::saveUiTheme(first, table, QStringLiteral("Test"), QStringLiteral("1"), &problem));
+    for (const ColourSpace space : {ColourSpace::Hsv, ColourSpace::Rgb}) {
+        QString path = first;
+        for (int round = 0; round < 3; ++round) {
+            ColourEditorWindow editor(false);
+            editor.setColourSpace(space);
+            QVERIFY2(editor.load(path, &problem, space), qPrintable(problem));
+            QVERIFY(editor.colours() == table);
+            path = m_folder.filePath(QStringLiteral("untouched-again.json"));
+            QVERIFY2(editor.save(path, &problem, space), qPrintable(problem));
+            for (const char* part : {"base", "own", "follow"})
+                QCOMPARE(themeIn(path).value(QLatin1String(part)), themeIn(first).value(QLatin1String(part)));
+        }
+        // Both tables are always written, with the same names.
+        const QJsonObject hsv = themeIn(path).value(QStringLiteral("hsv")).toObject();
+        QCOMPARE(hsv.value(QStringLiteral("base")).toObject().keys(), themeIn(path).value(QStringLiteral("base")).toObject().keys());
+        QCOMPARE(hsv.value(QStringLiteral("own")).toObject().keys(), themeIn(path).value(QStringLiteral("own")).toObject().keys());
+    }
+    // Opening a colour and pressing OK changes nothing, in either mode.
+    for (const ColourSpace space : {ColourSpace::Hsv, ColourSpace::Rgb}) {
+        ColourEditorWindow editor(false);
+        editor.setColourSpace(space);
+        editor.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&editor));
+        QVERIFY(editor.load(first, &problem));
+        inPicker(basePatch(editor, BaseColour::Accent), [](ColourPicker&) {});
+        QVERIFY(editor.colours() == table);
+        QVERIFY(!editor.hasUnsavedChanges());
+    }
+}
+
+void TestUiThemeEditor::aColourFromRgbKeepsItsRgbInHsv()
+{
+    // Of every kind of colour, one in 97: the numbers give back exactly the RGB they come from, also as text.
+    for (int rgb = 0; rgb < 0x1000000; rgb += 97) {
+        const QColor colour(QRgb(0xff000000 | static_cast<unsigned>(rgb)));
+        const std::optional<HsvColour> read = HsvColour::fromText(HsvColour::of(colour).text());
+        if (!read || read->colour() != colour)
+            QFAIL(qPrintable(colour.name()));
+    }
+    QCOMPARE(HsvColour::of(QColor(0x1a, 0x1c, 0x1f)).text(), QStringLiteral("216, 41, 31"));
+    for (const char* wrong : {"", "1, 2", "360, 1, 1", "-1, 1, 1", "1, 256, 1", "1, 1, nan", "a, 1, 1", "1, 1, 1, 256", "1, 1, 1, 1, 1"})
+        QVERIFY2(!HsvColour::fromText(QLatin1String(wrong)), wrong);
+    const HsvColour old{216, 41, 31, 255};
+    ColourPicker picker(old, ColourSpace::Hsv, QStringLiteral("Test"));
+    showPicker(picker);
+    typeCode(picker, QStringLiteral("#3daee9"));
+    QCOMPARE(picker.colour(), QColor(0x3d, 0xae, 0xe9));
+    QCOMPARE(picker.picked().colour(), QColor(0x3d, 0xae, 0xe9));
+    // The boxes show whole numbers; changing one leaves the exact others alone.
+    const HsvColour exact = picker.picked();
+    QCOMPARE(numberOf(picker, "hue")->value(), qRound(exact.hue));
+    numberOf(picker, "value")->setValue(100);
+    QCOMPARE(picker.picked().hue, exact.hue);
+    QCOMPARE(picker.picked().saturation, exact.saturation);
+    numberOf(picker, "red")->setValue(17);
+    numberOf(picker, "green")->setValue(34);
+    numberOf(picker, "blue")->setValue(51);
+    QCOMPARE(picker.colour(), QColor(17, 34, 51));
+    auto* grid = partOf<ColourGrid>(picker, "basicColours");
+    for (int cell = 0; cell < grid->cellCount(); ++cell) {
+        emit grid->cellSelected(cell);
+        QCOMPARE(picker.colour().rgb(), grid->colourOf(cell).rgb());
+    }
+}
+
+void TestUiThemeEditor::workingWithRgbIsAsBefore()
+{
+    ColourEditorWindow editor(true);
+    editor.setColourSpace(ColourSpace::Rgb);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    const auto neutral = [&editor] { return basePatch(editor, BaseColour::Neutral); };
+    inPicker(neutral(), [](ColourPicker& picker) {
+        numberOf(picker, "hue")->setValue(216);
+        numberOf(picker, "saturation")->setValue(41);
+        numberOf(picker, "value")->setValue(3);
+    });
+    // Calculated from the RGB stored.
+    const QColor stored = editor.colours().base(BaseColour::Neutral);
+    QCOMPARE(stored, QColor(QColor::fromHsv(216, 41, 3).rgb()));
+    QCOMPARE(numbersOf(neutral()), Numbers({std::max(0, stored.hsvHue()), stored.hsvSaturation(), stored.value()}));
+}
+
+void TestUiThemeEditor::theTableChosenAtLoadCounts()
+{
+    // Two tables that disagree.
+    const QString path = m_folder.filePath(QStringLiteral("two-tables.json"));
+    const QJsonObject theme{
+        {QStringLiteral("theme"), QStringLiteral("dark")},
+        {QStringLiteral("base"), QJsonObject{{QStringLiteral("neutral"), QStringLiteral("#1a1c1f")}, {QStringLiteral("present"), QStringLiteral("#222427")}}},
+        {QStringLiteral("own"), QJsonObject{{QStringLiteral("focus_ring"), QStringLiteral("#ff0000")}}},
+        {QStringLiteral("hsv"), QJsonObject{{QStringLiteral("base"), QJsonObject{{QStringLiteral("neutral"), QStringLiteral("100, 200, 50")}}},
+                                            {QStringLiteral("own"), QJsonObject{{QStringLiteral("tab"), QStringLiteral("216, 41, 0, 9")}}}}}};
+    writeFile(path, theme);
+    QString problem;
+    ColourEditorWindow editor(true);
+    QVERIFY2(editor.load(path, &problem, ColourSpace::Rgb), qPrintable(problem));
+    QCOMPARE(editor.colours().base(BaseColour::Neutral), QColor(0x1a, 0x1c, 0x1f));
+    QVERIFY(editor.colours().ownColour(ColourRole::FocusRing).isValid() && !editor.colours().ownColour(ColourRole::Tab).isValid());
+    QVERIFY2(editor.load(path, &problem, ColourSpace::Hsv), qPrintable(problem));
+    QCOMPARE(editor.colours().base(BaseColour::Neutral), QColor(QColor::fromHsv(100, 200, 50).rgb()));
+    // Left out of the HSV table: from RGB.
+    QCOMPARE(editor.colours().base(BaseColour::Present), QColor(0x22, 0x24, 0x27));
+    QVERIFY(!editor.colours().ownColour(ColourRole::FocusRing).isValid());
+    QCOMPARE(editor.colours().ownColour(ColourRole::Tab), QColor(0, 0, 0, 9));
+    // A wrong number is refused with HSV chosen, and does not matter with RGB.
+    QJsonObject damaged = theme;
+    damaged.insert(QStringLiteral("hsv"), QJsonObject{{QStringLiteral("base"), QJsonObject{{QStringLiteral("neutral"), QStringLiteral("400, 1, 1")}}}});
+    writeFile(path, damaged);
+    const ColourTable shown = editor.colours();
+    QVERIFY(!editor.load(path, &problem, ColourSpace::Hsv));
+    QVERIFY2(problem.contains(QStringLiteral("\"hsv.base.neutral = 400, 1, 1\" is not a UI theme value.")), qPrintable(problem));
+    QVERIFY(editor.colours() == shown);
+    QVERIFY(editor.load(path, &problem, ColourSpace::Rgb));
+}
+
+void TestUiThemeEditor::theLoadWindowSaysHowAFileWasSavedAndAsksOnce()
+{
+    const QString hsv = m_folder.filePath(QStringLiteral("saved-as-hsv.json"));
+    const QString rgb = m_folder.filePath(QStringLiteral("saved-as-rgb.json"));
+    const QString neither = m_folder.filePath(QStringLiteral("neither.json"));
+    const QString rgbAlone = m_folder.filePath(QStringLiteral("rgb-alone.json"));
+    QString problem;
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    QVERIFY(editor.save(hsv, &problem, ColourSpace::Hsv) && editor.save(rgb, &problem, ColourSpace::Rgb));
+    QVERIFY(chrono::saveUiTheme(neither, ColourTable::dark(), QStringLiteral("Test"), QStringLiteral("1"), &problem));
+    QVERIFY(chrono::saveUiTheme(rgbAlone, ColourTable::dark(), QStringLiteral("Test"), QStringLiteral("1"), &problem,
+                                {{QStringLiteral("color-space"), QStringLiteral("rgb")}}));
+    for (const ColourSpace space : {ColourSpace::Hsv, ColourSpace::Rgb}) {
+        ThemeFileDialog dialog(ThemeFileDialog::Purpose::Load, space, &editor);
+        QCOMPARE(dialog.space(), space);
+        auto* line = dialog.findChild<QLabel*>(QStringLiteral("savedAs"));
+        QVERIFY(line->parentWidget()->isVisibleTo(&dialog));
+        emit dialog.currentChanged(hsv);
+        QCOMPARE(line->text(), QStringLiteral("This file was saved as HSV"));
+        emit dialog.currentChanged(rgb);
+        QCOMPARE(line->text(), QStringLiteral("This file was saved as RGB"));
+        emit dialog.currentChanged(neither);
+        QCOMPARE(line->text(), QString());
+        // The choice stays what it was.
+        QCOMPARE(dialog.space(), space);
+    }
+    {
+        // A click on a file in the list, as a person does: the whole text is there to read.
+        ThemeFileDialog dialog(ThemeFileDialog::Purpose::Load, ColourSpace::Hsv, &editor);
+        dialog.setDirectory(m_folder.path());
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        auto* list = dialog.findChild<QTreeView*>(QStringLiteral("treeView"));
+        auto* line = dialog.findChild<QLabel*>(QStringLiteral("savedAs"));
+        const auto fileRow = [list] {
+            const QModelIndexList found = list->model()->match(list->model()->index(0, 0, list->rootIndex()), Qt::DisplayRole,
+                                                               QStringLiteral("saved-as-rgb.json"), 1, Qt::MatchExactly);
+            return found.isEmpty() ? QModelIndex() : found.constFirst();
+        };
+        QTRY_VERIFY(fileRow().isValid());
+        list->scrollTo(fileRow());
+        QTest::mouseClick(list->viewport(), Qt::LeftButton, {}, list->visualRect(fileRow()).center());
+        QTRY_COMPARE(line->text(), QStringLiteral("This file was saved as RGB"));
+        QTRY_VERIFY(line->width() >= line->sizeHint().width());
+        QCOMPARE(dialog.space(), ColourSpace::Hsv);
+    }
+    const QString files = QStringLiteral("file dialog");
+    const QString noTable = QStringLiteral("This UI theme file does not have an HSV color table.\nDo you want to import the RGB table instead?");
+    const QString rgbInHsv = QStringLiteral("This theme was created using the RGB color space.\nAre you sure you want to import it using the HSV color space?");
+    const QString hsvInRgb = QStringLiteral("This theme was created using the HSV color space.\nAre you sure you want to import it using the RGB color space?");
+    struct Case {
+        QString file;
+        QString choice;
+        QString question;
+    };
+    const Case cases[] = {{hsv, QStringLiteral("hsv"), {}},          {rgb, QStringLiteral("rgb"), {}},
+                          {hsv, QStringLiteral("rgb"), hsvInRgb},    {rgb, QStringLiteral("hsv"), rgbInHsv},
+                          {neither, QStringLiteral("rgb"), {}},      {neither, QStringLiteral("hsv"), noTable},
+                          {rgbAlone, QStringLiteral("hsv"), noTable}, {rgbAlone, QStringLiteral("rgb"), {}}};
+    for (const Case& one : cases) {
+        const QString step = one.choice + QStringLiteral(":file:") + one.file;
+        const QString title = QFileInfo(one.file).fileName() + QStringLiteral(" - Colours - UI Theme Editor");
+        if (!one.question.isEmpty()) {
+            // Cancel: back in the window, in the same folder with the same choice; nothing loaded.
+            const QString before = editor.windowTitle();
+            Answers answers({step, QStringLiteral("cancel"), QStringLiteral("no-file")});
+            button(editor, QStringLiteral("L&oad..."))->click();
+            QCOMPARE(answers.asked, QStringList({files, one.question, files}));
+            QCOMPARE(answers.titles.constFirst(), QStringLiteral("Confirmation"));
+            QCOMPARE(answers.choices, QStringList({QStringLiteral("hsv"), one.choice}));
+            QCOMPARE(answers.folders.constLast(), QFileInfo(one.file).absolutePath());
+            QCOMPARE(editor.windowTitle(), before);
+        }
+        Answers answers({step, QStringLiteral("ok")});
+        button(editor, QStringLiteral("L&oad..."))->click();
+        QCOMPARE(answers.asked, one.question.isEmpty() ? QStringList({files}) : QStringList({files, one.question}));
+        QCOMPARE(editor.windowTitle(), title);
+        QVERIFY(editor.colours() == ColourTable::dark());
+    }
+    // Preselected as the switch is set.
+    editor.setColourSpace(ColourSpace::Rgb);
+    Answers answers({QStringLiteral("no-file")});
+    button(editor, QStringLiteral("L&oad..."))->click();
+    QCOMPARE(answers.choices, QStringList({QStringLiteral("rgb")}));
+}
+
+void TestUiThemeEditor::theSaveWindowHasTheChoiceAndAsks()
+{
+    QDir folder(m_folder.path());
+    QVERIFY(folder.mkpath(QStringLiteral("save-choice")));
+    folder.cd(QStringLiteral("save-choice"));
+    const QString files = QStringLiteral("file dialog");
+    const QString path = folder.filePath(QStringLiteral("mine.json"));
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    enter(basePatch(editor, BaseColour::Shadow), "hue", 216);
+    QVERIFY(editor.hasUnsavedChanges());
+    const QString rgbInHsv = QStringLiteral("You are working in the HSV color space.\nAre you sure you want to save this theme using the RGB color space?");
+    {
+        // Cancel: back in the window with the name and the choice, nothing written.
+        Answers answers({QStringLiteral("rgb:file:") + path, QStringLiteral("cancel"), QStringLiteral("no-file")});
+        button(editor, QStringLiteral("&Save..."))->click();
+        QCOMPARE(answers.asked, QStringList({files, rgbInHsv, files}));
+        QCOMPARE(answers.titles.constFirst(), QStringLiteral("Confirmation"));
+        QCOMPARE(answers.choices, QStringList({QStringLiteral("hsv"), QStringLiteral("rgb")}));
+        QCOMPARE(answers.names.constLast(), QStringLiteral("mine.json"));
+        QVERIFY(!QFileInfo::exists(path));
+        QVERIFY(editor.hasUnsavedChanges());
+    }
+    {
+        // Saved as RGB: only the file says so. The numbers entered are in it, and still in the editor.
+        Answers answers({QStringLiteral("rgb:file:") + path, QStringLiteral("ok")});
+        button(editor, QStringLiteral("&Save..."))->click();
+        QCOMPARE(answers.asked, QStringList({files, rgbInHsv}));
+        QCOMPARE(themeIn(path).value(QStringLiteral("color-space")).toString(), QStringLiteral("rgb"));
+        HsvColour entered = HsvColour::of(ColourTable::dark().base(BaseColour::Shadow));
+        entered.hue = 216;
+        QCOMPARE(themeIn(path).value(QStringLiteral("hsv")).toObject().value(QStringLiteral("base")).toObject().value(QStringLiteral("shadow")).toString(),
+                 entered.text());
+        QCOMPARE(numbersOf(basePatch(editor, BaseColour::Shadow)).constFirst(), 216);
+        QVERIFY(!editor.hasUnsavedChanges());
+    }
+    {
+        // The switch is as it was; with its own choice there is only the question about the file that is there.
+        Answers answers({QStringLiteral("file:") + path, QStringLiteral("ok")});
+        button(editor, QStringLiteral("&Save..."))->click();
+        QCOMPARE(answers.choices, QStringList({QStringLiteral("hsv")}));
+        QCOMPARE(answers.asked, QStringList({files, QStringLiteral("mine.json already exists. Do you want to replace it?")}));
+        QCOMPARE(themeIn(path).value(QStringLiteral("color-space")).toString(), QStringLiteral("hsv"));
+    }
+    editor.setColourSpace(ColourSpace::Rgb);
+    {
+        Answers answers({QStringLiteral("hsv:file:") + folder.filePath(QStringLiteral("other.json")), QStringLiteral("ok")});
+        button(editor, QStringLiteral("&Save..."))->click();
+        QCOMPARE(answers.asked, QStringList({files, QStringLiteral("You are working in the RGB color space.\nAre you sure you want to save this theme using the HSV color space?")}));
+    }
+    // An .ini or .xml that is there is not written, so nothing is asked about it; the .json beside it is new.
+    for (const char* name : {"there.ini", "there-too.xml"}) {
+        const QString old = folder.filePath(QLatin1String(name));
+        {
+            QFile file(old);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write("kept");
+        }
+        Answers answers({QStringLiteral("file:") + old});
+        button(editor, QStringLiteral("&Save..."))->click();
+        QCOMPARE(answers.asked, QStringList({files}));
+        QVERIFY(QFileInfo::exists(folder.filePath(QFileInfo(old).completeBaseName() + QStringLiteral(".json"))));
+        QCOMPARE(QFileInfo(old).size(), 4);
+    }
+}
+
+void TestUiThemeEditor::theColourSpaceIsKeptWithTheEditorsSettings()
+{
+    const QString file = m_folder.filePath(QStringLiteral("color-space.ini"));
+    QList<ColourSpace> told;
+    const EditorGeneral::Hooks hooks{.useColourSpace = [&told](ColourSpace space) { told.append(space); }};
+    {
+        QSettings settings(file, QSettings::IniFormat);
+        EditorGeneral general(settings, hooks);
+        QCOMPARE(told.constLast(), ColourSpace::Hsv);
+        EditorGeneralSection section(general);
+        QRadioButton* hsv = section.spaceButton(ColourSpace::Hsv);
+        QRadioButton* rgb = section.spaceButton(ColourSpace::Rgb);
+        QVERIFY(hsv->isChecked() && hsv->text() == QStringLiteral("HSV") && rgb->text() == QStringLiteral("RGB"));
+        rgb->click();
+        QCOMPARE(told.constLast(), ColourSpace::Rgb);
+        QVERIFY(section.hasChanges());
+        section.revert();
+        QVERIFY(hsv->isChecked() && !section.hasChanges());
+        QCOMPARE(told.constLast(), ColourSpace::Hsv);
+        rgb->click();
+        section.restoreDefaults();
+        QVERIFY(hsv->isChecked());
+        QCOMPARE(told.constLast(), ColourSpace::Hsv);
+        rgb->click();
+        section.save();
+        QVERIFY(!section.hasChanges());
+        settings.sync();
+    }
+    QSettings settings(file, QSettings::IniFormat);
+    EditorGeneral general(settings, hooks);
+    QCOMPARE(told.constLast(), ColourSpace::Rgb);
+    QVERIFY(EditorGeneralSection(general).spaceButton(ColourSpace::Rgb)->isChecked());
 }
 
 QTEST_MAIN(TestUiThemeEditor)

@@ -23,7 +23,9 @@
 #include "colour_picker.h"
 #include "code_name_tip.h"
 #include "follow_picker.h"
+#include "hsv_table_file.h"
 #include "role_layout.h"
+#include "theme_file_dialog.h"
 
 #include "chrono/look/program_scale.h"
 #include "chrono/look/ui_theme_file.h"
@@ -57,9 +59,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 4.0.52
+// colour_editor_window.cpp 4.0.53
 
 // --- Version history ----------------------------------------------------
+// v4.0.53: HSV or RGB: the numbers entered for a colour are kept; the choice at Load and Save, in windows of our own (D-046)
 // v4.0.52: After "follows" a dropdown per colour with the base colour it follows (D-045)
 // v4.0.51: Three gradients on the page Base colours (D-044)
 // v3.1.50: Themes are saved as .json; Load also offers .xml and .ini (D-043)
@@ -111,7 +114,7 @@ constexpr int rowGap = 12;
 class TableStep : public QUndoCommand
 {
 public:
-    TableStep(ColourTable before, ColourTable after, std::function<void(const ColourTable&)> apply)
+    TableStep(EditedTheme before, EditedTheme after, std::function<void(const EditedTheme&)> apply)
         : m_before(std::move(before))
         , m_after(std::move(after))
         , m_apply(std::move(apply))
@@ -129,9 +132,9 @@ public:
     }
 
 private:
-    ColourTable m_before;
-    ColourTable m_after;
-    std::function<void(const ColourTable&)> m_apply;
+    EditedTheme m_before;
+    EditedTheme m_after;
+    std::function<void(const EditedTheme&)> m_apply;
     bool m_first = true;
 };
 
@@ -431,7 +434,7 @@ const ColourTable& ColourEditorWindow::colours() const
     return m_isDark ? m_dark : m_light;
 }
 
-ColourTable& ColourEditorWindow::edited()
+EditedTheme& ColourEditorWindow::edited()
 {
     return m_isDark ? m_dark : m_light;
 }
@@ -485,16 +488,16 @@ QPushButton* ColourEditorWindow::resetDefaultsButton() const
 
 void ColourEditorWindow::record()
 {
-    ColourTable& last = m_isDark ? m_lastDark : m_lastLight;
+    EditedTheme& last = m_isDark ? m_lastDark : m_lastLight;
     if (edited() == last)
         return;
     const bool dark = m_isDark;
-    history()->push(new TableStep(last, edited(), [this, dark](const ColourTable& table) { setTable(dark, table); }));
+    history()->push(new TableStep(last, edited(), [this, dark](const EditedTheme& table) { setTable(dark, table); }));
     last = edited();
     updateResetButton();
 }
 
-void ColourEditorWindow::setTable(bool dark, const ColourTable& table)
+void ColourEditorWindow::setTable(bool dark, const EditedTheme& table)
 {
     (dark ? m_dark : m_light) = table;
     (dark ? m_lastDark : m_lastLight) = table;
@@ -602,18 +605,18 @@ void ColourEditorWindow::changedByHand()
     changed();
 }
 
-QColor ColourEditorWindow::chooseColour(const QColor& old, const QString& title,
-                                        const std::function<void(const QColor&)>& show)
+std::optional<HsvColour> ColourEditorWindow::chooseColour(const HsvColour& old, const QString& title,
+                                                          const std::function<void(const HsvColour&)>& show)
 {
     // The editor's own picker (D-030): any colour may be partly see-through.
-    ColourPicker picker(old, title, this);
+    ColourPicker picker(old, m_space, title, this);
     // Every colour the picker shows, shown at once in the editor and the sample windows.
-    connect(&picker, &ColourPicker::colourChanged, this, [this, &show](const QColor& colour) {
-        show(colour);
+    connect(&picker, &ColourPicker::colourChanged, this, [this, &show, &picker] {
+        show(picker.picked());
         changed();
     });
     if (picker.exec() == QDialog::Accepted)
-        return picker.colour();
+        return picker.picked();
     // Cancel, or the picker closed: the old colour back everywhere.
     show(old);
     changed();
@@ -856,15 +859,15 @@ void ColourEditorWindow::addBaseRow(QGridLayout* grid, int row, BaseColour base)
         value->setTextInteractionFlags(Qt::TextSelectableByMouse);
         valueRow->addWidget(value);
         connect(swatch, &QPushButton::clicked, this, [this, one, swatch, value] {
-            const auto show = [this, one, swatch, value](const QColor& colour) {
+            const auto show = [this, one, swatch, value](const HsvColour& colour) {
                 edited().setBase(one, colour);
-                swatch->setColour(colour);
-                value->setText(chrono::uiThemeColourText(colour));
+                swatch->setColour(colour.colour());
+                value->setText(chrono::uiThemeColourText(colour.colour()));
             };
-            const QColor chosen = chooseColour(edited().base(one), baseColourName(one), show);
-            if (!chosen.isValid())
+            const std::optional<HsvColour> chosen = chooseColour(edited().baseHsv(one), baseColourName(one), show);
+            if (!chosen)
                 return;
-            show(chosen);
+            show(*chosen);
             changedByHand();
         });
     }
@@ -988,7 +991,10 @@ void ColourEditorWindow::addRoleRow(QGridLayout* grid, int row, const RoleRow& r
     connect(own, &QCheckBox::toggled, this, [this, rowRoles, refresh](bool ticked) {
         // Ticked, the row starts on what it shows; not ticked, its own colours are dropped.
         for (const ColourRole one : rowRoles)
-            edited().setColour(one, ticked ? edited().colour(one) : QColor());
+            if (ticked)
+                edited().setColour(one, edited().roleHsv(one));
+            else
+                edited().clearColour(one);
         refresh();
         changedByHand();
     });
@@ -1004,14 +1010,14 @@ void ColourEditorWindow::addRoleRow(QGridLayout* grid, int row, const RoleRow& r
     }
     for (const auto& [one, swatch] : patches) {
         connect(swatch, &QPushButton::clicked, this, [this, one, refresh] {
-            const auto show = [this, one, refresh](const QColor& colour) {
+            const auto show = [this, one, refresh](const HsvColour& colour) {
                 edited().setColour(one, colour);
                 refresh();
             };
-            const QColor chosen = chooseColour(edited().colour(one), roleName(one), show);
-            if (!chosen.isValid())
+            const std::optional<HsvColour> chosen = chooseColour(edited().roleHsv(one), roleName(one), show);
+            if (!chosen)
                 return;
-            show(chosen);
+            show(*chosen);
             changedByHand();
         });
     }
@@ -1031,12 +1037,33 @@ QString jsonPath(const QString& chosen)
     return path.endsWith(QStringLiteral(".json"), Qt::CaseInsensitive) ? path : path + QStringLiteral(".json");
 }
 
+bool confirmed(QWidget* parent, const QString& situation, const QString& question)
+{
+    return CMessageBox::question(parent, QStringLiteral("Confirmation"), situation + QLatin1Char('\n') + question,
+                                 CMessageBox::Ok | CMessageBox::Cancel, CMessageBox::Ok) == CMessageBox::Ok;
+}
+
+// Asks when the file has no HSV table to load, or was saved in the other color space: one question at most.
+bool mayLoad(QWidget* parent, const ThemeFileSpaces& file, ColourSpace table)
+{
+    if (table == ColourSpace::Hsv && !file.hasHsvTable)
+        return confirmed(parent, QStringLiteral("This UI theme file does not have an HSV color table."),
+                         QStringLiteral("Do you want to import the RGB table instead?"));
+    if (file.savedIn && *file.savedIn != table)
+        return confirmed(parent, QStringLiteral("This theme was created using the %1 color space.").arg(colourSpaceName(*file.savedIn)),
+                         QStringLiteral("Are you sure you want to import it using the %1 color space?").arg(colourSpaceName(table)));
+    return true;
+}
+
 } // namespace
 
-bool ColourEditorWindow::load(const QString& path, QString* problem)
+bool ColourEditorWindow::load(const QString& path, QString* problem, ColourSpace table)
 {
-    const std::optional<ColourTable> loaded = chrono::loadUiTheme(path, problem);
-    if (!loaded)
+    const std::optional<ColourTable> inRgb = chrono::loadUiTheme(path, problem);
+    if (!inRgb)
+        return false;
+    std::optional<EditedTheme> loaded(*inRgb);
+    if (!readHsvTable(path, table, *loaded, problem))
         return false;
     (loaded->isDark() ? m_dark : m_light) = *loaded;
     // As it is in the file: nothing to save, a fresh Undo history, and Reset Defaults comes back to it.
@@ -1054,46 +1081,73 @@ bool ColourEditorWindow::load(const QString& path, QString* problem)
     return true;
 }
 
-bool ColourEditorWindow::save(const QString& path, QString* problem)
+bool ColourEditorWindow::save(const QString& path, QString* problem, ColourSpace savedIn)
 {
     if (!chrono::saveUiTheme(path, colours(), QStringLiteral("Chrono UI Theme Editor"),
-                             QStringLiteral(UI_THEME_EDITOR_VERSION), problem))
+                             QStringLiteral(UI_THEME_EDITOR_VERSION), problem,
+                             hsvParts(m_isDark ? m_dark : m_light, savedIn)))
         return false;
     (m_isDark ? m_darkFile : m_lightFile) = QFileInfo(path).fileName();
     updateTitle();
     return true;
 }
 
+void ColourEditorWindow::setColourSpace(ColourSpace space)
+{
+    m_space = space;
+}
+
 void ColourEditorWindow::askLoad()
 {
-    const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("Load a UI theme"), QDir::homePath(),
-                                                      QStringLiteral("UI theme files (*.json *.xml *.ini);;All files (*)"));
-    if (path.isEmpty())
+    ColourSpace table = m_space;
+    QString folder = QDir::homePath();
+    while (true) {
+        ThemeFileDialog dialog(ThemeFileDialog::Purpose::Load, table, this);
+        dialog.setDirectory(folder);
+        if (dialog.exec() != QDialog::Accepted)
+            return;
+        const QString path = dialog.path();
+        table = dialog.space();
+        folder = QFileInfo(path).absolutePath();
+        QString problem;
+        // A file that is no UI theme is refused before any question about its tables.
+        if (chrono::loadUiTheme(path, &problem) && !mayLoad(this, spacesOf(path), table))
+            continue;
+        if (!problem.isEmpty() || !load(path, &problem, table))
+            CMessageBox::warning(this, QStringLiteral("Load a UI theme"), problem);
         return;
-    QString problem;
-    if (!load(path, &problem))
-        CMessageBox::warning(this, QStringLiteral("Load a UI theme"), problem);
+    }
 }
 
 bool ColourEditorWindow::askSave()
 {
-    QString path = QDir::home().filePath(m_isDark ? QStringLiteral("my-dark-ui-theme.json")
-                                                  : QStringLiteral("my-light-ui-theme.json"));
+    ColourSpace savedIn = m_space;
+    QString chosen = QDir::home().filePath(m_isDark ? QStringLiteral("my-dark-ui-theme.json")
+                                                    : QStringLiteral("my-light-ui-theme.json"));
+    QString path;
     while (true) {
-        const QString chosen = QFileDialog::getSaveFileName(this, QStringLiteral("Save the UI theme"), path,
-                                                            QStringLiteral("UI theme files (*.json);;All files (*)"));
-        if (chosen.isEmpty())
+        ThemeFileDialog dialog(ThemeFileDialog::Purpose::Save, savedIn, this);
+        dialog.setDirectory(QFileInfo(chosen).absolutePath());
+        dialog.selectFile(QFileInfo(chosen).fileName());
+        if (dialog.exec() != QDialog::Accepted)
             return false;
-        path = jsonPath(chosen);
-        // The dialog asked about the name chosen; a name that got its .json here is asked about here.
-        if (path == chosen || !QFileInfo::exists(path)
+        // The file really written; back in the window after Cancel, it has that name.
+        path = jsonPath(dialog.path());
+        chosen = path;
+        savedIn = dialog.space();
+        if (savedIn != m_space
+            && !confirmed(this, QStringLiteral("You are working in the %1 color space.").arg(colourSpaceName(m_space)),
+                          QStringLiteral("Are you sure you want to save this theme using the %1 color space?")
+                              .arg(colourSpaceName(savedIn))))
+            continue;
+        if (!QFileInfo::exists(path)
             || CMessageBox::question(this, QStringLiteral("Save the UI theme"),
                                      QStringLiteral("%1 already exists. Do you want to replace it?").arg(QFileInfo(path).fileName()),
                                      CMessageBox::Ok | CMessageBox::Cancel, CMessageBox::Cancel) == CMessageBox::Ok)
             break;
     }
     QString problem;
-    if (!save(path, &problem)) {
+    if (!save(path, &problem, savedIn)) {
         CMessageBox::warning(this, QStringLiteral("Save the UI theme"), problem);
         return false;
     }

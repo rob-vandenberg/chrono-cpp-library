@@ -18,6 +18,7 @@
 
 #pragma once
 
+#include "hsv_colour.h"
 #include "chrono/sections_window/pages/c_general_section.h"
 
 #include <QObject>
@@ -28,9 +29,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// editor_general.h 3.1.43
+// editor_general.h 4.0.53
 
 // --- Version history ----------------------------------------------------
+// v4.0.53: The color space, HSV or RGB (D-046)
 // v3.1.43: Whether the colour editor shows the code names and the "follows …" texts (D-032)
 // v3.1.20: Initial release: the UI Theme Editor's own Language, Theme, UI scaling and Factory reset
 
@@ -50,6 +52,8 @@ public:
         std::function<void()> restart;
         // Shows or hides, in every section of the colour editor, the code names and the "follows …" texts (D-032).
         std::function<void(bool codeNames, bool follows)> showRowTexts;
+        // What the colour editor works with: HSV or RGB (D-046).
+        std::function<void(ColourSpace space)> useColourSpace;
     };
     // Puts the kept language, theme and scaling in use.
     EditorGeneral(QSettings& settings, Hooks hooks);
@@ -71,6 +75,9 @@ public:
     bool showsFollows() const { return m_showFollows; }
     // Puts them in use at once; save() keeps them.
     void setRowTexts(bool codeNames, bool follows);
+    // HSV or RGB; HSV by default (D-046). In use at once; save() keeps it.
+    ColourSpace colourSpace() const { return m_space; }
+    void setColourSpace(ColourSpace space);
 
 private:
     bool isKnown(const QString& code) const;
@@ -84,6 +91,7 @@ private:
     QString m_language = QStringLiteral("en_US");
     bool m_showCodeNames = true;
     bool m_showFollows = true;
+    ColourSpace m_space = ColourSpace::Hsv;
     Theme m_theme = Theme::System;
     int m_scale = 100;
 };

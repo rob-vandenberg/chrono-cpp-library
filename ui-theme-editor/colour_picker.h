@@ -16,6 +16,8 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 #pragma once
 
+#include "hsv_colour.h"
+
 #include <QColor>
 #include <QDialog>
 
@@ -30,9 +32,10 @@ class ScreenColourPicking;
 class ValueStrip;
 
 // --- Version ------------------------------------------------------------
-// colour_picker.h 3.1.41
+// colour_picker.h 4.0.53
 
 // --- Version history ----------------------------------------------------
+// v4.0.53: Working with HSV or RGB; picked (D-046)
 // v3.1.41: Initial release: the editor's own colour picker (D-030)
 
 // The UI Theme Editor's own colour picker (D-030): basic and custom colours, the hue and saturation field with the
@@ -43,10 +46,16 @@ class ColourPicker : public QDialog
     Q_OBJECT
 
 public:
+    // Working with HSV, the numbers entered are what counts, and the picker opens on those of the old colour. Working with
+    // RGB, Hue, Sat and Val are calculated from red, green and blue (D-046).
+    ColourPicker(const HsvColour& old, ColourSpace space, const QString& title, QWidget* parent = nullptr);
+    // Working with RGB.
     ColourPicker(const QColor& old, const QString& title, QWidget* parent = nullptr);
     ~ColourPicker() override;
 
     QColor colour() const { return m_colour; }
+    // The colour with its Hue, Sat and Val.
+    HsvColour picked() const;
 
 signals:
     // Every change of the picked colour while open.
@@ -59,18 +68,20 @@ private:
     void build();
     void connectParts();
     void selectOpeningCell();
-    void setHsv(int hue, int saturation, int value, Source source);
+    void setHsv(const HsvColour& colour, Source source);
     void setColour(const QColor& colour, Source source);
     void showEverywhere(Source source);
     void addToCustomColours();
     void startPicking();
     void stopPicking(bool taken);
 
+    HsvColour m_old;
+    ColourSpace m_space;
     QColor m_colour;
+    // The numbers of the colour, exact while working with HSV; the boxes show them in whole numbers.
+    HsvColour m_hsv;
     QColor m_beforePicking;
-    int m_hue = 0;
-    int m_saturation = 0;
-    int m_value = 0;
+    HsvColour m_hsvBeforePicking;
     int m_nextCustom = 0;
     ColourGrid* m_basic = nullptr;
     ColourGrid* m_custom = nullptr;

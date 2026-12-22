@@ -16,15 +16,18 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 #pragma once
 
+#include "hsv_colour.h"
 #include "chrono/sections_window/pages/c_general_section.h"
 
 class EditorGeneral;
 class QCheckBox;
+class QRadioButton;
 
 // --- Version ------------------------------------------------------------
-// editor_general_section.h 3.1.43
+// editor_general_section.h 4.0.53
 
 // --- Version history ----------------------------------------------------
+// v4.0.53: The switch Color space (D-046)
 // v3.1.43: Initial release: the General page with the editor's own group, Colour editor (D-032)
 
 // The General page of the editor's settings window: the library's Language, Theme, UI scaling and Factory reset, and
@@ -44,13 +47,19 @@ public:
 
     QCheckBox* codeNamesBox() const { return m_codeNames; }
     QCheckBox* followsBox() const { return m_follows; }
+    QRadioButton* spaceButton(ColourSpace space) const { return space == ColourSpace::Hsv ? m_hsv : m_rgb; }
 
 private:
     void showBoxes(bool codeNames, bool follows);
+    void showSpace(ColourSpace space);
+    ColourSpace shownSpace() const;
 
     EditorGeneral& m_general;
     QCheckBox* m_codeNames;
     QCheckBox* m_follows;
     bool m_savedCodeNames;
     bool m_savedFollows;
+    QRadioButton* m_hsv;
+    QRadioButton* m_rgb;
+    ColourSpace m_savedSpace;
 };

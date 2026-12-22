@@ -31,9 +31,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.cpp 4.0.52
+// ui_theme_file.cpp 4.0.53
 
 // --- Version history ----------------------------------------------------
+// v4.0.53: saveUiTheme: parts a program adds for itself (D-046)
 // v4.0.52: The links of a theme, the section "follow"; a file without them keeps its look (D-045)
 // v4.0.51: The base colours of 4.0.51; a file from before it keeps its look (D-044)
 // v3.1.50: Saved as JSON; read as JSON, XML and the older files, each in files of its own (D-043)
@@ -374,7 +375,7 @@ std::optional<ColourTable> loadUiTheme(const QString& path, QString* problem)
 }
 
 bool saveUiTheme(const QString& path, const ColourTable& table, const QString& program, const QString& version,
-                 QString* problem)
+                 QString* problem, const QJsonObject& added)
 {
     // The file's other sections stay as they are; the UI theme takes the place of the old one.
     QByteArray existing;
@@ -385,7 +386,7 @@ bool saveUiTheme(const QString& path, const ColourTable& table, const QString& p
         existing = *content;
     }
     QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly) || file.write(uiThemeJson(existing, table, program, version)) < 0 || !file.commit()) {
+    if (!file.open(QIODevice::WriteOnly) || file.write(uiThemeJson(existing, table, program, version, added)) < 0 || !file.commit()) {
         *problem = QStringLiteral("%1 cannot be written: %2").arg(path, file.errorString());
         return false;
     }

@@ -90,3 +90,6 @@ Append-only: one entry per finished task.
 54. 2026-12-22, 4.0.52: every theme has its own links from the roles to the base colours, in the section "follow" of its
     file; a dropdown per colour in the colour editor; no role follows another role; the look of 4.0.51 checked role by role
     (tests/ui-themes-4.0.51, D-045).
+55. 2026-12-22, 4.0.53: the colours of a theme also in HSV, for the UI Theme Editor alone; the switch Color space; Load
+    and Save windows of its own with the choice HSV or RGB; one decimal checked for every RGB colour; the new file read by
+    a build of 4.0.52 (D-046).

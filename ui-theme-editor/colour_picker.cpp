@@ -36,9 +36,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// colour_picker.cpp 3.1.41
+// colour_picker.cpp 4.0.53
 
 // --- Version history ----------------------------------------------------
+// v4.0.53: Working with HSV, the numbers entered are what counts (D-046)
 // v3.1.41: Initial release: the editor's own colour picker (D-030)
 
 using chrono::scaledSize;
@@ -68,8 +69,16 @@ QLabel* labelFor(const QString& text, QWidget* buddy, QWidget* parent)
 } // namespace
 
 ColourPicker::ColourPicker(const QColor& old, const QString& title, QWidget* parent)
+    : ColourPicker(HsvColour::of(old), ColourSpace::Rgb, title, parent)
+{
+}
+
+ColourPicker::ColourPicker(const HsvColour& old, ColourSpace space, const QString& title, QWidget* parent)
     : QDialog(parent)
-    , m_colour(old)
+    , m_old(old)
+    , m_space(space)
+    , m_colour(old.colour())
+    , m_hsv(old)
     , m_picking(new ScreenColourPicking(this))
 {
     setObjectName(QStringLiteral("colourPicker"));
@@ -77,7 +86,7 @@ ColourPicker::ColourPicker(const QColor& old, const QString& title, QWidget* par
     setModal(true);
     build();
     connectParts();
-    setColour(old, Source::None);
+    setColour(old.colour(), Source::None);
     selectOpeningCell();
 }
 
@@ -200,15 +209,20 @@ void ColourPicker::connectParts()
     connect(m_addCustom, &QPushButton::clicked, this, &ColourPicker::addToCustomColours);
 
     connect(m_field, &HueSaturationField::hueSaturationPicked, this,
-            [this](int hue, int saturation) { setHsv(hue, saturation, m_value, Source::Field); });
+            [this](int hue, int saturation) { setHsv({double(hue), double(saturation), m_hsv.value, m_hsv.alpha}, Source::Field); });
     connect(m_strip, &ValueStrip::valuePicked, this,
-            [this](int value) { setHsv(m_hue, m_saturation, value, Source::Strip); });
+            [this](int value) { setHsv({m_hsv.hue, m_hsv.saturation, double(value), m_hsv.alpha}, Source::Strip); });
 
-    const auto hsvChanged = [this] {
-        setHsv(m_hueBox->value(), m_saturationBox->value(), m_valueBox->value(), Source::Hsv);
-    };
-    for (QSpinBox* box : {m_hueBox, m_saturationBox, m_valueBox})
-        connect(box, &QSpinBox::valueChanged, this, hsvChanged);
+    // Each box changes its own number alone: the others may have a decimal the boxes do not show.
+    const std::pair<QSpinBox*, double HsvColour::*> hsvBoxes[] = {
+        {m_hueBox, &HsvColour::hue}, {m_saturationBox, &HsvColour::saturation}, {m_valueBox, &HsvColour::value}};
+    for (const auto& [box, number] : hsvBoxes) {
+        connect(box, &QSpinBox::valueChanged, this, [this, number](int entered) {
+            HsvColour colour = m_hsv;
+            colour.*number = entered;
+            setHsv(colour, Source::Hsv);
+        });
+    }
     const auto rgbChanged = [this] {
         setColour(QColor(m_redBox->value(), m_greenBox->value(), m_blueBox->value(), m_alphaBox->value()), Source::Rgb);
     };
@@ -216,7 +230,12 @@ void ColourPicker::connectParts()
         connect(box, &QSpinBox::valueChanged, this, rgbChanged);
     connect(m_code, &ColourCodeField::colourTyped, this, [this](const QColor& colour) { setColour(colour, Source::Code); });
 
-    connect(m_preview, &ColourPreview::oldColourAsked, this, [this] { setColour(m_preview->old(), Source::None); });
+    connect(m_preview, &ColourPreview::oldColourAsked, this, [this] {
+        if (m_space == ColourSpace::Hsv)
+            setHsv(m_old, Source::None);
+        else
+            setColour(m_preview->old(), Source::None);
+    });
     connect(m_preview, &ColourPreview::colourDropped, this, [this](QColor colour) {
         colour.setAlpha(m_colour.alpha());
         setColour(colour, Source::None);
@@ -249,22 +268,33 @@ void ColourPicker::selectOpeningCell()
     }
 }
 
-void ColourPicker::setHsv(int hue, int saturation, int value, Source source)
+HsvColour ColourPicker::picked() const
 {
-    m_hue = hue;
-    m_saturation = saturation;
-    m_value = value;
-    m_colour = QColor::fromHsv(hue, saturation, value, m_colour.alpha());
+    if (m_space == ColourSpace::Hsv)
+        return m_hsv;
+    // Working with RGB, a colour that did not change keeps its numbers.
+    return m_colour.rgba() == m_old.colour().rgba() ? m_old : HsvColour::of(m_colour);
+}
+
+void ColourPicker::setHsv(const HsvColour& colour, Source source)
+{
+    m_hsv = colour;
+    m_colour = colour.colour();
     showEverywhere(source);
 }
 
 void ColourPicker::setColour(const QColor& colour, Source source)
 {
     m_colour = colour.toRgb();
-    // A grey has no hue: hue 0, the right edge of the field.
-    m_hue = std::max(0, m_colour.hsvHue());
-    m_saturation = m_colour.hsvSaturation();
-    m_value = m_colour.value();
+    if (m_space == ColourSpace::Rgb) {
+        // A grey has no hue: hue 0, the right edge of the field.
+        m_hsv = {double(std::max(0, m_colour.hsvHue())), double(m_colour.hsvSaturation()), double(m_colour.value()), m_colour.alpha()};
+    } else if (m_colour.rgb() == m_hsv.colour().rgb()) {
+        // The same red, green and blue, as when only the alpha changes: the numbers entered stay.
+        m_hsv.alpha = m_colour.alpha();
+    } else {
+        m_hsv = HsvColour::of(m_colour);
+    }
     showEverywhere(source);
 }
 
@@ -275,10 +305,13 @@ void ColourPicker::showEverywhere(Source source)
         const QSignalBlocker quiet(box);
         box->setValue(value);
     };
+    const int hue = qRound(m_hsv.hue) % 360;
+    const int saturation = qRound(m_hsv.saturation);
+    const int value = qRound(m_hsv.value);
     if (source != Source::Hsv) {
-        put(m_hueBox, m_hue);
-        put(m_saturationBox, m_saturation);
-        put(m_valueBox, m_value);
+        put(m_hueBox, hue);
+        put(m_saturationBox, saturation);
+        put(m_valueBox, value);
     }
     if (source != Source::Rgb) {
         put(m_redBox, m_colour.red());
@@ -288,8 +321,8 @@ void ColourPicker::showEverywhere(Source source)
     }
     if (source != Source::Code)
         m_code->setColour(m_colour);
-    m_field->setHueSaturation(m_hue, m_saturation);
-    m_strip->setColour(m_hue, m_saturation, m_value);
+    m_field->setHueSaturation(hue, saturation);
+    m_strip->setColour(hue, saturation, value);
     m_preview->setColour(m_colour);
     emit colourChanged(m_colour);
 }
@@ -304,6 +337,7 @@ void ColourPicker::addToCustomColours()
 void ColourPicker::startPicking()
 {
     m_beforePicking = m_colour;
+    m_hsvBeforePicking = m_hsv;
     for (QPushButton* button : {m_pickScreen, m_addCustom, m_ok, m_cancel})
         button->setEnabled(false);
     m_picking->start(this);
@@ -311,7 +345,9 @@ void ColourPicker::startPicking()
 
 void ColourPicker::stopPicking(bool taken)
 {
-    if (!taken)
+    if (!taken && m_space == ColourSpace::Hsv)
+        setHsv(m_hsvBeforePicking, Source::None);
+    else if (!taken)
         setColour(m_beforePicking, Source::None);
     m_pickText->clear();
     m_field->setCrossHidden(false);

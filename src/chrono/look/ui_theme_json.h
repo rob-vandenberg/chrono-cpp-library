@@ -21,13 +21,15 @@
 #include "chrono/look/ui_theme_entries.h"
 
 #include <QByteArray>
+#include <QJsonObject>
 
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_json.h 3.1.50
+// ui_theme_json.h 4.0.53
 
 // --- Version history ----------------------------------------------------
+// v4.0.53: uiThemeJson: parts a program adds for itself (D-046)
 // v3.1.50: New: UI themes in JSON, read and written (D-043)
 
 namespace chrono {
@@ -40,6 +42,7 @@ class ColourTable;
 std::optional<QList<UiThemeEntry>> readUiThemeJson(const QString& path, const QByteArray& content, QString* problem);
 
 // The table as JSON. The other sections of `existing` are kept when it is readable JSON.
-QByteArray uiThemeJson(const QByteArray& existing, const ColourTable& table, const QString& program, const QString& version);
+QByteArray uiThemeJson(const QByteArray& existing, const ColourTable& table, const QString& program, const QString& version,
+                       const QJsonObject& added = {});
 
 } // namespace chrono

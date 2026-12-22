@@ -19,6 +19,7 @@
 #pragma once
 
 #include "colour_names.h"
+#include "edited_theme.h"
 #include "element_roles.h"
 #include "role_layout.h"
 #include "chrono/look/colour_table.h"
@@ -39,9 +40,10 @@ class QUndoStack;
 class QToolButton;
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.h 3.1.49
+// colour_editor_window.h 4.0.53
 
 // --- Version history ----------------------------------------------------
+// v4.0.53: HSV or RGB: the numbers entered for a colour are kept; the choice at Load and Save (D-046)
 // v3.1.49: The rows of a section stand in boxes (D-039)
 // v3.1.46: addColumnNames (D-035)
 // v3.1.45: addRoleRow takes a RoleRow (D-034)
@@ -70,12 +72,16 @@ public:
     void setWhenChanged(std::function<void(const chrono::ColourTable&)> whenChanged);
 
     // Load and Save without their file dialogs; false with the reason in words.
-    bool load(const QString& path, QString* problem);
+    // `table` is the colour table of the file that counts (D-046); a file without an HSV table gives its RGB table.
+    bool load(const QString& path, QString* problem, ColourSpace table = ColourSpace::Rgb);
     // Whether every section shows the code names after a row's name, and the "follows …" text of a row that follows
     // its base colours (D-032).
     void showRowTexts(bool codeNames, bool follows);
     // Writes the theme being edited to `path`; the title then names that file.
-    bool save(const QString& path, QString* problem);
+    // `savedIn` is the color space the file says it was saved in; both tables are written, whatever it is.
+    bool save(const QString& path, QString* problem, ColourSpace savedIn = ColourSpace::Hsv);
+    // What the editor works with: Hue, Sat and Val, or RGB (D-046).
+    void setColourSpace(ColourSpace space);
 
     // Click to find: one view, "Clicked item", shows every row the element of a sample window uses, in blocks in the
     // order of the list on the left, each under its group's name; the colours it uses are highlighted, the groups that
@@ -116,7 +122,7 @@ protected:
     void closeEvent(QCloseEvent* event) override;
 
 private:
-    chrono::ColourTable& edited();
+    EditedTheme& edited();
     void showGroup(int group);
     void addBaseRow(QGridLayout* grid, int row, chrono::BaseColour base);
     // The names of the patch columns the rows use, on one line above them.
@@ -126,7 +132,7 @@ private:
     void changedByHand();
     // A change by hand as one step of Undo, when the theme shown differs from the last step.
     void record();
-    void setTable(bool dark, const chrono::ColourTable& table);
+    void setTable(bool dark, const EditedTheme& table);
     // Every tick box of the rows shown ticked or not, as one step; nothing in the base colours.
     void tickAll(bool ticked);
     void askResetDefaults();
@@ -139,15 +145,16 @@ private:
     void updateTitle();
     // The colour picker: every colour it shows is shown at once everywhere (`show`); Cancel puts `old` back. The colour
     // chosen with OK, or none.
-    QColor chooseColour(const QColor& old, const QString& title, const std::function<void(const QColor&)>& show);
+    std::optional<HsvColour> chooseColour(const HsvColour& old, const QString& title, const std::function<void(const HsvColour&)>& show);
     void askLoad();
     // True when the UI theme was saved.
     bool askSave();
     void bringBack(QWidget* window);
 
-    chrono::ColourTable m_dark;
-    chrono::ColourTable m_light;
+    EditedTheme m_dark;
+    EditedTheme m_light;
     bool m_isDark;
+    ColourSpace m_space = ColourSpace::Hsv;
     QRadioButton* m_darkChoice;
     QRadioButton* m_lightChoice;
     QListWidget* m_groups;
@@ -176,10 +183,10 @@ private:
     // Per theme: its Undo steps, its state at the last step, and what Reset Defaults goes back to.
     QUndoStack* m_darkHistory = nullptr;
     QUndoStack* m_lightHistory = nullptr;
-    chrono::ColourTable m_lastDark;
-    chrono::ColourTable m_lastLight;
-    chrono::ColourTable m_defaultDark;
-    chrono::ColourTable m_defaultLight;
+    EditedTheme m_lastDark;
+    EditedTheme m_lastLight;
+    EditedTheme m_defaultDark;
+    EditedTheme m_defaultLight;
     bool m_combined = false;
     bool m_batching = false;
 };

@@ -20,14 +20,16 @@
 
 #include "chrono/look/colour_table.h"
 
+#include <QJsonObject>
 #include <QString>
 
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.h 3.1.50
+// ui_theme_file.h 4.0.53
 
 // --- Version history ----------------------------------------------------
+// v4.0.53: saveUiTheme: parts a program adds for itself (D-046)
 // v3.1.50: Saved as JSON; read as JSON, XML and the older files (D-043)
 // v3.1.26: Base colours and own colours only; older files are still read; colours with opacity, #rrggbbaa
 // v3.1.13: New: UI theme files, Load and Save; the built-in themes are such files
@@ -72,6 +74,6 @@ std::optional<ColourTable> loadUiTheme(const QString& path, QString* problem);
 // Saves the table as the file's UI theme, in JSON, keeping the other sections of a JSON file. False, with the reason in words, when it
 // cannot be written; the file is then as it was.
 bool saveUiTheme(const QString& path, const ColourTable& table, const QString& program, const QString& version,
-                 QString* problem);
+                 QString* problem, const QJsonObject& added = {});
 
 } // namespace chrono

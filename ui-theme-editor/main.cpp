@@ -42,9 +42,10 @@
 
 
 // --- Version ------------------------------------------------------------
-// main.cpp 3.1.43
+// main.cpp 4.0.53
 
 // --- Version history ----------------------------------------------------
+// v4.0.53: The color space, HSV or RGB (D-046)
 // v3.1.43: The editor shows or hides the code names and the "follows …" texts as its settings say (D-032)
 // v3.1.20: The cogwheel opens the editor's own Settings window; a factory reset starts the editor again
 // v3.1.15: The editor brings back the sample windows and closes them with it; on Wayland through Xwayland
@@ -93,7 +94,8 @@ int main(int argc, char* argv[])
                                        QApplication::exit(0);
                                    },
                                .showRowTexts =
-                                   [&editor](bool codeNames, bool follows) { editor.showRowTexts(codeNames, follows); }});
+                                   [&editor](bool codeNames, bool follows) { editor.showRowTexts(codeNames, follows); },
+                               .useColourSpace = [&editor](ColourSpace space) { editor.setColourSpace(space); }});
         editorSettings.reset(makeEditorSettings(&settings, general));
         chrono::giveOwnColours(editorSettings.get(), chrono::coloursOf(&editor));
         editor.setEditorSettings(editorSettings.get());

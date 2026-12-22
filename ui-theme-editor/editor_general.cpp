@@ -33,9 +33,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// editor_general.cpp 3.1.43
+// editor_general.cpp 4.0.53
 
 // --- Version history ----------------------------------------------------
+// v4.0.53: The color space, HSV or RGB (D-046)
 // v3.1.43: Show code names and Show "follows …", kept with the editor's settings (D-032)
 // v3.1.24: Kept under "editor/": "general/" never came back from the INI file; its stale sections go
 // v3.1.20: Initial release: the UI Theme Editor's own Language, Theme, UI scaling and Factory reset
@@ -57,6 +58,8 @@ EditorGeneral::EditorGeneral(QSettings& settings, Hooks hooks)
         setLanguage(keptLanguage);
     setRowTexts(m_settings.value(QStringLiteral("editor/show-code-names"), true).toBool(),
                 m_settings.value(QStringLiteral("editor/show-follows"), true).toBool());
+    setColourSpace(m_settings.value(QStringLiteral("editor/color-space")).toString() == QLatin1String("rgb") ? ColourSpace::Rgb
+                                                                                                           : ColourSpace::Hsv);
     // With System the editor follows the desktop when it switches between light and dark.
     QObject::connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, &m_receiver, [this] {
         if (m_theme == Theme::System)
@@ -118,6 +121,8 @@ void EditorGeneral::save()
     m_settings.setValue(QStringLiteral("editor/language"), m_language);
     m_settings.setValue(QStringLiteral("editor/show-code-names"), m_showCodeNames);
     m_settings.setValue(QStringLiteral("editor/show-follows"), m_showFollows);
+    m_settings.setValue(QStringLiteral("editor/color-space"),
+                        m_space == ColourSpace::Rgb ? QStringLiteral("rgb") : QStringLiteral("hsv"));
 }
 
 void EditorGeneral::setRowTexts(bool codeNames, bool follows)
@@ -126,6 +131,13 @@ void EditorGeneral::setRowTexts(bool codeNames, bool follows)
     m_showFollows = follows;
     if (m_hooks.showRowTexts)
         m_hooks.showRowTexts(codeNames, follows);
+}
+
+void EditorGeneral::setColourSpace(ColourSpace space)
+{
+    m_space = space;
+    if (m_hooks.useColourSpace)
+        m_hooks.useColourSpace(space);
 }
 
 QString EditorGeneral::factoryResetText() const

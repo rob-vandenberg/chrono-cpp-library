@@ -99,7 +99,8 @@ It builds the library and the editor when needed, then starts with the dark UI t
    each caption ends with the role's name in the code, e.g. "Tooltip (TooltipText, TooltipBackground)". Hover the
    sample windows to see the hover colours.
 4. **Save...** writes the UI theme to a `.json` file of your choice; a name without `.json` gets it. **Load...** reads one
-   back, also from an `.xml` file or an older `.ini` file. Such a file is never written over: saving makes a `.json` file.
+   back, also from an `.xml` file or an older `.ini` file. Such a file is never written over: saving makes a `.json` file,
+   and asks first when that one is already there. Both windows have a choice between HSV and RGB, see below.
 5. **Reset Defaults** goes back to the file last loaded, or to the built-in theme when none was loaded. It is greyed
    out while nothing has changed. With changes it first asks "Save the changes to the UI theme before it goes back to
    its defaults?": OK saves first, Discard resets, Cancel does nothing. After it the theme counts as saved, and Undo
@@ -126,8 +127,26 @@ both ticked at first and kept with the editor's settings:
 2. **Show "follows …"**: the word "follows" and the dropdowns of an unticked row. With them, the wider rows need a wider
    window, or the scroll bar below the section.
 
-They apply to every section at once, the Clicked item view included, and are kept, put back or restored like the
+The tick boxes apply to every section at once, the Clicked item view included, and are kept, put back or restored like the
 page's other settings (D-032).
+
+Below them is the switch **Color space**: HSV or RGB (D-046). See the next section.
+
+## HSV or RGB
+
+1. **HSV**, the first setting: the Hue, Sat and Val entered for a colour are kept, and red, green and blue are calculated
+   from them. The colour picker opens on exactly those numbers, also after saving, loading and starting again, and
+   changing Val leaves Hue and Sat alone. A colour entered as HTML, as red, green and blue, or picked from a grid or the
+   screen keeps exactly that colour; the boxes show its Hue, Sat and Val in whole numbers.
+2. **RGB**: red, green and blue are kept, and Hue, Sat and Val are calculated from them. They can come back different for
+   a dark colour.
+3. **Load...** has the line "Color table": the table of the file that counts, HSV or RGB. A click on a file shows in which
+   color space it was saved. The editor asks before it loads a file in the other one, and before it loads the RGB table of
+   a file that has no HSV table.
+4. **Save...** has the line "Color space": what the file says it was saved in. Both tables are written, whatever it is, and
+   the theme on screen does not change. The editor asks when it is not the color space you work in.
+
+## The rows of the sections
 
 The text of fields and the text of lists are separate roles in the section Field and list: on the row **Field** (FieldText:
 fields, number boxes and text boxes) and on the row **List row** (ListText: lists, trees and tables). Both follow Text
@@ -170,6 +189,7 @@ an editor theme, which a save keeps:
         "base": {
             "accent": "#3daee9"
         },
+        "color-space": "hsv",
         "follow": {
             "tab": "present"
         },
@@ -180,9 +200,17 @@ an editor theme, which a save keeps:
             "circle_background": "#aabbcc80",
             "focus_ring": "#ff0000"
         },
+        "hsv": {
+            "base": {
+                "accent": "200.6, 188.2, 233"
+            },
+            "own": {
+                "focus_ring": "0, 255, 255"
+            }
+        },
         "program": "Chrono UI Theme Editor",
         "theme": "dark",
-        "version": "4.0.52"
+        "version": "4.0.53"
     }
 }
 ```
@@ -192,11 +220,15 @@ an editor theme, which a save keeps:
    `follow` says which base colour each role follows; a save writes every one, and a role left out has the standard one.
    `group` is the same for the roles of a program's own group, and is there only when one has a colour of its own.
 3. A colour is `#rrggbb`, or `#rrggbbaa` with its opacity last. The names stand in alphabetical order.
-4. A file from before 4.0.51 has the base colours `surface`, `background` and `raised`, now `subdued`, `neutral` and
+4. `hsv` and `color-space` are for the UI Theme Editor alone, which always writes them; the library leaves them alone, and
+   they may be missing (D-046). `hsv` has the same colours as `base` and `own`: Hue 0 to 359, Sat and Val 0 to 255, and the
+   alpha as a fourth number when the colour is partly see-through. An editor from before 4.0.53 leaves both out when it
+   saves.
+5. A file from before 4.0.51 has the base colours `surface`, `background` and `raised`, now `subdued`, `neutral` and
    `present`. It keeps its look: what follows another colour now gets the colour it had as its own (D-044).
-5. A file from before 4.0.52 has no `follow`. It keeps its look: a colour that showed the own colour of another row gets
+6. A file from before 4.0.52 has no `follow`. It keeps its look: a colour that showed the own colour of another row gets
    that colour as its own (D-045).
-6. Names the library does not know are left alone, so a file from a later version still loads. A damaged file or a wrong
+7. Names the library does not know are left alone, so a file from a later version still loads. A damaged file or a wrong
    value, such as a base colour in `follow` that does not exist or a gradient where none belongs, is refused with a message, and the theme on screen stays as it was.
 
 Two other formats are read, never written; the content of a file says which it is, not its name (D-043).
@@ -229,6 +261,7 @@ The editor is in `ui-theme-editor/`, a program of its own built from the library
 QWidget
 ├── ColourEditorWindow                 the colour editor, with Load and Save
 ├── FollowPicker (a QComboBox)          the dropdown with the base colour a colour follows
+├── ThemeFileDialog (a QFileDialog)    the Load and Save windows, with the choice HSV or RGB
 ├── PreviewPanel                       the content of the preview panel
 ├── RoundButton                        the round (i) "Details" button
 ├── RoleText                           a line of text in the colour of one role

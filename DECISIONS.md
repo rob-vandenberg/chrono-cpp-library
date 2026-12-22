@@ -47,3 +47,4 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 43. [D-043](decisions/D-043.md) UI theme files in JSON, and read from XML too
 44. [D-044](decisions/D-044.md) Seven shades and three gradients among the base colours
 45. [D-045](decisions/D-045.md) The follow colours are chosen in the UI Theme Editor and belong to the theme
+46. [D-046](decisions/D-046.md) The UI Theme Editor keeps Hue, Sat and Val

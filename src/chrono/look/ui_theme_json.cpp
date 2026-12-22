@@ -25,9 +25,10 @@
 #include <QJsonObject>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_json.cpp 4.0.52
+// ui_theme_json.cpp 4.0.53
 
 // --- Version history ----------------------------------------------------
+// v4.0.53: uiThemeJson: parts a program adds for itself (D-046)
 // v4.0.52: The section "follow" (D-045)
 // v3.1.50: New: UI themes in JSON, read and written (D-043)
 
@@ -81,7 +82,8 @@ std::optional<QList<UiThemeEntry>> readUiThemeJson(const QString& path, const QB
     return entries;
 }
 
-QByteArray uiThemeJson(const QByteArray& existing, const ColourTable& table, const QString& program, const QString& version)
+QByteArray uiThemeJson(const QByteArray& existing, const ColourTable& table, const QString& program, const QString& version,
+                       const QJsonObject& added)
 {
     QJsonObject bases;
     for (int i = 0; i < baseColourCount; ++i) {
@@ -111,6 +113,11 @@ QByteArray uiThemeJson(const QByteArray& existing, const ColourTable& table, con
                       {QStringLiteral("own"), own}};
     if (!group.isEmpty())
         theme.insert(QStringLiteral("group"), group);
+    // Reading leaves these parts alone; none takes the place of one of the theme's own.
+    for (auto part = added.begin(); part != added.end(); ++part) {
+        if (!theme.contains(part.key()))
+            theme.insert(part.key(), part.value());
+    }
     QJsonObject sections = QJsonDocument::fromJson(existing).object();
     sections.insert(QLatin1String(uiThemeSection), theme);
     return QJsonDocument(sections).toJson(QJsonDocument::Indented);
