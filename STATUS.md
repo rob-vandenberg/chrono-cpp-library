@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 4.0.68 is pushed: the sample main window of the UI Theme Editor keeps its width when its preview panel opens or closes.
+Version 4.0.69 is pushed: eight shades with new names: Shadow, Secluded, Subdued, Background, Neutral, Featured, Prominent and Highlight.
+UI theme files from before keep their look.
+Before it, 4.0.68: the sample main window of the UI Theme Editor keeps its width when its preview panel opens or closes.
 A Settings window closed on a page with an open preview panel no longer gets wider at each opening.
 Before it, 4.0.67: a new base colour, Success. The sample Settings window of the UI Theme Editor has a button for each
 message colour, and keeps its width when its preview panel opens or closes.

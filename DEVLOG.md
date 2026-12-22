@@ -128,3 +128,5 @@ Append-only: one entry per finished task.
     a base colour beside its roles (`giveBaseColour`), which "Clicked item" shows first. `CPreviewPanel::keepWindowWidth()` (D-059).
 70. 2026-12-22, 4.0.68: `keepWindowWidth()` in the sample main window (D-060). A Settings window closed on the page of an open panel grew by
     the panel's room at each opening; `WindowPlace::leaveOut()` keeps that room out of the size kept (D-061).
+71. 2026-12-22, 4.0.69: the eight shades (D-062). A file without `secluded` is read with the older names (`baseColourOfOlderFile`), its HSV
+    table too. Test files saved by 4.0.68 stand in `tests/ui-themes-4.0.68`.

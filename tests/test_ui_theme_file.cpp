@@ -27,9 +27,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_file.cpp 4.0.62
+// test_ui_theme_file.cpp 4.0.69
 
 // --- Version history ----------------------------------------------------
+// v4.0.69: Files of 4.0.68 keep their look; the eight shades (D-062)
 // v4.0.62: The nine colours of the Icon button, and files from before them (D-054)
 // v4.0.53: Parts a program adds for itself (D-046)
 // v4.0.52: The links of a theme (D-045); the look of files of 4.0.51
@@ -99,6 +100,17 @@ bool sameTable(const ColourTable& one, const ColourTable& other)
     return true;
 }
 
+// The table as a file from before 4.0.69 gives it: the inside of the radio buttons and checkboxes follows what they followed then (D-062).
+ColourTable withOlderLinks(ColourTable table)
+{
+    for (int i = 0; i < colourRoleCount; ++i) {
+        const auto role = static_cast<ColourRole>(i);
+        if (chrono::baseOf(role) == BaseColour::Subdued)
+            table.setFollowed(role, BaseColour::Secluded);
+    }
+    return table;
+}
+
 // The Icon button has nine roles in place of the two of the round button (D-054).
 constexpr int newRoles = 7;
 
@@ -154,6 +166,9 @@ private slots:
     void aDamagedOrWrongFileIsRefused();
     void theBottomOfAPressedButtonWinsWhereverItStands();
     void anOlderFileLooksTheSame_data();
+    void aFileOf4068KeepsItsLookAndItsLinks_data();
+    void aFileOf4068KeepsItsLookAndItsLinks();
+    void aNewFileKnowsNoOlderShades();
     void anOlderFileLooksTheSame();
     void anIconButtonOfAnOlderFileLooksTheSame();
     void theBuiltInThemesLookAsIn3150();
@@ -342,7 +357,7 @@ void TestUiThemeFile::theNewBackgroundsAreSavedAndRead()
     QVERIFY2(old.has_value(), qPrintable(problem));
     QCOMPARE(old->colour(ColourRole::FieldBackground), QColor(0x44, 0x55, 0x66));
     QVERIFY(!old->ownColour(ColourRole::ListRowBackground).isValid());
-    QCOMPARE(old->colour(ColourRole::ListRowBackground), old->base(BaseColour::Subdued));
+    QCOMPARE(old->colour(ColourRole::ListRowBackground), old->base(BaseColour::Secluded));
     QCOMPARE(old->colour(ColourRole::GroupBackground), old->colour(ColourRole::WindowBackground));
     QCOMPARE(old->colour(ColourRole::DisabledBorder), old->base(BaseColour::LineSoft));
 }
@@ -358,7 +373,7 @@ void TestUiThemeFile::aColourWithOpacityHasItsOpacityLast()
     QVERIFY2(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
     QVERIFY(holds(path, "own.icon_button_hover_background = #aabbcc80"));
     QVERIFY(holds(path, "base.accent = #12345640"));
-    QVERIFY(holds(path, "base.neutral = #202326"));
+    QVERIFY(holds(path, "base.background = #202326"));
     const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
     QVERIFY2(loaded.has_value(), qPrintable(problem));
     QCOMPARE(loaded->colour(ColourRole::IconButtonHoverBackground), QColor(0xaa, 0xbb, 0xcc, 0x80));
@@ -571,7 +586,10 @@ void TestUiThemeFile::aThemeIsTheSameInEveryFormat()
     for (int i = 0; i < colourRoleCount; ++i)
         wanted.setColour(static_cast<ColourRole>(i), QColor());
     wanted.setBase(BaseColour::Accent, QColor(0x12, 0x34, 0x56));
-    wanted.setBase(BaseColour::Neutral, QColor(0xe0, 0xe1, 0xe2));
+    // "neutral" of a file without Secluded, which is from before 4.0.69, and Subdued halfway to it.
+    wanted = withOlderLinks(wanted);
+    wanted.setBase(BaseColour::Background, QColor(0xe0, 0xe1, 0xe2));
+    wanted.setBase(BaseColour::Subdued, QColor(0xf0, 0xf0, 0xf1));
     wanted.setColour(ColourRole::FocusRing, QColor(0xff, 0, 0));
     // Its name from before 4.0.62, in all four formats.
     wanted.setColour(ColourRole::IconButtonHoverBackground, QColor(0xaa, 0xbb, 0xcc, 0x80));
@@ -648,6 +666,84 @@ void TestUiThemeFile::theBottomOfAPressedButtonWinsWhereverItStands()
     QCOMPARE(loaded->ownColour(ColourRole::ButtonPressedBottom), QColor(1, 2, 3));
 }
 
+void TestUiThemeFile::aFileOf4068KeepsItsLookAndItsLinks_data()
+{
+    QTest::addColumn<QString>("name");
+    for (const char* name : {"dark.json", "light.json", "links-and-own-colours.json"})
+        QTest::newRow(name) << QString::fromLatin1(name);
+}
+
+void TestUiThemeFile::aFileOf4068KeepsItsLookAndItsLinks()
+{
+    // Files 4.0.68 saved, and the colour every role had in it (looks.json) (D-062).
+    QFETCH(QString, name);
+    const QString folder = QFINDTESTDATA("ui-themes-4.0.68");
+    const QString path = folder + QLatin1Char('/') + name;
+    const QByteArray before = read(path);
+    const QJsonObject look = QJsonDocument::fromJson(read(folder + QStringLiteral("/looks.json"))).object().value(name).toObject();
+    QCOMPARE(look.size(), colourRoleCount);
+    QString problem;
+    const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
+    QVERIFY2(loaded.has_value(), qPrintable(problem));
+    const QHash<QString, QString> moved{{QStringLiteral("subdued"), QStringLiteral("secluded")},
+                                        {QStringLiteral("neutral"), QStringLiteral("background")},
+                                        {QStringLiteral("present"), QStringLiteral("neutral")},
+                                        {QStringLiteral("emphasized"), QStringLiteral("prominent")}};
+    const QJsonObject theme = savedTheme(path);
+    const QJsonObject follow = theme.value(QStringLiteral("follow")).toObject();
+    const QJsonObject own = theme.value(QStringLiteral("own")).toObject();
+    const QJsonObject bases = theme.value(QStringLiteral("base")).toObject();
+    for (int i = 0; i < colourRoleCount; ++i) {
+        const auto role = static_cast<ColourRole>(i);
+        const QString key = colourRoleKey(role);
+        QVERIFY2(uiThemeColourText(loaded->colour(role)) == look.value(key).toString(), qPrintable(key));
+        const QString link = follow.value(key).toString();
+        QCOMPARE(baseColourKey(loaded->followed(role)), moved.value(link, link));
+        // An own colour where it had one, and where it followed Emphasized.
+        QCOMPARE(loaded->ownColour(role).isValid(), own.contains(key) || link == QLatin1String("emphasized"));
+    }
+    for (auto base = bases.begin(); base != bases.end(); ++base) {
+        if (base.key() != QLatin1String("emphasized"))
+            QCOMPARE(uiThemeColourText(loaded->base(*chrono::baseColourFromKey(moved.value(base.key(), base.key())))), base.value().toString());
+    }
+    const QColor secluded = loaded->base(BaseColour::Secluded), subdued = loaded->base(BaseColour::Subdued), background = loaded->base(BaseColour::Background);
+    QVERIFY(std::abs(2 * subdued.red() - secluded.red() - background.red()) <= 1);
+    QVERIFY(std::abs(2 * subdued.green() - secluded.green() - background.green()) <= 1);
+    QVERIFY(std::abs(2 * subdued.blue() - secluded.blue() - background.blue()) <= 1);
+    // Opening changes nothing in the file. Saved, it has the new form and reads back the same.
+    QCOMPARE(read(path), before);
+    const QString saved = m_folder.filePath(QStringLiteral("saved-") + name);
+    QVERIFY2(saveUiTheme(saved, *loaded, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
+    const QStringList names = savedTheme(saved).value(QStringLiteral("base")).toObject().keys();
+    QCOMPARE(names.size(), baseColourCount);
+    QVERIFY(names.contains(QStringLiteral("secluded")) && !names.contains(QStringLiteral("present")) && !names.contains(QStringLiteral("emphasized")));
+    const std::optional<ColourTable> again = loadUiTheme(saved, &problem);
+    QVERIFY2(again.has_value(), qPrintable(problem));
+    QVERIFY(sameTable(*again, *loaded));
+}
+
+void TestUiThemeFile::aNewFileKnowsNoOlderShades()
+{
+    // Secluded among the base colours or the links makes a file a new one, whatever its version says: "neutral" is Neutral.
+    const QString path = m_folder.filePath(QStringLiteral("new-shades.json"));
+    QString problem;
+    for (const char* secluded : {R"("base": {"neutral": "#010203", "present": "#040506", "secluded": "#070809"})",
+                                 R"("base": {"neutral": "#010203"}, "follow": {"tab": "secluded"})"}) {
+        write(path, QByteArray(R"({"ui-theme": {"theme": "dark", "version": "4.0.68", )") + secluded + "}}");
+        const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
+        QVERIFY2(loaded.has_value(), qPrintable(problem));
+        QCOMPARE(loaded->base(BaseColour::Neutral), QColor(1, 2, 3));
+        QCOMPARE(loaded->base(BaseColour::Background), ColourTable::dark().base(BaseColour::Background));
+        QCOMPARE(loaded->followed(ColourRole::TickOnBackground), BaseColour::Subdued);
+        QVERIFY(!loaded->ownColour(ColourRole::SelectedFill).isValid());
+    }
+    for (const char* gone : {"present", "emphasized"}) {
+        write(path, QByteArray(R"({"ui-theme": {"theme": "dark", "base": {"secluded": "#070809"}, "follow": {"tab": ")") + gone + "\"}}}");
+        QVERIFY(!loadUiTheme(path, &problem).has_value());
+        QVERIFY2(problem.contains(QLatin1String(gone)), qPrintable(problem));
+    }
+}
+
 void TestUiThemeFile::anOlderFileLooksTheSame_data()
 {
     QTest::addColumn<QString>("folder");
@@ -683,13 +779,15 @@ void TestUiThemeFile::theBuiltInThemesLookAsIn3150()
         QCOMPARE(look.size(), colourRoleCount - newRoles);
         for (int i = 0; i < colourRoleCount; ++i) {
             const auto role = static_cast<ColourRole>(i);
-            QVERIFY2(uiThemeColourText(table.colour(role)) == lookOf(look, table, role), qPrintable(colourRoleKey(role)));
+            // The inside of the radio buttons and checkboxes has a shade of its own since 4.0.69 (D-062).
+            const QString wanted = table.followed(role) == BaseColour::Subdued ? uiThemeColourText(table.base(BaseColour::Subdued)) : lookOf(look, table, role);
+            QVERIFY2(uiThemeColourText(table.colour(role)) == wanted, qPrintable(colourRoleKey(role)));
         }
     }
     // Their files of 3.1.50 load as the themes themselves, with the same own colours.
     QString problem;
-    QVERIFY(sameTable(*loadUiTheme(QFINDTESTDATA("ui-themes-3.1.50/dark.json"), &problem), ColourTable::dark()));
-    QVERIFY(sameTable(*loadUiTheme(QFINDTESTDATA("ui-themes-3.1.50/light.json"), &problem), ColourTable::light()));
+    QVERIFY(sameTable(*loadUiTheme(QFINDTESTDATA("ui-themes-3.1.50/dark.json"), &problem), withOlderLinks(ColourTable::dark())));
+    QVERIFY(sameTable(*loadUiTheme(QFINDTESTDATA("ui-themes-3.1.50/light.json"), &problem), withOlderLinks(ColourTable::light())));
 }
 
 void TestUiThemeFile::anIconButtonOfAnOlderFileLooksTheSame()
@@ -727,7 +825,7 @@ void TestUiThemeFile::anIconButtonOfAnOlderFileLooksTheSame()
         QCOMPARE(loaded->followed(role), BaseColour::Accent);
     QCOMPARE(loaded->followed(IconButtonActiveBorder), BaseColour::Critical);
     for (const ColourRole role : {IconButtonBackground, IconButtonBorder, IconButtonActiveBackground})
-        QCOMPARE(loaded->followed(role), BaseColour::Subdued);
+        QCOMPARE(loaded->followed(role), BaseColour::Secluded);
     // A file of this version names the Icon button: its window says nothing about it.
     write(path, R"({"ui-theme": {"theme": "dark", "own": {"window_background": "#070809"}, "follow": {"icon_button_background": "neutral"}}})");
     loaded = loadUiTheme(path, &problem);
@@ -787,9 +885,9 @@ void TestUiThemeFile::aLinkLeftOutIsTheStandardOne()
         QVERIFY2(loaded.has_value(), qPrintable(problem));
         for (int i = 0; i < colourRoleCount; ++i) {
             const auto role = static_cast<ColourRole>(i);
-            QCOMPARE(loaded->followed(role), role == ColourRole::Tab         ? BaseColour::Present
+            QCOMPARE(loaded->followed(role), role == ColourRole::Tab         ? BaseColour::Neutral
                                                  : role == ColourRole::TextLink ? BaseColour::Critical
-                                                                                : chrono::baseOf(role));
+                                                                                : withOlderLinks(ColourTable::dark()).followed(role));
         }
         // A file with links is no older file: Group title has no colour of its own because Text has one.
         QVERIFY(!loaded->ownColour(ColourRole::GroupTitle).isValid());

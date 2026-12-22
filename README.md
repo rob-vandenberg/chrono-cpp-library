@@ -192,6 +192,22 @@ currency and the long date. Its Language list has the 13 languages of the Chrono
 fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
 library's translation, and the names of days and months) and kept for the next start.
 
+## Moving to library 4.0.69 (the eight shades)
+
+Library 4.0.69 gives the shades other names and adds one (D-062). The names of the roles do not change. **Two names stay and now mean
+another shade**, so the compiler does not point them out: change every line that names a shade, in this order.
+
+| Before 4.0.69 (`BaseColour::`) | From 4.0.69 (`BaseColour::`) |
+|---|---|
+| `Subdued` | `Secluded` |
+| `Neutral` | `Background` |
+| `Present` | `Neutral` |
+| `Emphasized` | gone; `SelectedFill` follows `Prominent` |
+
+New is `Subdued`, between `Secluded` and `Background`, for the inside of radio buttons and checkboxes. `Shadow`, `Featured`, `Prominent` and
+`Highlight` stay. The built-in themes keep their other colours, and older UI theme files keep their look. The table below has the names of
+library 4.0.51 to 4.0.68.
+
 ## Moving to library 4 (the shades)
 
 Library 4 renames three base colours and adds eight (D-044). The names of the roles do not change. A program that names
@@ -251,7 +267,7 @@ lines:
 | `Highlight` | `SelectionBackground` |
 | `HighlightedText` | `SelectionText` |
 | `Focus` | `FocusRing` |
-| `Button` | no role: `coloursOf(widget).base(BaseColour::Present)` (before library 4: `Raised`) |
+| `Button` | no role: `coloursOf(widget).base(BaseColour::Neutral)` (before 4.0.69: `Present`; before library 4: `Raised`) |
 | `ButtonTop`, `ButtonBottom`, `ButtonPressed`, `ButtonBorder`, `ButtonText` | the same; the bottom of a pressed button is `ButtonPressedBottom`, a disabled button is `ButtonDisabledTop`, `ButtonDisabledBottom` and `ButtonTextDisabled` (3.1.49) |
 | `Base` | `ListRowBackground` (a field: `FieldBackground`) |
 | `AlternateBase` | `FieldAlternateRow` |

@@ -116,9 +116,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 4.0.68
+// test_ui_theme_editor.cpp 4.0.69
 
 // --- Version history ----------------------------------------------------
+// v4.0.69: The eight shades, and files from before them (D-062)
 // v4.0.68: The sample main window keeps its width (D-060)
 // v4.0.67: Success, the five colour buttons, and the sample Settings window that keeps its width (D-059)
 // v4.0.66: The last dark and the last light theme (D-058)
@@ -336,6 +337,7 @@ private slots:
     void theSampleMainWindowKeepsItsWidth();
     void theColourButtonsShowTheMessageColours();
     void aThemeFileWithoutSuccessGetsTheGreen();
+    void aThemeFileWithTheOlderShadesKeepsItsLook();
     void theViewMenuBringsBackTheSampleWindows();
     void closingTheEditorClosesTheProgram();
     void changesNotSavedAreAskedAboutOnClosing();
@@ -1624,9 +1626,9 @@ void TestUiThemeEditor::theBaseColoursStandInSevenGroups()
         if (!label->text().startsWith(QLatin1Char('#')))
             names.append(label->text());
     }
-    QCOMPARE(names, QStringList({QStringLiteral("Shadow"), QStringLiteral("Subdued"), QStringLiteral("Neutral"),
-                                 QStringLiteral("Present"), QStringLiteral("Featured"), QStringLiteral("Prominent"),
-                                 QStringLiteral("Highlight"), QStringLiteral("Emphasized")}));
+    QCOMPARE(names, QStringList({QStringLiteral("Shadow"), QStringLiteral("Secluded"), QStringLiteral("Subdued"),
+                                 QStringLiteral("Background"), QStringLiteral("Neutral"), QStringLiteral("Featured"),
+                                 QStringLiteral("Prominent"), QStringLiteral("Highlight")}));
     QCOMPARE(first->findChildren<QPushButton*>().size(), 8);
     QGroupBox* gradients = editor.findChildren<QGroupBox*>().at(1);
     QStringList gradientNames;
@@ -1997,7 +1999,7 @@ void TestUiThemeEditor::theButtonsHaveNoBackgroundOfTheirOwn()
     old.close();
     const std::optional<ColourTable> loaded = chrono::loadUiTheme(file, &problem);
     QVERIFY2(loaded.has_value(), qPrintable(problem));
-    QCOMPARE(loaded->palette().color(QPalette::Button), loaded->base(BaseColour::Present));
+    QCOMPARE(loaded->palette().color(QPalette::Button), loaded->base(BaseColour::Neutral));
 }
 
 void TestUiThemeEditor::aDisabledIconIsItsShapeInTheDisabledTextColour()
@@ -2607,7 +2609,7 @@ void TestUiThemeEditor::theMainMenuAndMenusHaveFourRows()
     using enum ColourRole;
     const std::tuple<ColourRole, QString, QString> rows[] = {
         {TooltipText, QStringLiteral("Tooltip (TooltipText, TooltipBackground)"), QString()},
-        {MenuBarText, QStringLiteral("Main menu (MenuBarText, MenuBarBackground)"), QStringLiteral("Text, Present")},
+        {MenuBarText, QStringLiteral("Main menu (MenuBarText, MenuBarBackground)"), QStringLiteral("Text, Neutral")},
         {MenuBarTextDisabled, QStringLiteral("Main menu disabled (MenuBarTextDisabled)"), QStringLiteral("Text disabled")},
         {MenuText, QStringLiteral("Menu dropdown (MenuText, MenuBackground)"), QString()},
         {MenuTextDisabled, QStringLiteral("Menu dropdown disabled (MenuTextDisabled)"), QStringLiteral("Text disabled")},
@@ -3442,7 +3444,7 @@ void TestUiThemeEditor::theGroupBackgroundSaysItFollowsTheWindowBackground()
 {
     ColourEditorWindow editor(true);
     editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::GroupBackground));
-    QCOMPARE(followsText(editor.roleLabel(ColourRole::GroupBackground)), QStringLiteral("Neutral, Line soft"));
+    QCOMPARE(followsText(editor.roleLabel(ColourRole::GroupBackground)), QStringLiteral("Background, Line soft"));
     // The new rows and the renamed ones, each with its code name.
     QCOMPARE(roleName(ColourRole::FieldBackground), QStringLiteral("Field background"));
     QCOMPARE(roleName(ColourRole::FieldAlternateRow), QStringLiteral("List row alternate"));
@@ -3806,7 +3808,7 @@ void TestUiThemeEditor::theNewRowsSayWhatTheyFollow()
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
     const std::pair<ColourRole, QString> rows[] = {
         {GroupTitle, QStringLiteral("Text")},
-        {GroupBackground, QStringLiteral("Neutral, Line soft")},
+        {GroupBackground, QStringLiteral("Background, Line soft")},
         {MessageDanger, QStringLiteral("Critical")},
         {ButtonTextDisabled, QStringLiteral("Text disabled, Gradient disabled, Line soft")},
     };
@@ -4859,23 +4861,23 @@ void TestUiThemeEditor::aFollowColourIsChosenInItsRow()
     editor.findChild<QListWidget*>()->setCurrentRow(groupOf(GroupBackground));
     QCoreApplication::processEvents();
     const auto picker = [&editor](ColourRole role, int which) { return pickersBeside(editor.roleLabel(role)).at(which); };
-    QCOMPARE(picker(GroupBackground, 0)->currentText(), QStringLiteral("Neutral"));
+    QCOMPARE(picker(GroupBackground, 0)->currentText(), QStringLiteral("Background"));
     // Chosen: every program window is told at once, and nothing but this link changes.
     ColourTable expected = ColourTable::dark();
-    expected.setFollowed(GroupBackground, BaseColour::Present);
+    expected.setFollowed(GroupBackground, BaseColour::Neutral);
     QTest::keyClick(picker(GroupBackground, 0), Qt::Key_Down);
     QVERIFY(shown == expected);
-    QCOMPARE(shown.colour(GroupBackground), shown.base(BaseColour::Present));
+    QCOMPARE(shown.colour(GroupBackground), shown.base(BaseColour::Neutral));
     QVERIFY(editor.hasUnsavedChanges());
     // A heading is stepped over.
-    for (int i = 0; i < 5; ++i)
+    for (int i = 0; i < 4; ++i)
         QTest::keyClick(picker(GroupBackground, 0), Qt::Key_Down);
     QCOMPARE(picker(GroupBackground, 0)->currentText(), QStringLiteral("Line soft"));
     // Each choice is one step of Undo.
-    for (int i = 0; i < 5; ++i)
+    for (int i = 0; i < 4; ++i)
         press(editor, Qt::Key_Z, Qt::ControlModifier);
     QVERIFY(editor.colours() == expected);
-    QCOMPARE(picker(GroupBackground, 0)->currentText(), QStringLiteral("Present"));
+    QCOMPARE(picker(GroupBackground, 0)->currentText(), QStringLiteral("Neutral"));
     press(editor, Qt::Key_Z, Qt::ControlModifier);
     QVERIFY(editor.colours() == ColourTable::dark());
     QVERIFY(!editor.hasUnsavedChanges());
@@ -5173,7 +5175,7 @@ void TestUiThemeEditor::workingWithRgbIsAsBefore()
 
 void TestUiThemeEditor::theTableChosenAtLoadCounts()
 {
-    // Two tables that disagree.
+    // Two tables that disagree, in a file from before 4.0.69: "neutral" is Background and "present" Neutral.
     const QString path = m_folder.filePath(QStringLiteral("two-tables.json"));
     const QJsonObject theme{
         {QStringLiteral("theme"), QStringLiteral("dark")},
@@ -5185,12 +5187,12 @@ void TestUiThemeEditor::theTableChosenAtLoadCounts()
     QString problem;
     ColourEditorWindow editor(true);
     QVERIFY2(editor.load(path, &problem, ColourSpace::Rgb), qPrintable(problem));
-    QCOMPARE(editor.colours().base(BaseColour::Neutral), QColor(0x1a, 0x1c, 0x1f));
+    QCOMPARE(editor.colours().base(BaseColour::Background), QColor(0x1a, 0x1c, 0x1f));
     QVERIFY(editor.colours().ownColour(ColourRole::FocusRing).isValid() && !editor.colours().ownColour(ColourRole::Tab).isValid());
     QVERIFY2(editor.load(path, &problem, ColourSpace::Hsv), qPrintable(problem));
-    QCOMPARE(editor.colours().base(BaseColour::Neutral), QColor(QColor::fromHsv(100, 200, 50).rgb()));
+    QCOMPARE(editor.colours().base(BaseColour::Background), QColor(QColor::fromHsv(100, 200, 50).rgb()));
     // Left out of the HSV table: from RGB.
-    QCOMPARE(editor.colours().base(BaseColour::Present), QColor(0x22, 0x24, 0x27));
+    QCOMPARE(editor.colours().base(BaseColour::Neutral), QColor(0x22, 0x24, 0x27));
     QVERIFY(!editor.colours().ownColour(ColourRole::FocusRing).isValid());
     QCOMPARE(editor.colours().ownColour(ColourRole::Tab), QColor(0, 0, 0, 9));
     // A wrong number is refused with HSV chosen, and does not matter with RGB.
@@ -5224,7 +5226,7 @@ void TestUiThemeEditor::anOlderHsvTableKeepsTheIconButton()
     QCOMPARE(colours.ownColour(IconButtonActiveBorder), QColor(QColor::fromHsv(10, 20, 30).rgb()));
     for (const ColourRole role : {IconButtonBackground, IconButtonBorder, IconButtonActiveBackground}) {
         QCOMPARE(colours.ownColour(role), QColor(QColor::fromHsv(30, 40, 50).rgb()));
-        QCOMPARE(colours.followed(role), BaseColour::Subdued);
+        QCOMPARE(colours.followed(role), BaseColour::Secluded);
     }
 }
 
@@ -6771,6 +6773,75 @@ void TestUiThemeEditor::aThemeFileWithoutSuccessGetsTheGreen()
             QFile after(saved);
             QVERIFY(after.open(QIODevice::ReadOnly));
             QCOMPARE(after.readAll().count("\"success\""), 2);
+        }
+    }
+}
+
+void TestUiThemeEditor::aThemeFileWithTheOlderShadesKeepsItsLook()
+{
+    // Saved by 4.0.68, with HSV numbers that do not follow from the RGB colours (D-062).
+    const QString folder = QFINDTESTDATA("../tests/ui-themes-4.0.68");
+    const QString name = QStringLiteral("links-and-own-colours.json");
+    const QString path = folder + QLatin1Char('/') + name;
+    const auto objectOf = [](const QString& file) {
+        QFile open(file);
+        return open.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(open.readAll()).object() : QJsonObject();
+    };
+    const QJsonObject look = objectOf(folder + QStringLiteral("/looks.json")).value(name).toObject();
+    const QJsonObject before = themeIn(path);
+    const QJsonObject numbers = before.value(QStringLiteral("hsv")).toObject();
+    const QJsonObject numbersOfBases = numbers.value(QStringLiteral("base")).toObject();
+    const QHash<QString, QString> moved{{QStringLiteral("subdued"), QStringLiteral("secluded")},
+                                        {QStringLiteral("neutral"), QStringLiteral("background")},
+                                        {QStringLiteral("present"), QStringLiteral("neutral")}};
+    QString problem;
+    for (const ColourSpace space : {ColourSpace::Hsv, ColourSpace::Rgb}) {
+        ColourEditorWindow editor(true);
+        QVERIFY2(editor.load(path, &problem, space), qPrintable(problem));
+        QVERIFY(!editor.hasUnsavedChanges());
+        for (int i = 0; i < chrono::colourRoleCount; ++i) {
+            const auto role = static_cast<ColourRole>(i);
+            const QString key = chrono::colourRoleKey(role);
+            QVERIFY2(chrono::uiThemeColourText(editor.colours().colour(role)) == look.value(key).toString(), qPrintable(key));
+        }
+        QCOMPARE(themeIn(path), before);
+        // Saved in the new form, in the RGB and the HSV table, each number as it was.
+        const QString saved = m_folder.filePath(QStringLiteral("shades-saved.json"));
+        QVERIFY(editor.save(saved, &problem, space));
+        const QJsonObject after = themeIn(saved);
+        const QJsonObject savedBases = after.value(QStringLiteral("hsv")).toObject().value(QStringLiteral("base")).toObject();
+        QCOMPARE(savedBases.size(), chrono::baseColourCount);
+        QCOMPARE(savedBases.keys(), after.value(QStringLiteral("base")).toObject().keys());
+        for (auto number = numbersOfBases.begin(); number != numbersOfBases.end(); ++number) {
+            if (number.key() != QLatin1String("emphasized"))
+                QCOMPARE(savedBases.value(moved.value(number.key(), number.key())), number.value());
+        }
+        // What followed Emphasized has its numbers; the other own colours are as they were.
+        QJsonObject own = numbers.value(QStringLiteral("own")).toObject();
+        own.insert(QStringLiteral("window_background"), numbersOfBases.value(QStringLiteral("emphasized")));
+        QCOMPARE(after.value(QStringLiteral("hsv")).toObject().value(QStringLiteral("own")).toObject(), own);
+        ColourEditorWindow again(true);
+        QVERIFY2(again.load(saved, &problem, space), qPrintable(problem));
+        QVERIFY(again.colours() == editor.colours());
+    }
+    if (const QString pictures = qEnvironmentVariable("CHRONO_TEST_PICTURES"); !pictures.isEmpty()) {
+        for (const bool dark : {true, false}) {
+            const QString kind = dark ? QStringLiteral("dark") : QStringLiteral("light");
+            ColourEditorWindow editor(dark);
+            chrono::giveOwnColours(&editor, dark ? ColourTable::dark() : ColourTable::light());
+            editor.resize(editorFirstSize);
+            editor.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&editor));
+            editor.findChild<QListWidget*>()->setCurrentRow(0);
+            QTest::qWait(30);
+            editor.grab().save(pictures + QStringLiteral("/shades-%1.png").arg(kind));
+            editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::TickOnBackground));
+            QTest::qWait(30);
+            FollowPicker* picker = pickersBeside(editor.roleLabel(ColourRole::TickOnBackground)).at(1);
+            picker->showPopup();
+            QTest::qWait(50);
+            picker->view()->window()->grab().save(pictures + QStringLiteral("/dropdown-%1.png").arg(kind));
+            picker->hidePopup();
         }
     }
 }

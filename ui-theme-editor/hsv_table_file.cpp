@@ -21,14 +21,16 @@
 #include "chrono/look/ui_theme_file.h"
 
 #include <QFile>
+#include <QHash>
 #include <QJsonDocument>
 
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// hsv_table_file.cpp 4.0.62
+// hsv_table_file.cpp 4.0.69
 
 // --- Version history ----------------------------------------------------
+// v4.0.69: Files from before 4.0.69 keep their look, and the HSV numbers of their shades (D-062)
 // v4.0.62: A file from before the Icon button keeps its look, in Hue, Sat and Val too (D-054)
 // v4.0.53: Initial release: the HSV table and the color space in a UI theme file (D-046)
 
@@ -70,7 +72,8 @@ ThemeFileSpaces spacesOf(const QString& path)
 
 bool readHsvTable(const QString& path, ColourSpace chosen, EditedTheme& theme, QString* problem)
 {
-    const QJsonValue part = themeIn(path).value(hsvPart);
+    const QJsonObject file = themeIn(path);
+    const QJsonValue part = file.value(hsvPart);
     if (!part.isObject())
         return true;
     const QJsonObject bases = part.toObject().value(QLatin1String("base")).toObject();
@@ -81,20 +84,55 @@ bool readHsvTable(const QString& path, ColourSpace chosen, EditedTheme& theme, Q
                        .arg(path, QLatin1String(kind), name, value.toVariant().toString());
         return false;
     };
+    // The shades of a file from before 4.0.69 had other names; Emphasized is the own colour now of what followed it (D-062).
+    const QJsonObject follow = file.value(QLatin1String("follow")).toObject();
+    QStringList names = file.value(QLatin1String("base")).toObject().keys();
+    for (const QJsonValue& link : follow)
+        names.append(link.toString());
+    const bool isOlder = chrono::hasOlderShades(names);
+    const QLatin1String emphasizedName(chrono::emphasizedName);
+    std::optional<HsvColour> emphasized;
+    QList<ColourRole> followedEmphasized;
+    if (isOlder) {
+        for (int i = 0; i < chrono::colourRoleCount; ++i) {
+            const auto role = static_cast<ColourRole>(i);
+            const QString name = chrono::colourRoleKey(role);
+            const bool isStandard = role == ColourRole::SelectedFill && !follow.contains(name);
+            if ((isStandard || follow.value(name).toString() == emphasizedName) && theme.ownColour(role).isValid() && !own.contains(name))
+                followedEmphasized.append(role);
+        }
+    }
     for (auto entry = bases.begin(); entry != bases.end(); ++entry) {
-        const std::optional<BaseColour> base = chrono::baseColourFromKey(entry.key());
-        if (!base)
+        const bool isEmphasized = isOlder && entry.key() == emphasizedName;
+        const std::optional<BaseColour> base = isOlder ? chrono::baseColourOfOlderFile(entry.key()) : chrono::baseColourFromKey(entry.key());
+        if (!base && !isEmphasized)
             continue;
         const std::optional<HsvColour> colour = HsvColour::fromText(entry.value().toString());
         if (!colour && isChosen)
             return wrong("base", entry.key(), entry.value());
+        if (isEmphasized) {
+            emphasized = colour;
+            continue;
+        }
         if (colour && (isChosen || colour->colour() == theme.base(*base)))
             theme.setBase(*base, *colour);
+    }
+    if (isChosen && isOlder)
+        theme.setBase(BaseColour::Subdued, HsvColour::of(chrono::subduedOfOlderFile(theme)));
+    // Without its numbers: those of the colour it has.
+    QHash<ColourRole, HsvColour> emphasizedOf;
+    for (const ColourRole role : std::as_const(followedEmphasized)) {
+        if (emphasized && (isChosen || emphasized->colour() == theme.ownColour(role)))
+            emphasizedOf.insert(role, *emphasized);
+        else
+            emphasizedOf.insert(role, theme.roleHsv(role));
     }
     if (isChosen) {
         for (int i = 0; i < chrono::colourRoleCount; ++i)
             theme.clearColour(static_cast<ColourRole>(i));
     }
+    for (auto role = emphasizedOf.begin(); role != emphasizedOf.end(); ++role)
+        theme.setColour(role.key(), role.value());
     for (auto entry = own.begin(); entry != own.end(); ++entry) {
         const QList<ColourRole> roles = chrono::rolesNamed(entry.key());
         if (roles.isEmpty())
@@ -108,7 +146,7 @@ bool readHsvTable(const QString& path, ColourSpace chosen, EditedTheme& theme, Q
         }
     }
     // A file from before 4.0.62 names no Icon button in its links, of which it names every one (D-054).
-    const QStringList links = themeIn(path).value(QLatin1String("follow")).toObject().keys();
+    const QStringList links = follow.keys();
     if (std::none_of(links.begin(), links.end(), chrono::isIconButtonName) && theme.ownColour(ColourRole::WindowBackground).isValid()) {
         for (const ColourRole role : chrono::rolesThatShowedTheWindow)
             theme.setColour(role, theme.roleHsv(ColourRole::WindowBackground));

@@ -26,9 +26,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.h 4.0.62
+// ui_theme_file.h 4.0.69
 
 // --- Version history ----------------------------------------------------
+// v4.0.69: Files from before 4.0.69: the older names of the shades (D-062)
 // v4.0.62: The names of an Icon button, and what a file from before them gives to it (D-054)
 // v4.0.53: saveUiTheme: parts a program adds for itself (D-046)
 // v3.1.50: Saved as JSON; read as JSON, XML and the older files (D-043)
@@ -65,6 +66,18 @@ inline constexpr const char* uiThemeSection = "ui-theme";
 // The roles a name in a UI theme file gives its colour or its link to: the role of that name; for a name from before 4.0.62 those
 // that show it now (D-054); none for a name this version does not know.
 QList<ColourRole> rolesNamed(const QString& name);
+
+// Whether a file is from before 4.0.69, whose shades had other names (D-062). `names`: those of its base colours, and those its links
+// name. A file of 4.0.69 or later has Secluded.
+bool hasOlderShades(const QStringList& names);
+
+// The base colour a name of such a file is now: "subdued" is Secluded, "neutral" Background and "present" Neutral; so are the names from
+// before 4.0.51. Nothing for "emphasized", which has no place any more, and for an unknown name.
+inline constexpr const char* emphasizedName = "emphasized";
+std::optional<BaseColour> baseColourOfOlderFile(const QString& name);
+
+// The new shade Subdued in such a file: the middle between its Secluded and its Background.
+QColor subduedOfOlderFile(const ColourTable& table);
 
 // Whether `name` is one of the names of an Icon button, new in 4.0.62.
 bool isIconButtonName(const QString& name);

@@ -28,9 +28,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// colour_table.h 4.0.67
+// colour_table.h 4.0.69
 
 // --- Version history ----------------------------------------------------
+// v4.0.69: The shades Secluded, Subdued, Background and Neutral, in place of Subdued, Neutral and Present; no Emphasized (D-062)
 // v4.0.67: The base colour Success (D-059)
 // v4.0.62: Nine colours of an Icon button in place of the circle's background and border (D-054)
 // v4.0.52: Every theme has its own links from the roles to the base colours: followed, setFollowed, canFollow; no role
@@ -66,13 +67,13 @@ enum class BaseColour {
     // The darkest colour, no shade
     Shadow,
     // The shades of the backgrounds, from the least to the most attention
+    Secluded,
     Subdued,
+    Background,
     Neutral,
-    Present,
     Featured,
     Prominent,
     Highlight,
-    Emphasized,
     // The gradients, only for what has a gradient: buttons and column headers
     GradientTop,
     GradientBottom,
@@ -238,7 +239,8 @@ BaseColour baseOf(ColourRole role);
 // else: its top a top, its bottom a bottom (D-044).
 bool canFollow(ColourRole role, BaseColour base);
 
-// The names in a UI theme file: "text_muted", "window_separator". Nothing for a name that is none of them.
+// The names in a UI theme file: "text_muted", "window_separator". Nothing for a name that is none of them. For the shades of a file from
+// before 4.0.69: baseColourOfOlderFile (ui_theme_file.h).
 QString baseColourKey(BaseColour base);
 std::optional<BaseColour> baseColourFromKey(const QString& key);
 QString colourRoleKey(ColourRole role);

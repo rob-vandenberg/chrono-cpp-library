@@ -21,9 +21,10 @@
 #include "role_layout.h"
 
 // --- Version ------------------------------------------------------------
-// colour_names.cpp 4.0.67
+// colour_names.cpp 4.0.69
 
 // --- Version history ----------------------------------------------------
+// v4.0.69: The eight shades of D-062
 // v4.0.67: The base colour Success, between Question and Warning (D-059)
 // v4.0.62: The Icon button in place of the round button (D-054)
 // v4.0.52: baseRowName; followedName is gone (D-045)
@@ -239,13 +240,13 @@ QString baseColourName(BaseColour base)
 {
     switch (base) {
     case BaseColour::Shadow: return QStringLiteral("Shadow");
+    case BaseColour::Secluded: return QStringLiteral("Secluded");
     case BaseColour::Subdued: return QStringLiteral("Subdued");
+    case BaseColour::Background: return QStringLiteral("Background");
     case BaseColour::Neutral: return QStringLiteral("Neutral");
-    case BaseColour::Present: return QStringLiteral("Present");
     case BaseColour::Featured: return QStringLiteral("Featured");
     case BaseColour::Prominent: return QStringLiteral("Prominent");
     case BaseColour::Highlight: return QStringLiteral("Highlight");
-    case BaseColour::Emphasized: return QStringLiteral("Emphasized");
     case BaseColour::GradientTop: return QStringLiteral("Gradient top");
     case BaseColour::GradientBottom: return QStringLiteral("Gradient bottom");
     case BaseColour::GradientPressedTop: return QStringLiteral("Gradient pressed top");
@@ -274,8 +275,8 @@ QList<BaseGroup> baseGroups()
 {
     return {
         {QStringLiteral("Shades"),
-         {BaseColour::Shadow, BaseColour::Subdued, BaseColour::Neutral, BaseColour::Present, BaseColour::Featured,
-          BaseColour::Prominent, BaseColour::Highlight, BaseColour::Emphasized}},
+         {BaseColour::Shadow, BaseColour::Secluded, BaseColour::Subdued, BaseColour::Background, BaseColour::Neutral,
+          BaseColour::Featured, BaseColour::Prominent, BaseColour::Highlight}},
         {QStringLiteral("Gradients"),
          {BaseColour::GradientTop, BaseColour::GradientPressedTop, BaseColour::GradientDisabledTop}},
         {QStringLiteral("Lines"), {BaseColour::LineSoft, BaseColour::Line, BaseColour::LineStrong}},

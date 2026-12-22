@@ -22,9 +22,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 4.0.67
+// colour_table.cpp 4.0.69
 
 // --- Version history ----------------------------------------------------
+// v4.0.69: The shades Secluded, Subdued, Background and Neutral; no Emphasized (D-062)
 // v4.0.67: The base colour Success (D-059)
 // v4.0.62: Nine colours of an Icon button in place of the circle's background and border (D-054)
 // v4.0.52: followed, setFollowed and canFollow; roleFollowed is gone (D-045)
@@ -61,13 +62,13 @@ namespace {
 // The names of the base colours and the roles in a UI theme file, in the order of their enums.
 constexpr std::array<const char*, baseColourCount> baseKeys{
     "shadow",
+    "secluded",
     "subdued",
+    "background",
     "neutral",
-    "present",
     "featured",
     "prominent",
     "highlight",
-    "emphasized",
     "gradient_top",
     "gradient_bottom",
     "gradient_pressed_top",
@@ -204,19 +205,19 @@ constexpr std::array<const char*, colourRoleCount> roleKeys{
 
 // The base colour each role follows, in the order of its enum; the same in every theme.
 constexpr std::array<BaseColour, colourRoleCount> roleBases{
-    BaseColour::Neutral,
-    BaseColour::Neutral,
-    BaseColour::Neutral,
+    BaseColour::Background,
+    BaseColour::Background,
+    BaseColour::Background,
     BaseColour::LineSoft,
-    BaseColour::Neutral,
-    BaseColour::TextMuted,
-    BaseColour::Present,
+    BaseColour::Background,
     BaseColour::TextMuted,
     BaseColour::Neutral,
-    BaseColour::Present,
+    BaseColour::TextMuted,
+    BaseColour::Background,
+    BaseColour::Neutral,
     BaseColour::Featured,
     BaseColour::Text,
-    BaseColour::Neutral,
+    BaseColour::Background,
     BaseColour::LineSoft,
     BaseColour::Text,
     BaseColour::Text,
@@ -241,21 +242,21 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::Text,
     BaseColour::TextDisabled,
     BaseColour::Text,
-    BaseColour::Neutral,
-    BaseColour::Neutral,
+    BaseColour::Background,
+    BaseColour::Background,
     BaseColour::Text,
-    BaseColour::Neutral,
+    BaseColour::Background,
     BaseColour::Line,
     BaseColour::Text,
-    BaseColour::Present,
-    BaseColour::Present,
-    BaseColour::Subdued,
-    BaseColour::Subdued,
-    BaseColour::Subdued,
+    BaseColour::Neutral,
+    BaseColour::Neutral,
+    BaseColour::Secluded,
+    BaseColour::Secluded,
+    BaseColour::Secluded,
     BaseColour::Line,
     BaseColour::Line,
     BaseColour::Prominent,
-    BaseColour::Emphasized,
+    BaseColour::Prominent,
     BaseColour::Highlight,
     BaseColour::Text,
     BaseColour::GradientTop,
@@ -264,15 +265,15 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::GradientTop,
     BaseColour::GradientBottom,
     BaseColour::Line,
-    BaseColour::Present,
+    BaseColour::Neutral,
     BaseColour::Text,
     BaseColour::Text,
-    BaseColour::Present,
+    BaseColour::Neutral,
     BaseColour::TextDisabled,
     BaseColour::Text,
-    BaseColour::Present,
+    BaseColour::Neutral,
     BaseColour::TextDisabled,
-    BaseColour::Subdued,
+    BaseColour::Secluded,
     BaseColour::Line,
     BaseColour::Accent,
     BaseColour::Line,
@@ -393,15 +394,9 @@ std::optional<BaseColour> baseColourFromKey(const QString& key)
         if (key == QLatin1String(baseKeys.at(i)))
             return static_cast<BaseColour>(i);
     }
-    // The names in older files.
+    // The name in older files.
     if (key == QLatin1String("danger"))
         return BaseColour::Critical;
-    if (key == QLatin1String("surface"))
-        return BaseColour::Subdued;
-    if (key == QLatin1String("background"))
-        return BaseColour::Neutral;
-    if (key == QLatin1String("raised"))
-        return BaseColour::Present;
     return std::nullopt;
 }
 
@@ -533,13 +528,13 @@ QPalette ColourTable::palette() const
     for (const auto& [paletteRole, role] : roles)
         palette.setColor(paletteRole, colour(role));
     // Qt's own button colour: no role, for nothing the library draws uses it; from the base colour of menus and tabs.
-    palette.setColor(QPalette::Button, base(BaseColour::Present));
+    palette.setColor(QPalette::Button, base(BaseColour::Neutral));
     // Qt's 3D edges, from the base colours.
     const std::pair<QPalette::ColorRole, BaseColour> edges[] = {
         {QPalette::Light, BaseColour::LineSoft},
         {QPalette::Midlight, BaseColour::LineSoft},
-        {QPalette::Mid, BaseColour::Neutral},
-        {QPalette::Dark, BaseColour::Subdued},
+        {QPalette::Mid, BaseColour::Background},
+        {QPalette::Dark, BaseColour::Secluded},
         {QPalette::Shadow, BaseColour::Shadow},
     };
     for (const auto& [paletteRole, edge] : edges)

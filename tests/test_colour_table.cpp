@@ -23,9 +23,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_colour_table.cpp 4.0.67
+// test_colour_table.cpp 4.0.69
 
 // --- Version history ----------------------------------------------------
+// v4.0.69: The eight shades of D-062
 // v4.0.67: The base colour Success (D-059)
 // v4.0.52: A theme has links of its own; no role follows another role (D-045)
 // v4.0.51: The shades and gradients; only buttons and column headers follow a gradient (D-044)
@@ -82,7 +83,7 @@ private slots:
     void aProgramAddsItsOwnGroupOfRoles();
     void thePaletteTakesItsEdgesFromTheBaseColours();
     void onlyButtonsAndHeadersFollowAGradient();
-    void theOldNamesOfTheShadesAreRead();
+    void theEightShades();
     void aThemeHasLinksOfItsOwn();
     void theMessageColoursStartAsLinkAndAccent();
     void aSelectedRowStartsGreyInItsOwnColours();
@@ -117,11 +118,11 @@ void TestColourTable::theFourBackgroundsStartDifferent()
         seen.insert(table.colour(role).rgb());
     }
     QCOMPARE(seen.size(), four.size());
-    QCOMPARE(baseOf(ColourRole::FieldBackground), BaseColour::Subdued);
-    QCOMPARE(baseOf(ColourRole::ListRowBackground), BaseColour::Subdued);
-    QCOMPARE(baseOf(ColourRole::SidebarBackground), BaseColour::Neutral);
-    QCOMPARE(baseOf(ColourRole::PreviewBackground), BaseColour::Neutral);
-    QCOMPARE(baseOf(ColourRole::MenuBarBackground), BaseColour::Present);
+    QCOMPARE(baseOf(ColourRole::FieldBackground), BaseColour::Secluded);
+    QCOMPARE(baseOf(ColourRole::ListRowBackground), BaseColour::Secluded);
+    QCOMPARE(baseOf(ColourRole::SidebarBackground), BaseColour::Background);
+    QCOMPARE(baseOf(ColourRole::PreviewBackground), BaseColour::Background);
+    QCOMPARE(baseOf(ColourRole::MenuBarBackground), BaseColour::Neutral);
     // The disabled border starts softer than the border of an enabled button (D-026).
     QCOMPARE(baseOf(ColourRole::DisabledBorder), BaseColour::LineSoft);
     QCOMPARE(baseOf(ColourRole::ButtonBorder), BaseColour::Line);
@@ -132,12 +133,12 @@ void TestColourTable::theFourBackgroundsStartDifferent()
 
 void TestColourTable::theGroupBackgroundFollowsTheWindowBackground()
 {
-    // Both follow Neutral. An own colour of the window is the window's alone (D-045).
+    // Both follow Background. An own colour of the window is the window's alone (D-045).
     ColourTable table = ColourTable::dark();
     QCOMPARE(baseOf(ColourRole::GroupBackground), baseOf(ColourRole::WindowBackground));
     QCOMPARE(table.colour(ColourRole::GroupBackground), table.colour(ColourRole::WindowBackground));
     table.setColour(ColourRole::WindowBackground, unusual);
-    QCOMPARE(table.colour(ColourRole::GroupBackground), table.base(BaseColour::Neutral));
+    QCOMPARE(table.colour(ColourRole::GroupBackground), table.base(BaseColour::Background));
 }
 
 void TestColourTable::theRolesFollowTheBasesOfTheirKind()
@@ -161,15 +162,15 @@ void TestColourTable::theRolesFollowTheBasesOfTheirKind()
     }
     QCOMPARE(baseOf(ColourRole::WindowSeparator), BaseColour::LineSoft);
     QCOMPARE(baseOf(ColourRole::FrameLight), BaseColour::LineSoft);
-    QCOMPARE(baseOf(ColourRole::Tab), BaseColour::Present);
+    QCOMPARE(baseOf(ColourRole::Tab), BaseColour::Neutral);
     QCOMPARE(baseOf(ColourRole::SelectedTab), BaseColour::Featured);
     QCOMPARE(baseOf(ColourRole::GroupRowBackground), BaseColour::Prominent);
     QCOMPARE(baseOf(ColourRole::HoverFill), BaseColour::Highlight);
-    QCOMPARE(baseOf(ColourRole::SelectedFill), BaseColour::Emphasized);
+    QCOMPARE(baseOf(ColourRole::SelectedFill), BaseColour::Prominent);
     QCOMPARE(baseOf(ColourRole::FieldAlternateRow), baseOf(ColourRole::ListRowBackground));
     QCOMPARE(baseOf(ColourRole::ListBorder), BaseColour::Line);
     QCOMPARE(baseOf(ColourRole::FrameDark), BaseColour::Shadow);
-    QCOMPARE(baseOf(ColourRole::PreviewTab), BaseColour::Present);
+    QCOMPARE(baseOf(ColourRole::PreviewTab), BaseColour::Neutral);
     QCOMPARE(baseOf(ColourRole::SliderHandle), BaseColour::Featured);
     QCOMPARE(baseOf(ColourRole::KeyFree), BaseColour::Warning);
     // Unticked, the header is the gradient of the base colours.
@@ -435,9 +436,9 @@ void TestColourTable::thePaletteTakesItsEdgesFromTheBaseColours()
     for (const ColourTable& table : {ColourTable::dark(), ColourTable::light()}) {
         const QPalette palette = table.palette();
         QCOMPARE(palette.color(QPalette::Shadow), table.base(BaseColour::Shadow));
-        QCOMPARE(palette.color(QPalette::Dark), table.base(BaseColour::Subdued));
-        QCOMPARE(palette.color(QPalette::Mid), table.base(BaseColour::Neutral));
-        QCOMPARE(palette.color(QPalette::Button), table.base(BaseColour::Present));
+        QCOMPARE(palette.color(QPalette::Dark), table.base(BaseColour::Secluded));
+        QCOMPARE(palette.color(QPalette::Mid), table.base(BaseColour::Background));
+        QCOMPARE(palette.color(QPalette::Button), table.base(BaseColour::Neutral));
         QCOMPARE(palette.color(QPalette::Midlight), table.base(BaseColour::LineSoft));
         QCOMPARE(palette.color(QPalette::Light), table.base(BaseColour::LineSoft));
         // The buttons follow the gradient.
@@ -523,11 +524,53 @@ void TestColourTable::aThemeHasLinksOfItsOwn()
         QVERIFY(chrono::canFollow(role, baseOf(role)));
 }
 
-void TestColourTable::theOldNamesOfTheShadesAreRead()
+void TestColourTable::theEightShades()
 {
-    QCOMPARE(baseColourFromKey(QStringLiteral("surface")), BaseColour::Subdued);
-    QCOMPARE(baseColourFromKey(QStringLiteral("background")), BaseColour::Neutral);
-    QCOMPARE(baseColourFromKey(QStringLiteral("raised")), BaseColour::Present);
+    // In this order, with these names in a file; no Present and no Emphasized (D-062).
+    const QStringList names{QStringLiteral("shadow"),     QStringLiteral("secluded"), QStringLiteral("subdued"),   QStringLiteral("background"),
+                            QStringLiteral("neutral"),    QStringLiteral("featured"), QStringLiteral("prominent"), QStringLiteral("highlight")};
+    for (int i = 0; i < names.size(); ++i)
+        QCOMPARE(baseColourKey(static_cast<BaseColour>(i)), names.at(i));
+    for (const char* gone : {"present", "emphasized", "surface", "raised"})
+        QVERIFY(!baseColourFromKey(QLatin1String(gone)).has_value());
+    // The built-in colours, and which roles follow each shade.
+    const auto coloursOfShades = [](const ColourTable& table) {
+        QStringList colours;
+        for (int i = 0; i < 8; ++i)
+            colours.append(table.base(static_cast<BaseColour>(i)).name());
+        return colours.join(QLatin1Char(' '));
+    };
+    QCOMPARE(coloursOfShades(ColourTable::dark()), QStringLiteral("#000000 #1a1c1f #1d2023 #202326 #292c30 #292c30 #292c30 #292c30"));
+    QCOMPARE(coloursOfShades(ColourTable::light()), QStringLiteral("#46494b #ffffff #f7f8f8 #eff0f1 #fcfcfc #fcfcfc #fcfcfc #fcfcfc"));
+    const std::pair<BaseColour, QStringList> followers[] = {
+        {BaseColour::Shadow, {QStringLiteral("frame_dark")}},
+        {BaseColour::Secluded, {QStringLiteral("field_background"), QStringLiteral("field_alternate_row"), QStringLiteral("list_row_background"),
+                                QStringLiteral("scrollbar_groove")}},
+        {BaseColour::Subdued, {QStringLiteral("radio_off_background"), QStringLiteral("radio_on_background"), QStringLiteral("radio_off_disabled_background"),
+                               QStringLiteral("radio_on_disabled_background"), QStringLiteral("tick_off_background"), QStringLiteral("tick_on_background"),
+                               QStringLiteral("tick_off_disabled_background"), QStringLiteral("tick_on_disabled_background")}},
+        {BaseColour::Background, {QStringLiteral("window_background"), QStringLiteral("toolbar_background"), QStringLiteral("sidebar_background"),
+                                  QStringLiteral("group_background"), QStringLiteral("preview_background"), QStringLiteral("splitter_bar"),
+                                  QStringLiteral("icon_button_background"), QStringLiteral("icon_button_active_background"), QStringLiteral("icon_button_border")}},
+        {BaseColour::Neutral, {QStringLiteral("menu_background"), QStringLiteral("menu_bar_background"), QStringLiteral("tooltip_background"),
+                               QStringLiteral("tab"), QStringLiteral("preview_tab"), QStringLiteral("icon_button_hover_background"),
+                               QStringLiteral("icon_button_hover_border")}},
+        {BaseColour::Featured, {QStringLiteral("selected_tab"), QStringLiteral("slider_handle"), QStringLiteral("slider_handle_disabled")}},
+        {BaseColour::Prominent, {QStringLiteral("selected_fill"), QStringLiteral("group_row_background")}},
+        {BaseColour::Highlight, {QStringLiteral("hover_fill")}},
+    };
+    for (const auto& [base, wanted] : followers) {
+        QSet<QString> found;
+        for (int i = 0; i < chrono::colourRoleCount; ++i) {
+            const auto role = static_cast<ColourRole>(i);
+            if (baseOf(role) == base)
+                found.insert(chrono::colourRoleKey(role));
+            // The built-in themes have the standard links.
+            QCOMPARE(ColourTable::dark().followed(role), baseOf(role));
+            QCOMPARE(ColourTable::light().followed(role), baseOf(role));
+        }
+        QCOMPARE(found, QSet<QString>(wanted.begin(), wanted.end()));
+    }
     QCOMPARE(baseColourCount, 28);
     // Success is there in both built-in themes, and no role follows it.
     QCOMPARE(baseColourKey(BaseColour::Success), QStringLiteral("success"));

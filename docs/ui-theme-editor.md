@@ -129,8 +129,9 @@ cmake -S . -B build -G Ninja && cmake --build build
 1. Choose **Dark** or **Light** at the top of the colour editor. Each keeps its own colours while the editor is open;
    the switch shows the other one in the samples.
 2. **Base colours** come first: the 28 colours the theme is made of, in the groups Shades, Gradients, Lines, Text,
-   Messages, Links and Accent (D-044). The shades stand from the least to the most attention: Subdued, Neutral, Present,
-   Featured, Prominent, Highlight and Emphasized. A gradient has its top and its bottom on one row. Click a colour to
+   Messages, Links and Accent (D-044). The shades are Shadow, Secluded, Subdued, Background, Neutral, Featured, Prominent and
+   Highlight (D-062). At first, Secluded is for fields and lists, Subdued for the inside of radio buttons and checkboxes, Background for the
+   window and its parts, and Neutral for menus and tabs. A gradient has its top and its bottom on one row. Click a colour to
    choose another one. Every role made from it follows. The colour patches of all groups stand in one column.
 3. Every other group holds **roles**: what an element on screen is painted with. Each element has a box, and each of its
    states a row with its colours, two side by side being a gradient (D-039): click a patch to choose its colour, and the
@@ -248,11 +249,12 @@ an editor theme, which a save keeps:
 {
     "ui-theme": {
         "base": {
-            "accent": "#3daee9"
+            "accent": "#3daee9",
+            "secluded": "#1a1c1f"
         },
         "color-space": "hsv",
         "follow": {
-            "tab": "present"
+            "tab": "neutral"
         },
         "group": {
             "search/found": "#00ff00"
@@ -263,7 +265,8 @@ an editor theme, which a save keeps:
         },
         "hsv": {
             "base": {
-                "accent": "200.6, 188.2, 233"
+                "accent": "200.6, 188.2, 233",
+                "secluded": "216, 41, 31"
             },
             "own": {
                 "focus_ring": "0, 255, 255"
@@ -271,7 +274,7 @@ an editor theme, which a save keeps:
         },
         "program": "Chrono UI Theme Editor",
         "theme": "dark",
-        "version": "4.0.53"
+        "version": "4.0.69"
     }
 }
 ```
@@ -288,8 +291,14 @@ an editor theme, which a save keeps:
 5. A file from before 4.0.62 has `circle_background` and `circle_border` in place of the nine colours of the Icon button. The
    first is the background and the border of hover, the second the border of active. Its other backgrounds and its normal
    border take what the window background of the file has, so the theme looks as before (D-054).
-6. A file from before 4.0.51 has the base colours `surface`, `background` and `raised`, now `subdued`, `neutral` and
-   `present`. It keeps its look: what follows another colour now gets the colour it had as its own (D-044).
+6. A file written by hand names `secluded` too, so that its shades are read with the names of today. A file from before 4.0.69 has other
+   names for the shades. It is such a file when neither `base` nor `follow` names `secluded`; the
+   whole file, `hsv` included, is then read with the older names: `subdued` is now `secluded`, `neutral` is `background` and `present` is
+   `neutral`. It keeps its look: what followed `emphasized`, which is gone, gets that colour as its own, and the inside of radio buttons and
+   checkboxes follows `secluded`. The new `subdued` is halfway between `secluded` and `background`. The file itself changes only when it is
+   saved (D-062). A program with a library from before 4.0.69 refuses a file saved by a later one.
+   A file from before 4.0.51 has the base colours `surface`, `background` and `raised`, now `secluded`, `background` and
+   `neutral`. It keeps its look: what follows another colour now gets the colour it had as its own (D-044).
 7. A file from before 4.0.52 has no `follow`. It keeps its look: a colour that showed the own colour of another row gets
    that colour as its own (D-045).
 8. Names the library does not know are left alone, so a file from a later version still loads. A damaged file or a wrong
@@ -301,10 +310,11 @@ XML, where `<ui-theme>` may also be the outermost element:
 
 ```xml
 <chrono-themes>
-    <ui-theme program="Chrono UI Theme Editor" version="3.1.50" theme="dark">
+    <ui-theme program="Chrono UI Theme Editor" version="4.0.69" theme="dark">
         <base name="accent" colour="#3daee9"/>
+        <base name="secluded" colour="#1a1c1f"/>
         <own name="focus_ring" colour="#ff0000"/>
-        <follow name="tab" base="present"/>
+        <follow name="tab" base="neutral"/>
         <group name="search/found" colour="#00ff00"/>
     </ui-theme>
 </chrono-themes>

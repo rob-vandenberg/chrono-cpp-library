@@ -60,9 +60,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_look.cpp 3.1.49
+// test_look.cpp 4.0.69
 
 // --- Version history ----------------------------------------------------
+// v4.0.69: The inside of tick boxes and radio buttons is Subdued (D-062)
 // v3.1.49: The colours of a button per state; the title of a group (D-041, D-042)
 // v3.1.48: The text colours of the menu bar and of menus (D-037)
 // v3.1.47: The colours of the parts of a slider (D-036)
@@ -393,12 +394,13 @@ void TestLook::aTickBoxAndARadioButtonHaveColoursPerState()
 
 void TestLook::theBuiltInTickBoxesAndRadioButtonsLookAsBefore()
 {
-    // The colours of 3.1.45: one border and one background in every state, the mark grey when disabled.
+    // The colours of 3.1.45: one border and one background in every state, the mark grey when disabled. The background is Subdued since
+    // 4.0.69 (D-062).
     const auto restore = qScopeGuard([] { useColours(ColourTable::light()); });
     for (const bool dark : {true, false}) {
         useColours(dark ? ColourTable::dark() : ColourTable::light());
         const QRgb border = dark ? qRgb(0x8d, 0x8f, 0x92) : qRgb(0x90, 0x91, 0x93);
-        const QRgb background = dark ? qRgb(0x1a, 0x1c, 0x1f) : qRgb(0xff, 0xff, 0xff);
+        const QRgb background = dark ? qRgb(0x1d, 0x20, 0x23) : qRgb(0xf7, 0xf8, 0xf8);
         const QRgb mark = qRgb(0x3d, 0xae, 0xe9);
         const QRgb disabledMark = dark ? qRgb(0x6e, 0x71, 0x75) : qRgb(0xa0, 0xa4, 0xa8);
         for (const IndicatorState& state : indicatorStates()) {
