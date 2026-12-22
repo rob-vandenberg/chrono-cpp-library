@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 4.0.56 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 4.0.57 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 4.0.56
+# CMakeLists.txt 4.0.57
 
 # --- Version history ----------------------------------------------------
+# v4.0.57: The rows of the UI Theme Editor on two lines, so that its window can be narrow
 # v4.0.56: The UI Theme Editor has buttons for its two sample windows
 # v4.0.55: The UI Theme Editor has Help > About..., with F1; its line Color space above the file name
 # v4.0.54: The UI Theme Editor has a menu bar; its windows and those of Import and Export remember their place

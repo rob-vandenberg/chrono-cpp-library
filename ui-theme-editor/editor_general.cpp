@@ -33,9 +33,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// editor_general.cpp 4.0.54
+// editor_general.cpp 4.0.57
 
 // --- Version history ----------------------------------------------------
+// v4.0.57: No setting for "follows …" any more; a kept one is left alone (D-050)
 // v4.0.54: The export before a factory reset, over the window that asks (D-047)
 // v4.0.53: The color space, HSV or RGB (D-046)
 // v3.1.43: Show code names and Show "follows …", kept with the editor's settings (D-032)
@@ -57,8 +58,7 @@ EditorGeneral::EditorGeneral(QSettings& settings, Hooks hooks)
     const QString keptLanguage = m_settings.value(QStringLiteral("editor/language")).toString();
     if (isKnown(keptLanguage) && keptLanguage != m_language)
         setLanguage(keptLanguage);
-    setRowTexts(m_settings.value(QStringLiteral("editor/show-code-names"), true).toBool(),
-                m_settings.value(QStringLiteral("editor/show-follows"), true).toBool());
+    setCodeNames(m_settings.value(QStringLiteral("editor/show-code-names"), true).toBool());
     setColourSpace(m_settings.value(QStringLiteral("editor/color-space")).toString() == QLatin1String("rgb") ? ColourSpace::Rgb
                                                                                                            : ColourSpace::Hsv);
     // With System the editor follows the desktop when it switches between light and dark.
@@ -121,17 +121,15 @@ void EditorGeneral::save()
     m_settings.setValue(QStringLiteral("editor/theme"), static_cast<int>(m_theme));
     m_settings.setValue(QStringLiteral("editor/language"), m_language);
     m_settings.setValue(QStringLiteral("editor/show-code-names"), m_showCodeNames);
-    m_settings.setValue(QStringLiteral("editor/show-follows"), m_showFollows);
     m_settings.setValue(QStringLiteral("editor/color-space"),
                         m_space == ColourSpace::Rgb ? QStringLiteral("rgb") : QStringLiteral("hsv"));
 }
 
-void EditorGeneral::setRowTexts(bool codeNames, bool follows)
+void EditorGeneral::setCodeNames(bool shown)
 {
-    m_showCodeNames = codeNames;
-    m_showFollows = follows;
-    if (m_hooks.showRowTexts)
-        m_hooks.showRowTexts(codeNames, follows);
+    m_showCodeNames = shown;
+    if (m_hooks.showCodeNames)
+        m_hooks.showCodeNames(shown);
 }
 
 void EditorGeneral::setColourSpace(ColourSpace space)

@@ -24,15 +24,16 @@ class QCheckBox;
 class QRadioButton;
 
 // --- Version ------------------------------------------------------------
-// editor_general_section.h 4.0.53
+// editor_general_section.h 4.0.57
 
 // --- Version history ----------------------------------------------------
+// v4.0.57: No tick box for "follows …" any more (D-050)
 // v4.0.53: The switch Color space (D-046)
 // v3.1.43: Initial release: the General page with the editor's own group, Colour editor (D-032)
 
 // The General page of the editor's settings window: the library's Language, Theme, UI scaling and Factory reset, and
-// before Factory reset a group "Colour editor" with "Show code names" and "Show "follows …"". Each tick box works at
-// once in every section of the colour editor, and is kept or put back with the page's other settings.
+// before Factory reset a group "Colour editor" with "Show code names" and the switch Color space. Each works at once in
+// the colour editor, and is kept or put back with the page's other settings.
 class EditorGeneralSection : public CGeneralSection
 {
     Q_OBJECT
@@ -46,19 +47,16 @@ public:
     void restoreDefaults() override;
 
     QCheckBox* codeNamesBox() const { return m_codeNames; }
-    QCheckBox* followsBox() const { return m_follows; }
     QRadioButton* spaceButton(ColourSpace space) const { return space == ColourSpace::Hsv ? m_hsv : m_rgb; }
 
 private:
-    void showBoxes(bool codeNames, bool follows);
+    void showCodeNamesBox(bool ticked);
     void showSpace(ColourSpace space);
     ColourSpace shownSpace() const;
 
     EditorGeneral& m_general;
     QCheckBox* m_codeNames;
-    QCheckBox* m_follows;
     bool m_savedCodeNames;
-    bool m_savedFollows;
     QRadioButton* m_hsv;
     QRadioButton* m_rgb;
     ColourSpace m_savedSpace;

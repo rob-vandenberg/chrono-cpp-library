@@ -123,9 +123,10 @@ It builds the library and the editor when needed, then starts with the dark UI t
 7. **Ctrl+A** ticks every box in the view shown, each role keeping the colour it showed; **Ctrl+Shift+A** unticks
    them. Each is one Undo step. In the base colours they do nothing.
 
-A row that is unticked follows base colours. After the word "follows" stands a dropdown per colour, in the order
-Foreground, Background, Border, with a patch and the name of the base colour (D-045). Its list has the base colours in the
-groups of the section Base colours. A gradient has one dropdown, with Gradient, Gradient pressed and Gradient disabled;
+A row takes two lines (D-050): the tick box, the name and "Sample text" for a text, and below them one control per colour,
+in the columns Foreground, Background and Border. Unticked, that is a dropdown with a patch and the name of the base colour
+it follows (D-045); ticked, the patch with its own colour, in the same place. The list of a dropdown has the base colours in
+the groups of the section Base colours. A gradient has one dropdown, with Gradient, Gradient pressed and Gradient disabled;
 only buttons and column headers have it. A choice shows at once, and is one step of Undo. The mouse wheel scrolls the
 page, also over a dropdown. Dark and Light each have their own choices.
 
@@ -133,14 +134,12 @@ The title bar names the file of the theme being edited, e.g. "my-dark-ui-theme.j
 "Built-in dark theme" or "Built-in light theme" when its colours come from no file. Dark and Light each remember
 their own file: Open and Save set it.
 
-The editor's settings window (the cogwheel) has a group **Colour editor** on its General page, with two tick boxes,
-both ticked at first and kept with the editor's settings:
-1. **Show code names**: the code names after each role's name. Without them, resting the mouse on the name shows them
-   in a tooltip, and a click on that tooltip copies them, exactly as shown, to the clipboard.
-2. **Show "follows …"**: the word "follows" and the dropdowns of an unticked row. With them, the wider rows need a wider
-   window, or the scroll bar below the section.
+The editor's settings window (the cogwheel) has a group **Colour editor** on its General page, with the tick box **Show code
+names**, ticked at first and kept with the editor's settings: the code names after each role's name. A long name wraps.
+Without them, resting the mouse on the name shows them in a tooltip, and a click on that tooltip copies them, exactly as
+shown, to the clipboard.
 
-The tick boxes apply to every section at once, the Clicked item view included, and are kept, put back or restored like the
+The tick box applies to every section at once, the Clicked item view included, and is kept, put back or restored like the
 page's other settings (D-032).
 
 Below them is the switch **Color space**: HSV or RGB (D-046). See the next section.

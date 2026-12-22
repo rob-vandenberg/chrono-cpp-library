@@ -100,3 +100,5 @@ Append-only: one entry per finished task.
     window without Check for Update and with a border colour of its own (D-048). The choice HSV or RGB stands above the file name
     and is called "Color space:" in the windows to open and to save (D-046).
 58. 2026-12-22, 4.0.56: the buttons Main window and Settings window above the section in the UI Theme Editor (D-049).
+59. 2026-12-22, 4.0.57: the rows of the UI Theme Editor on two lines, with the dropdown or the own patch in one place per colour;
+    no greyed patches, no "follows"; every section fits in 705 pixels at 100% (D-050).

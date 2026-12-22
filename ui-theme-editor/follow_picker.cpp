@@ -31,9 +31,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// follow_picker.cpp 4.0.52
+// follow_picker.cpp 4.0.57
 
 // --- Version history ----------------------------------------------------
+// v4.0.57: It keeps the width its layout gives it (D-050)
 // v4.0.52: Initial release: the dropdown with the base colour a colour follows (D-045)
 
 using chrono::BaseColour;
@@ -69,7 +70,9 @@ FollowPicker::FollowPicker(const ColourTable& table, ColourRole role, QWidget* p
     : QComboBox(parent)
 {
     setObjectName(QStringLiteral("followPicker"));
-    setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    // As wide as its widest name, worked out once: the list never changes. With AdjustToContents, Qt also sets the dropdown
+    // back to that width by a timer, past the layout, and it would no longer fill its column.
+    setSizeAdjustPolicy(QComboBox::AdjustToContentsOnFirstShow);
     setIconSize(QSize(scaledSize(16), scaledSize(16)));
     // Not Qt::WheelFocus: the wheel is the page's.
     setFocusPolicy(Qt::StrongFocus);

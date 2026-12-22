@@ -63,9 +63,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 4.0.56
+// colour_editor_window.cpp 4.0.57
 
 // --- Version history ----------------------------------------------------
+// v4.0.57: A row on two lines: the name above, one control per colour below it; no greyed patches, no "follows" (D-050)
 // v4.0.56: The buttons Main window and Settings window above the section (D-049)
 // v4.0.55: Help > About... and F1 (D-048)
 // v4.0.54: A menu bar; Save at once and Save as; the picker and the file windows keep their places (D-047)
@@ -111,11 +112,19 @@ const QString folderKey = QStringLiteral("ui-theme-files/last-used-folder");
 
 constexpr int baseGroup = 0;
 constexpr int undoSteps = 10;
-// The columns of a box: the tick box, the name, the patches, the preview of a text, "follows ...", the space left over.
-constexpr int foregroundColumn = 2;
+// The columns of a box: below the tick box nothing, below the name the colours, and the space left over (D-050).
+// Between two colours stands an empty column, in place of the grid's own spacing, which the space left over would get too.
+constexpr int foregroundColumn = 1;
 constexpr int backgroundColumn = 3;
-constexpr int borderColumn = 4;
-constexpr int previewColumn = 5;
+constexpr int borderColumn = 5;
+constexpr int spareColumn = 6;
+constexpr int columnGap = 6;
+// Left and right of a group box, and inside it, in pixels at 100%: small, so that the window can be narrow.
+constexpr int sideMargin = 2;
+// The first line of a row: its tick box, its name and its preview, over all columns.
+constexpr const char* rowLineName = "rowLine";
+// Above every row, in pixels at 100%, so that its two lines stand closer to each other than to the next row.
+constexpr int aboveRow = 6;
 // Half a row, in pixels at 100%: between the states of an element and its disabled ones.
 constexpr int rowGap = 12;
 
@@ -166,7 +175,9 @@ protected:
             return;
         QPainter painter(this);
         painter.setPen(QPen(frame, 0));
-        painter.drawRect(rect().adjusted(0, 0, -1, -1));
+        // Around the words alone: the label is as wide as its line.
+        const QRect words = fontMetrics().boundingRect(contentsRect(), static_cast<int>(alignment()) | Qt::TextWordWrap, text());
+        painter.drawRect(words.adjusted(0, 0, 1, 0).intersected(rect().adjusted(0, 0, -1, -1)));
     }
 };
 
@@ -257,6 +268,13 @@ public:
         setFixedSize(scaledSize(56), scaledSize(24));
     }
 
+    // As large as the place it stands in, in place of its own size.
+    void fillPlace()
+    {
+        setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    }
+
     void setColour(const QColor& colour)
     {
         m_colour = colour;
@@ -282,33 +300,39 @@ private:
     QColor m_colour;
 };
 
-// The columns of the boxes of a section, each as wide as its widest cell in any of them, so that they stand at the same
+// The columns of a box or of the view of a clicked item.
+void prepareColumns(QGridLayout* grid)
+{
+    grid->setHorizontalSpacing(0);
+    for (const int gap : {foregroundColumn + 1, backgroundColumn + 1})
+        grid->setColumnMinimumWidth(gap, scaledSize(columnGap));
+    grid->setColumnStretch(spareColumn, 1);
+}
+
+// The columns of the boxes of a section, each as wide as its widest control in any of them, so that they stand at the same
 // place. A column a box does not use holds an empty widget there: a grid leaves out the space beside an empty column.
 void alignColumns(const QList<QGridLayout*>& grids)
 {
-    constexpr int columns = previewColumn + 1;
-    std::array<int, columns> widest{};
-    const auto cell = [](QGridLayout* grid, int row, int column) {
-        const QLayoutItem* item = grid->itemAtPosition(row, column);
-        return item != nullptr ? item->widget() : nullptr;
-    };
-    for (QGridLayout* grid : grids) {
-        for (int column = 0; column < columns; ++column) {
-            for (int row = 0; row < grid->rowCount(); ++row) {
-                if (const QWidget* widget = cell(grid, row, column); widget != nullptr)
-                    widest[column] = std::max(widest[column], widget->sizeHint().expandedTo(widget->minimumSize()).width());
-            }
+    const auto cellsOf = [](QGridLayout* grid, int column) {
+        QList<QWidget*> cells;
+        for (int row = 0; row < grid->rowCount(); ++row) {
+            const QLayoutItem* item = grid->itemAtPosition(row, column);
+            if (item != nullptr && item->widget() != nullptr && item->widget()->objectName() != QLatin1String(rowLineName))
+                cells.append(item->widget());
         }
-    }
-    for (QGridLayout* grid : grids) {
-        for (int column = 0; column < columns; ++column) {
-            if (widest[column] == 0)
-                continue;
-            grid->setColumnMinimumWidth(column, widest[column]);
-            bool used = false;
-            for (int row = 0; row < grid->rowCount(); ++row)
-                used = used || cell(grid, row, column) != nullptr;
-            if (!used)
+        return cells;
+    };
+    for (const int column : {foregroundColumn, backgroundColumn, borderColumn}) {
+        int widest = 0;
+        for (QGridLayout* grid : grids) {
+            for (const QWidget* cell : cellsOf(grid, column))
+                widest = std::max(widest, cell->sizeHint().expandedTo(cell->minimumSize()).width());
+        }
+        if (widest == 0)
+            continue;
+        for (QGridLayout* grid : grids) {
+            grid->setColumnMinimumWidth(column, widest);
+            if (cellsOf(grid, column).isEmpty())
                 grid->addWidget(new QWidget(grid->parentWidget()), 0, column);
         }
     }
@@ -387,6 +411,10 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     m_page = new QWidget(scroll);
     m_rows = new QGridLayout(m_page);
     m_rows->setAlignment(Qt::AlignTop);
+    QMargins around = m_rows->contentsMargins();
+    around.setLeft(scaledSize(sideMargin));
+    around.setRight(scaledSize(sideMargin));
+    m_rows->setContentsMargins(around);
     scroll->setWidget(m_page);
     middle->addWidget(scroll, 1);
     column->addLayout(middle, 1);
@@ -726,7 +754,7 @@ void ColourEditorWindow::showClickedItem()
     bold.setBold(true);
     title->setFont(bold);
     title->setObjectName(QStringLiteral("clickedItemTitle"));
-    m_rows->addWidget(title, 0, 0, 1, 7);
+    m_rows->addWidget(title, 0, 0, 1, spareColumn + 1);
     int row = 2;
     QList<RoleRow> allRows;
     // A block per box, in the order of the list on the left.
@@ -746,26 +774,33 @@ void ColourEditorWindow::showClickedItem()
             small.setBold(true);
             small.setPointSizeF(small.pointSizeF() * 0.9);
             heading->setFont(small);
-            m_rows->addWidget(heading, row++, 0, 1, 7);
-            for (const RoleRow& line : block)
-                addRoleRow(m_rows, row++, line);
+            m_rows->addWidget(heading, row++, 0, 1, spareColumn + 1);
+            for (const RoleRow& line : block) {
+                addRoleRow(m_rows, row, line);
+                row += 2;
+            }
             allRows.append(block);
         }
     }
     addColumnNames(m_rows, 1, allRows);
-    m_rows->setColumnStretch(7, 1);
+    prepareColumns(m_rows);
 }
 
 void ColourEditorWindow::clearRows()
 {
     m_roleLabels.clear();
+    m_rolePlaces.clear();
     m_baseLabels.clear();
     while (QLayoutItem* item = m_rows->takeAt(0)) {
         delete item->widget();
         delete item;
     }
-    for (int column = 0; column < m_rows->columnCount(); ++column)
+    // As it was before a view set its columns.
+    m_rows->setHorizontalSpacing(-1);
+    for (int column = 0; column < m_rows->columnCount(); ++column) {
         m_rows->setColumnStretch(column, 0);
+        m_rows->setColumnMinimumWidth(column, 0);
+    }
 }
 
 const QList<ColourRole>& ColourEditorWindow::shownRoles() const
@@ -855,9 +890,14 @@ void ColourEditorWindow::showGroup(int group)
             for (const RoleRow& line : section.boxes.at(i).rows) {
                 if (line.gapBefore)
                     grid->setRowMinimumHeight(row++, scaledSize(rowGap));
-                addRoleRow(grid, row++, line);
+                addRoleRow(grid, row, line);
+                row += 2;
             }
-            grid->setColumnStretch(7, 1);
+            prepareColumns(grid);
+            QMargins inside = grid->contentsMargins();
+            inside.setLeft(scaledSize(sideMargin));
+            inside.setRight(scaledSize(sideMargin));
+            grid->setContentsMargins(inside);
             m_rows->addWidget(box, i, 0);
             grids.append(grid);
         }
@@ -869,6 +909,8 @@ void ColourEditorWindow::showGroup(int group)
         for (const ColourRole role : roles) {
             if (m_framed.contains(role)) {
                 m_rows->activate();
+                // Both its lines, the name last.
+                m_scroll->ensureWidgetVisible(m_rolePlaces.value(role));
                 m_scroll->ensureWidgetVisible(m_roleLabels.value(role));
                 break;
             }
@@ -943,95 +985,107 @@ void ColourEditorWindow::addRoleRow(QGridLayout* grid, int row, const RoleRow& r
     QStringList codes;
     for (const ColourRole one : rowRoles)
         codes.append(roleCodeName(one));
+    // Line 1 (D-050): the tick box, the name, and at its end the preview of a text.
+    auto* line = new QWidget(box);
+    line->setObjectName(QLatin1String(rowLineName));
+    auto* inLine = new QHBoxLayout(line);
+    inLine->setContentsMargins(0, scaledSize(aboveRow), 0, 0);
+    inLine->setSpacing(scaledSize(columnGap));
+    grid->addWidget(line, row, 0, 1, spareColumn + 1);
+    // Ticked: the row has its own colours. Not ticked: it follows its base colours.
+    auto* own = new QCheckBox(line);
+    own->setObjectName(QStringLiteral("ownColours"));
+    for (const ColourRole one : rowRoles)
+        own->setChecked(own->isChecked() || edited().ownColour(one).isValid());
+    inLine->addWidget(own, 0, Qt::AlignTop);
+    // Line 2 starts below the name.
+    grid->setColumnMinimumWidth(0, own->sizeHint().width() + scaledSize(columnGap));
     // The code names after the name, or, when they are not shown, in a tooltip a click copies (D-032).
     const QString codeText = codes.join(QStringLiteral(", "));
-    auto* name = new RowName(m_showCodeNames ? QStringLiteral("%1 (%2)").arg(roleRow.name, codeText) : roleRow.name, box);
+    auto* name = new RowName(m_showCodeNames ? QStringLiteral("%1 (%2)").arg(roleRow.name, codeText) : roleRow.name, line);
+    name->setWordWrap(true);
+    name->setAlignment(Qt::AlignLeft | Qt::AlignTop);
     if (!m_showCodeNames)
         giveCodeNameTip(name, codeText);
+    inLine->addWidget(name, 1);
     bool found = false;
     for (const ColourRole one : rowRoles) {
         m_roleLabels.insert(one, name);
         found = found || m_framed.contains(one);
     }
-    // Ticked: the row has its own colours. Not ticked: it follows its base colours.
-    auto* own = new QCheckBox(box);
-    own->setObjectName(QStringLiteral("ownColours"));
-    for (const ColourRole one : rowRoles)
-        own->setChecked(own->isChecked() || edited().ownColour(one).isValid());
-    grid->addWidget(own, row, 0);
-    grid->addWidget(name, row, 1);
     // A text, its preview in its own colour on the background it sits on.
     const ColourRole first = rowRoles.constFirst();
     const std::optional<ColourRole> sitsOn = backgroundOfText(first);
     TextPreview* preview = nullptr;
     if (sitsOn) {
-        preview = new TextPreview(box);
-        grid->addWidget(preview, row, previewColumn);
+        preview = new TextPreview(line);
+        inLine->addWidget(preview, 0, Qt::AlignTop);
     }
-    // After the word "follows" a dropdown per colour, in the order of the columns; a gradient has one (D-045).
-    auto* links = new QWidget(box);
-    links->setObjectName(QStringLiteral("follows"));
-    auto* linksRow = new QHBoxLayout(links);
-    linksRow->setContentsMargins(0, 0, 0, 0);
-    linksRow->addWidget(new QLabel(QStringLiteral("follows"), links));
+    // The tick box, the first line of the name and the preview at one height.
+    const int words = name->fontMetrics().height();
+    const int lineHeight = preview != nullptr ? std::max(preview->height(), words) : words;
+    name->setContentsMargins(0, (lineHeight - words) / 2, 0, 0);
+    own->setFixedHeight(lineHeight);
+    // Line 2: in the column of each colour one place, with the dropdown of what it follows or, ticked, the row's own
+    // colour. It is as large as the larger of the two, so nothing moves with a tick. A gradient is one place: one dropdown,
+    // or its two patches side by side, top first.
+    QList<std::pair<QWidget*, QWidget*>> choices;  // the dropdown and the patches of each place
     QList<std::pair<FollowPicker*, QList<ColourRole>>> pickers;
-    const auto addPicker = [&](const QList<ColourRole>& roles) {
-        auto* picker = new FollowPicker(edited(), roles.constFirst(), links);
-        linksRow->addWidget(picker);
-        pickers.append({picker, roles});
-    };
-    for (const QList<ColourRole>& column : {roleRow.foreground, roleRow.background, roleRow.border}) {
-        if (column.isEmpty())
-            continue;
-        if (pairedBase(chrono::baseOf(column.constFirst()))) {
-            addPicker(column);
-            continue;
-        }
-        for (const ColourRole one : column)
-            addPicker({one});
-    }
-    linksRow->addStretch();
-    grid->addWidget(links, row, 6);
-    // One colour patch per colour, in the row's columns; a gradient's two side by side, top first.
     QList<std::pair<ColourRole, Swatch*>> patches;
-    const auto addPatches = [&](int column, const QList<ColourRole>& roles, const QString& tip) {
+    const auto addPlace = [&](int column, const QList<ColourRole>& roles, const QString& tip) {
         if (roles.isEmpty())
             return;
-        if (roles.size() == 1) {
-            auto* swatch = new Swatch(box);
-            swatch->setToolTip(tip);
-            grid->addWidget(swatch, row, column, Qt::AlignHCenter);
-            patches.append({roles.constFirst(), swatch});
-            return;
-        }
-        auto* cell = new QWidget(box);
-        auto* side = new QHBoxLayout(cell);
+        auto* place = new QWidget(box);
+        place->setObjectName(QStringLiteral("colourPlace"));
+        place->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+        // Both in one cell, and the hidden one keeps its room, so each always has the size of the place.
+        auto* inPlace = new QGridLayout(place);
+        inPlace->setContentsMargins(0, 0, 0, 0);
+        const auto put = [inPlace](QWidget* choice) {
+            QSizePolicy policy = choice->sizePolicy();
+            policy.setRetainSizeWhenHidden(true);
+            choice->setSizePolicy(policy);
+            inPlace->addWidget(choice, 0, 0);
+        };
+        auto* picker = new FollowPicker(edited(), roles.constFirst(), place);
+        put(picker);
+        pickers.append({picker, roles});
+        auto* ownPatches = new QWidget(place);
+        auto* side = new QHBoxLayout(ownPatches);
         side->setContentsMargins(0, 0, 0, 0);
         for (const ColourRole one : roles) {
-            auto* swatch = new Swatch(cell);
-            swatch->setToolTip(one == roles.constFirst() ? QStringLiteral("Top colour") : QStringLiteral("Bottom colour"));
+            auto* swatch = new Swatch(ownPatches);
+            swatch->fillPlace();
+            swatch->setToolTip(roles.size() == 1         ? tip
+                               : one == roles.constFirst() ? QStringLiteral("Top colour")
+                                                           : QStringLiteral("Bottom colour"));
             side->addWidget(swatch);
             patches.append({one, swatch});
         }
-        grid->addWidget(cell, row, column, Qt::AlignHCenter);
+        put(ownPatches);
+        choices.append({picker, ownPatches});
+        grid->addWidget(place, row + 1, column);
+        for (const ColourRole one : roles)
+            m_rolePlaces.insert(one, place);
     };
-    addPatches(foregroundColumn, roleRow.foreground, QStringLiteral("Foreground colour"));
-    addPatches(backgroundColumn, roleRow.background, QStringLiteral("Background colour"));
-    addPatches(borderColumn, roleRow.border, QStringLiteral("Border colour"));
-    // What the row shows: its colours, greyed and with its base colours named when it follows them.
-    const auto refresh = [this, patches, preview, first, sitsOn, own, name, links, found] {
+    addPlace(foregroundColumn, roleRow.foreground, QStringLiteral("Foreground colour"));
+    addPlace(backgroundColumn, roleRow.background, QStringLiteral("Background colour"));
+    addPlace(borderColumn, roleRow.border, QStringLiteral("Border colour"));
+    // What the row shows: its own colours, or what it follows, with its name greyed.
+    const auto refresh = [this, choices, patches, preview, first, sitsOn, own, name, found] {
         if (found)
             highlight(name, coloursOf(this), own->isChecked());
-        for (const auto& [one, swatch] : patches) {
+        for (const auto& [one, swatch] : patches)
             swatch->setColour(edited().colour(one));
-            swatch->setEnabled(own->isChecked());
+        for (const auto& [picker, ownPatches] : choices) {
+            picker->setVisible(!own->isChecked());
+            ownPatches->setVisible(own->isChecked());
         }
         if (preview != nullptr) {
             preview->setColours(edited().colour(first), edited().colour(*sitsOn));
             preview->setEnabled(own->isChecked());
         }
         name->setEnabled(own->isChecked());
-        links->setVisible(m_showFollows && !own->isChecked());
     };
     refresh();
     connect(own, &QCheckBox::toggled, this, [this, rowRoles, refresh](bool ticked) {
@@ -1241,12 +1295,11 @@ bool ColourEditorWindow::write(const QString& path, ColourSpace savedIn)
     return true;
 }
 
-void ColourEditorWindow::showRowTexts(bool codeNames, bool follows)
+void ColourEditorWindow::showCodeNames(bool shown)
 {
-    if (codeNames == m_showCodeNames && follows == m_showFollows)
+    if (shown == m_showCodeNames)
         return;
-    m_showCodeNames = codeNames;
-    m_showFollows = follows;
+    m_showCodeNames = shown;
     // Every section is built when it is shown: the one on screen, built again.
     const int scrolled = m_scroll->verticalScrollBar()->value();
     showGroup(m_groups->currentRow());

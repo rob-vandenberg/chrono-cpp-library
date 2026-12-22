@@ -42,9 +42,10 @@ class QUndoStack;
 class QToolButton;
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.h 4.0.54
+// colour_editor_window.h 4.0.57
 
 // --- Version history ----------------------------------------------------
+// v4.0.57: A row on two lines (D-050); showCodeNames, in place of showRowTexts
 // v4.0.54: A menu bar; Save at once and Save as; the picker and the file windows keep their places (D-047)
 // v4.0.53: HSV or RGB: the numbers entered for a colour are kept; the choice at Load and Save (D-046)
 // v3.1.49: The rows of a section stand in boxes (D-039)
@@ -77,9 +78,8 @@ public:
     // Open and Save without their file dialogs; false with the reason in words.
     // `table` is the colour table of the file that counts (D-046); a file without an HSV table gives its RGB table.
     bool load(const QString& path, QString* problem, ColourSpace table = ColourSpace::Rgb);
-    // Whether every section shows the code names after a row's name, and the "follows …" text of a row that follows
-    // its base colours (D-032).
-    void showRowTexts(bool codeNames, bool follows);
+    // Whether every section shows the code names after a row's name (D-032).
+    void showCodeNames(bool shown);
     // Writes the theme being edited to `path`; the title then names that file.
     // `savedIn` is the color space the file says it was saved in; both tables are written, whatever it is.
     bool save(const QString& path, QString* problem, ColourSpace savedIn = ColourSpace::Hsv);
@@ -183,9 +183,9 @@ private:
     // The file each theme was last opened from or saved to; empty for the built-in theme.
     QString m_darkFile;
     bool m_showCodeNames = true;
-    bool m_showFollows = true;
     QString m_lightFile;
     QHash<chrono::ColourRole, QWidget*> m_roleLabels;
+    QHash<chrono::ColourRole, QWidget*> m_rolePlaces;
     std::optional<chrono::BaseColour> m_foundBase;
     QHash<chrono::BaseColour, QWidget*> m_baseLabels;
     std::function<void(const chrono::ColourTable&)> m_whenChanged;

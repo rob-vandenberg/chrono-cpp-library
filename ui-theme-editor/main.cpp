@@ -42,9 +42,10 @@
 
 
 // --- Version ------------------------------------------------------------
-// main.cpp 4.0.54
+// main.cpp 4.0.57
 
 // --- Version history ----------------------------------------------------
+// v4.0.57: Only the code names can be hidden (D-050)
 // v4.0.54: The menu bar's Factory reset; the places of the colour picker and the file windows (D-047)
 // v4.0.53: The color space, HSV or RGB (D-046)
 // v3.1.43: The editor shows or hides the code names and the "follows …" texts as its settings say (D-032)
@@ -94,8 +95,7 @@ int main(int argc, char* argv[])
                                        startAgain = true;
                                        QApplication::exit(0);
                                    },
-                               .showRowTexts =
-                                   [&editor](bool codeNames, bool follows) { editor.showRowTexts(codeNames, follows); },
+                               .showCodeNames = [&editor](bool shown) { editor.showCodeNames(shown); },
                                .useColourSpace = [&editor](ColourSpace space) { editor.setColourSpace(space); },
                                .exportOver = [&editorSettings](QWidget* owner) { editorSettings->exportSettingsOver(owner); }});
         editorSettings.reset(makeEditorSettings(&settings, general));

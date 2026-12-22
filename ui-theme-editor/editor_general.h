@@ -29,9 +29,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// editor_general.h 4.0.54
+// editor_general.h 4.0.57
 
 // --- Version history ----------------------------------------------------
+// v4.0.57: No setting for "follows …" any more (D-050)
 // v4.0.54: The export before a factory reset, over the window that asks (D-047)
 // v4.0.53: The color space, HSV or RGB (D-046)
 // v3.1.43: Whether the colour editor shows the code names and the "follows …" texts (D-032)
@@ -51,8 +52,8 @@ public:
         std::function<bool()> mayReset;
         // Ends the program, to start it again without its settings.
         std::function<void()> restart;
-        // Shows or hides, in every section of the colour editor, the code names and the "follows …" texts (D-032).
-        std::function<void(bool codeNames, bool follows)> showRowTexts;
+        // Shows or hides, in every section of the colour editor, the code names (D-032).
+        std::function<void(bool shown)> showCodeNames;
         // What the colour editor works with: HSV or RGB (D-046).
         std::function<void(ColourSpace space)> useColourSpace;
         // Exports the settings before a reset, with its windows over `owner`.
@@ -74,11 +75,10 @@ public:
     bool exportFirst(QWidget* owner) override;
     void factoryReset() override;
 
-    // Whether the colour editor's rows show their code names and their "follows …" texts; both by default (D-032).
+    // Whether the colour editor's rows show their code names; by default they do (D-032).
     bool showsCodeNames() const { return m_showCodeNames; }
-    bool showsFollows() const { return m_showFollows; }
-    // Puts them in use at once; save() keeps them.
-    void setRowTexts(bool codeNames, bool follows);
+    // In use at once; save() keeps it.
+    void setCodeNames(bool shown);
     // HSV or RGB; HSV by default (D-046). In use at once; save() keeps it.
     ColourSpace colourSpace() const { return m_space; }
     void setColourSpace(ColourSpace space);
@@ -94,7 +94,6 @@ private:
     QTranslator m_qtTexts;
     QString m_language = QStringLiteral("en_US");
     bool m_showCodeNames = true;
-    bool m_showFollows = true;
     ColourSpace m_space = ColourSpace::Hsv;
     Theme m_theme = Theme::System;
     int m_scale = 100;

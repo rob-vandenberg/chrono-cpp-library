@@ -26,9 +26,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// editor_general_section.cpp 4.0.53
+// editor_general_section.cpp 4.0.57
 
 // --- Version history ----------------------------------------------------
+// v4.0.57: No tick box for "follows …" any more (D-050)
 // v4.0.53: The switch Color space (D-046)
 // v3.1.43: Initial release: the General page with the editor's own group, Colour editor (D-032)
 
@@ -36,19 +37,15 @@ EditorGeneralSection::EditorGeneralSection(EditorGeneral& general, QWidget* pare
     : CGeneralSection(general, parent)
     , m_general(general)
     , m_codeNames(new QCheckBox(QStringLiteral("Show code names"), this))
-    , m_follows(new QCheckBox(QStringLiteral("Show \"follows …\""), this))
     , m_savedCodeNames(general.showsCodeNames())
-    , m_savedFollows(general.showsFollows())
     , m_hsv(nullptr)
     , m_rgb(nullptr)
     , m_savedSpace(general.colourSpace())
 {
     m_codeNames->setObjectName(QStringLiteral("showCodeNames"));
-    m_follows->setObjectName(QStringLiteral("showFollows"));
     // Before Factory reset, which stays last.
     QVBoxLayout* group = insertGroup(groupCount() - 1, QStringLiteral("Colour editor"));
     addChoice(group, m_codeNames);
-    addChoice(group, m_follows);
     // HSV or RGB, on one line, in a widget of their own: the page has other radio buttons.
     auto* line = new QWidget(this);
     auto* inLine = new QHBoxLayout(line);
@@ -64,21 +61,17 @@ EditorGeneralSection::EditorGeneralSection(EditorGeneral& general, QWidget* pare
         m_general.setColourSpace(shownSpace());
         emit changed();
     });
-    showBoxes(m_savedCodeNames, m_savedFollows);
-    for (QCheckBox* box : {m_codeNames, m_follows}) {
-        connect(box, &QCheckBox::toggled, this, [this] {
-            m_general.setRowTexts(m_codeNames->isChecked(), m_follows->isChecked());
-            emit changed();
-        });
-    }
+    showCodeNamesBox(m_savedCodeNames);
+    connect(m_codeNames, &QCheckBox::toggled, this, [this](bool ticked) {
+        m_general.setCodeNames(ticked);
+        emit changed();
+    });
 }
 
-void EditorGeneralSection::showBoxes(bool codeNames, bool follows)
+void EditorGeneralSection::showCodeNamesBox(bool ticked)
 {
-    const QSignalBlocker quietCodeNames(m_codeNames);
-    const QSignalBlocker quietFollows(m_follows);
-    m_codeNames->setChecked(codeNames);
-    m_follows->setChecked(follows);
+    const QSignalBlocker quiet(m_codeNames);
+    m_codeNames->setChecked(ticked);
 }
 
 void EditorGeneralSection::showSpace(ColourSpace space)
@@ -95,23 +88,22 @@ ColourSpace EditorGeneralSection::shownSpace() const
 bool EditorGeneralSection::hasChanges() const
 {
     return CGeneralSection::hasChanges() || m_codeNames->isChecked() != m_savedCodeNames
-           || m_follows->isChecked() != m_savedFollows || shownSpace() != m_savedSpace;
+           || shownSpace() != m_savedSpace;
 }
 
 void EditorGeneralSection::save()
 {
-    // The program keeps every value in use, these three included.
+    // The program keeps every value in use, these two included.
     CGeneralSection::save();
     m_savedCodeNames = m_codeNames->isChecked();
-    m_savedFollows = m_follows->isChecked();
     m_savedSpace = shownSpace();
 }
 
 void EditorGeneralSection::revert()
 {
     CGeneralSection::revert();
-    showBoxes(m_savedCodeNames, m_savedFollows);
-    m_general.setRowTexts(m_savedCodeNames, m_savedFollows);
+    showCodeNamesBox(m_savedCodeNames);
+    m_general.setCodeNames(m_savedCodeNames);
     showSpace(m_savedSpace);
     m_general.setColourSpace(m_savedSpace);
 }
@@ -119,8 +111,8 @@ void EditorGeneralSection::revert()
 void EditorGeneralSection::restoreDefaults()
 {
     CGeneralSection::restoreDefaults();
-    showBoxes(true, true);
-    m_general.setRowTexts(true, true);
+    showCodeNamesBox(true);
+    m_general.setCodeNames(true);
     showSpace(ColourSpace::Hsv);
     m_general.setColourSpace(ColourSpace::Hsv);
     emit changed();

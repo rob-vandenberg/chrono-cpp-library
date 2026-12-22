@@ -22,12 +22,13 @@
 #include <QComboBox>
 
 // --- Version ------------------------------------------------------------
-// follow_picker.h 4.0.52
+// follow_picker.h 4.0.57
 
 // --- Version history ----------------------------------------------------
+// v4.0.57: Only a comment: the word "follows" is gone (D-050)
 // v4.0.52: Initial release: the dropdown with the base colour a colour follows (D-045)
 
-// The dropdown behind "follows": the base colours, each with a patch of its colour, in the groups of the Base colours
+// The dropdown with the base colour a colour follows: the base colours, each with a patch of its colour, in the groups of the Base colours
 // section, whose names cannot be chosen. For a gradient, the three gradients alone.
 class FollowPicker : public QComboBox
 {
