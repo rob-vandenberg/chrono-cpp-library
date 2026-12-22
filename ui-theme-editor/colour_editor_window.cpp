@@ -64,9 +64,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 4.0.65
+// colour_editor_window.cpp 4.0.66
 
 // --- Version history ----------------------------------------------------
+// v4.0.66: The last dark and the last light theme, loaded by themselves (D-058)
 // v4.0.65: The button About box above the section; the name of an unticked row in Text muted, not disabled (D-057)
 // v4.0.59: The group boxes have their usual margins back (D-051)
 // v4.0.58: "Sample text" before the colours, in a column of its own (D-051)
@@ -450,6 +451,16 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     });
     connect(m_darkChoice, &QRadioButton::toggled, this, [this](bool dark) {
         m_isDark = dark;
+        if (m_lastThemes) {
+            m_lastThemes->setDark(dark);
+            // Needed for the first time: its last file.
+            if (!(dark ? m_darkSettled : m_lightSettled)) {
+                if (loadLast(&m_lastProblem))
+                    return;
+                // Asked once the switch is on screen.
+                QMetaObject::invokeMethod(this, &ColourEditorWindow::askForMissingTheme, Qt::QueuedConnection);
+            }
+        }
         updateTitle();
         showGroup(m_groups->currentRow());
         changed();
@@ -528,6 +539,50 @@ void ColourEditorWindow::keepPlacesIn(QSettings* settings)
 {
     m_settings = settings;
     m_lastFolder = settings->value(folderKey).toString();
+}
+
+void ColourEditorWindow::rememberThemesIn(QSettings* settings)
+{
+    m_lastThemes.emplace(*settings);
+    m_lastThemes->setDark(m_isDark);
+    loadLast(&m_lastProblem);
+}
+
+bool ColourEditorWindow::loadLast(QString* problem)
+{
+    problem->clear();
+    const QString path = m_lastThemes->file(m_isDark);
+    if (path.isEmpty())
+        return false;
+    // No question about its colour tables: the one of the color space in use, else the RGB table every file has.
+    const ColourSpace table = m_space == ColourSpace::Hsv && spacesOf(path).hasHsvTable ? ColourSpace::Hsv : ColourSpace::Rgb;
+    const std::optional<EditedTheme> found = themeIn(path, table, problem);
+    if (!found)
+        return false;
+    if (found->isDark() != m_isDark) {
+        *problem = found->isDark() ? QStringLiteral("%1 is a dark UI theme now, not a light one.").arg(path)
+                                   : QStringLiteral("%1 is a light UI theme now, not a dark one.").arg(path);
+        return false;
+    }
+    return load(path, problem, table);
+}
+
+void ColourEditorWindow::askForMissingTheme()
+{
+    const bool dark = m_isDark;
+    bool& settled = dark ? m_darkSettled : m_lightSettled;
+    if (!m_lastThemes || settled || !isVisible())
+        return;
+    // From here on Cancel leaves it with the built-in theme.
+    settled = true;
+    if (!m_lastProblem.isEmpty())
+        CMessageBox::warning(this, QStringLiteral("Open a UI theme"), m_lastProblem);
+    // A file that is no UI theme says so, and the Open window comes back.
+    while (askOpen() == OpenEnd::Failed) {
+    }
+    // A theme of the other kind was chosen: this side still has none.
+    if (m_isDark != dark)
+        settled = false;
 }
 
 void ColourEditorWindow::keepPlace(QWidget* window, const QString& key)
@@ -1187,11 +1242,14 @@ bool ColourEditorWindow::load(const QString& path, QString* problem, ColourSpace
     const std::optional<EditedTheme> loaded = themeIn(path, table, problem);
     if (!loaded)
         return false;
+    (loaded->isDark() ? m_darkSettled : m_lightSettled) = true;
     (loaded->isDark() ? m_dark : m_light) = *loaded;
     // As it is in the file: nothing to save, a fresh Undo history, and Reset defaults comes back to it.
     (loaded->isDark() ? m_lastDark : m_lastLight) = *loaded;
     (loaded->isDark() ? m_defaultDark : m_defaultLight) = *loaded;
     (loaded->isDark() ? m_darkFile : m_lightFile) = QFileInfo(path).absoluteFilePath();
+    if (m_lastThemes)
+        m_lastThemes->setFile(loaded->isDark(), QFileInfo(path).absoluteFilePath());
     updateTitle();
     (loaded->isDark() ? m_darkHistory : m_lightHistory)->clear();
     const bool switches = loaded->isDark() != m_isDark;
@@ -1210,6 +1268,8 @@ bool ColourEditorWindow::save(const QString& path, QString* problem, ColourSpace
                              hsvParts(m_isDark ? m_dark : m_light, savedIn)))
         return false;
     (m_isDark ? m_darkFile : m_lightFile) = QFileInfo(path).absoluteFilePath();
+    if (m_lastThemes)
+        m_lastThemes->setFile(m_isDark, QFileInfo(path).absoluteFilePath());
     // Reset defaults goes back to what is in the file now.
     (m_isDark ? m_defaultDark : m_defaultLight) = edited();
     updateTitle();
@@ -1221,7 +1281,7 @@ void ColourEditorWindow::setColourSpace(ColourSpace space)
     m_space = space;
 }
 
-void ColourEditorWindow::askOpen()
+ColourEditorWindow::OpenEnd ColourEditorWindow::askOpen()
 {
     ColourSpace table = m_space;
     QString path;
@@ -1230,7 +1290,7 @@ void ColourEditorWindow::askOpen()
         dialog.setDirectory(lastFolder());
         keepPlace(&dialog, QStringLiteral("open-theme-window"));
         if (dialog.exec() != QDialog::Accepted)
-            return;
+            return OpenEnd::Cancelled;
         path = dialog.path();
         table = dialog.space();
         keepFolder(QFileInfo(path).absolutePath());
@@ -1245,11 +1305,13 @@ void ColourEditorWindow::askOpen()
     const bool shown = m_isDark;
     if (found && !settle(found->isDark())) {
         (shown ? m_darkChoice : m_lightChoice)->setChecked(true);
-        return;
+        return OpenEnd::Cancelled;
     }
     // Read again: the changes may just have been saved to this very file.
-    if (!found || !load(path, &problem, table))
-        CMessageBox::warning(this, QStringLiteral("Open a UI theme"), problem);
+    if (found && load(path, &problem, table))
+        return OpenEnd::Opened;
+    CMessageBox::warning(this, QStringLiteral("Open a UI theme"), problem);
+    return OpenEnd::Failed;
 }
 
 bool ColourEditorWindow::saveNow()

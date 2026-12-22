@@ -59,3 +59,4 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 55. [D-055](decisions/D-055.md) The icons switch with the background they stand on
 56. [D-056](decisions/D-056.md) The symbols of an Icon button come from Noto Sans
 57. [D-057](decisions/D-057.md) The button About box, and the colour of the row names
+58. [D-058](decisions/D-058.md) The UI Theme Editor opens the last dark and the last light theme by itself

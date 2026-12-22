@@ -122,3 +122,5 @@ Append-only: one entry per finished task.
     font of the computer. Its measuring at 115% and up reached past the round background, and so said nothing; corrected.
 67. 2026-12-22, 4.0.65: the button About box; the sample About box can stand on its own, without a window it belongs to (D-057). The
     name of an unticked row was a disabled label, left from before 4.0.57; it is now drawn in Text muted.
+68. 2026-12-22, 4.0.66: last_themes.cpp keeps the last dark and the last light theme file and the side in use; the editor loads each when
+    its side is first needed, and shows the Open window when there is none (D-058).

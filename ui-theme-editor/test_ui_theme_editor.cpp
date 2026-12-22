@@ -33,6 +33,7 @@
 #include "code_name_tip.h"
 #include "editor_general.h"
 #include "editor_general_section.h"
+#include "last_themes.h"
 #include "qt_arguments.h"
 #include "qt_platform.h"
 #include "sample_main_window.h"
@@ -115,9 +116,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 4.0.65
+// test_ui_theme_editor.cpp 4.0.66
 
 // --- Version history ----------------------------------------------------
+// v4.0.66: The last dark and the last light theme (D-058)
 // v4.0.65: The button About box, and the colour of the row names (D-057)
 // v4.0.64: Play in place of Star (D-056)
 // v4.0.63: The icons follow the background they stand on (D-055)
@@ -426,6 +428,10 @@ private slots:
     void theButtonAboutBoxOpensItOnItsOwn();
     void theAboutBoxOfTheSampleMainWindowCanLeaveIt();
     void theNameOfARowShowsWhetherItIsTicked();
+    void theLastThemesAreLoadedByThemselves();
+    void aSideWithoutAThemeShowsTheOpenWindow();
+    void aRememberedThemeThatIsGoneIsTold();
+    void theLastThemesFollowOpenAndSave();
     void theTextOfFieldsAndOfListsAreTwoRows();
     void aClickOnAFieldOrAListShowsItsOwnText();
 
@@ -6259,6 +6265,273 @@ void TestUiThemeEditor::theNameOfARowShowsWhetherItIsTicked()
         editor.showCodeNames(false);
         QVERIFY(isIn(editor.roleLabel(ColourRole::Text), other, false));
     }
+}
+
+namespace {
+
+// A theme file whose Accent is `accent`.
+void writeTheme(const QString& path, bool dark, const QColor& accent)
+{
+    ColourTable colours = dark ? ColourTable::dark() : ColourTable::light();
+    colours.setBase(BaseColour::Accent, accent);
+    QString problem;
+    QVERIFY2(chrono::saveUiTheme(path, colours, QStringLiteral("test"), QStringLiteral("1"), &problem), qPrintable(problem));
+}
+
+QColor accentOf(const ColourEditorWindow& editor)
+{
+    return editor.colours().base(BaseColour::Accent);
+}
+
+QRadioButton* sideOf(const ColourEditorWindow& editor, bool dark)
+{
+    return editor.findChildren<QRadioButton*>().at(dark ? 0 : 1);
+}
+
+// The first role ticked or unticked by hand: a change not saved.
+void changeFirstRole(ColourEditorWindow& editor)
+{
+    editor.findChild<QListWidget*>()->setCurrentRow(1);
+    QCheckBox* own = editor.findChildren<QCheckBox*>(QStringLiteral("ownColours")).constFirst();
+    own->setChecked(!own->isChecked());
+}
+
+const QColor darkAccent(0x12, 0x34, 0x56);
+const QColor lightAccent(0x65, 0x43, 0x21);
+
+} // namespace
+
+void TestUiThemeEditor::theLastThemesAreLoadedByThemselves()
+{
+    QTemporaryDir folder;
+    const QString darkFile = folder.filePath(QStringLiteral("one-dark.json"));
+    const QString lightFile = folder.filePath(QStringLiteral("one-light.json"));
+    writeTheme(darkFile, true, darkAccent);
+    writeTheme(lightFile, false, lightAccent);
+    QSettings settings(folder.filePath(QStringLiteral("kept.ini")), QSettings::IniFormat);
+    {
+        LastThemes last(settings);
+        QVERIFY(last.isDark() && last.file(true).isEmpty() && last.file(false).isEmpty());
+        last.setFile(true, darkFile);
+        last.setFile(false, lightFile);
+        last.setDark(false);
+    }
+    // A window that opens would be answered, and noted.
+    Answers answers({QStringLiteral("no-file"), QStringLiteral("no-file")});
+    ColourTable shown = ColourTable::dark();
+    {
+        // On the side in use the last time, its theme there before the window shows; nothing to save or undo.
+        ColourEditorWindow editor(LastThemes(settings).isDark());
+        editor.setWhenChanged([&shown](const ColourTable& colours) { shown = colours; });
+        editor.rememberThemesIn(&settings);
+        QVERIFY(!editor.colours().isDark());
+        QCOMPARE(accentOf(editor), lightAccent);
+        QCOMPARE(shown.base(BaseColour::Accent), lightAccent);
+        QCOMPARE(editor.windowTitle(), QStringLiteral("one-light.json - Colours - UI Theme Editor"));
+        editor.show();
+        editor.askForMissingTheme();
+        QVERIFY(!editor.hasUnsavedChanges());
+        QVERIFY(!menuItem(editor, "Undo")->isEnabled() && !menuItem(editor, "Reset defaults")->isEnabled());
+        changeFirstRole(editor);
+        QVERIFY(editor.hasUnsavedChanges());
+        const ColourTable changed = editor.colours();
+        // The first switch loads the other one.
+        sideOf(editor, true)->click();
+        QTest::qWait(60);
+        QCOMPARE(accentOf(editor), darkAccent);
+        QCOMPARE(editor.windowTitle(), QStringLiteral("one-dark.json - Colours - UI Theme Editor"));
+        QVERIFY(!menuItem(editor, "Undo")->isEnabled());
+        // From then on both stay as they are, without reading their files again.
+        writeTheme(lightFile, false, QColor(1, 2, 3));
+        writeTheme(darkFile, true, QColor(4, 5, 6));
+        sideOf(editor, false)->click();
+        QTest::qWait(60);
+        QCOMPARE(editor.colours(), changed);
+        QVERIFY(menuItem(editor, "Undo")->isEnabled());
+        editor.resetToDefaults();
+        QCOMPARE(accentOf(editor), lightAccent);
+        sideOf(editor, true)->click();
+        QCOMPARE(accentOf(editor), darkAccent);
+    }
+    // The side in use is remembered.
+    QVERIFY(LastThemes(settings).isDark());
+    QCOMPARE(answers.asked, QStringList());
+    // A theme with an HSV table, in both color spaces: no question.
+    const QString withHsv = folder.filePath(QStringLiteral("hsv.json"));
+    {
+        ColourEditorWindow editor(true);
+        QString problem;
+        QVERIFY(editor.save(withHsv, &problem, ColourSpace::Hsv));
+    }
+    LastThemes(settings).setFile(true, withHsv);
+    for (const ColourSpace space : {ColourSpace::Hsv, ColourSpace::Rgb}) {
+        ColourEditorWindow editor(true);
+        editor.setColourSpace(space);
+        editor.rememberThemesIn(&settings);
+        QCOMPARE(editor.windowTitle(), QStringLiteral("hsv.json - Colours - UI Theme Editor"));
+        // The other side was never needed: nothing to ask about at closing.
+        editor.show();
+        QVERIFY(editor.close());
+    }
+    QCOMPARE(answers.asked, QStringList());
+    // Factory reset removes the whole settings file: with it empty nothing is remembered.
+    settings.clear();
+    QVERIFY(LastThemes(settings).isDark() && LastThemes(settings).file(true).isEmpty() && LastThemes(settings).file(false).isEmpty());
+}
+
+void TestUiThemeEditor::aSideWithoutAThemeShowsTheOpenWindow()
+{
+    QTemporaryDir folder;
+    const QString darkFile = folder.filePath(QStringLiteral("one-dark.json"));
+    const QString lightFile = folder.filePath(QStringLiteral("one-light.json"));
+    const QString noTheme = folder.filePath(QStringLiteral("no-theme.json"));
+    writeTheme(darkFile, true, darkAccent);
+    writeTheme(lightFile, false, lightAccent);
+    QFile other(noTheme);
+    QVERIFY(other.open(QIODevice::WriteOnly) && other.write("nothing") > 0);
+    other.close();
+    const QString openWindow = QStringLiteral("file dialog");
+    {
+        QSettings settings(folder.filePath(QStringLiteral("cancel.ini")), QSettings::IniFormat);
+        ColourEditorWindow editor(true);
+        editor.setColourSpace(ColourSpace::Rgb);  // the files here have no HSV table, which Open... asks about
+        editor.rememberThemesIn(&settings);
+        editor.show();
+        // At the start: the Open window at once, no message. Cancel: the built-in theme.
+        Answers answers({QStringLiteral("no-file"), QStringLiteral("no-file"), QStringLiteral("no-file")});
+        editor.askForMissingTheme();
+        QCOMPARE(answers.asked, QStringList({openWindow}));
+        QCOMPARE(editor.windowTitle(), QStringLiteral("Built-in dark theme - Colours - UI Theme Editor"));
+        // The same at the switch.
+        sideOf(editor, false)->click();
+        QTRY_COMPARE(answers.asked, QStringList({openWindow, openWindow}));
+        QTRY_VERIFY(QApplication::activeModalWidget() == nullptr);
+        QCOMPARE(editor.windowTitle(), QStringLiteral("Built-in light theme - Colours - UI Theme Editor"));
+        // Away and back: nothing is asked any more.
+        for (const bool dark : {true, false, true}) {
+            sideOf(editor, dark)->click();
+            QTest::qWait(60);
+        }
+        QCOMPARE(answers.asked.size(), 2);
+        QVERIFY(!editor.hasUnsavedChanges());
+    }
+    {
+        QSettings settings(folder.filePath(QStringLiteral("other-kind.ini")), QSettings::IniFormat);
+        LastThemes(settings).setFile(true, darkFile);
+        ColourEditorWindow editor(true);
+        editor.setColourSpace(ColourSpace::Rgb);  // the files here have no HSV table, which Open... asks about
+        editor.rememberThemesIn(&settings);
+        editor.show();
+        changeFirstRole(editor);
+        // Light, and a dark theme chosen: Dark first asks about its changes, Cancel leaves Light with the built-in theme.
+        {
+            Answers answers({QStringLiteral("file:") + darkFile, QStringLiteral("cancel")});
+            sideOf(editor, false)->click();
+            QTRY_COMPARE(answers.asked.size(), 2);
+            QTRY_VERIFY(QApplication::activeModalWidget() == nullptr);
+            QTRY_COMPARE(editor.windowTitle(), QStringLiteral("Built-in light theme - Colours - UI Theme Editor"));
+        }
+        QVERIFY(editor.hasUnsavedChanges());
+    }
+    {
+        QSettings settings(folder.filePath(QStringLiteral("other-kind-taken.ini")), QSettings::IniFormat);
+        LastThemes(settings).setFile(true, darkFile);
+        ColourEditorWindow editor(true);
+        editor.setColourSpace(ColourSpace::Rgb);  // the files here have no HSV table, which Open... asks about
+        editor.rememberThemesIn(&settings);
+        editor.show();
+        // A dark theme chosen for Light goes to Dark; Light still has none, so its next click asks again. A file that is no
+        // theme says so, and the Open window comes back.
+        Answers answers({QStringLiteral("file:") + darkFile, QStringLiteral("file:") + noTheme, QStringLiteral("ok"),
+                         QStringLiteral("file:") + lightFile});
+        sideOf(editor, false)->click();
+        QTRY_COMPARE(answers.asked, QStringList({openWindow}));
+        QTRY_VERIFY(editor.colours().isDark() && QApplication::activeModalWidget() == nullptr);
+        QVERIFY(sideOf(editor, true)->isChecked());
+        sideOf(editor, false)->click();
+        QTRY_COMPARE(answers.asked.size(), 4);
+        QVERIFY(answers.asked.at(2).contains(noTheme));
+        QTRY_COMPARE(accentOf(editor), lightAccent);
+        QTRY_VERIFY(QApplication::activeModalWidget() == nullptr);
+        QCOMPARE(LastThemes(settings).file(false), lightFile);
+        QVERIFY(!LastThemes(settings).isDark());
+    }
+}
+
+void TestUiThemeEditor::aRememberedThemeThatIsGoneIsTold()
+{
+    QTemporaryDir folder;
+    const QString gone = folder.filePath(QStringLiteral("gone.json"));
+    const QString nowLight = folder.filePath(QStringLiteral("now-light.json"));
+    const QString darkFile = folder.filePath(QStringLiteral("one-dark.json"));
+    writeTheme(nowLight, false, lightAccent);
+    writeTheme(darkFile, true, darkAccent);
+    QSettings settings(folder.filePath(QStringLiteral("kept.ini")), QSettings::IniFormat);
+    for (const QString& file : {gone, nowLight}) {
+        LastThemes(settings).setFile(true, file);
+        ColourEditorWindow editor(true);
+        editor.setColourSpace(ColourSpace::Rgb);  // the files here have no HSV table, which Open... asks about
+        editor.rememberThemesIn(&settings);
+        editor.show();
+        Answers answers({QStringLiteral("ok"), QStringLiteral("no-file")});
+        editor.askForMissingTheme();
+        // A message with the file, then the Open window; Cancel: the built-in theme, and the file stays remembered.
+        QCOMPARE(answers.asked.size(), 2);
+        QVERIFY2(answers.asked.at(0).contains(file), qPrintable(answers.asked.at(0)));
+        QCOMPARE(answers.asked.at(0).contains(QStringLiteral("is a light UI theme now")), file == nowLight);
+        QCOMPARE(answers.asked.at(1), QStringLiteral("file dialog"));
+        QCOMPARE(editor.windowTitle(), QStringLiteral("Built-in dark theme - Colours - UI Theme Editor"));
+        QCOMPARE(LastThemes(settings).file(true), file);
+    }
+    // At the switch too; a theme opened there takes its place.
+    LastThemes(settings).setFile(true, gone);
+    LastThemes(settings).setFile(false, nowLight);
+    ColourEditorWindow editor(false);
+    editor.setColourSpace(ColourSpace::Rgb);
+    editor.rememberThemesIn(&settings);
+    editor.show();
+    Answers answers({QStringLiteral("ok"), QStringLiteral("file:") + darkFile});
+    sideOf(editor, true)->click();
+    QTRY_COMPARE(answers.asked.size(), 2);
+    QTRY_COMPARE(accentOf(editor), darkAccent);
+    QCOMPARE(LastThemes(settings).file(true), darkFile);
+}
+
+void TestUiThemeEditor::theLastThemesFollowOpenAndSave()
+{
+    QTemporaryDir folder;
+    const QString darkFile = folder.filePath(QStringLiteral("one-dark.json"));
+    const QString lightFile = folder.filePath(QStringLiteral("one-light.json"));
+    const QString otherLight = folder.filePath(QStringLiteral("other-light.json"));
+    const QString copy = folder.filePath(QStringLiteral("copy.json"));
+    writeTheme(darkFile, true, darkAccent);
+    writeTheme(lightFile, false, lightAccent);
+    writeTheme(otherLight, false, QColor(9, 8, 7));
+    // A read-only file is remembered as any other.
+    QVERIFY(QFile::setPermissions(darkFile, QFileDevice::ReadOwner));
+    QSettings settings(folder.filePath(QStringLiteral("kept.ini")), QSettings::IniFormat);
+    LastThemes last(settings);
+    last.setFile(false, lightFile);
+    ColourEditorWindow editor(true);
+    QString problem;
+    editor.rememberThemesIn(&settings);
+    QVERIFY(editor.load(darkFile, &problem));
+    QCOMPARE(last.file(true), darkFile);
+    // Save as: the new file.
+    QVERIFY(editor.save(copy, &problem));
+    QCOMPARE(last.file(true), copy);
+    // Reset defaults leaves it.
+    editor.resetToDefaults();
+    QCOMPARE(last.file(true), copy);
+    // A theme of the other kind opened from here: that one, and not the remembered one of its side.
+    editor.show();
+    Answers answers({QStringLiteral("no-file")});
+    QVERIFY(editor.load(otherLight, &problem));
+    QTest::qWait(60);
+    QCOMPARE(accentOf(editor), QColor(9, 8, 7));
+    QCOMPARE(last.file(false), otherLight);
+    QCOMPARE(last.file(true), copy);
+    QCOMPARE(answers.asked, QStringList());
 }
 
 QTEST_MAIN(TestUiThemeEditor)

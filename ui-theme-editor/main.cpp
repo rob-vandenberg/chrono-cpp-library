@@ -19,6 +19,7 @@
 #include "click_to_find.h"
 #include "colour_editor_window.h"
 #include "editor_general.h"
+#include "last_themes.h"
 #include "qt_arguments.h"
 #include "qt_platform.h"
 #include "sample_main_window.h"
@@ -43,9 +44,10 @@
 
 
 // --- Version ------------------------------------------------------------
-// main.cpp 4.0.61
+// main.cpp 4.0.66
 
 // --- Version history ----------------------------------------------------
+// v4.0.66: It starts on the side in use the last time, with the last theme of that side (D-058)
 // v4.0.61: The open menus and dropdown lists of the sample windows stay open (D-053)
 // v4.0.57: Only the code names can be hidden (D-050)
 // v4.0.54: The menu bar's Factory reset; the places of the colour picker and the file windows (D-047)
@@ -57,7 +59,7 @@
 // v3.1.13: Initial release: the UI Theme Editor opens its three windows
 
 // The UI Theme Editor: a sample main window, a sample Settings window and the colour editor, all three at once. Every
-// change in the colour editor shows at once in the two samples. `--light` starts with the light UI theme.
+// change in the colour editor shows at once in the two samples. `--light` starts on Light.
 int main(int argc, char* argv[])
 {
     // No dropdown or menu ever takes the keyboard (README.md): Qt gets -nograb, the program reads its own arguments.
@@ -66,10 +68,9 @@ int main(int argc, char* argv[])
     choosePlatform();
     int count = static_cast<int>(arguments.size()) - 1;
     QApplication application(count, arguments.data());
-    const bool startDark = !(argc > 1 && QString::fromLocal8Bit(argv[1]) == QLatin1String("--light"));
+    const bool startLight = argc > 1 && QString::fromLocal8Bit(argv[1]) == QLatin1String("--light");
     QApplication::setStyle(new chrono::ScaledStyle(QStyleFactory::create(QStringLiteral("Fusion"))));
     chrono::useLibraryLook();
-    chrono::useColours(startDark ? chrono::ColourTable::dark() : chrono::ColourTable::light());
 
     // Each of the three windows keeps its size and place.
     const QString settingsFile = QDir::home().filePath(QStringLiteral(".config/chrono-ui-theme-editor.ini"));
@@ -77,6 +78,9 @@ int main(int argc, char* argv[])
     int result = 0;
     {
         QSettings settings(settingsFile, QSettings::IniFormat);
+        // On the side in use the last time; `--light` on Light.
+        const bool startDark = !startLight && LastThemes(settings).isDark();
+        chrono::useColours(startDark ? chrono::ColourTable::dark() : chrono::ColourTable::light());
         SampleMainWindow mainWindow(settings);
         SampleSettingsWindow settingsWindow(&settings);
         ColourEditorWindow editor(startDark);
@@ -107,6 +111,8 @@ int main(int argc, char* argv[])
         editor.setFactoryReset([&editor, &editorSettings] { askFactoryReset(*editorSettings, &editor); });
         editor.keepPlacesIn(&settings);
         editor.setWhenChanged([](const chrono::ColourTable& colours) { chrono::useColours(colours); });
+        // The last theme of that side, before the windows show (D-058).
+        editor.rememberThemesIn(&settings);
         // Its View menu brings the sample windows back; closing it closes them, and with them the program.
         editor.setSampleWindows(&mainWindow, &settingsWindow);
         keepEditorPlace(&editor, settings);
@@ -120,6 +126,8 @@ int main(int argc, char* argv[])
         editor.show();
         settingsWindow.show();
         mainWindow.show();
+        // No such theme: the Open window, over the windows on screen.
+        QMetaObject::invokeMethod(&editor, &ColourEditorWindow::askForMissingTheme, Qt::QueuedConnection);
         result = QApplication::exec();
         // Its General page uses `general`: the window goes first.
         editorSettings.reset();

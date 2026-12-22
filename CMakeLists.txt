@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 4.0.65 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 4.0.66 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 4.0.65
+# CMakeLists.txt 4.0.66
 
 # --- Version history ----------------------------------------------------
+# v4.0.66: The UI Theme Editor opens the last dark and the last light theme by itself
 # v4.0.65: The UI Theme Editor: a button About box, and the names of unticked rows in Text muted
 # v4.0.64: The symbols of an Icon button come from the library's own Noto Sans
 # v4.0.63: The icons follow the background they stand on, in the colours of their own window

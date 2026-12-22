@@ -36,6 +36,7 @@
 4.AC. Done: the icons switch with the background they stand on (4.0.63).
 4.AD. Done: the symbols of an Icon button come from Noto Sans (4.0.64).
 4.AE. Done: the button About box, and the colour of the row names in the UI Theme Editor (4.0.65).
+4.AF. Done: the UI Theme Editor opens the last dark and the last light theme by itself (4.0.66).
 5. Waiting for the owner: column resizing in the sample lists, which the owner reports not working.
 6. Later: the Windows twin of the library, set up together with Chrono Text's.
 7. Later: Chrono Text takes the UI theme feature with FetchContent when it is finished.

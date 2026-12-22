@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 4.0.65 is pushed: the UI Theme Editor has a button About box beside Main window and Settings window, which opens
+Version 4.0.66 is pushed: the UI Theme Editor remembers the last dark and the last light theme, and opens them by itself: one at
+the start, the other at the first switch. A side without a theme shows the Open window.
+Before it, 4.0.65: the UI Theme Editor has a button About box beside Main window and Settings window, which opens
 the sample About box on its own, and the names of rows that are not ticked are easier to read.
 Before it, 4.0.64: the symbols of an Icon button come from Noto Sans, the font of the library, so they are the same on
 every computer; the sample main window of the UI Theme Editor has a Play button in place of the star.

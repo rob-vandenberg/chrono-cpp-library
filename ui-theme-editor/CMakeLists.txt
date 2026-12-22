@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# ui-theme-editor/CMakeLists.txt 4.0.62
+# ui-theme-editor/CMakeLists.txt 4.0.66
 
 # --- Version history ----------------------------------------------------
+# v4.0.66: last_themes.cpp, the last dark and the last light theme (D-058)
 # v4.0.62: The round button is CIconButton of the library now (D-054)
 # v4.0.61: sample_menus.cpp, the open menus of the sample windows stay open (D-053)
 # v4.0.55: editor_about.cpp, the About window of the editor (D-048)
@@ -26,6 +27,7 @@ add_library(chrono_ui_theme_editor_parts STATIC
     editor_general.cpp
     edited_theme.cpp
     element_roles.cpp
+    last_themes.cpp
     more_button.cpp
     preview_panel.cpp
     qt_arguments.cpp

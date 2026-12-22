@@ -20,6 +20,7 @@
 
 #include "colour_names.h"
 #include "edited_theme.h"
+#include "last_themes.h"
 #include "element_roles.h"
 #include "role_layout.h"
 #include "chrono/look/colour_table.h"
@@ -42,9 +43,10 @@ class QUndoStack;
 class QToolButton;
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.h 4.0.57
+// colour_editor_window.h 4.0.66
 
 // --- Version history ----------------------------------------------------
+// v4.0.66: The last dark and the last light theme, loaded by themselves (D-058)
 // v4.0.57: A row on two lines (D-050); showCodeNames, in place of showRowTexts
 // v4.0.54: A menu bar; Save at once and Save as; the picker and the file windows keep their places (D-047)
 // v4.0.53: HSV or RGB: the numbers entered for a colour are kept; the choice at Load and Save (D-046)
@@ -107,6 +109,12 @@ public:
     void setSampleWindows(QWidget* mainWindow, QWidget* settingsWindow);
     // The colour picker and the Open and Save windows keep their places here, and the last folder used (D-047).
     void keepPlacesIn(QSettings* settings);
+    // The last dark and the last light theme are remembered here, with the side in use (D-058). The one of the side shown is loaded
+    // now, that of the other side at the first switch to it.
+    void rememberThemesIn(QSettings* settings);
+    // Once the windows are on screen: when the side shown has no theme yet, says why its file was not loaded, if there was one,
+    // and shows the Open window. Cancel: the built-in theme.
+    void askForMissingTheme();
     // What File, Factory reset does: the warning over this window, and the reset.
     void setFactoryReset(std::function<void()> askFactoryReset);
     QMenuBar* menuBar() const { return m_menuBar; }
@@ -155,7 +163,10 @@ private:
     // Asks about the changes not saved of one theme, and shows that theme; false on Cancel, or a Save that does not happen.
     bool settle(bool dark);
     std::optional<EditedTheme> themeIn(const QString& path, ColourSpace table, QString* problem) const;
-    void askOpen();
+    enum class OpenEnd { Opened, Cancelled, Failed };
+    OpenEnd askOpen();
+    // Loads the remembered file of the side shown, without a question; false when there is none, or with the reason.
+    bool loadLast(QString* problem);
     // These are true when the UI theme was saved. Save writes at once to the opened .json, and is Save as without one.
     bool saveNow();
     bool askSaveAs();
@@ -197,6 +208,12 @@ private:
     QAction* m_reset = nullptr;
     std::function<void()> m_askFactoryReset;
     QSettings* m_settings = nullptr;
+    // Without it every side starts with its built-in theme. A side is settled once it was loaded, or its built-in theme chosen.
+    std::optional<LastThemes> m_lastThemes;
+    bool m_darkSettled = false;
+    bool m_lightSettled = false;
+    // Why the remembered file of the side shown was not loaded.
+    QString m_lastProblem;
     QString m_lastFolder;
     QPointer<QWidget> m_mainWindow;
     QPointer<QWidget> m_settingsWindow;

@@ -109,7 +109,7 @@ From the library's folder:
 ./run-ui-theme-editor.sh
 ```
 
-It starts the editor with the dark UI theme; `./run-ui-theme-editor.sh --light` starts with the light one. It never builds
+It starts the editor on the side in use the last time, the first time on Dark; `./run-ui-theme-editor.sh --light` starts on Light. It never builds
 anything (D-052): when the editor has not been built yet, it says so. A developer builds it first, also after a change of
 the code:
 
@@ -155,6 +155,19 @@ page, also over a dropdown. Dark and Light each have their own choices.
 The title bar names the file of the theme being edited, e.g. "my-dark-ui-theme.json - Colours - UI Theme Editor", or
 "Built-in dark theme" or "Built-in light theme" when its colours come from no file. Dark and Light each remember
 their own file: Open and Save set it.
+
+## The last dark and the last light theme
+
+The editor remembers, across starts, the last dark and the last light theme file that was opened or saved, and the side in use
+(D-058).
+
+1. It starts on that side, with that file loaded. The first switch to the other side loads the last file of that side. After that
+   both sides stay in memory: a switch asks nothing, and keeps changes not saved and Undo.
+2. A side that never had a file shows the Open window at once. A file that is gone, cannot be read, or holds a theme of the other
+   kind now, is told first, with the reason. Cancel gives the built-in theme; the file stays remembered for the next start.
+3. Loading by itself asks nothing: it takes the table of the setting **Color space**, or the RGB table when the file has no
+   HSV table. It is no change: there is nothing to save or undo.
+4. **Factory reset** forgets both files and the side. Exported settings do not hold them.
 
 The editor's settings window (the cogwheel) has a group **Colour editor** on its General page, with the tick box **Show code
 names**, ticked at first and kept with the editor's settings: the code names after each role's name. A long name wraps.
@@ -325,7 +338,7 @@ QObject
 
 `colour_names.cpp` holds the names the colour editor shows, `role_layout.cpp` its sections, boxes and rows; `sample_dialog.h`
 makes a dialog of the library a sample, for the message boxes and `sample_about.cpp`; `element_roles.cpp` which colours each kind of
-element uses (an element that paints itself names its own with `giveColourRoles`); `window_layout.cpp` the first
+element uses (an element that paints itself names its own with `giveColourRoles`); `last_themes.cpp` the files and the side remembered; `window_layout.cpp` the first
 layout of the three windows; `qt_arguments.cpp` gives Qt `-nograb`; `qt_platform.cpp` chooses Xwayland on Wayland. `test_ui_theme_editor` checks that every role
 shows in the sample windows, that the colour editor keeps its own colours, that Open, Save and the switch reach
 the samples, that Qt gets `-nograb`, the Xwayland choice, the preview panel's switch and widening, the menu
