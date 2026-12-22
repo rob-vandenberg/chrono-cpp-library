@@ -34,7 +34,8 @@ The colour editor has a menu bar (D-047). The keys work in its window only, and 
 | Help | About... (F1) |
 
 **View** brings back a sample window that was closed, or brings it to the front; so do the buttons **Main window** and
-**Settings window** above the section (D-049). **Preferences** and the cogwheel open the
+**Settings window** above the section (D-049). The button **About box** beside them opens the sample About box, or brings it back,
+and leaves the sample main window as it is (D-057). **Preferences** and the cogwheel open the
 editor's settings. **Factory reset** is the one of those settings, with the same warning. Closing the colour editor closes
 the program; with changes not saved it first asks "Save the changes to the UI theme?" (OK, Discard, Cancel), and Cancel
 keeps it open. **About...** opens the About window of the editor, in the editor's own colours (D-048).
@@ -62,7 +63,8 @@ and both sample windows stay usable, and a click on any part of a box shows its 
 leave the box open; only the close button of its title bar closes it, and it closes with the sample main window. One
 box of each kind can be open; choosing it again brings it to the front. The title bar is drawn by the desktop, so a
 click there finds nothing. **Help > About** of the sample main window opens the library's About window in the same way,
-about the editor itself (D-038); F1 does it too. The editor's own dialogs (Open, Save, its questions and the colour picker) block as usual.
+about the editor itself (D-038); F1 does it too. Opened with the button **About box**, it stands on its own: it stays open when the
+sample main window is closed or minimised, and closes with the colour editor (D-057). The editor's own dialogs (Open, Save, its questions and the colour picker) block as usual.
 
 The tree of the sample main window is a fixed showcase: 192.0.2.20 is always the blue focused row, 192.0.2.30 to
 192.0.2.32 and 192.0.2.34 are selected (grey), 192.0.2.33 between them is not. Clicks and keys change nothing in it:
@@ -179,6 +181,9 @@ Below them is the switch **Color space**: HSV or RGB (D-046). See the next secti
    the theme on screen does not change. The editor asks when it is not the color space you work in.
 
 ## The rows of the sections
+
+The name of a ticked row, which has its own colours, is in the editor's own colour Text; that of an unticked row, which follows its
+base colours, in Text muted (D-057).
 
 The text of fields and the text of lists are separate roles in the section Field and list: on the row **Field** (FieldText:
 fields, number boxes and text boxes) and on the row **List row** (ListText: lists, trees and tables). Both follow Text

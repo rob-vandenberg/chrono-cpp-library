@@ -120,3 +120,5 @@ Append-only: one entry per finished task.
 66. 2026-12-22, 4.0.64: the symbols of an Icon button are drawn from the Noto Sans file in the library; Play and three dots of that
     font in place of the star and the dots that came from fonts of the computer (D-056). test_icon_button runs once more without any
     font of the computer. Its measuring at 115% and up reached past the round background, and so said nothing; corrected.
+67. 2026-12-22, 4.0.65: the button About box; the sample About box can stand on its own, without a window it belongs to (D-057). The
+    name of an unticked row was a disabled label, left from before 4.0.57; it is now drawn in Text muted.

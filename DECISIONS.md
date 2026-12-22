@@ -58,3 +58,4 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 54. [D-054](decisions/D-054.md) The Icon button: nine colours, and symbols as icons
 55. [D-055](decisions/D-055.md) The icons switch with the background they stand on
 56. [D-056](decisions/D-056.md) The symbols of an Icon button come from Noto Sans
+57. [D-057](decisions/D-057.md) The button About box, and the colour of the row names

@@ -40,6 +40,7 @@
 #include "chrono/icon_button/c_icon_button.h"
 #include "chrono/sections_window/c_window_look.h"
 #include "sample_message.h"
+#include "sample_about.h"
 #include "sample_settings_window.h"
 #include "window_layout.h"
 
@@ -114,9 +115,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 4.0.64
+// test_ui_theme_editor.cpp 4.0.65
 
 // --- Version history ----------------------------------------------------
+// v4.0.65: The button About box, and the colour of the row names (D-057)
 // v4.0.64: Play in place of Star (D-056)
 // v4.0.63: The icons follow the background they stand on (D-055)
 // v4.0.62: The Icon buttons (D-054)
@@ -421,6 +423,9 @@ private slots:
     void theColourSpaceLineStandsAboveTheFileName();
     void theButtonsAboveTheSectionBringBackTheSampleWindows();
     void theButtonsAboveTheSectionFitAtEveryScale();
+    void theButtonAboutBoxOpensItOnItsOwn();
+    void theAboutBoxOfTheSampleMainWindowCanLeaveIt();
+    void theNameOfARowShowsWhetherItIsTicked();
     void theTextOfFieldsAndOfListsAreTwoRows();
     void aClickOnAFieldOrAListShowsItsOwnText();
 
@@ -1616,7 +1621,7 @@ void TestUiThemeEditor::aRowsTickBoxChoosesItsOwnColoursOrItsBase()
     box->setChecked(false);
     QCOMPARE(shown.colour(ColourRole::ButtonPressed), shown.base(BaseColour::GradientPressedTop));
     QVERIFY(!shown.ownColour(ColourRole::ButtonPressed).isValid());
-    QVERIFY(!editor.roleLabel(ColourRole::ButtonPressed)->isEnabled());
+    QVERIFY(editor.roleLabel(ColourRole::ButtonPressed)->isEnabled());
     QWidget* pressedName = editor.roleLabel(ColourRole::ButtonPressed);
     QCOMPARE(followsText(pressedName), QStringLiteral("Gradient pressed"));
     QVERIFY(pickersBeside(pressedName).at(0)->isVisible() && !pressed->isVisible());
@@ -5418,13 +5423,13 @@ void TestUiThemeEditor::theMenusHaveTheWordsAndKeysAgreed()
         QVERIFY(placeIn(choice, &editor).top() > bar.bottom());
         QVERIFY(placeIn(choice, &editor).bottom() < placeIn(editor.findChild<QScrollArea*>(), &editor).top());
     }
-    // The buttons are gone, but for the two of the sample windows (D-049).
+    // The buttons are gone, but for the three of the sample windows (D-049, D-057).
     QStringList buttons;
     for (const QPushButton* one : editor.findChildren<QPushButton*>()) {
         if (one->isVisible() && !one->text().isEmpty())
             buttons.append(one->text());
     }
-    QCOMPARE(buttons, QStringList({QStringLiteral("Main window"), QStringLiteral("Settings window")}));
+    QCOMPARE(buttons, QStringList({QStringLiteral("Main window"), QStringLiteral("Settings window"), QStringLiteral("About box")}));
 }
 
 void TestUiThemeEditor::aMenuItemThatCanDoNothingIsGrey()
@@ -6065,16 +6070,194 @@ void TestUiThemeEditor::theButtonsAboveTheSectionFitAtEveryScale()
         const QWidget* showMain = editor.findChild<QPushButton*>(QStringLiteral("showMainWindow"));
         const QWidget* showSettings = editor.findChild<QPushButton*>(QStringLiteral("showSettingsWindow"));
         const QWidget* section = editor.findChild<QScrollArea*>();
-        for (const QWidget* button : {showMain, showSettings}) {
+        const QWidget* showAbout = editor.findChild<QPushButton*>(QStringLiteral("showAboutBox"));
+        for (const QWidget* button : {showMain, showSettings, showAbout}) {
             QVERIFY(button->width() >= button->sizeHint().width() && button->height() >= button->sizeHint().height());
             QVERIFY(placeOf(button).bottom() < placeOf(section).top());
         }
         // In the row of Dark and Light, from where the section starts.
         QCOMPARE(placeOf(showMain).left(), placeOf(section).left());
         QVERIFY(placeOf(showMain).right() < placeOf(showSettings).left());
-        QVERIFY(placeOf(showSettings).right() < editor.width());
+        QVERIFY(placeOf(showSettings).right() < placeOf(showAbout).left());
+        QVERIFY(placeOf(showAbout).right() < editor.width());
         const QRect light = placeOf(editor.findChildren<QRadioButton*>().constFirst());
         QVERIFY(std::abs(light.center().y() - placeOf(showMain).center().y()) <= 1);
+    }
+}
+
+void TestUiThemeEditor::theButtonAboutBoxOpensItOnItsOwn()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("about-button.ini")), QSettings::IniFormat);
+    SampleMainWindow mainWindow(settings);
+    ColourEditorWindow editor(true);
+    ClickToFind clickToFind(&editor, {&mainWindow});
+    editor.setSampleWindows(&mainWindow, nullptr);
+    editor.setWhenChanged([](const ColourTable& colours) { chrono::useColours(colours); });
+    const auto restore = qScopeGuard([] {
+        closeSampleAbout();
+        chrono::useColours(ColourTable::dark());
+    });
+    chrono::giveOwnColours(&editor, ColourTable::dark());
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    auto* button = editor.findChild<QPushButton*>(QStringLiteral("showAboutBox"));
+    QVERIFY(button != nullptr);
+    QCOMPARE(button->text(), QStringLiteral("About box"));
+    const auto boxes = [] {
+        QList<CAboutBox*> open;
+        for (QWidget* window : QApplication::topLevelWidgets()) {
+            if (auto* box = qobject_cast<CAboutBox*>(window); box != nullptr && box->isVisible())
+                open.append(box);
+        }
+        return open;
+    };
+    // The sample main window closed: the box opens, and that window stays closed.
+    QVERIFY(!mainWindow.isVisible());
+    QTest::mouseClick(button, Qt::LeftButton);
+    QCOMPARE(boxes().size(), 1);
+    const QPointer<CAboutBox> box = boxes().constFirst();
+    QTRY_VERIFY(box->isActiveWindow());
+    QVERIFY(!mainWindow.isVisible());
+    QVERIFY(!box->isModal());
+    QVERIFY(box->parentWidget() == nullptr && box->windowHandle()->transientParent() == nullptr);
+    const QPoint middle = editor.screen()->availableGeometry().center();
+    QVERIFY((box->geometry().center() - middle).manhattanLength() <= 2);
+    // A click in it finds its colours, and its buttons, Esc and Enter leave it open.
+    QTest::mouseClick(box->findChildren<QPushButton*>().constFirst(), Qt::LeftButton);
+    QVERIFY(editor.shownRoles().contains(ColourRole::ButtonTop));
+    QTest::mouseClick(box->findChild<QPlainTextEdit*>()->viewport(), Qt::LeftButton);
+    QVERIFY(editor.shownRoles().contains(ColourRole::FieldBackground));
+    QTest::keyClick(box, Qt::Key_Escape);
+    QTest::keyClick(box, Qt::Key_Return);
+    QVERIFY(box->isVisible());
+    // It has the sample's colours, also after the switch to Light, and not those of the editor.
+    const auto background = [&box] { return box->grab().toImage().pixelColor(2, 2); };
+    QCOMPARE(background(), ColourTable::dark().colour(ColourRole::WindowBackground));
+    editor.findChildren<QRadioButton*>().at(1)->click();
+    QTRY_COMPARE(background(), ColourTable::light().colour(ColourRole::WindowBackground));
+    if (const QString folder = qEnvironmentVariable("CHRONO_TEST_PICTURES"); !folder.isEmpty()) {
+        editor.grab().save(folder + QStringLiteral("/about-button-editor.png"));
+        box->grab().save(folder + QStringLiteral("/about-button-box.png"));
+    }
+    // Covered or minimised, the button brings the same one back.
+    editor.activateWindow();
+    QTRY_VERIFY(editor.isActiveWindow());
+    QTest::mouseClick(button, Qt::LeftButton);
+    QTRY_VERIFY(box->isActiveWindow());
+    box->showMinimized();
+    QTRY_VERIFY(box->isMinimized());
+    QTest::mouseClick(button, Qt::LeftButton);
+    QTRY_VERIFY(!box->isMinimized() && box->isActiveWindow());
+    QCOMPARE(boxes(), QList<CAboutBox*>{box});
+    // The sample main window opens, is minimised and closes: the box stays, and Help > About shows this one.
+    mainWindow.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&mainWindow));
+    showSampleAbout(&mainWindow);
+    QCOMPARE(boxes(), QList<CAboutBox*>{box});
+    mainWindow.showMinimized();
+    QTRY_VERIFY(mainWindow.isMinimized());
+    QTest::mouseClick(button, Qt::LeftButton);
+    QVERIFY(mainWindow.isMinimized());
+    mainWindow.close();
+    QCoreApplication::processEvents();
+    QVERIFY(!box.isNull() && box->isVisible());
+    // Its close button closes it, the button opens a new one, and that closes with the editor.
+    QVERIFY(box->close());
+    QTRY_VERIFY(box.isNull());
+    QTest::mouseClick(button, Qt::LeftButton);
+    QCOMPARE(boxes().size(), 1);
+    const QPointer<CAboutBox> second = boxes().constFirst();
+    // No question about changes not saved: the switch to Light changed nothing.
+    editor.close();
+    QTRY_VERIFY(second.isNull());
+}
+
+void TestUiThemeEditor::theAboutBoxOfTheSampleMainWindowCanLeaveIt()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("about-leaves.ini")), QSettings::IniFormat);
+    SampleMainWindow mainWindow(settings);
+    ColourEditorWindow editor(true);
+    editor.show();
+    mainWindow.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&mainWindow));
+    const auto closing = qScopeGuard([] { closeSampleAbout(); });
+    showSampleAbout(&mainWindow);
+    QPointer<CAboutBox> box = mainWindow.findChild<CAboutBox*>();
+    QVERIFY(box != nullptr);
+    QVERIFY(QTest::qWaitForWindowExposed(box));
+    box->move(40, 50);
+    const QRect place = box->geometry();
+    // The button: one box, in the same place, on its own from then on.
+    QTest::mouseClick(editor.findChild<QPushButton*>(QStringLiteral("showAboutBox")), Qt::LeftButton);
+    QTRY_VERIFY(box.isNull());
+    for (QWidget* window : QApplication::topLevelWidgets()) {
+        if (isSampleAbout(window)) {
+            QVERIFY(box.isNull());
+            box = qobject_cast<CAboutBox*>(window);
+        }
+    }
+    QVERIFY(!box.isNull() && box->isVisible());
+    QTRY_VERIFY(box->isActiveWindow());
+    QVERIFY(box->parentWidget() == nullptr && box->windowHandle()->transientParent() == nullptr);
+    QCOMPARE(box->geometry(), place);
+    mainWindow.close();
+    QCoreApplication::processEvents();
+    QVERIFY(!box.isNull() && box->isVisible());
+}
+
+void TestUiThemeEditor::theNameOfARowShowsWhetherItIsTicked()
+{
+    const auto restore = qScopeGuard([] { chrono::useColours(ColourTable::dark()); });
+    for (const bool dark : {true, false}) {
+        // The editor in one theme, the samples in the other: its names follow its own.
+        const ColourTable own = dark ? ColourTable::dark() : ColourTable::light();
+        const ColourTable other = dark ? ColourTable::light() : ColourTable::dark();
+        chrono::useColours(other);
+        ColourEditorWindow editor(!dark);
+        chrono::giveOwnColours(&editor, own);
+        editor.resize(editorFirstSize);
+        editor.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&editor));
+        // The strongest pixel of a name, next to its background, is its colour; the edges of its letters are weaker.
+        const auto isIn = [](QWidget* name, const ColourTable& colours, bool ticked) {
+            const int background = qGray(colours.colour(ColourRole::WindowBackground).rgb());
+            const QImage image = name->grab().toImage();
+            int strongest = background;
+            for (int y = 0; y < image.height(); ++y) {
+                for (int x = 0; x < image.width(); ++x) {
+                    const int grey = qGray(image.pixel(x, y));
+                    if (std::abs(grey - background) > std::abs(strongest - background))
+                        strongest = grey;
+                }
+            }
+            const int expected = qGray((ticked ? colours.colour(ColourRole::Text) : colours.base(BaseColour::TextMuted)).rgb());
+            return name->isEnabled() && std::abs(strongest - expected) <= 12;
+        };
+        // A base colour has no tick box: Text.
+        QVERIFY(isIn(editor.baseLabel(BaseColour::Accent), own, true));
+        editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::Text));
+        QCoreApplication::processEvents();
+        QWidget* name = editor.roleLabel(ColourRole::Text);
+        auto* tick = name->parentWidget()->findChild<QCheckBox*>(QStringLiteral("ownColours"));
+        QVERIFY(tick != nullptr);
+        tick->setChecked(false);
+        QVERIFY(isIn(name, own, false));
+        QWidget* preview = editor.findChild<QWidget*>(QStringLiteral("textPreview"));
+        QVERIFY(preview != nullptr && preview->isEnabled());
+        const QImage before = preview->grab().toImage();
+        tick->setChecked(true);
+        QVERIFY(isIn(name, own, true));
+        QCOMPARE(preview->grab().toImage(), before);
+        if (const QString folder = qEnvironmentVariable("CHRONO_TEST_PICTURES"); !folder.isEmpty())
+            editor.grab().save(folder + QStringLiteral("/row-names-%1.png").arg(dark ? QStringLiteral("dark") : QStringLiteral("light")));
+        // The editor's own theme changes while it is open.
+        chrono::giveOwnColours(&editor, other);
+        QVERIFY(isIn(name, other, true));
+        tick->setChecked(false);
+        QVERIFY(isIn(name, other, false));
+        // Without the code names too.
+        editor.showCodeNames(false);
+        QVERIFY(isIn(editor.roleLabel(ColourRole::Text), other, false));
     }
 }
 

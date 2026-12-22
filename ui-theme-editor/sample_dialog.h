@@ -24,25 +24,27 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// sample_dialog.h 3.1.49
+// sample_dialog.h 4.0.65
 
 // --- Version history ----------------------------------------------------
+// v4.0.65: A sample dialog can stand on its own (D-057)
 // v3.1.49: New: what every sample dialog does, from sample_message.cpp (D-027, D-038)
 
 // A dialog of the library that a click explores: it does not block, its buttons, Esc and Enter leave it open, and only
-// the close button of its title bar closes it; it closes with the window it belongs to.
+// the close button of its title bar closes it; it closes with the window it belongs to, if any.
 template <class Dialog>
 class SampleDialog : public Dialog
 {
 public:
-    // `window`: the window it belongs to; the other arguments are the dialog's own, without its parent.
+    // `window`: the window it belongs to, or none; the other arguments are the dialog's own, without its parent.
     template <class... Arguments>
     explicit SampleDialog(QWidget* window, Arguments&&... arguments)
         : Dialog(std::forward<Arguments>(arguments)..., window)
     {
         this->setModal(false);
         this->setWindowModality(Qt::NonModal);
-        window->installEventFilter(this);
+        if (window != nullptr)
+            window->installEventFilter(this);
     }
 
     // A button, Esc and Enter end a dialog through here: the sample stays open.
@@ -59,7 +61,7 @@ protected:
     // It closes with the window it belongs to.
     bool eventFilter(QObject* watched, QEvent* event) override
     {
-        if (watched == this->parent() && (event->type() == QEvent::Close || event->type() == QEvent::Hide))
+        if (this->parent() != nullptr && watched == this->parent() && (event->type() == QEvent::Close || event->type() == QEvent::Hide))
             this->close();
         return false;
     }

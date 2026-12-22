@@ -26,6 +26,7 @@
 #include "follow_picker.h"
 #include "hsv_table_file.h"
 #include "role_layout.h"
+#include "sample_about.h"
 #include "theme_file_dialog.h"
 #include "chrono/look/window_place.h"
 
@@ -63,9 +64,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 4.0.59
+// colour_editor_window.cpp 4.0.65
 
 // --- Version history ----------------------------------------------------
+// v4.0.65: The button About box above the section; the name of an unticked row in Text muted, not disabled (D-057)
 // v4.0.59: The group boxes have their usual margins back (D-051)
 // v4.0.58: "Sample text" before the colours, in a column of its own (D-051)
 // v4.0.57: A row on two lines: the name above, one control per colour below it; no greyed patches, no "follows" (D-050)
@@ -168,19 +170,33 @@ public:
     {
     }
 
-protected:
-    void paintEvent(QPaintEvent* event) override
+    // Whether the row follows its base colours: not ticked.
+    void setFollows(bool follows)
     {
-        QLabel::paintEvent(event);
+        m_follows = follows;
+        update();
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        const int flags = static_cast<int>(alignment()) | Qt::TextWordWrap;
+        const ColourTable& colours = coloursOf(this);
+        QPainter painter(this);
+        // The editor's own colours: Text for a row with its own colours, Text muted for one that follows (D-057).
+        painter.setPen(m_follows ? colours.base(BaseColour::TextMuted) : colours.colour(ColourRole::Text));
+        painter.drawText(contentsRect(), flags, text());
         const QColor frame = property("frame").value<QColor>();
         if (!frame.isValid())
             return;
-        QPainter painter(this);
         painter.setPen(QPen(frame, 0));
         // Around the words alone: the label is as wide as its line.
-        const QRect words = fontMetrics().boundingRect(contentsRect(), static_cast<int>(alignment()) | Qt::TextWordWrap, text());
+        const QRect words = fontMetrics().boundingRect(contentsRect(), flags, text());
         painter.drawRect(words.adjusted(0, 0, 1, 0).intersected(rect().adjusted(0, 0, -1, -1)));
     }
+
+private:
+    bool m_follows = false;
 };
 
 // A row the click to find found: framed in the editor's own colours, blue (Accent) when it has its own colours,
@@ -379,7 +395,8 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     themeRow->addWidget(m_lightChoice);
     themeRow->addStretch();
     top->addWidget(themeChoice);
-    // Above the section, the quick way to the sample windows: the same as their items under View (D-049).
+    // Above the section, the quick way to the sample windows: the same as their items under View (D-049), and to the sample
+    // About window (D-057).
     const auto windowButton = [this, top](const QString& text, const QString& name, const std::function<void()>& work) {
         auto* button = new QPushButton(text, this);
         button->setObjectName(name);
@@ -388,6 +405,7 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     };
     windowButton(QStringLiteral("Main window"), QStringLiteral("showMainWindow"), [this] { bringBack(m_mainWindow); });
     windowButton(QStringLiteral("Settings window"), QStringLiteral("showSettingsWindow"), [this] { bringBack(m_settingsWindow); });
+    windowButton(QStringLiteral("About box"), QStringLiteral("showAboutBox"), [this] { showSampleAboutAlone(this); });
     top->addStretch();
     column->addLayout(top);
     // In the upper right corner, the cogwheel: the editor's own settings.
@@ -663,6 +681,7 @@ void ColourEditorWindow::closeEvent(QCloseEvent* event)
         return;
     }
     closeEditorAbout(this);
+    closeSampleAbout();
     // Closing the editor closes the program: the sample windows close with it, keeping their places.
     for (QWidget* window : {m_mainWindow.data(), m_settingsWindow.data()}) {
         if (window != nullptr)
@@ -1068,7 +1087,7 @@ void ColourEditorWindow::addRoleRow(QGridLayout* grid, int row, const RoleRow& r
         preview->setFixedHeight(m_rolePlaces.value(first)->sizeHint().height());
         grid->addWidget(preview, row + 1, previewColumn);
     }
-    // What the row shows: its own colours, or what it follows, with its name greyed.
+    // What the row shows: its own colours, or what it follows, with its name in Text muted.
     const auto refresh = [this, choices, patches, preview, first, sitsOn, own, name, found] {
         if (found)
             highlight(name, coloursOf(this), own->isChecked());
@@ -1078,11 +1097,9 @@ void ColourEditorWindow::addRoleRow(QGridLayout* grid, int row, const RoleRow& r
             picker->setVisible(!own->isChecked());
             ownPatches->setVisible(own->isChecked());
         }
-        if (preview != nullptr) {
+        if (preview != nullptr)
             preview->setColours(edited().colour(first), edited().colour(*sitsOn));
-            preview->setEnabled(own->isChecked());
-        }
-        name->setEnabled(own->isChecked());
+        name->setFollows(!own->isChecked());
     };
     refresh();
     connect(own, &QCheckBox::toggled, this, [this, rowRoles, refresh](bool ticked) {

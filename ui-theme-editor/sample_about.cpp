@@ -26,14 +26,17 @@
 #include "chrono/look/toolbar_icon.h"
 #include "chrono/look/window_colours.h"
 
+#include <QApplication>
 #include <QIcon>
 #include <QLabel>
 #include <QPlainTextEdit>
+#include <QScreen>
 
 // --- Version ------------------------------------------------------------
-// sample_about.cpp 4.0.55
+// sample_about.cpp 4.0.65
 
 // --- Version history ----------------------------------------------------
+// v4.0.65: It can stand on its own, for the button About box (D-057)
 // v4.0.55: What it says comes from editor_about; its border colour is its own (D-048)
 // v3.1.49: New: the sample About window (D-038)
 
@@ -87,18 +90,74 @@ private:
     QColor m_iconColour;
 };
 
+// The one that is open, over the sample main window or on its own.
+QWidget* openBox()
+{
+    for (QWidget* window : QApplication::topLevelWidgets()) {
+        if (isSampleAbout(window) && !window->isHidden())
+            return window;
+    }
+    return nullptr;
+}
+
+// Not shown yet. `window`: the window it belongs to, or none.
+QWidget* newBox(QWidget* window)
+{
+    CAboutBox::setScaling([](int pixels) { return chrono::scaledSize(pixels); });
+    auto* box = new SampleAboutBox(window);
+    box->setObjectName(QStringLiteral("sampleAbout"));
+    chrono::whenScaled(box, [box] { box->rescale(); });
+    return box;
+}
+
+void toTheFront(QWidget* box)
+{
+    if (box->isMinimized())
+        box->showNormal();
+    box->show();
+    box->raise();
+    box->activateWindow();
+}
+
 } // namespace
 
 void showSampleAbout(QWidget* window)
 {
-    auto* box = window->findChild<CAboutBox*>(QStringLiteral("sampleAbout"), Qt::FindDirectChildrenOnly);
-    if (box == nullptr) {
-        CAboutBox::setScaling([](int pixels) { return chrono::scaledSize(pixels); });
-        box = new SampleAboutBox(window);
-        box->setObjectName(QStringLiteral("sampleAbout"));
-        chrono::whenScaled(box, [box] { box->rescale(); });
-        box->show();
+    QWidget* box = openBox();
+    toTheFront(box != nullptr ? box : newBox(window));
+}
+
+void showSampleAboutAlone(const QWidget* editor)
+{
+    QWidget* box = openBox();
+    // One that belongs to the sample main window makes room for one on its own, in the same place.
+    QRect place;
+    if (box != nullptr && box->parentWidget() != nullptr) {
+        place = box->isMinimized() ? box->normalGeometry() : box->geometry();
+        box->close();
+        box = nullptr;
     }
-    box->raise();
-    box->activateWindow();
+    if (box == nullptr) {
+        box = newBox(nullptr);
+        // A factory reset ends the program without closing its windows.
+        QObject::connect(qApp, &QCoreApplication::aboutToQuit, box, &QObject::deleteLater);
+        if (place.isNull()) {
+            box->adjustSize();
+            place = QRect(QPoint(0, 0), box->size());
+            place.moveCenter(editor->screen()->availableGeometry().center());
+        }
+        box->setGeometry(place);
+    }
+    toTheFront(box);
+}
+
+bool isSampleAbout(const QWidget* window)
+{
+    return window->isWindow() && window->objectName() == QLatin1String("sampleAbout");
+}
+
+void closeSampleAbout()
+{
+    if (QWidget* box = openBox())
+        box->close();
 }

@@ -20,15 +20,17 @@
 
 #include "colour_editor_window.h"
 #include "element_roles.h"
+#include "sample_about.h"
 
 #include <QApplication>
 #include <QMouseEvent>
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// click_to_find.cpp 3.1.36
+// click_to_find.cpp 4.0.65
 
 // --- Version history ----------------------------------------------------
+// v4.0.65: The sample About window on its own (D-057)
 // v3.1.36: The clicked element with its name and part
 // v3.1.28: A message box's icon shows its Messages colour
 // v3.1.14: Initial release: a click on an element of a sample window shows its colours in the colour editor
@@ -47,6 +49,9 @@ bool ClickToFind::isInSample(const QWidget* widget) const
     // A menu or the list of a dropdown is a window of its own, opened from an element of the sample window.
     for (const QWidget* window = widget->window(); window != nullptr;
          window = window->parentWidget() != nullptr ? window->parentWidget()->window() : nullptr) {
+        // The sample About window can stand on its own.
+        if (isSampleAbout(window))
+            return true;
         for (const QPointer<QWidget>& sample : m_samples) {
             if (sample == window)
                 return true;
