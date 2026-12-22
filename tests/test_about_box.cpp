@@ -29,9 +29,10 @@
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_about_box.cpp 3.1.35
+// test_about_box.cpp 4.0.55
 
 // --- Version history ----------------------------------------------------
+// v4.0.55: A link without Check for Update; a border colour per window (D-048)
 // v3.1.35: The license text in the field background
 // v1.1.1: Initial release: the About box of the library, without a program around it
 
@@ -65,6 +66,8 @@ private slots:
     void closeClosesIt();
     void aMissingLicenseFileGivesAnEmptyField();
     void theLicenseTextIsInTheFieldBackground();
+    void aLinkWithoutCheckForUpdate();
+    void everyWindowCanHaveABorderColourOfItsOwn();
 
 private:
     QTemporaryDir m_folder;
@@ -148,6 +151,39 @@ void TestAboutBox::theLicenseTextIsInTheFieldBackground()
     const QImage image = text->grab().toImage();
     QCOMPARE(image.pixelColor(QPoint(text->width() - 3, text->height() - 3) * image.devicePixelRatio()),
              chrono::coloursOf(text).colour(chrono::ColourRole::FieldBackground));
+}
+
+void TestAboutBox::aLinkWithoutCheckForUpdate()
+{
+    CAboutBox box({.displayName = QStringLiteral("Example"), .version = QStringLiteral("2.3.4"), .firstReleaseYear = 2026,
+                   .repositoryUrl = QStringLiteral("https://example.org/example"), .icon = {}, .licenseFile = m_license, .checksForUpdate = false});
+    box.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&box));
+    QVERIFY(showsText(box, QStringLiteral("https://example.org/example")));
+    QVERIFY(!buttonNamed(box, QStringLiteral("Check for Update"))->isVisible());
+    QVERIFY(buttonNamed(box, QStringLiteral("Close"))->isVisible());
+}
+
+void TestAboutBox::everyWindowCanHaveABorderColourOfItsOwn()
+{
+    CAboutBox::setFrameColour([] { return QColor(1, 2, 3); });
+    const auto restore = qScopeGuard([] { CAboutBox::setFrameColour({}); });
+    CAboutBox::Program program{.displayName = QStringLiteral("Example"), .version = QStringLiteral("2.3.4"), .firstReleaseYear = 2026,
+                               .repositoryUrl = {}, .icon = {}, .licenseFile = m_license};
+    CAboutBox shared(program);
+    program.frameColour = [] { return QColor(200, 10, 20); };
+    CAboutBox own(program);
+    const auto border = [](CAboutBox &box) {
+        QWidget *field = box.findChild<QPlainTextEdit *>()->parentWidget();
+        const QImage image = field->grab().toImage();
+        return image.pixelColor(image.width() / 2, 0);
+    };
+    for (CAboutBox *box : {&shared, &own}) {
+        box->show();
+        QVERIFY(QTest::qWaitForWindowExposed(box));
+    }
+    QCOMPARE(border(shared), QColor(1, 2, 3));
+    QCOMPARE(border(own), QColor(200, 10, 20));
 }
 
 QTEST_MAIN(TestAboutBox)

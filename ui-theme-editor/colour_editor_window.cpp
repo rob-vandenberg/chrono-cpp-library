@@ -22,6 +22,7 @@
 #include "colour_patch.h"
 #include "colour_picker.h"
 #include "code_name_tip.h"
+#include "editor_about.h"
 #include "follow_picker.h"
 #include "hsv_table_file.h"
 #include "role_layout.h"
@@ -62,9 +63,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 4.0.54
+// colour_editor_window.cpp 4.0.55
 
 // --- Version history ----------------------------------------------------
+// v4.0.55: Help > About... and F1 (D-048)
 // v4.0.54: A menu bar; Save at once and Save as; the picker and the file windows keep their places (D-047)
 // v4.0.53: HSV or RGB: the numbers entered for a colour are kept; the choice at Load and Save, in windows of our own (D-046)
 // v4.0.52: After "follows" a dropdown per colour with the base colour it follows (D-045)
@@ -439,6 +441,8 @@ void ColourEditorWindow::makeMenus()
     QMenu* view = m_menuBar->addMenu(QStringLiteral("&View"));
     item(view, QStringLiteral("&Main window"), {}, [this] { bringBack(m_mainWindow); });
     item(view, QStringLiteral("&Settings window"), {}, [this] { bringBack(m_settingsWindow); });
+    QMenu* help = m_menuBar->addMenu(QStringLiteral("&Help"));
+    item(help, QStringLiteral("&About..."), {Qt::Key_F1}, [this] { showEditorAbout(this); });
 }
 
 const ColourTable& ColourEditorWindow::colours() const
@@ -618,6 +622,7 @@ void ColourEditorWindow::closeEvent(QCloseEvent* event)
         event->ignore();
         return;
     }
+    closeEditorAbout(this);
     // Closing the editor closes the program: the sample windows close with it, keeping their places.
     for (QWidget* window : {m_mainWindow.data(), m_settingsWindow.data()}) {
         if (window != nullptr)

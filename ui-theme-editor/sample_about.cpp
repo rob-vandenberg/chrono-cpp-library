@@ -17,6 +17,7 @@
 
 #include "sample_about.h"
 
+#include "editor_about.h"
 #include "element_roles.h"
 #include "sample_dialog.h"
 
@@ -28,12 +29,12 @@
 #include <QIcon>
 #include <QLabel>
 #include <QPlainTextEdit>
-#include <QPointer>
 
 // --- Version ------------------------------------------------------------
-// sample_about.cpp 3.1.49
+// sample_about.cpp 4.0.55
 
 // --- Version history ----------------------------------------------------
+// v4.0.55: What it says comes from editor_about; its border colour is its own (D-048)
 // v3.1.49: New: the sample About window (D-038)
 
 using chrono::BaseColour;
@@ -42,17 +43,6 @@ using chrono::coloursOf;
 using chrono::toolbarIconIn;
 
 namespace {
-
-CAboutBox::Program editor()
-{
-    CAboutBox::Program program;
-    program.displayName = QStringLiteral("Chrono UI Theme Editor");
-    program.version = QStringLiteral(UI_THEME_EDITOR_VERSION);
-    program.firstReleaseYear = 2026;
-    program.repositoryUrl = QStringLiteral("https://github.com/rob-vandenberg/chrono-cpp-library");
-    program.licenseFile = QStringLiteral(":/ui-theme-editor/LICENSE");
-    return program;
-}
 
 // The About window with the information icon, until the editor has an icon of its own; in the colours being edited.
 class SampleAboutBox : public SampleDialog<CAboutBox>
@@ -87,9 +77,9 @@ protected:
 
 private:
     static QIcon iconIn(const QColor& colour) { return toolbarIconIn(QStringLiteral("message-information"), colour); }
-    static CAboutBox::Program withIcon(const QWidget* window)
+    static CAboutBox::Program withIcon(QWidget* window)
     {
-        CAboutBox::Program program = editor();
+        CAboutBox::Program program = editorProgram(window);
         program.icon = iconIn(coloursOf(window).base(BaseColour::Information));
         return program;
     }
@@ -104,9 +94,6 @@ void showSampleAbout(QWidget* window)
     auto* box = window->findChild<CAboutBox*>(QStringLiteral("sampleAbout"), Qt::FindDirectChildrenOnly);
     if (box == nullptr) {
         CAboutBox::setScaling([](int pixels) { return chrono::scaledSize(pixels); });
-        // The frame of the licence, in the colours of the sample window.
-        const QPointer<QWidget> owner(window);
-        CAboutBox::setFrameColour([owner] { return coloursOf(owner).colour(ColourRole::GroupBorder); });
         box = new SampleAboutBox(window);
         box->setObjectName(QStringLiteral("sampleAbout"));
         chrono::whenScaled(box, [box] { box->rescale(); });

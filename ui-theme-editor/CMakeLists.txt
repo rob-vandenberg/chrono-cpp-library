@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# ui-theme-editor/CMakeLists.txt 4.0.53
+# ui-theme-editor/CMakeLists.txt 4.0.55
 
 # --- Version history ----------------------------------------------------
+# v4.0.55: editor_about.cpp, the About window of the editor (D-048)
 # v4.0.53: The HSV numbers of the colours (hsv_colour, edited_theme, hsv_table_file) and theme_file_dialog.cpp
 # v4.0.52: The dropdown after "follows" (follow_picker.cpp, colour_patch.cpp)
 # v3.1.49: The sections and rows (role_layout.cpp); the sample About window (sample_about.cpp) with the licence text
@@ -19,6 +20,7 @@ add_library(chrono_ui_theme_editor_parts STATIC
     click_to_find.cpp
     colour_editor_window.cpp
     colour_names.cpp
+    editor_about.cpp
     editor_general.cpp
     edited_theme.cpp
     element_roles.cpp

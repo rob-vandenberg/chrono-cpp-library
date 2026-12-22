@@ -38,9 +38,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_about_box.cpp 3.1.35
+// c_about_box.cpp 4.0.55
 
 // --- Version history ----------------------------------------------------
+// v4.0.55: An About window without Check for Update, and with a border colour of its own (D-048)
 // v3.1.35: The license text and its frame in the field background
 // v1.0.0: Moved into the Chrono C++ library
 // 1.0.0: Initial release, written from the application requirements, chapter 16
@@ -116,13 +117,14 @@ public:
     using QFrame::QFrame;
 
     qreal radius = 4.0;
+    std::function<QColor()> ownColour;
 
 protected:
     void paintEvent(QPaintEvent*) override
     {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        painter.setPen(QPen(frameColour(palette()), fieldBorder));
+        painter.setPen(QPen(ownColour ? ownColour() : frameColour(palette()), fieldBorder));
         painter.setBrush(chrono::coloursOf(this).colour(chrono::ColourRole::FieldBackground));
         const QRectF line = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);  // the line on whole pixels
         painter.drawRoundedRect(line, radius, radius);
@@ -233,7 +235,9 @@ CAboutBox::CAboutBox(const Program& program, QWidget* parent)
     m_text->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_text->setPlainText(licenseText(m_program.licenseFile));
     chrono::fillWithRole(m_text->viewport(), chrono::ColourRole::FieldBackground);
-    m_field = new LicenseField(this);
+    auto* licenseField = new LicenseField(this);
+    licenseField->ownColour = m_program.frameColour;
+    m_field = licenseField;
     auto* inField = new QVBoxLayout(m_field);
     inField->setSpacing(0);
     inField->addWidget(m_text);
@@ -270,7 +274,7 @@ CAboutBox::CAboutBox(const Program& program, QWidget* parent)
     buttons->addStretch(1);
     buttons->addWidget(m_closeButton);
     grid->addLayout(buttons, 4, 0, 1, 3);
-    if (!hasRepository) {
+    if (!hasRepository || !m_program.checksForUpdate) {
         m_checkButton->hide();
         m_answerGap->hide();
         m_answer->hide();

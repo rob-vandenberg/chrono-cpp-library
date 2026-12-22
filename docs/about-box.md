@@ -9,7 +9,8 @@ CAboutBox box({.displayName = "My Program", .version = "1.0.0", .firstReleaseYea
 box.exec();
 ```
 
-An empty `repositoryUrl` leaves out the link line and Check for Update. It takes from the program, if it sets them:
+An empty `repositoryUrl` leaves out the link line and Check for Update; `checksForUpdate = false` leaves out the button alone.
+`frameColour` gives one window a border of the licence of its own, where a program has windows in different colours (D-048). It takes from the program, if it sets them:
 `setScaling()` (without it, it draws at 100%), `setFrameColour()` and `setFrameRadius()`. Check for Update emits
 `checkForUpdateRequested()`; `setUpdateAnswer()` shows the answer beside it. `rescale()` follows a change of the UI
 scaling; `retranslate()` a change of language (it also runs by itself on `QEvent::LanguageChange`).

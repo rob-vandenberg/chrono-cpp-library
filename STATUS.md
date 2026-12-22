@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 4.0.54 is pushed: the UI Theme Editor has a menu bar with Open, Save and Save as, and its windows
+Version 4.0.55 is pushed: the UI Theme Editor has Help > About..., with F1, and the choice HSV or RGB stands above
+the file name in its windows to open and save.
+Before it, 4.0.54: the UI Theme Editor has a menu bar with Open, Save and Save as, and its windows
 remember their place, as the Import and Export windows of the Settings window do in every program.
 Before it, 4.0.53: the UI Theme Editor keeps the Hue, Sat and Val entered for a colour, also in the
 theme file, and has a switch between HSV and RGB. Programs use the RGB colours, as before.

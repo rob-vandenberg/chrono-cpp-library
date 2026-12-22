@@ -31,9 +31,10 @@ class QPushButton;
 class QScrollBar;
 
 // --- Version ------------------------------------------------------------
-// c_about_box.h 1.0.0
+// c_about_box.h 4.0.55
 
 // --- Version history ----------------------------------------------------
+// v4.0.55: An About window without Check for Update, and with a border colour of its own (D-048)
 // v1.0.0: Moved into the Chrono C++ library
 // 1.0.0: Initial release, written from the application requirements, chapter 16
 
@@ -56,6 +57,8 @@ public:
         QString repositoryUrl;   // empty: no link line and no Check for Update button
         QIcon icon;              // the application icon
         QString licenseFile;     // the full path of the file LICENSE of the installation package
+        bool checksForUpdate = true;  // false: a link line without the Check for Update button
+        std::function<QColor()> frameColour = {};  // the license field's border in this window; empty: that of setFrameColour
     };
 
     explicit CAboutBox(const Program& program, QWidget* parent = nullptr);

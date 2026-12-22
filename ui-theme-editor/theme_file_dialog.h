@@ -22,9 +22,10 @@
 #include <QFileDialog>
 
 // --- Version ------------------------------------------------------------
-// theme_file_dialog.h 4.0.54
+// theme_file_dialog.h 4.0.55
 
 // --- Version history ----------------------------------------------------
+// v4.0.55: The line stands above the file name (D-046)
 // v4.0.54: The Open window, formerly Load (D-047)
 // v4.0.53: Initial release: the Load and Save windows with the choice HSV or RGB (D-046)
 
@@ -46,6 +47,9 @@ public:
     QString path() const;
 
 private:
+    // Puts the line, with its name, between the list of files and the file name.
+    void placeAboveFileName(QLabel* name, QWidget* line);
+
     QRadioButton* m_hsv;
     QLabel* m_savedAs;
 };

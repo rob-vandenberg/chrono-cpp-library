@@ -110,9 +110,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 4.0.54
+// test_ui_theme_editor.cpp 4.0.55
 
 // --- Version history ----------------------------------------------------
+// v4.0.55: Help > About... and F1 (D-048); the line Color space above the file name (D-046)
 // v4.0.54: The menu bar, Save and Save as, the question at Open, the remembered windows (D-047)
 // v4.0.53: The numbers entered in HSV, the switch, and the choice at Load and Save (D-046)
 // v4.0.52: The dropdowns with the base colour a colour follows (D-045)
@@ -353,6 +354,8 @@ private slots:
     void theWindowsAndTheLastFolderAreRemembered();
     void factoryResetInTheMenuIsThatOfTheSettings();
     void theKeysOfTheMenuLeaveTheTextFieldsAlone();
+    void f1OpensTheAboutWindows();
+    void theColourSpaceLineStandsAboveTheFileName();
     void theTextOfFieldsAndOfListsAreTwoRows();
     void aClickOnAFieldOrAListShowsItsOwnText();
 
@@ -4600,7 +4603,8 @@ void TestUiThemeEditor::theMenusHaveTheWordsAndKeysAgreed()
         {QStringLiteral("Edit"), {QStringLiteral("Undo|Ctrl+Z"), QStringLiteral("Redo|Ctrl+Y"), QStringLiteral("-"), QStringLiteral("Tick all|Ctrl+A"),
                                   QStringLiteral("Untick all|Ctrl+Shift+A"), QStringLiteral("-"), QStringLiteral("Reset defaults|"), QStringLiteral("-"),
                                   QStringLiteral("Preferences|")}},
-        {QStringLiteral("View"), {QStringLiteral("Main window|"), QStringLiteral("Settings window|")}}};
+        {QStringLiteral("View"), {QStringLiteral("Main window|"), QStringLiteral("Settings window|")}},
+        {QStringLiteral("Help"), {QStringLiteral("About...|F1")}}};
     const QList<QAction*> menus = editor.menuBar()->actions();
     QCOMPARE(menus.size(), agreed.size());
     for (int i = 0; i < menus.size(); ++i) {
@@ -5022,6 +5026,191 @@ void TestUiThemeEditor::theKeysOfTheMenuLeaveTheTextFieldsAlone()
     }, false);
     QVERIFY(editor.colours() == before);
     QVERIFY(!editor.hasUnsavedChanges());
+}
+
+void TestUiThemeEditor::f1OpensTheAboutWindows()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("f1.ini")), QSettings::IniFormat);
+    SampleMainWindow mainWindow(settings);
+    ColourEditorWindow editor(true);
+    editor.setSampleWindows(&mainWindow, nullptr);
+    ColourTable own = ColourTable::light();
+    own.setBase(BaseColour::Information, QColor(0x11, 0x22, 0xc3));
+    own.setColour(ColourRole::GroupBorder, QColor(0x31, 0xa2, 0x13));
+    chrono::giveOwnColours(&editor, own);
+    editor.show();
+    mainWindow.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    QVERIFY(QTest::qWaitForWindowExposed(&mainWindow));
+    const auto pressF1 = [](QWidget& window) {
+        window.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        QTest::keyClick(&window, Qt::Key_F1);
+    };
+    pressF1(editor);
+    QPointer<CAboutBox> about = editor.findChild<CAboutBox*>();
+    QVERIFY(about != nullptr);
+    QVERIFY(mainWindow.findChild<CAboutBox*>() == nullptr);
+    QVERIFY(QTest::qWaitForWindowExposed(about));
+    // It blocks nothing, stands on the middle of the editor, and says what it is about.
+    QVERIFY(!about->isModal());
+    QVERIFY((about->geometry().center() - editor.geometry().center()).manhattanLength() <= 4 || about->geometry().left() == 0 || about->geometry().top() == 0);
+    QCOMPARE(about->windowTitle(), QStringLiteral("About Chrono UI Theme Editor"));
+    QLabel* link = nullptr;
+    QLabel* icon = nullptr;
+    QStringList texts;
+    for (QLabel* label : about->findChildren<QLabel*>()) {
+        texts.append(label->text());
+        if (label->text().contains(QStringLiteral("https://github.com/rob-vandenberg/chrono-cpp-library")))
+            link = label;
+        if (!label->pixmap().isNull())
+            icon = label;
+    }
+    QVERIFY(texts.contains(QStringLiteral("Chrono UI Theme Editor " UI_THEME_EDITOR_VERSION)));
+    QVERIFY(texts.contains(QStringLiteral("Copyright © 2026 Rob Vandenberg")));
+    QVERIFY(link != nullptr && link->isVisible() && link->openExternalLinks());
+    auto* license = about->findChild<QPlainTextEdit*>();
+    QVERIFY(license->toPlainText().size() > 500);
+    QStringList buttons;
+    for (const QPushButton* one : about->findChildren<QPushButton*>()) {
+        if (one->isVisible())
+            buttons.append(one->text().remove(QLatin1Char('&')));
+    }
+    QCOMPARE(buttons, QStringList({QStringLiteral("Close")}));
+    // F1 in the sample main window opens the sample; both are open together, each in its own colours.
+    pressF1(mainWindow);
+    QPointer<CAboutBox> sample = mainWindow.findChild<CAboutBox*>();
+    QVERIFY(sample != nullptr && about != nullptr);
+    QVERIFY(QTest::qWaitForWindowExposed(sample));
+    ColourTable edited = ColourTable::dark();
+    edited.setColour(ColourRole::GroupBorder, QColor(0xe1, 0x12, 0x23));
+    chrono::useColours(edited);
+    const auto restore = qScopeGuard([] { chrono::useColours(ColourTable::dark()); });
+    const auto border = [](const CAboutBox* box) {
+        const QImage image = box->findChild<QPlainTextEdit*>()->parentWidget()->grab().toImage();
+        return image.pixelColor(image.width() / 2, 0);
+    };
+    const auto holds = [](const QImage& image, const QColor& colour) {
+        for (int y = 0; y < image.height(); ++y) {
+            for (int x = 0; x < image.width(); ++x) {
+                if (image.pixelColor(x, y) == colour)
+                    return true;
+            }
+        }
+        return false;
+    };
+    QTRY_COMPARE(border(sample), QColor(0xe1, 0x12, 0x23));
+    QCOMPARE(border(about), QColor(0x31, 0xa2, 0x13));
+    QCOMPARE(about->palette().color(QPalette::Window), own.palette().color(QPalette::Window));
+    QTRY_VERIFY(holds(icon->pixmap().toImage(), QColor(0x11, 0x22, 0xc3)));
+    // The editor gets other colours of its own: its window follows, the sample does not.
+    ColourTable other = ColourTable::dark();
+    other.setBase(BaseColour::Information, QColor(0xc4, 0x15, 0x86));
+    other.setColour(ColourRole::GroupBorder, QColor(0x41, 0x52, 0xf3));
+    chrono::giveOwnColours(&editor, other);
+    QTRY_COMPARE(border(about), QColor(0x41, 0x52, 0xf3));
+    QTRY_VERIFY(holds(icon->pixmap().toImage(), QColor(0xc4, 0x15, 0x86)));
+    QCOMPARE(border(sample), QColor(0xe1, 0x12, 0x23));
+    // Another scale: the icon keeps its colour.
+    chrono::setProgramScale(150);
+    const auto fullSize = qScopeGuard([] { chrono::setProgramScale(100); });
+    QTRY_VERIFY(holds(icon->pixmap().toImage(), QColor(0xc4, 0x15, 0x86)));
+    // F1 again: the same window. Esc and Close close it.
+    pressF1(editor);
+    QCOMPARE(editor.findChildren<CAboutBox*>().size(), 1);
+    QTest::keyClick(about, Qt::Key_Escape);
+    QTRY_VERIFY(about.isNull());
+    menuItem(editor, "About...")->trigger();
+    about = editor.findChild<CAboutBox*>();
+    QVERIFY(about != nullptr);
+    for (QPushButton* one : about->findChildren<QPushButton*>()) {
+        if (one->isVisible())
+            one->click();
+    }
+    QTRY_VERIFY(about.isNull());
+    // It closes with the editor.
+    menuItem(editor, "About...")->trigger();
+    about = editor.findChild<CAboutBox*>();
+    QVERIFY(editor.close());
+    QTRY_VERIFY(about.isNull());
+    QVERIFY(!mainWindow.isVisible());
+}
+
+void TestUiThemeEditor::theColourSpaceLineStandsAboveTheFileName()
+{
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    for (const auto purpose : {ThemeFileDialog::Purpose::Open, ThemeFileDialog::Purpose::Save}) {
+        const bool opens = purpose == ThemeFileDialog::Purpose::Open;
+        ThemeFileDialog dialog(purpose, ColourSpace::Hsv, &editor);
+        dialog.setDirectory(m_folder.path());
+        // Qt's own window, to compare the places of the buttons with.
+        QFileDialog plain(&editor);
+        plain.setOption(QFileDialog::DontUseNativeDialog);
+        plain.setAcceptMode(dialog.acceptMode());
+        plain.setDirectory(m_folder.path());
+        const auto labelNamed = [](const QWidget& window, const QString& text) -> QLabel* {
+            for (QLabel* label : window.findChildren<QLabel*>()) {
+                if (label->isVisible() && label->text().remove(QLatin1Char('&')) == text)
+                    return label;
+            }
+            return nullptr;
+        };
+        const auto buttonOf = [opens](const QWidget& window, bool accepts) {
+            const auto which = !accepts ? QDialogButtonBox::Cancel : opens ? QDialogButtonBox::Open : QDialogButtonBox::Save;
+            return window.findChild<QDialogButtonBox*>()->button(which);
+        };
+        const auto placeIn = [](const QWidget* widget, const QWidget& window) {
+            return QRect(widget->mapTo(&window, QPoint(0, 0)), widget->size());
+        };
+        for (QFileDialog* window : {&plain, static_cast<QFileDialog*>(&dialog)}) {
+            window->resize(800, 600);
+            window->show();
+            QVERIFY(QTest::qWaitForWindowExposed(window));
+        }
+        // From top to bottom: the files, the line, the file name, the file type.
+        auto* files = dialog.findChild<QTreeView*>(QStringLiteral("treeView"));
+        auto* fileName = dialog.findChild<QLineEdit*>(QStringLiteral("fileNameEdit"));
+        auto* fileType = dialog.findChild<QComboBox*>(QStringLiteral("fileTypeCombo"));
+        auto* hsv = dialog.findChild<QRadioButton*>(QStringLiteral("chooseHsv"));
+        QLabel* name = labelNamed(dialog, QStringLiteral("Color space:"));
+        QVERIFY(name != nullptr);
+        QVERIFY(labelNamed(dialog, QStringLiteral("Color table:")) == nullptr);
+        QVERIFY(files->isVisible());
+        QVERIFY(placeIn(files, dialog).bottom() < placeIn(hsv, dialog).top());
+        QVERIFY(placeIn(hsv, dialog).bottom() < placeIn(fileName, dialog).top());
+        QVERIFY(placeIn(fileName, dialog).bottom() < placeIn(fileType, dialog).top());
+        QVERIFY(std::abs(placeIn(name, dialog).center().y() - placeIn(hsv, dialog).center().y()) <= 2);
+        QCOMPARE(placeIn(hsv, dialog).left(), placeIn(fileName, dialog).left());
+        // The buttons stand beside the two fields, exactly as in Qt's own window.
+        for (const bool accepts : {true, false}) {
+            const auto beside = [&](const QWidget& window) {
+                const QRect button = placeIn(buttonOf(window, accepts), window);
+                const QRect name = placeIn(window.findChild<QLineEdit*>(QStringLiteral("fileNameEdit")), window);
+                const QRect type = placeIn(window.findChild<QComboBox*>(QStringLiteral("fileTypeCombo")), window);
+                return QList<int>{button.left() - name.right(), button.top() - name.top(), button.bottom() - type.bottom(),
+                                  button.width(), button.height()};
+            };
+            QCOMPARE(beside(dialog), beside(plain));
+        }
+        // The cursor starts in the file name. The Tab key follows the rows: HSV and RGB are one stop.
+        plain.close();
+        dialog.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&dialog));
+        QCOMPARE(QApplication::focusWidget(), fileName);
+        files->setFocus();
+        const QWidgetList stops{hsv, fileName, fileType, buttonOf(dialog, true), buttonOf(dialog, false)};
+        for (QWidget* stop : stops) {
+            if (!stop->isEnabled())  // Open, as long as no file is named
+                continue;
+            QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+            QCOMPARE(QApplication::focusWidget(), stop);
+        }
+        hsv->setFocus();
+        QTest::keyClick(hsv, Qt::Key_Right);
+        QCOMPARE(dialog.space(), ColourSpace::Rgb);
+    }
 }
 
 QTEST_MAIN(TestUiThemeEditor)

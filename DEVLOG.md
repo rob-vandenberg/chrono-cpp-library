@@ -96,3 +96,6 @@ Append-only: one entry per finished task.
 56. 2026-12-22, 4.0.54: a menu bar in the UI Theme Editor in place of its buttons; Save at once and Save as; Open asks about
     changes not saved; Reset defaults to the theme as last opened or saved; the colour picker and the windows of Open, Save,
     Import and Export remember their place (D-047).
+57. 2026-12-22, 4.0.55: Help > About... and F1 in the UI Theme Editor, in its own colours; F1 for the sample About window; an About
+    window without Check for Update and with a border colour of its own (D-048). The choice HSV or RGB stands above the file name
+    and is called "Color space:" in the windows to open and to save (D-046).

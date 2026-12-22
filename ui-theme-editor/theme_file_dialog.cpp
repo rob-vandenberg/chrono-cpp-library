@@ -19,16 +19,21 @@
 
 #include "hsv_table_file.h"
 
+#include <QComboBox>
+#include <QDialogButtonBox>
 #include <QFileInfo>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
+#include <QPushButton>
 #include <QRadioButton>
 
 // --- Version ------------------------------------------------------------
-// theme_file_dialog.cpp 4.0.54
+// theme_file_dialog.cpp 4.0.55
 
 // --- Version history ----------------------------------------------------
+// v4.0.55: The line stands above the file name, and is called Color space in both windows (D-046)
 // v4.0.54: The Open window, formerly Load (D-047)
 // v4.0.53: Initial release: the Load and Save windows with the choice HSV or RGB (D-046)
 
@@ -63,17 +68,59 @@ ThemeFileDialog::ThemeFileDialog(Purpose purpose, ColourSpace preselected, QWidg
     inLine->addSpacing(2 * fontMetrics().averageCharWidth());
     inLine->addWidget(m_savedAs);
     inLine->addStretch();
-    // Below the file name and the file type.
-    if (auto* grid = qobject_cast<QGridLayout*>(layout())) {
-        const int row = grid->rowCount();
-        grid->addWidget(new QLabel(opens ? QStringLiteral("Color table:") : QStringLiteral("Color space:"), this), row, 0);
-        grid->addWidget(line, row, 1);
-    }
+    placeAboveFileName(new QLabel(QStringLiteral("Color space:"), this), line);
+    setTabOrder(m_hsv, rgb);
     if (opens) {
         connect(this, &QFileDialog::currentChanged, this, [this](const QString& path) {
             const std::optional<ColourSpace> savedIn = QFileInfo(path).isFile() ? spacesOf(path).savedIn : std::nullopt;
             m_savedAs->setText(savedIn ? QStringLiteral("This file was saved as %1").arg(colourSpaceName(*savedIn)) : QString());
         });
+    }
+}
+
+void ThemeFileDialog::placeAboveFileName(QLabel* name, QWidget* line)
+{
+    auto* grid = qobject_cast<QGridLayout*>(layout());
+    auto* fileName = findChild<QLineEdit*>(QStringLiteral("fileNameEdit"));
+    auto* fileType = findChild<QComboBox*>(QStringLiteral("fileTypeCombo"));
+    auto* buttons = findChild<QDialogButtonBox*>(QStringLiteral("buttonBox"));
+    Q_ASSERT(grid != nullptr && fileName != nullptr && fileType != nullptr && buttons != nullptr);
+
+    struct Place {
+        int row;
+        int column;
+        int rowSpan;
+        int columnSpan;
+    };
+    const auto placeOf = [grid](int index) {
+        Place place{};
+        grid->getItemPosition(index, &place.row, &place.column, &place.rowSpan, &place.columnSpan);
+        return place;
+    };
+    // A grid cannot insert a row: what stands from the file name down moves one row down.
+    const int row = placeOf(grid->indexOf(fileName)).row;
+    for (int index = grid->count() - 1; index >= 0; --index) {
+        const Place place = placeOf(index);
+        if (place.row < row)
+            continue;
+        QLayoutItem* item = grid->takeAt(index);
+        grid->addItem(item, place.row + 1, place.column, place.rowSpan, place.columnSpan, item->alignment());
+    }
+    grid->addWidget(name, row, 0);
+    grid->addWidget(line, row, 1);
+
+    // The Tab key follows the rows, and ends at the buttons.
+    QWidget* above = fileName->previousInFocusChain();
+    while (above->focusPolicy() == Qt::NoFocus && above != fileName)  // a label, which has no place in the Tab order
+        above = above->previousInFocusChain();
+    setTabOrder(above, m_hsv);
+    setTabOrder(fileName, fileType);
+    QWidget* before = fileType;
+    for (const auto which : {QDialogButtonBox::Open, QDialogButtonBox::Save, QDialogButtonBox::Cancel}) {
+        if (QPushButton* button = buttons->button(which)) {
+            setTabOrder(before, button);
+            before = button;
+        }
     }
 }
 

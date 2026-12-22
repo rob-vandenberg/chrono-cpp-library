@@ -27,11 +27,12 @@ The colour editor has a menu bar (D-047). The keys work in its window only, and 
 | File | Open... (Ctrl+O), Save (Ctrl+S), Save as... (Ctrl+Shift+S), Factory reset, Quit (Ctrl+Q) |
 | Edit | Undo (Ctrl+Z), Redo (Ctrl+Y), Tick all (Ctrl+A), Untick all (Ctrl+Shift+A), Reset defaults, Preferences |
 | View | Main window, Settings window |
+| Help | About... (F1) |
 
 **View** brings back a sample window that was closed, or brings it to the front. **Preferences** and the cogwheel open the
 editor's settings. **Factory reset** is the one of those settings, with the same warning. Closing the colour editor closes
 the program; with changes not saved it first asks "Save the changes to the UI theme?" (OK, Discard, Cancel), and Cancel
-keeps it open.
+keeps it open. **About...** opens the About window of the editor, in the editor's own colours (D-048).
 
 At the first start the colour editor opens at the left of the screen, the sample Settings window at the top right,
 and the sample main window in front of it, lower and further left. Each of the three windows keeps its size and place
@@ -56,7 +57,7 @@ and both sample windows stay usable, and a click on any part of a box shows its 
 leave the box open; only the close button of its title bar closes it, and it closes with the sample main window. One
 box of each kind can be open; choosing it again brings it to the front. The title bar is drawn by the desktop, so a
 click there finds nothing. **Help > About** of the sample main window opens the library's About window in the same way,
-about the editor itself (D-038). The editor's own dialogs (Open, Save, its questions and the colour picker) block as usual.
+about the editor itself (D-038); F1 does it too. The editor's own dialogs (Open, Save, its questions and the colour picker) block as usual.
 
 The tree of the sample main window is a fixed showcase: 192.0.2.20 is always the blue focused row, 192.0.2.30 to
 192.0.2.32 and 192.0.2.34 are selected (grey), 192.0.2.33 between them is not. Clicks and keys change nothing in it:
@@ -151,10 +152,10 @@ Below them is the switch **Color space**: HSV or RGB (D-046). See the next secti
    screen keeps exactly that colour; the boxes show its Hue, Sat and Val in whole numbers.
 2. **RGB**: red, green and blue are kept, and Hue, Sat and Val are calculated from them. They can come back different for
    a dark colour.
-3. **Open...** has the line "Color table": the table of the file that counts, HSV or RGB. A click on a file shows in which
+3. **Open...** has the line "Color space:" above "File name:": the table of the file that counts, HSV or RGB. A click on a file shows in which
    color space it was saved. The editor asks before it opens a file in the other one, and before it loads the RGB table of
    a file that has no HSV table.
-4. **Save as...** has the line "Color space": what the file says it was saved in. Save uses the color space you work in. Both tables are written, whatever it is, and
+4. **Save as...** has the same line in the same place: what the file says it was saved in. Save uses the color space you work in. Both tables are written, whatever it is, and
    the theme on screen does not change. The editor asks when it is not the color space you work in.
 
 ## The rows of the sections
