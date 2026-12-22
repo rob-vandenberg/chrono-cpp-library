@@ -22,6 +22,7 @@
 #include "preview_panel.h"
 #include "round_button.h"
 #include "sample_about.h"
+#include "sample_menus.h"
 #include "sample_message.h"
 #include "sample_tree.h"
 
@@ -52,9 +53,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// sample_main_window.cpp 4.0.55
+// sample_main_window.cpp 4.0.61
 
 // --- Version history ----------------------------------------------------
+// v4.0.61: The items that do nothing leave their menu open (D-053)
 // v4.0.55: F1 opens the About window (D-048)
 // v3.1.49: Help > About opens the sample About window (D-038)
 // v3.1.48: A disabled menu in the menu bar (D-037)
@@ -78,12 +80,12 @@ namespace {
 QAction* addMenus(QMainWindow* window)
 {
     QMenu* file = window->menuBar()->addMenu(QStringLiteral("&File"));
-    file->addAction(toolbarIcon(QStringLiteral("folder")), QStringLiteral("&Open list..."));
-    file->addAction(toolbarIcon(QStringLiteral("file")), QStringLiteral("&Save list"));
+    doesNothing(file->addAction(toolbarIcon(QStringLiteral("folder")), QStringLiteral("&Open list...")));
+    doesNothing(file->addAction(toolbarIcon(QStringLiteral("file")), QStringLiteral("&Save list")));
     file->addSeparator();
     QMenu* recent = file->addMenu(QStringLiteral("&Recent lists"));
-    recent->addAction(QStringLiteral("home.list"));
-    recent->addAction(QStringLiteral("office.list"));
+    doesNothing(recent->addAction(QStringLiteral("home.list")));
+    doesNothing(recent->addAction(QStringLiteral("office.list")));
     file->addSeparator();
     file->addAction(QStringLiteral("&Quit"))->setEnabled(false);
     QMenu* view = window->menuBar()->addMenu(QStringLiteral("&View"));
@@ -223,13 +225,14 @@ QWidget* SampleMainWindow::makeTabs(QSettings& settings)
     m_tabs = new QTabWidget;
     auto* tree = new SampleTree(false);
     tree->setContextMenuPolicy(Qt::CustomContextMenu);
-    QObject::connect(tree, &QWidget::customContextMenuRequested, tree, [tree](const QPoint& place) {
-        QMenu menu(tree);
-        menu.addAction(toolbarIcon(QStringLiteral("search")), QStringLiteral("&Check again"));
-        menu.addAction(QStringLiteral("Copy &address"));
-        menu.addSeparator();
-        menu.addAction(toolbarIcon(QStringLiteral("delete")), QStringLiteral("&Remove"))->setEnabled(false);
-        menu.exec(tree->viewport()->mapToGlobal(place));
+    auto* menu = new QMenu(tree);
+    menu->setObjectName(QStringLiteral("rightClickMenu"));
+    doesNothing(menu->addAction(toolbarIcon(QStringLiteral("search")), QStringLiteral("&Check again")));
+    doesNothing(menu->addAction(QStringLiteral("Copy &address")));
+    menu->addSeparator();
+    menu->addAction(toolbarIcon(QStringLiteral("delete")), QStringLiteral("&Remove"))->setEnabled(false);
+    QObject::connect(tree, &QWidget::customContextMenuRequested, menu, [tree, menu](const QPoint& place) {
+        menu->popup(tree->viewport()->mapToGlobal(place));
     });
     auto* history = new QListWidget;
     history->addItems({QStringLiteral("Today 10:12, %1 devices").arg(SampleTree::devices), QStringLiteral("Yesterday 18:40, 41 devices")});

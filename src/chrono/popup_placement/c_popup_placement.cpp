@@ -28,9 +28,10 @@
 #include <initializer_list>
 
 // --- Version ------------------------------------------------------------
-// c_popup_placement.cpp 1.0.0
+// c_popup_placement.cpp 4.0.61
 
 // --- Version history ----------------------------------------------------
+// v4.0.61: A menu or dropdown list that is not a popup window is placed as well
 // v1.0.0: Moved into the Chrono C++ library
 // v0.1.48: Initial release
 
@@ -79,6 +80,12 @@ QMenu *menuAbove(const QMenu *menu)
     return nullptr;
 }
 
+// Whether `window` is a menu or the list of a dropdown. Mostly a popup, but a program may show one as another kind of window.
+bool isMenuOrList(const QWidget *window)
+{
+    return qobject_cast<const QMenu *>(window) != nullptr || window->inherits("QComboBoxPrivateContainer");
+}
+
 struct Opener
 {
     QWidget *window;
@@ -122,7 +129,7 @@ bool CPopupPlacement::eventFilter(QObject *watched, QEvent *event)
     if (!watched->isWidgetType())
         return false;
     auto *widget = static_cast<QWidget *>(watched);
-    const bool isPopup = widget->window()->windowType() == Qt::Popup;
+    const bool isPopup = widget->window()->windowType() == Qt::Popup || isMenuOrList(widget->window());
     switch (event->type()) {
     case QEvent::MouseButtonPress:
     case QEvent::MouseButtonRelease:

@@ -22,6 +22,7 @@
 #include "qt_arguments.h"
 #include "qt_platform.h"
 #include "sample_main_window.h"
+#include "sample_menus.h"
 #include "sample_settings_window.h"
 #include "window_layout.h"
 
@@ -42,9 +43,10 @@
 
 
 // --- Version ------------------------------------------------------------
-// main.cpp 4.0.57
+// main.cpp 4.0.61
 
 // --- Version history ----------------------------------------------------
+// v4.0.61: The open menus and dropdown lists of the sample windows stay open (D-053)
 // v4.0.57: Only the code names can be hidden (D-050)
 // v4.0.54: The menu bar's Factory reset; the places of the colour picker and the file windows (D-047)
 // v4.0.53: The color space, HSV or RGB (D-046)
@@ -109,6 +111,9 @@ int main(int argc, char* argv[])
         editor.setSampleWindows(&mainWindow, &settingsWindow);
         keepEditorPlace(&editor, settings);
         placeAtFirstStart(&editor, &settingsWindow, &mainWindow);
+        // Their menus and dropdown lists stay open while the person works in the editor. Made before the click to find,
+        // which so sees every click first.
+        const SampleMenus sampleMenus({&mainWindow, &settingsWindow});
         // A click on an element of a sample window shows its colours in the editor.
         ClickToFind clickToFind(&editor, {&mainWindow, &settingsWindow});
         // The sample main window in front of the sample Settings window.

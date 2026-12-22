@@ -56,9 +56,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 3.1.49
+// element_roles.cpp 4.0.61
 
 // --- Version history ----------------------------------------------------
+// v4.0.61: A click on the menu bar, a menu or an opened dropdown list shows all their colours (D-053)
 // v3.1.49: Group title; the disabled colours of buttons; both colours of a pressed button (D-041, D-042)
 // v3.1.48: Menus, the main menu and opened dropdown lists with their text colours; disabled items their own (D-037)
 // v3.1.47: A slider lists its own handle border and larger tick mark; a disabled one its disabled colours (D-036)
@@ -98,6 +99,12 @@ const Roles buttonRoles{ColourRole::ButtonTop,    ColourRole::ButtonBottom, Colo
 const Roles fieldRoles{ColourRole::FieldBackground,     ColourRole::FieldText,     ColourRole::TextPlaceholder,
                        ColourRole::FieldBorder,         ColourRole::FocusRing,     ColourRole::SelectionBackground,
                        ColourRole::SelectionText};
+
+// The menu bar, the menus and the opened dropdown lists: a click on any of them shows this one list (D-053).
+const Roles menuColours{ColourRole::MenuBarText,         ColourRole::MenuBarBackground, ColourRole::MenuBarTextDisabled,
+                        ColourRole::MenuText,            ColourRole::MenuBackground,    ColourRole::MenuTextDisabled,
+                        ColourRole::SelectionBackground, ColourRole::SelectionText,     ColourRole::HoverFill,
+                        ColourRole::WindowSeparator,     ColourRole::Icon};
 
 // Every state of a radio button and of a tick box.
 const Roles radioRoles{ColourRole::RadioOffBackground, ColourRole::RadioOffBorder, ColourRole::RadioOnMark,
@@ -170,10 +177,10 @@ Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place, QString*
         if (index.isValid() && (index.flags() & Qt::ItemIsEnabled) == 0) {
             *name = QStringLiteral("Disabled dropdown list row");
             *part = {ColourRole::MenuTextDisabled};
-            return {ColourRole::MenuTextDisabled, ColourRole::MenuBackground};
+            return menuColours;
         }
         *part = index.isValid() ? Roles{ColourRole::SelectionBackground, ColourRole::SelectionText} : Roles{ColourRole::MenuBackground};
-        return {ColourRole::MenuBackground, ColourRole::MenuText, ColourRole::SelectionBackground, ColourRole::SelectionText};
+        return menuColours;
     }
     const bool sidebar = view->objectName() == QLatin1String("sections");
     // The sidebar of a window of sections has a background of its own; every other list its rows' background.
@@ -254,40 +261,42 @@ ColourRole progressBarRole(const QProgressBar* bar, const QPoint& place)
     return done ? ColourRole::SelectionBackground : ColourRole::FieldBackground;
 }
 
-// The roles of the menu bar at `place`: its own background, or an item with both its states, under the mouse and
-// with its menu open; in `part` the state after the click: open when it has a menu (D-028). A disabled item stays as
-// it is.
+// The roles of the menu bar at `place`; in `part` its own background, or the state of the item after the click: open
+// when it has a menu (D-028). A disabled item stays as it is.
 Roles menuBarRoles(const QMenuBar* bar, const QPoint& place, QString* name, Roles* part)
 {
     QAction* action = bar->actionAt(place);
     *name = QStringLiteral("Main menu");
-    if (action == nullptr)
-        return {ColourRole::MenuBarBackground, ColourRole::WindowSeparator};
+    if (action == nullptr) {
+        *part = {ColourRole::MenuBarBackground, ColourRole::WindowSeparator};
+        return menuColours;
+    }
     if (!action->isEnabled()) {
         *name = QStringLiteral("Disabled main menu item");
         *part = {ColourRole::MenuBarTextDisabled};
-        return {ColourRole::MenuBarTextDisabled, ColourRole::MenuBarBackground};
+        return menuColours;
     }
     *name = QStringLiteral("Main menu item");
     if (action->menu() != nullptr)
         *part = {ColourRole::SelectionBackground, ColourRole::SelectionText};
     else
         *part = {ColourRole::HoverFill, ColourRole::MenuBarText};
-    return {ColourRole::HoverFill, ColourRole::MenuBarText, ColourRole::SelectionBackground, ColourRole::SelectionText};
+    return menuColours;
 }
 
-// The roles of a menu at `place`; a disabled item has only its own, and stays as it is (D-037).
+// The roles of a menu at `place`; in `part` those the clicked item uses, of a disabled one only its own (D-037).
 Roles menuRoles(const QMenu* menu, const QPoint& place, QString* name, Roles* part)
 {
     const QAction* action = menu->actionAt(place);
     if (action != nullptr && !action->isSeparator() && !action->isEnabled()) {
         *name = QStringLiteral("Disabled menu item");
         *part = {ColourRole::MenuTextDisabled};
-        return {ColourRole::MenuTextDisabled, ColourRole::MenuBackground};
+        return menuColours;
     }
     *name = QStringLiteral("Menu");
-    return {ColourRole::MenuBackground, ColourRole::MenuText,        ColourRole::SelectionBackground,
-            ColourRole::SelectionText,  ColourRole::WindowSeparator, ColourRole::Icon};
+    *part = {ColourRole::MenuBackground, ColourRole::MenuText,        ColourRole::SelectionBackground,
+             ColourRole::SelectionText,  ColourRole::WindowSeparator, ColourRole::Icon};
+    return menuColours;
 }
 
 // Whether `place` is on the square where a scroll area's two scroll bars meet.

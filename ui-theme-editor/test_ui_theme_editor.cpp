@@ -36,6 +36,7 @@
 #include "qt_arguments.h"
 #include "qt_platform.h"
 #include "sample_main_window.h"
+#include "sample_menus.h"
 #include "sample_message.h"
 #include "sample_settings_window.h"
 #include "window_layout.h"
@@ -110,9 +111,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 4.0.59
+// test_ui_theme_editor.cpp 4.0.61
 
 // --- Version history ----------------------------------------------------
+// v4.0.61: The sample menus stay open, close as asked, and show one complete list (D-053)
 // v4.0.59: The first width of the editor is 825 (D-051)
 // v4.0.58: "Sample text" before the colours, and the tick box level with the name at four scales (D-051)
 // v4.0.57: The rows on two lines, their widths, and no setting for "follows …" (D-050)
@@ -344,6 +346,11 @@ private slots:
     void aClickOnASliderShowsTheColoursOfItsState();
     void theMainMenuAndMenusHaveFourRows();
     void menusAndDropdownListsShowTheirTextColours();
+    void whatIsOpenInASampleWindowStaysOpenForTheEditor();
+    void anOpenSampleMenuClosesInTheSampleWindow();
+    void aSampleMenuClosesOnlyForAnItemThatDoesSomething();
+    void anOpenSampleMenuMovesAndMinimisesWithItsWindow();
+    void everyPartOfAMenuShowsTheSameCompleteList();
     void aDisabledMenuBarItemOrDropdownOpensNothing();
     void aClickShowsOneViewOfEveryRowTheItemUses();
     void resetDefaultsPutsBackTheLoadedOrBuiltInTheme();
@@ -2516,14 +2523,14 @@ void TestUiThemeEditor::menusAndDropdownListsShowTheirTextColours()
     };
     const QList<QAction*> menus = bar->actions();
     const ClickedElement file = itemOf(menus.constFirst());
-    QCOMPARE(file.roles, (Roles{HoverFill, MenuBarText, SelectionBackground, SelectionText}));
+    QCOMPARE(file.part, (Roles{SelectionBackground, SelectionText}));
     const ClickedElement plain = itemOf(menus.constLast());
     QCOMPARE(plain.part, (Roles{HoverFill, MenuBarText}));
     const auto off = std::find_if(menus.begin(), menus.end(), [](const QAction* menu) { return !menu->isEnabled(); });
     QVERIFY(off != menus.end());
     const ClickedElement disabledItem = itemOf(*off);
     QCOMPARE(disabledItem.name, QStringLiteral("Disabled main menu item"));
-    QCOMPARE(disabledItem.roles, (Roles{MenuBarTextDisabled, MenuBarBackground}));
+    QCOMPARE(disabledItem.roles, file.roles);
     QCOMPARE(disabledItem.part, Roles{MenuBarTextDisabled});
     // The File menu: an item, and the disabled Quit.
     QMenu* menu = menus.constFirst()->menu();
@@ -2533,7 +2540,7 @@ void TestUiThemeEditor::menusAndDropdownListsShowTheirTextColours()
     const ClickedElement open = inMenu(menu->actions().constFirst());
     QVERIFY(open.roles.contains(MenuText) && open.roles.contains(MenuBackground) && !open.roles.contains(Text));
     const ClickedElement quit = inMenu(menu->actions().constLast());
-    QCOMPARE(quit.roles, (Roles{MenuTextDisabled, MenuBackground}));
+    QCOMPARE(quit.roles, open.roles);
     QCOMPARE(quit.part, Roles{MenuTextDisabled});
     menu->hide();
     // A dropdown, and the rows of its opened list.
@@ -2552,11 +2559,341 @@ void TestUiThemeEditor::menusAndDropdownListsShowTheirTextColours()
         const QPoint place = view->visualRect(view->model()->index(row, 0)).center();
         return elementAt(view->viewport(), view->viewport()->mapToGlobal(place));
     };
-    QCOMPARE(rowOfList(2).roles, (Roles{MenuBackground, MenuText, SelectionBackground, SelectionText}));
+    QCOMPARE(rowOfList(2).roles, open.roles);
     QCOMPARE(rowOfList(2).part, (Roles{SelectionBackground, SelectionText}));
-    QCOMPARE(rowOfList(1).roles, (Roles{MenuTextDisabled, MenuBackground}));
+    QCOMPARE(rowOfList(1).roles, open.roles);
     QCOMPARE(rowOfList(1).part, Roles{MenuTextDisabled});
     dropdown->hidePopup();
+}
+
+namespace {
+
+// The two sample windows and the colour editor, wired as the program does it.
+struct OpenSamples
+{
+    explicit OpenSamples(const QString& file)
+        : settings(file, QSettings::IniFormat)
+    {
+        editor.setWhenChanged([](const ColourTable& colours) { chrono::useColours(colours); });
+        for (QWidget* window : std::initializer_list<QWidget*>{&editor, &settingsWindow, &mainWindow}) {
+            window->show();
+            if (!QTest::qWaitForWindowExposed(window))
+                qFatal("a sample window does not open");
+        }
+        mainWindow.activateWindow();
+    }
+    ~OpenSamples() { chrono::useColours(ColourTable::dark()); }
+
+    QMenu* menu(int item) { return mainWindow.menuBar()->actions().at(item)->menu(); }
+    void clickBar(int item)
+    {
+        QMenuBar* bar = mainWindow.menuBar();
+        QTest::mouseClick(bar, Qt::LeftButton, {}, bar->actionGeometry(bar->actions().at(item)).center());
+    }
+    // The mouse moves to the item, as a person's does, and clicks.
+    static void clickItem(QMenu* menu, QAction* item)
+    {
+        const QPoint place = menu->actionGeometry(item).center();
+        QTest::mouseMove(menu, place - QPoint(5, 0));
+        QTest::mouseMove(menu, place);
+        QTest::mouseClick(menu, Qt::LeftButton, {}, place);
+    }
+    QTreeWidget* tree() { return mainWindow.findChild<QTreeWidget*>(); }
+    QMenu* rightClick()
+    {
+        const QPoint place(40, 40);
+        QContextMenuEvent asked(QContextMenuEvent::Mouse, place, tree()->viewport()->mapToGlobal(place));
+        QCoreApplication::sendEvent(tree()->viewport(), &asked);
+        return mainWindow.findChild<QMenu*>(QStringLiteral("rightClickMenu"));
+    }
+    // The first dropdown of the toolbar.
+    QComboBox* field()
+    {
+        for (QComboBox* one : mainWindow.findChildren<QComboBox*>()) {
+            if (one->isVisible() && one->isEnabled())
+                return one;
+        }
+        return nullptr;
+    }
+
+    QSettings settings;
+    SampleMainWindow mainWindow{settings};
+    SampleSettingsWindow settingsWindow{&settings};
+    ColourEditorWindow editor{true};
+    SampleMenus menus{{&mainWindow, &settingsWindow}};
+    ClickToFind clickToFind{&editor, {&mainWindow, &settingsWindow}};
+};
+
+} // namespace
+
+void TestUiThemeEditor::whatIsOpenInASampleWindowStaysOpenForTheEditor()
+{
+    OpenSamples samples(m_folder.filePath(QStringLiteral("stays-open.ini")));
+    auto* list = samples.editor.findChild<QListWidget*>();
+    // Opens each kind, clicks in the editor, changes a colour, and looks whether it is still there.
+    const auto stays = [&](QWidget* window) {
+        QVERIFY(window->isVisible());
+        // No popup: nothing takes the clicks or the keyboard (L-9).
+        QCOMPARE(QApplication::activePopupWidget(), nullptr);
+        QCOMPARE(QWidget::mouseGrabber(), nullptr);
+        QCOMPARE(QWidget::keyboardGrabber(), nullptr);
+        for (const int group : {3, 5}) {
+            QTest::mouseClick(list->viewport(), Qt::LeftButton, {}, list->visualItemRect(list->item(group)).center());
+            QCOMPARE(list->currentRow(), group);
+        }
+        QVERIFY(window->isVisible());
+        const QImage before = window->grab().toImage();
+        ColourTable colours = ColourTable::dark();
+        colours.setColour(ColourRole::MenuBackground, probe);
+        chrono::useColours(colours);
+        QCoreApplication::processEvents();
+        QVERIFY(window->isVisible());
+        const QImage after = window->grab().toImage();
+        QVERIFY(after != before);
+        QCOMPARE(after.pixelColor(after.width() - 4, after.height() - 4), probe);
+        chrono::useColours(ColourTable::dark());
+    };
+    samples.clickBar(0);
+    stays(samples.menu(0));
+    // Its submenu, with it.
+    QMenu* recent = samples.menu(0)->findChild<QMenu*>();
+    samples.menu(0)->setActiveAction(recent->menuAction());
+    QTRY_VERIFY(recent->isVisible());
+    stays(recent);
+    // The mouse passes over another item on its way out of the menu to the editor.
+    const QPoint quit = samples.menu(0)->actionGeometry(samples.menu(0)->actions().constLast()).center();
+    QTest::mouseMove(samples.menu(0), quit - QPoint(4, 0));
+    QTest::mouseMove(samples.menu(0), quit);
+    QEvent leave(QEvent::Leave);
+    QCoreApplication::sendEvent(samples.menu(0), &leave);
+    QTest::qWait(samples.mainWindow.style()->styleHint(QStyle::SH_Menu_SubMenuSloppyCloseTimeout) + 300);
+    QVERIFY(recent->isVisible());
+    QVERIFY(samples.menu(0)->isVisible());
+    stays(samples.rightClick());
+    QVERIFY(!samples.menu(0)->isVisible() && !recent->isVisible());
+    for (QWidget* window : std::initializer_list<QWidget*>{&samples.mainWindow, &samples.settingsWindow}) {
+        auto* more = window->findChild<QToolButton*>(QStringLiteral("more"));
+        QTest::mouseClick(more, Qt::LeftButton);
+        stays(more->menu());
+    }
+    QComboBox* field = samples.field();
+    QTest::mouseClick(field, Qt::LeftButton);
+    stays(field->view()->window());
+    // The button New of the sample Settings window.
+    QPushButton* make = nullptr;
+    for (QPushButton* button : samples.settingsWindow.findChildren<QPushButton*>()) {
+        if (button->menu() != nullptr)
+            make = button;
+    }
+    QVERIFY(make != nullptr);
+    QTest::mouseClick(make, Qt::LeftButton);
+    stays(make->menu());
+    QVERIFY(!field->view()->isVisible());
+}
+
+void TestUiThemeEditor::anOpenSampleMenuClosesInTheSampleWindow()
+{
+    OpenSamples samples(m_folder.filePath(QStringLiteral("closes.ini")));
+    QMenuBar* bar = samples.mainWindow.menuBar();
+    auto* status = samples.mainWindow.statusBar();
+    QMenu* file = samples.menu(0);
+    QComboBox* field = samples.field();
+    QWidget* list = field->view()->window();
+    auto* more = samples.mainWindow.findChild<QToolButton*>(QStringLiteral("more"));
+    // A click elsewhere, in either sample window; it shows its own colours.
+    samples.clickBar(0);
+    QVERIFY(file->isVisible());
+    QTest::mouseClick(status, Qt::LeftButton, {}, QPoint(status->width() / 2, 2));
+    QVERIFY(!file->isVisible());
+    QCOMPARE(bar->activeAction(), nullptr);
+    QVERIFY(samples.editor.shownRoles().contains(ColourRole::WindowBackground));
+    samples.clickBar(0);
+    QTest::mouseClick(&samples.settingsWindow, Qt::LeftButton, {}, QPoint(3, samples.settingsWindow.height() - 3));
+    QVERIFY(!file->isVisible());
+    // The empty part of the menu bar.
+    samples.clickBar(0);
+    QTest::mouseClick(bar, Qt::LeftButton, {}, QPoint(bar->width() - 3, bar->height() / 2));
+    QVERIFY(!file->isVisible());
+    // A second click on the same menu, field or button; a third one opens it again.
+    for (int round = 0; round < 2; ++round) {
+        samples.clickBar(0);
+        QVERIFY(file->isVisible());
+        samples.clickBar(0);
+        QVERIFY(!file->isVisible());
+        QTest::mouseClick(field, Qt::LeftButton);
+        QVERIFY(list->isVisible());
+        QTest::mouseClick(field, Qt::LeftButton);
+        QVERIFY(!list->isVisible());
+        QTest::mouseClick(more, Qt::LeftButton);
+        QVERIFY(more->menu()->isVisible());
+        QTest::mouseClick(more, Qt::LeftButton);
+        QVERIFY(!more->menu()->isVisible());
+    }
+    // Another one takes its place.
+    samples.clickBar(0);
+    samples.clickBar(1);
+    QVERIFY(!file->isVisible() && samples.menu(1)->isVisible());
+    QTest::mouseClick(field, Qt::LeftButton);
+    QVERIFY(!samples.menu(1)->isVisible() && list->isVisible());
+    // Esc in the sample window; of a submenu first.
+    QTest::keyClick(&samples.mainWindow, Qt::Key_Escape);
+    QVERIFY(!list->isVisible());
+    samples.clickBar(0);
+    QMenu* recent = file->findChild<QMenu*>();
+    file->setActiveAction(recent->menuAction());
+    QTRY_VERIFY(recent->isVisible());
+    QTest::keyClick(&samples.mainWindow, Qt::Key_Escape);
+    QVERIFY(!recent->isVisible() && file->isVisible());
+    QTest::keyClick(&samples.mainWindow, Qt::Key_Escape);
+    QVERIFY(!file->isVisible());
+    // It closes with its window.
+    samples.clickBar(0);
+    samples.mainWindow.close();
+    QVERIFY(!file->isVisible());
+}
+
+void TestUiThemeEditor::aSampleMenuClosesOnlyForAnItemThatDoesSomething()
+{
+    OpenSamples samples(m_folder.filePath(QStringLiteral("items.ini")));
+    QMenu* file = samples.menu(0);
+    samples.clickBar(0);
+    QMenu* recent = file->findChild<QMenu*>();
+    // Open list..., Save list, a line, and the disabled Quit.
+    for (QAction* item : file->actions()) {
+        if (item->menu() == nullptr)
+            samples.clickItem(file, item);
+        QVERIFY(file->isVisible());
+    }
+    file->setActiveAction(recent->menuAction());
+    QTRY_VERIFY(recent->isVisible());
+    samples.clickItem(recent, recent->actions().constFirst());
+    QVERIFY(recent->isVisible() && file->isVisible());
+    // The keys work as in any menu; Enter on such an item leaves it open too.
+    QTest::keyClick(&samples.mainWindow, Qt::Key_Escape);
+    file->setActiveAction(file->actions().at(0));
+    QTest::keyClick(&samples.mainWindow, Qt::Key_Down);
+    QCOMPARE(file->activeAction(), file->actions().at(1));
+    QTest::keyClick(&samples.mainWindow, Qt::Key_Return);
+    QTest::keyClick(&samples.mainWindow, Qt::Key_O);
+    QVERIFY(file->isVisible());
+    QCOMPARE(file->activeAction(), file->actions().at(0));
+    // A tick mark is set, and the menu closes.
+    QMenu* view = samples.menu(1);
+    samples.clickBar(1);
+    QAction* tick = view->actions().constFirst();
+    samples.clickItem(view, tick);
+    QVERIFY(!tick->isChecked());
+    QVERIFY(!view->isVisible());
+    // A message box opens, and the menu closes.
+    samples.clickBar(2);
+    samples.clickItem(samples.menu(2), samples.menu(2)->actions().constFirst());
+    QVERIFY(!samples.menu(2)->isVisible());
+    auto* box = samples.mainWindow.findChild<CMessageBox*>();
+    QVERIFY(box != nullptr);
+    box->close();
+    // The right-click menu and the 3-dot menu: every item leaves them open.
+    QMenu* right = samples.rightClick();
+    for (QAction* item : right->actions())
+        samples.clickItem(right, item);
+    QVERIFY(right->isVisible());
+    auto* more = samples.mainWindow.findChild<QToolButton*>(QStringLiteral("more"));
+    QTest::mouseClick(more, Qt::LeftButton);
+    for (QAction* item : more->menu()->actions())
+        samples.clickItem(more->menu(), item);
+    QVERIFY(more->menu()->isVisible());
+    // A row of a dropdown list is chosen, and the list closes.
+    QComboBox* field = samples.field();
+    QTest::mouseClick(field, Qt::LeftButton);
+    QAbstractItemView* rows = field->view();
+    // Qt takes no choice in the first moment after the click that opened the list.
+    QTest::qWait(QApplication::doubleClickInterval() + 50);
+    const QPoint second = rows->visualRect(rows->model()->index(1, 0)).center();
+    QTest::mouseMove(rows->viewport(), second);
+    QTest::mouseClick(rows->viewport(), Qt::LeftButton, {}, second);
+    QCOMPARE(field->currentIndex(), 1);
+    QVERIFY(!rows->isVisible());
+    // The mouse goes down on the menu bar and up on an item, in one movement.
+    QMenuBar* bar = samples.mainWindow.menuBar();
+    QTest::mousePress(bar, Qt::LeftButton, {}, bar->actionGeometry(view->menuAction()).center());
+    QVERIFY(view->isVisible());
+    const QPoint onItem = bar->mapFromGlobal(view->mapToGlobal(view->actionGeometry(tick).center()));
+    QMouseEvent move(QEvent::MouseMove, onItem, bar->mapToGlobal(onItem), Qt::NoButton, Qt::LeftButton, {});
+    QCoreApplication::sendEvent(bar, &move);
+    QCOMPARE(view->activeAction(), tick);
+    QTest::mouseRelease(bar, Qt::LeftButton, {}, onItem);
+    QVERIFY(tick->isChecked() && !view->isVisible());
+}
+
+void TestUiThemeEditor::anOpenSampleMenuMovesAndMinimisesWithItsWindow()
+{
+    OpenSamples samples(m_folder.filePath(QStringLiteral("moves.ini")));
+    QMenu* file = samples.menu(0);
+    samples.clickBar(0);
+    QMenu* recent = file->findChild<QMenu*>();
+    file->setActiveAction(recent->menuAction());
+    QTRY_VERIFY(recent->isVisible());
+    const auto offset = [&](const QWidget* window) { return window->pos() - samples.mainWindow.menuBar()->mapToGlobal(QPoint(0, 0)); };
+    const QPoint before = offset(file);
+    const QPoint submenuBefore = offset(recent);
+    samples.mainWindow.move(samples.mainWindow.pos() + QPoint(30, 20));
+    QTRY_COMPARE(offset(file), before);
+    QCOMPARE(offset(recent), submenuBefore);
+    samples.mainWindow.showMinimized();
+    QTRY_VERIFY(!file->isVisible() && !recent->isVisible());
+    samples.mainWindow.showNormal();
+    QTRY_VERIFY(file->isVisible());
+    QTRY_VERIFY(recent->isVisible());
+    QCOMPARE(offset(file), before);
+    // Closed before: nothing comes back.
+    samples.clickBar(0);
+    QVERIFY(!file->isVisible());
+    samples.mainWindow.showMinimized();
+    samples.mainWindow.showNormal();
+    QTest::qWait(50);
+    QVERIFY(!file->isVisible());
+}
+
+void TestUiThemeEditor::everyPartOfAMenuShowsTheSameCompleteList()
+{
+    using enum ColourRole;
+    using Roles = QList<ColourRole>;
+    OpenSamples samples(m_folder.filePath(QStringLiteral("complete.ini")));
+    const Roles all{MenuBarText,         MenuBarBackground, MenuBarTextDisabled, MenuText,        MenuBackground, MenuTextDisabled,
+                    SelectionBackground, SelectionText,     HoverFill,           WindowSeparator, Icon};
+    const auto shows = [&](const Roles& framed, const char* name) {
+        QCOMPARE(samples.editor.shownRoles(), all);
+        for (const ColourRole role : all)
+            QVERIFY2(samples.editor.roleLabel(role) != nullptr, name);
+        for (const ColourRole role : framed)
+            QVERIFY2(isFramed(samples.editor.roleLabel(role)), name);
+        const QString title = samples.editor.findChild<QLabel*>(QStringLiteral("clickedItemTitle"))->text();
+        QCOMPARE(title, QStringLiteral("Clicked item: ") + QLatin1String(name));
+    };
+    QMenuBar* bar = samples.mainWindow.menuBar();
+    QTest::mouseClick(bar, Qt::LeftButton, {}, QPoint(bar->width() - 3, bar->height() / 2));
+    shows({MenuBarBackground, WindowSeparator}, "Main menu");
+    QVERIFY(!isFramed(samples.editor.roleLabel(HoverFill)));
+    samples.clickBar(static_cast<int>(bar->actions().size()) - 1);
+    shows({MenuBarTextDisabled}, "Disabled main menu item");
+    QVERIFY(!isFramed(samples.editor.roleLabel(MenuTextDisabled)));
+    samples.clickBar(0);
+    shows({SelectionBackground, SelectionText}, "Main menu item");
+    QMenu* file = samples.menu(0);
+    samples.clickItem(file, file->actions().constFirst());
+    shows({MenuBackground, MenuText, SelectionBackground, WindowSeparator, Icon}, "Menu");
+    QVERIFY(!isFramed(samples.editor.roleLabel(MenuTextDisabled)));
+    samples.clickItem(file, file->actions().constLast());
+    shows({MenuTextDisabled}, "Disabled menu item");
+    QMenu* right = samples.rightClick();
+    samples.clickItem(right, right->actions().constFirst());
+    shows({MenuBackground}, "Menu");
+    QComboBox* field = samples.field();
+    QTest::mouseClick(field, Qt::LeftButton);
+    // The closed field shows the colours of the field, as before.
+    QVERIFY(samples.editor.shownRoles().contains(ButtonTop));
+    QAbstractItemView* rows = field->view();
+    QTest::mousePress(rows->viewport(), Qt::LeftButton, {}, rows->visualRect(rows->model()->index(1, 0)).center());
+    shows({SelectionBackground, SelectionText}, "Dropdown list row");
 }
 
 void TestUiThemeEditor::aDisabledMenuBarItemOrDropdownOpensNothing()

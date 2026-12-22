@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts the Chrono C++ library's UI Theme Editor, and nothing else: it never builds. "--light" starts with the light UI theme.
+# Starts the Chrono C++ library's UI Theme Editor. "--light" starts with the light UI theme.
 cd "$(dirname "$0")" || exit 1
 editor=./build/ui-theme-editor/chrono-ui-theme-editor
 if [ ! -x "$editor" ]; then

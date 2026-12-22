@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 4.0.60 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 4.0.61 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 4.0.60
+# CMakeLists.txt 4.0.61
 
 # --- Version history ----------------------------------------------------
+# v4.0.61: The open menus and dropdown lists of the sample windows stay open while the editor is used
 # v4.0.60: The start script of the UI Theme Editor only starts it, and never builds
 # v4.0.59: The usual margins of the group boxes in the UI Theme Editor
 # v4.0.58: "Sample text" before the colours in the UI Theme Editor

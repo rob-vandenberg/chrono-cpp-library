@@ -107,3 +107,6 @@ Append-only: one entry per finished task.
 61. 2026-12-22, 4.0.59: the group boxes of the UI Theme Editor have their usual margins back; it opens 825 pixels wide (D-051).
 62. 2026-12-22, 4.0.60: run-ui-theme-editor.sh only starts the finished editor. It built everything at every start, half a
     minute without a word, and two starts at once spoiled each other's build. The finished editor now comes with every version (D-052).
+63. 2026-12-22, 4.0.61: the open menus and dropdown lists of the sample windows stay open while the editor is used: tool windows in
+    place of popups, tried first under KWin for X11 and through Xwayland. One complete list of colours for the menu bar, menus and
+    opened lists (D-053). Menus shown as another kind of window are placed inside their window too (c_popup_placement 4.0.61).

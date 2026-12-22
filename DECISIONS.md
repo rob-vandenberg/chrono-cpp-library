@@ -54,3 +54,4 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 50. [D-050](decisions/D-050.md) The rows of the UI Theme Editor on two lines
 51. [D-051](decisions/D-051.md) "Sample text" before the colours of a row
 52. [D-052](decisions/D-052.md) Starting the UI Theme Editor never builds it
+53. [D-053](decisions/D-053.md) The menus of the sample windows stay open, and show one list of colours

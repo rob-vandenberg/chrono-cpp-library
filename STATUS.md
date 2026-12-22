@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 4.0.60 is pushed: the start script of the UI Theme Editor only starts it, at once, and never builds it.
+Version 4.0.61 is pushed: in the UI Theme Editor the open menus and dropdown lists of the sample windows stay open while
+you choose colours, and a click on any of them shows all the colours of menus together.
+Before it, 4.0.60: the start script of the UI Theme Editor only starts it, at once, and never builds it.
 Before it, 4.0.59: the group boxes of the UI Theme Editor have their usual margins back, and its window opens 825 pixels wide.
 Before it, 4.0.58: in the UI Theme Editor "Sample text" stands before the colours of a row, and the window opens 800 pixels wide.
 Before it, 4.0.57: the rows of the UI Theme Editor stand on two lines, so that its window can be narrow.

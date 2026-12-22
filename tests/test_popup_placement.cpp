@@ -25,9 +25,10 @@
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_popup_placement.cpp 1.1.1
+// test_popup_placement.cpp 4.0.61
 
 // --- Version history ----------------------------------------------------
+// v4.0.61: A menu that is not a popup window opens in the same place
 // v1.1.1: Initial release: menus open inside their window, in a window of its own
 
 class TestPopupPlacement : public QObject
@@ -40,6 +41,7 @@ private slots:
     void cleanup();
     void aMenuWithRoomOpensWhereItIsAsked();
     void nearTheBottomRightItOpensUpwardsAndToTheLeft();
+    void aMenuInAWindowOfAnotherKindOpensInTheSamePlace();
 
 private:
     // Opens the menu at `asked` and gives back the place it was shown at.
@@ -101,6 +103,26 @@ void TestPopupPlacement::nearTheBottomRightItOpensUpwardsAndToTheLeft()
     QCOMPARE(shown.bottom() + 1, asked.y());
     QCOMPARE(shown.right() + 1, asked.x());
     QVERIFY(m_window->frameGeometry().contains(shown));
+}
+
+void TestPopupPlacement::aMenuInAWindowOfAnotherKindOpensInTheSamePlace()
+{
+    for (const QPoint inWindow : {QPoint(20, 20), QPoint(m_window->width() - 10, m_window->height() - 10)}) {
+        QTest::mouseClick(m_window, Qt::RightButton, {}, inWindow);
+        const QPoint asked = m_window->mapToGlobal(inWindow);
+        QList<QRect> places;
+        for (const bool isPopup : {true, false}) {
+            QMenu menu(m_window);
+            for (int item = 0; item < 4; ++item)
+                menu.addAction(QStringLiteral("Item %1").arg(item));
+            if (!isPopup)
+                menu.setWindowFlags(Qt::Tool | Qt::FramelessWindowHint);
+            menu.popup(asked);
+            places.append(menu.geometry());
+            menu.close();
+        }
+        QCOMPARE(places.constLast(), places.constFirst());
+    }
 }
 
 QTEST_MAIN(TestPopupPlacement)

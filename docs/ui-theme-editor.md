@@ -79,10 +79,21 @@ shows at once in the editor and the sample windows; Cancel, Esc and the close bu
 One click on a row of a list, tree or table shows every colour a row can have: its background (and alternate or
 group row), text, Hover, Selected and Selection, and the tick box where it has one. The frame goes on the
 state the row has after the click, so the answer never depends on which window had the focus before. A tab shows Tab
-and Selected tab with Selected tab framed; a menu bar item shows Hover and Selection with Selection framed.
+and Selected tab with Selected tab framed.
 
 A disabled button or dropdown has a background, a text and a border of its own, the row "Button disabled" (D-042);
 disabled fields, number boxes and tick boxes keep their own border.
+
+A click on the menu bar, on its empty part, in a menu or in the opened list of a dropdown shows one list of all their
+colours: Main menu, Menu dropdown and both disabled ones, Selection, the hover colour, the separator and the icons (D-053).
+
+## Menus that stay open
+
+What is open in a sample window stays open while you work in the editor, so every change shows in it at once: a menu with
+its submenu, the right-click menu of the list, the menu of a button, the list of a dropdown (D-053). It closes by a click
+elsewhere in a sample window, a second click on what opened it, Esc in the sample window, opening another one, or closing
+the window. An item that does nothing in the sample leaves the menu open. It moves along with its window, and lies above
+that window, not above the editor.
 
 ## How to start it
 

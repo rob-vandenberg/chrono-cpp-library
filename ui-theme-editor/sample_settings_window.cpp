@@ -21,6 +21,7 @@
 #include "element_roles.h"
 #include "more_button.h"
 #include "preview_panel.h"
+#include "sample_menus.h"
 #include "sample_tree.h"
 
 #include "chrono/look/program_scale.h"
@@ -48,9 +49,10 @@
 #include <QToolButton>
 
 // --- Version ------------------------------------------------------------
-// sample_settings_window.cpp 3.1.49
+// sample_settings_window.cpp 4.0.61
 
 // --- Version history ----------------------------------------------------
+// v4.0.61: The items that do nothing leave their menu open (D-053)
 // v3.1.49: Both colours of a pressed button (D-042)
 // v3.1.36: The names of the shortcut key and the colour button, for the Clicked item view
 // v3.1.25: The 3-dot menu button in the upper right corner, with the library icon
@@ -157,8 +159,8 @@ SamplePage* buttonsAndFields()
     QHBoxLayout* buttons = rowIn(page->addGroup(QStringLiteral("Buttons")));
     auto* add = new QPushButton(toolbarIcon(QStringLiteral("folder-new")), QStringLiteral("New"), page);
     auto* kinds = new QMenu(add);
-    kinds->addAction(QStringLiteral("Profile"));
-    kinds->addAction(QStringLiteral("Service"));
+    doesNothing(kinds->addAction(QStringLiteral("Profile")));
+    doesNothing(kinds->addAction(QStringLiteral("Service")));
     add->setMenu(kinds);
     buttons->addWidget(add);
     auto* off = new QPushButton(QStringLiteral("Disabled button"), page);
