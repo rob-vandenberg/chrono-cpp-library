@@ -61,3 +61,5 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 57. [D-057](decisions/D-057.md) The button About box, and the colour of the row names
 58. [D-058](decisions/D-058.md) The UI Theme Editor opens the last dark and the last light theme by itself
 59. [D-059](decisions/D-059.md) The base colour Success, and a sample Settings window that keeps its width
+60. [D-060](decisions/D-060.md) The sample main window keeps its width too
+61. [D-061](decisions/D-061.md) A Settings window closed on a page with an open preview panel does not grow

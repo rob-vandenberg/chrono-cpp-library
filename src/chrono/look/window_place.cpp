@@ -30,9 +30,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// window_place.cpp 3.1.15
+// window_place.cpp 4.0.68
 
 // --- Version history ----------------------------------------------------
+// v4.0.68: leaveOut(): a width that comes and goes with a page is not kept (D-061)
 // v3.1.15: Sized when made, before its parts get their first size, so an open preview panel opens inside the kept size
 // v3.1.14: setFirstPlace: where a window opens the first time, in place of the middle of the main window
 // v1.0.0: Moved into the Chrono C++ library
@@ -47,6 +48,12 @@ namespace {
 
 constexpr const char* pausedName = "placePaused";
 constexpr const char* firstPlaceName = "placeFirst";
+constexpr const char* leftOutName = "placeLeftOut";
+
+QSize leftOut(const QWidget* window)
+{
+    return {window->property(leftOutName).toInt(), 0};
+}
 
 QSize scaled(const QSize& atFullSize)
 {
@@ -117,6 +124,11 @@ void WindowPlace::pause(QWidget* window, bool isPaused)
     window->setProperty(pausedName, isPaused);
 }
 
+void WindowPlace::leaveOut(QWidget* window, int width)
+{
+    window->setProperty(leftOutName, width);
+}
+
 void WindowPlace::keep()
 {
     // The size at 100%, so that it scales with the program; the place as it is. A maximized window keeps the size
@@ -126,8 +138,9 @@ void WindowPlace::keep()
     const QRect normal = maximized ? m_window->normalGeometry() : m_window->geometry();
     m_settings.setValue(m_key + QStringLiteral("-maximized"), maximized);
     if (normal.isValid()) {
-        // With an open preview panel's room: at the next start the panel opens inside this size.
-        m_settings.setValue(m_key + QStringLiteral("-size"), QSizeF(normal.size()) / scale);
+        // With an open preview panel's room: at the next start the panel opens inside this size. Not with the room of a panel that
+        // follows its page: the window can open on another page, and gets that room again when the page shows.
+        m_settings.setValue(m_key + QStringLiteral("-size"), QSizeF(normal.size() - leftOut(m_window)) / scale);
         // move() places the frame's corner: the content's corner less the frame's width and title bar.
         const QPoint frameOffset = m_window->geometry().topLeft() - m_window->pos();
         m_settings.setValue(m_key + QStringLiteral("-position"), normal.topLeft() - frameOffset);
@@ -145,9 +158,9 @@ void WindowPlace::fitSize()
     }
     const QSizeF kept = m_settings.value(m_key + QStringLiteral("-size")).toSizeF();
     if (!kept.isEmpty()) {
-        m_window->resize((kept * (programScale() / 100.0)).toSize().boundedTo(room));
+        m_window->resize(((kept * (programScale() / 100.0)).toSize() + leftOut(m_window)).boundedTo(room));
     } else if (m_first.isValid()) {
-        m_window->resize((scaled(m_first) - frame).boundedTo(room));
+        m_window->resize((scaled(m_first) - frame + leftOut(m_window)).boundedTo(room));
     }
 }
 

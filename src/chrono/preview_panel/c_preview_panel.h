@@ -28,9 +28,10 @@ class QScrollArea;
 class QSettings;
 
 // --- Version ------------------------------------------------------------
-// c_preview_panel.h 4.0.67
+// c_preview_panel.h 4.0.68
 
 // --- Version history ----------------------------------------------------
+// v4.0.68: The room of a panel that follows its page is not in the size its window keeps (D-061)
 // v4.0.67: keepWindowWidth(): a panel that leaves its window as wide as it is (D-059)
 // v3.1.15: As Chrono IP Scanner's pane: a switch shared by several panels, the handle bar right of the list, the window
 //          given back its room when dragged shut, opened outward at start, the room following a page of Settings
@@ -125,6 +126,8 @@ private:
     void openOutward(int wanted);
     // The window as wide as without the panel, where it stands now.
     void giveBackRoom();
+    // The window is so much wider because of the panel.
+    void setExtra(int extra);
     // The list's width before the panel took any room from it.
     int contentWidth() const;
     // The sizes the window's growth asked for, once the splitter has the width.

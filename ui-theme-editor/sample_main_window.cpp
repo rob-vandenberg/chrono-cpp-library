@@ -53,9 +53,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// sample_main_window.cpp 4.0.64
+// sample_main_window.cpp 4.0.68
 
 // --- Version history ----------------------------------------------------
+// v4.0.68: The window keeps its width and place when its preview panel opens or closes (D-060)
 // v4.0.64: A Play triangle in place of the star (D-056)
 // v4.0.63: The icons follow the background they stand on (D-055)
 // v4.0.62: Five Icon buttons right of the tabs (D-054)
@@ -277,6 +278,8 @@ QWidget* SampleMainWindow::makeTabs(QSettings& settings)
         // The two tabs share one switch and one key, so switching tabs never makes the window jump.
         CPreviewPanel* panel = withPreview(list, settings, QStringLiteral("sample-main-window-preview"), m_detailsButton);
         QWidget* page = panel->splitter()->parentWidget();
+        // The sample windows stand where the person put them: the panel takes its room from the list (D-060).
+        panel->keepWindowWidth();
         m_panels.append(panel);
         m_pageLayouts.append(qobject_cast<QHBoxLayout*>(page->layout()));
         // Where the tab widget puts its page decides the margins round the list.

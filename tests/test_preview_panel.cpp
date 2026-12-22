@@ -17,10 +17,13 @@
 
 
 #include "chrono/look/colour_table.h"
+#include "chrono/look/library_look.h"
 #include "chrono/look/program_scale.h"
 #include "chrono/look/window_colours.h"
 #include "chrono/look/window_place.h"
 #include "chrono/preview_panel/c_preview_panel.h"
+#include "chrono/sections_window/c_settings_section.h"
+#include "chrono/sections_window/c_settings_window.h"
 
 #include <QApplication>
 #include <QHBoxLayout>
@@ -40,9 +43,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// test_preview_panel.cpp 4.0.67
+// test_preview_panel.cpp 4.0.68
 
 // --- Version history ----------------------------------------------------
+// v4.0.68: A Settings window closed on the page of the panel (D-061)
 // v4.0.67: keepWindowWidth() (D-059)
 // v3.1.35: The panel in the preview background
 // v3.1.15: As Chrono IP Scanner: the handle bar right of the list, dragged shut narrows, opens inside its size at start, a
@@ -109,6 +113,24 @@ struct Window {
     CPreviewPanel* preview = nullptr;
 };
 
+// A page of the library's Settings window, without settings.
+class Page : public CSettingsSection
+{
+public:
+    explicit Page(const QString& title)
+        : m_title(title)
+    {
+    }
+    QString title() const override { return m_title; }
+    void restoreDefaults() override {}
+    bool hasChanges() const override { return false; }
+    void save() override {}
+    void revert() override {}
+
+private:
+    QString m_title;
+};
+
 // The handle of the splitter dragged by `by` pixels and let go.
 void drag(CPreviewPanel* preview, int by)
 {
@@ -159,6 +181,8 @@ private slots:
     void twoTabsShareOneSwitchAndOneWidening();
     void thePanelIsInThePreviewBackground();
     void aPanelThatKeepsTheWindowTakesItsRoomFromTheList();
+    void aSettingsWindowClosedOnThePanelsPageDoesNotGrow_data();
+    void aSettingsWindowClosedOnThePanelsPageDoesNotGrow();
 
 private:
     QTemporaryDir m_folder;
@@ -483,6 +507,64 @@ void TestPreviewPanel::aPanelThatKeepsTheWindowTakesItsRoomFromTheList()
     QVERIFY(!shown.preview->isOpen());
     QCOMPARE(shown.window.geometry(), place);
     QTRY_COMPARE(shown.list->width(), list);
+}
+
+void TestPreviewPanel::aSettingsWindowClosedOnThePanelsPageDoesNotGrow_data()
+{
+    QTest::addColumn<bool>("opensOnThePanelsPage");
+    QTest::newRow("opens on another page") << false;
+    QTest::newRow("opens on the page of the panel") << true;
+}
+
+void TestPreviewPanel::aSettingsWindowClosedOnThePanelsPageDoesNotGrow()
+{
+    // The library's own Settings window, which keeps its size and place: opened, closed on the page of the open panel, and made again.
+    QFETCH(bool, opensOnThePanelsPage);
+    chrono::useLibraryLook();
+    QSettings settings(settingsFile(), QSettings::IniFormat);
+    QList<int> opened, withPanel;
+    int withoutPanel = 0;
+    for (int time = 0; time < 4; ++time) {
+        CSettingsWindow window(QStringLiteral("Chrono Test"), &settings, QSize(900, 500), QSize(200, 150));
+        auto* page = new Page(QStringLiteral("Services"));
+        CPreviewPanel* preview = addSection(page, page->addGroup(QStringLiteral("Services")), settings, true);
+        preview->followSection();
+        auto* other = new Page(QStringLiteral("General"));
+        other->addGroup(QStringLiteral("General"))->addWidget(new QLabel(QStringLiteral("Another page")));
+        const int panelsPage = window.addSection(page);
+        const int otherPage = window.addSection(other);
+        window.setCurrentSection(opensOnThePanelsPage ? panelsPage : otherPage);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QTest::qWait(30);
+        opened.append(window.width());
+        window.setCurrentSection(panelsPage);
+        QTRY_VERIFY(preview->splitter()->widget(1)->isVisible());
+        QTest::qWait(30);
+        withPanel.append(window.width());
+        // On another page and back; the size without the panel is the first size, less the frame.
+        window.setCurrentSection(otherPage);
+        QTRY_COMPARE(window.width(), 900 - chrono::frameAround(&window).width());
+        withoutPanel = window.width();
+        window.setCurrentSection(panelsPage);
+        QTRY_COMPARE(window.width(), withPanel.last());
+        // The last time closed while it fills the screen: the size it goes back to is kept, without the panel's room too.
+        if (time == 3) {
+            window.showMaximized();
+            QTRY_VERIFY(window.width() > 1800);
+            QTest::qWait(30);
+        }
+        window.close();
+        for (const QString& key : settings.allKeys()) {
+            if (key.endsWith(QStringLiteral("-size")))
+                QCOMPARE(settings.value(key).toSizeF().width(), double(withoutPanel));
+        }
+    }
+    // Each time as wide as the time before, and the same on whichever page it opens: the room of the panel comes on its page.
+    QCOMPARE(opened, QList<int>(4, opened.first()));
+    QCOMPARE(withPanel, QList<int>(4, withPanel.first()));
+    QVERIFY(withPanel.first() > 900);
+    QCOMPARE(opened.first(), opensOnThePanelsPage ? withPanel.first() : withoutPanel);
 }
 
 QTEST_MAIN(TestPreviewPanel)

@@ -38,6 +38,7 @@
 4.AE. Done: the button About box, and the colour of the row names in the UI Theme Editor (4.0.65).
 4.AF. Done: the UI Theme Editor opens the last dark and the last light theme by itself (4.0.66).
 4.AG. Done: the base colour Success, a button for each message colour, and a sample Settings window that keeps its width (4.0.67).
+4.AH. Done: the sample main window keeps its width, and a Settings window with an open preview panel no longer grows (4.0.68).
 5. Waiting for the owner: column resizing in the sample lists, which the owner reports not working.
 6. Later: the Windows twin of the library, set up together with Chrono Text's.
 7. Later: Chrono Text takes the UI theme feature with FetchContent when it is finished.

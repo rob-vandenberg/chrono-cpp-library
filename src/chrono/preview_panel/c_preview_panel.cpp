@@ -21,6 +21,7 @@
 #include "chrono/look/program_scale.h"
 #include "chrono/look/role_background.h"
 #include "chrono/look/window_colours.h"
+#include "chrono/look/window_place.h"
 
 #include <QAbstractButton>
 #include <QCoreApplication>
@@ -40,9 +41,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_preview_panel.cpp 4.0.67
+// c_preview_panel.cpp 4.0.68
 
 // --- Version history ----------------------------------------------------
+// v4.0.68: The room of a panel that follows its page is not in the size its window keeps (D-061)
 // v4.0.67: keepWindowWidth(): a panel that leaves its window as wide as it is (D-059)
 // v3.1.35: The panel in the preview background
 // v3.1.15: As Chrono IP Scanner's pane: a switch shared by several panels, the handle bar right of the list, the window
@@ -362,7 +364,7 @@ void CPreviewPanel::openOutward(int wanted)
     const int inward = panel + handle - grow;
     window->setProperty(widenedProperty, true);
     window->setProperty(inwardProperty, inward);
-    window->setProperty(extraProperty, grow);
+    setExtra(grow);
     m_panel->show();
     // The splitter shows the panel's handle when it handles its layout request: now, before the sizes are given.
     QCoreApplication::sendPostedEvents(m_splitter, QEvent::LayoutRequest);
@@ -394,7 +396,7 @@ void CPreviewPanel::openInside(int wanted)
     const int grow = fixed ? 0 : panel + handle;
     window->setProperty(widenedProperty, true);
     window->setProperty(inwardProperty, panel + handle - grow);
-    window->setProperty(extraProperty, grow);
+    setExtra(grow);
     m_panel->show();
     QCoreApplication::sendPostedEvents(m_splitter, QEvent::LayoutRequest);
     m_plannedList = std::max(0, split - handle - panel);
@@ -437,8 +439,7 @@ void CPreviewPanel::refreshExtra()
     QWidget* window = m_section->window();
     if (m_panel->isHidden() || !widensWindow(window) || m_plannedSplit >= 0 || m_keepsWindowWidth)
         return;
-    window->setProperty(extraProperty, std::max(0, m_splitter->sizes().value(1) + m_splitter->handleWidth()
-                                                       - window->property(inwardProperty).toInt()));
+    setExtra(std::max(0, m_splitter->sizes().value(1) + m_splitter->handleWidth() - window->property(inwardProperty).toInt()));
 }
 
 void CPreviewPanel::keepExtra()
@@ -453,11 +454,20 @@ void CPreviewPanel::keepExtra()
         if (m_splitter->width() == m_openedAt)
             return;
     } else {
-        window->setProperty(extraProperty,
-                            std::max(0, panel + m_splitter->handleWidth() - window->property(inwardProperty).toInt()));
+        setExtra(std::max(0, panel + m_splitter->handleWidth() - window->property(inwardProperty).toInt()));
     }
     if (panel > 0)
         m_settings.setValue(m_widthKey, double(panel) / m_section->fontMetrics().height());
+}
+
+void CPreviewPanel::setExtra(int extra)
+{
+    QWidget* window = m_section->window();
+    window->setProperty(extraProperty, extra);
+    // The room comes and goes with the page, so it is not part of the size the window keeps. Maximized, the size the window goes
+    // back to has the room it had before.
+    if (m_followsSection && !window->isMaximized() && !window->isFullScreen())
+        chrono::WindowPlace::leaveOut(window, extra);
 }
 
 void CPreviewPanel::giveBackRoom()
@@ -469,7 +479,7 @@ void CPreviewPanel::giveBackRoom()
         return;
     const int extra = extraWidth(window);
     window->setProperty(widenedProperty, false);
-    window->setProperty(extraProperty, 0);
+    setExtra(0);
     window->setProperty(inwardProperty, 0);
     if (extra > 0 && !window->isMaximized() && !window->isFullScreen())
         window->resize(window->width() - extra, window->height());
@@ -516,9 +526,11 @@ bool CPreviewPanel::eventFilter(QObject* watched, QEvent* event)
     // Open or closed as it was left, once the list has its width: open, it opens outward.
     if (watched == m_splitter && event->type() == QEvent::Resize && !m_shown && m_splitter->width() > 0) {
         m_shown = true;
-        // While the window first shows, its size holds the panel; a page that shows later widens it.
+        // While the window first shows, its size holds the panel; a page that shows later widens it. The size of a window with a
+        // panel that follows its page never holds it.
         const QWindow* handle = m_section->window()->windowHandle();
-        if (m_button->isChecked() && (handle == nullptr || !handle->isVisible()))
+        const bool holdsPanel = (handle == nullptr || !handle->isVisible()) && (!m_followsSection || m_keepsWindowWidth);
+        if (m_button->isChecked() && holdsPanel)
             openInside(width());
         else if (m_button->isChecked())
             openOutward(width());

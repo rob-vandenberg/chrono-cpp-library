@@ -116,9 +116,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 4.0.67
+// test_ui_theme_editor.cpp 4.0.68
 
 // --- Version history ----------------------------------------------------
+// v4.0.68: The sample main window keeps its width (D-060)
 // v4.0.67: Success, the five colour buttons, and the sample Settings window that keeps its width (D-059)
 // v4.0.66: The last dark and the last light theme (D-058)
 // v4.0.65: The button About box, and the colour of the row names (D-057)
@@ -331,6 +332,8 @@ private slots:
     void theDetailsButtonTheMenuAndTheHandleBarAreOneSwitch();
     void theHandleBarStandsRightOfTheListInBothWindows();
     void theSampleSettingsWindowKeepsItsWidth();
+    void theSampleMainWindowKeepsItsWidth_data();
+    void theSampleMainWindowKeepsItsWidth();
     void theColourButtonsShowTheMessageColours();
     void aThemeFileWithoutSuccessGetsTheGreen();
     void theViewMenuBringsBackTheSampleWindows();
@@ -745,7 +748,7 @@ void TestUiThemeEditor::theWindowsOpenInTheFirstLayoutAndKeepTheirPlaces()
         QCOMPARE(editor.geometry(), QRect(room.topLeft(), QSize(825, 785)));
         QCOMPARE(settingsWindow.geometry(), QRect(QPoint(room.right() + 1 - 900, room.top()), QSize(900, 600)));
         // The preview panel is open at the first start, inside the window's first size: 39 right of the editor.
-        QTRY_VERIFY(CPreviewPanel::extraWidth(&mainWindow) > 0);
+        QTRY_VERIFY(mainWindow.previewPanel(0)->splitter()->widget(1)->isVisible());
         QCOMPARE(mainWindow.geometry(), QRect(room.topLeft() + QPoint(825 + 39, 142), QSize(1000, 680)));
         // Each one moved and made a different size; that is kept when it closes.
         editor.setGeometry(10, 20, 750, 700);
@@ -1395,20 +1398,19 @@ void TestUiThemeEditor::theDetailsButtonTheMenuAndTheHandleBarAreOneSwitch()
     QVERIFY(!menu->isChecked());
     QTRY_VERIFY(!bar->isPanelOpen());
     QVERIFY(!mainWindow.previewPanel(0)->isOpen() && !mainWindow.previewPanel(1)->isOpen());
-    QTRY_VERIFY(mainWindow.width() < opened);
+    QCOMPARE(mainWindow.width(), opened);
     menu->trigger();
     QVERIFY(details->isChecked());
     QTRY_VERIFY(bar->isPanelOpen());
     QTest::mouseClick(bar, Qt::LeftButton, {}, bar->tab().center());
     QVERIFY(!details->isChecked() && !menu->isChecked());
     QTRY_VERIFY(!bar->isPanelOpen());
-    // The other tab shares the switch and the widening: switching tabs never makes the window jump.
+    // The other tab shares the switch: switching tabs never makes the window jump.
     details->click();
-    QTRY_VERIFY(CPreviewPanel::extraWidth(&mainWindow) > 0);
-    const int widened = mainWindow.width();
+    QTRY_VERIFY(bar->isPanelOpen());
     mainWindow.tabs()->setCurrentIndex(1);
     QTRY_VERIFY(mainWindow.previewPanel(1)->handleBar()->isPanelOpen());
-    QCOMPARE(mainWindow.width(), widened);
+    QCOMPARE(mainWindow.width(), opened);
 }
 
 void TestUiThemeEditor::theHandleBarStandsRightOfTheListInBothWindows()
@@ -6563,6 +6565,83 @@ void TestUiThemeEditor::theLastThemesFollowOpenAndSave()
     QCOMPARE(last.file(false), otherLight);
     QCOMPARE(last.file(true), copy);
     QCOMPARE(answers.asked, QStringList());
+}
+
+void TestUiThemeEditor::theSampleMainWindowKeepsItsWidth_data()
+{
+    QTest::addColumn<QSize>("size");
+    QTest::newRow("first size") << QSize(1000, 680);
+    QTest::newRow("smallest size") << QSize();
+}
+
+void TestUiThemeEditor::theSampleMainWindowKeepsItsWidth()
+{
+    QFETCH(QSize, size);
+    QTemporaryDir folder;
+    QSettings settings(folder.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+    SampleMainWindow mainWindow(settings);
+    mainWindow.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&mainWindow));
+    QToolButton* details = mainWindow.detailsButton();
+    details->setChecked(false);
+    QTest::qWait(30);
+    // As small as it can be made with the panel closed.
+    if (size.isEmpty())
+        size = mainWindow.minimumSize().expandedTo(mainWindow.minimumSizeHint());
+    mainWindow.resize(size);
+    QTest::qWait(30);
+    QCOMPARE(mainWindow.size(), size);
+    const QRect screen = mainWindow.screen()->availableGeometry();
+    mainWindow.move(screen.right() + 1 - size.width(), screen.top());
+    QTest::qWait(30);
+    const QRect place = mainWindow.geometry();
+    if (const QString pictures = qEnvironmentVariable("CHRONO_TEST_PICTURES"); !pictures.isEmpty()) {
+        const QString name = pictures + QStringLiteral("/main-%1-").arg(size.width());
+        mainWindow.grab().save(name + QStringLiteral("closed.png"));
+        details->setChecked(true);
+        QTest::qWait(30);
+        mainWindow.grab().save(name + QStringLiteral("open.png"));
+        details->setChecked(false);
+        QTest::qWait(30);
+    }
+    for (int tab = 0; tab < 2; ++tab) {
+        mainWindow.tabs()->setCurrentIndex(tab);
+        CPreviewPanel* preview = mainWindow.previewPanel(tab);
+        QWidget* panel = preview->splitter()->widget(1);
+        CPreviewHandleBar* bar = preview->handleBar();
+        const std::function<void()> switches[] = {
+            [details] { details->click(); },
+            [&mainWindow] { mainWindow.showDetails()->trigger(); },
+            [bar] { QTest::mouseClick(bar, Qt::LeftButton, {}, bar->tab().center()); },
+        };
+        // Each opens it, and closes it.
+        for (const auto& turn : switches) {
+            for (const bool open : {true, false}) {
+                turn();
+                QTRY_COMPARE(panel->isVisible(), open);
+                QTest::qWait(30);
+                QCOMPARE(mainWindow.geometry(), place);
+            }
+        }
+        // Open, the other tab and back.
+        details->click();
+        QTRY_VERIFY(panel->isVisible());
+        for (const int other : {1 - tab, tab}) {
+            mainWindow.tabs()->setCurrentIndex(other);
+            QTest::qWait(30);
+            QVERIFY(mainWindow.previewPanel(other)->splitter()->widget(1)->isVisible());
+            QCOMPARE(mainWindow.geometry(), place);
+        }
+        // Dragged shut.
+        QSplitterHandle* handle = preview->splitter()->handle(1);
+        const QPoint start = handle->rect().center();
+        QTest::mousePress(handle, Qt::LeftButton, {}, start);
+        QTest::mouseMove(handle, start + QPoint(size.width(), 0));
+        QTest::mouseRelease(handle, Qt::LeftButton, {}, start + QPoint(size.width(), 0));
+        QTRY_VERIFY(!panel->isVisible());
+        QTest::qWait(30);
+        QCOMPARE(mainWindow.geometry(), place);
+    }
 }
 
 void TestUiThemeEditor::theColourButtonsShowTheMessageColours()

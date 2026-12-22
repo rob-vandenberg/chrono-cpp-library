@@ -25,9 +25,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// window_place.h 3.1.15
+// window_place.h 4.0.68
 
 // --- Version history ----------------------------------------------------
+// v4.0.68: leaveOut(): a width that comes and goes with a page is not kept (D-061)
 // v3.1.15: Sized when made, before its parts get their first size, so an open preview panel opens inside the kept size
 // v3.1.14: setFirstPlace: where a window opens the first time, in place of the middle of the main window
 // v1.0.0: Moved into the Chrono C++ library
@@ -51,6 +52,8 @@ public:
 
     // The place of now is kept, and from then on none until the pause ends: for a mode of the window that isn't kept.
     static void pause(QWidget* window, bool isPaused);
+    // So many pixels of the window's width come and go with one of its pages (a preview panel), and are not in the size kept (D-061).
+    static void leaveOut(QWidget* window, int width);
     // The first time, while no place is kept, the window opens with the frame's corner here, whole on the screen, in
     // place of the middle of the main window. On Wayland the desktop places windows, and this place is not used.
     static void setFirstPlace(QWidget* window, const QPoint& where);

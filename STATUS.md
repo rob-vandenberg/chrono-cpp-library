@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 4.0.67 is pushed: a new base colour, Success. The sample Settings window of the UI Theme Editor has a button for each
+Version 4.0.68 is pushed: the sample main window of the UI Theme Editor keeps its width when its preview panel opens or closes.
+A Settings window closed on a page with an open preview panel no longer gets wider at each opening.
+Before it, 4.0.67: a new base colour, Success. The sample Settings window of the UI Theme Editor has a button for each
 message colour, and keeps its width when its preview panel opens or closes.
 Before it, 4.0.66: the UI Theme Editor remembers the last dark and the last light theme, and opens them by itself: one at
 the start, the other at the first switch. A side without a theme shows the Open window.

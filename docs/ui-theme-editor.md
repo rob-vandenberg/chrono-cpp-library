@@ -98,7 +98,7 @@ Success, Warning and Critical. A click on one shows its base colour at the top o
 of the button (D-059). No role follows Success at first; any row can.
 
 The sample Settings window keeps its width and place when its section Services, with the preview panel, is opened or left, and when the
-panel is opened or closed.
+panel is opened or closed. The sample main window does the same with its preview panel, on both tabs (D-060).
 
 ## Menus that stay open
 

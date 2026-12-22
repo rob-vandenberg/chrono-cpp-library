@@ -126,3 +126,5 @@ Append-only: one entry per finished task.
     its side is first needed, and shows the Open window when there is none (D-058).
 69. 2026-12-22, 4.0.67: the base colour Success, after Question in the enum, so that no number of an older one changes. An element can show
     a base colour beside its roles (`giveBaseColour`), which "Clicked item" shows first. `CPreviewPanel::keepWindowWidth()` (D-059).
+70. 2026-12-22, 4.0.68: `keepWindowWidth()` in the sample main window (D-060). A Settings window closed on the page of an open panel grew by
+    the panel's room at each opening; `WindowPlace::leaveOut()` keeps that room out of the size kept (D-061).

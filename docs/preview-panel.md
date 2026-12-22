@@ -24,7 +24,9 @@ details of a device:
 5. **A page of a Settings window**: with `followSection()`, arriving at the page with the panel open widens the
    window and leaving it narrows it again.
    With `keepWindowWidth()` the panel never changes the width or the place of its window: it takes its room from the list and
-   gives it back (D-059). The sample Settings window of the UI Theme Editor uses it.
+   gives it back (D-059). Both sample windows of the UI Theme Editor use it (D-060).
+   Without that switch, the room of a panel that follows its page is not in the size the window keeps: it comes when the page shows, also
+   when the window opens on that page. So a window closed on that page opens as wide as before (D-061).
 6. **In a scrolling page** the handle bar stands at the right edge of the scroll area, clipped to what shows, and
    moves with the scroll bar.
 8. **Its own background**: the panel is painted in the role `PreviewBackground`.

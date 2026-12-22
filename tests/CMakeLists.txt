@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# tests/CMakeLists.txt 4.0.64
+# tests/CMakeLists.txt 4.0.68
 
 # --- Version history ----------------------------------------------------
+# v4.0.68: test_preview_panel on a screen of 1920 x 1080
 # v4.0.64: test_icon_button once more without any font of the computer
 # v4.0.62: test_icon_button
 # v3.1.14: test_preview_panel
@@ -56,3 +57,6 @@ set_tests_properties(test_row_heights PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/test_row_heights.json")
 chrono_cpp_test(test_larger_tick)
 chrono_cpp_test(test_preview_panel)
+# The same screen: a window that grows must have the room to.
+set_tests_properties(test_preview_panel PROPERTIES ENVIRONMENT
+    "QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/test_row_heights.json")
