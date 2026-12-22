@@ -29,9 +29,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// editor_general.h 4.0.53
+// editor_general.h 4.0.54
 
 // --- Version history ----------------------------------------------------
+// v4.0.54: The export before a factory reset, over the window that asks (D-047)
 // v4.0.53: The color space, HSV or RGB (D-046)
 // v3.1.43: Whether the colour editor shows the code names and the "follows …" texts (D-032)
 // v3.1.20: Initial release: the UI Theme Editor's own Language, Theme, UI scaling and Factory reset
@@ -54,6 +55,8 @@ public:
         std::function<void(bool codeNames, bool follows)> showRowTexts;
         // What the colour editor works with: HSV or RGB (D-046).
         std::function<void(ColourSpace space)> useColourSpace;
+        // Exports the settings before a reset, with its windows over `owner`.
+        std::function<void(QWidget* owner)> exportOver;
     };
     // Puts the kept language, theme and scaling in use.
     EditorGeneral(QSettings& settings, Hooks hooks);
@@ -68,6 +71,7 @@ public:
     void setScale(int percent) override;
     void save() override;
     QString factoryResetText() const override;
+    bool exportFirst(QWidget* owner) override;
     void factoryReset() override;
 
     // Whether the colour editor's rows show their code names and their "follows …" texts; both by default (D-032).
@@ -98,3 +102,5 @@ private:
 
 // The editor's own Settings window, with the General page.
 CSettingsWindow* makeEditorSettings(QSettings* settings, EditorGeneral& general, QWidget* parent = nullptr);
+// The Factory reset of its General page, with the same warning, over `owner`.
+void askFactoryReset(const CSettingsWindow& editorSettings, QWidget* owner);

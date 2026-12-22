@@ -25,6 +25,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QFileDialog>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -42,9 +43,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.0.0
+// test_settings_window.cpp 4.0.54
 
 // --- Version history ----------------------------------------------------
+// v4.0.54: The file windows remember their place and size (D-047)
 // v1.0.0: Moved into the Chrono C++ library; it uses the library's own look
 // v0.3.131: The smallest size is handed in
 // v0.2.109: A section can be taken away
@@ -145,6 +147,7 @@ private slots:
     void pageUpAndPageDownChangeTheSection();
     void aNumberFieldKeepsPageUpAndPageDown();
     void theSizeIsRemembered();
+    void theFileWindowsRememberTheirPlaceAndSize();
     void theWindowGrowsAndShrinksWithTheScaling();
 
 private:
@@ -414,6 +417,57 @@ void TestSettingsWindow::theSizeIsRemembered()
     m_window->show();
     QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
     QCOMPARE(m_window->size(), shown);
+}
+
+void TestSettingsWindow::theFileWindowsRememberTheirPlaceAndSize()
+{
+    // Opens a file window with its button, gives it a place, and closes it with Cancel; what it opened with.
+    const auto opened = [this](QPushButton *button, const QRect &put = {}) {
+        QRect found;
+        QTimer answer;
+        connect(&answer, &QTimer::timeout, [&answer, &found, &put] {
+            auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+            if (dialog == nullptr)
+                return;
+            answer.stop();
+            // As the desktop leaves it, some moments after it shows.
+            QTest::qWait(50);
+            found = QRect(dialog->pos(), dialog->size());
+            if (put.isValid()) {
+                dialog->move(put.topLeft());
+                dialog->resize(put.size());
+            }
+            dialog->reject();
+        });
+        answer.start(5);
+        button->click();
+        return found;
+    };
+    const QRect importPlace(30, 40, 610, 420);
+    const QRect exportPlace(70, 90, 650, 480);
+    const QRect first = opened(m_window->importButton(), importPlace);
+    QVERIFY(first.isValid() && first != importPlace);
+    opened(m_window->exportButton(), exportPlace);
+    QCOMPARE(opened(m_window->importButton()), importPlace);
+    QCOMPARE(opened(m_window->exportButton()), exportPlace);
+    // After a restart of the program, and with something of the program's own in the window.
+    m_window->close();
+    m_window = std::make_unique<CSettingsWindow>("Program", m_settings.get(), QSize(800, 500), QSize(760, 0));
+    m_window->setImportDialogSetup([](QFileDialog &dialog) { dialog.layout()->addWidget(new QLabel("Own line")); });
+    bool unused = false;
+    m_window->addSection(new TickSection("General", unused));
+    m_window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
+    QCOMPARE(opened(m_window->importButton()), importPlace);
+    QCOMPARE(opened(m_window->exportButton()), exportPlace);
+    // Without settings nothing is kept, and the windows open.
+    CSettingsWindow without("Program", nullptr, QSize(800, 500), QSize(760, 0));
+    bool alsoUnused = false;
+    without.addSection(new TickSection("General", alsoUnused));
+    without.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&without));
+    opened(without.importButton(), importPlace);
+    QVERIFY(opened(without.importButton()) != importPlace);
 }
 
 void TestSettingsWindow::theWindowGrowsAndShrinksWithTheScaling()

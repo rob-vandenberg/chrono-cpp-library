@@ -20,13 +20,22 @@ Both samples show their list with the library's [preview panel](preview-panel.md
 and the handle bar right of the list, whose arrow points right while the panel is closed and left while it is open.
 In the sample main window the round (i) "Details" on the tab bar and View > Show details open and close it too.
 
-The colour editor's buttons "Main window" and "Settings window", after "Save..." and "Reset Defaults", bring back a sample window that was
-closed, or bring it to the front. Closing the colour editor closes the program; with changes not saved it first asks
-"Save the changes to the UI theme?" (Save, Don't save, Cancel), and Cancel keeps it open.
+The colour editor has a menu bar (D-047). The keys work in its window only, and an item that can do nothing now is grey:
+
+| Menu | Items |
+|---|---|
+| File | Open... (Ctrl+O), Save (Ctrl+S), Save as... (Ctrl+Shift+S), Factory reset, Quit (Ctrl+Q) |
+| Edit | Undo (Ctrl+Z), Redo (Ctrl+Y), Tick all (Ctrl+A), Untick all (Ctrl+Shift+A), Reset defaults, Preferences |
+| View | Main window, Settings window |
+
+**View** brings back a sample window that was closed, or brings it to the front. **Preferences** and the cogwheel open the
+editor's settings. **Factory reset** is the one of those settings, with the same warning. Closing the colour editor closes
+the program; with changes not saved it first asks "Save the changes to the UI theme?" (OK, Discard, Cancel), and Cancel
+keeps it open.
 
 At the first start the colour editor opens at the left of the screen, the sample Settings window at the top right,
 and the sample main window in front of it, lower and further left. Each of the three windows keeps its size and place
-for the next start. On Wayland the editor runs through Xwayland: native Wayland lets no program place its own windows,
+for the next start. The colour picker keeps its place, and the Open and Save windows each their place and size. On Wayland the editor runs through Xwayland: native Wayland lets no program place its own windows,
 so the first layout and the kept places would be lost. On X11 nothing changes; a platform chosen with
 `QT_QPA_PLATFORM` is kept.
 
@@ -47,7 +56,7 @@ and both sample windows stay usable, and a click on any part of a box shows its 
 leave the box open; only the close button of its title bar closes it, and it closes with the sample main window. One
 box of each kind can be open; choosing it again brings it to the front. The title bar is drawn by the desktop, so a
 click there finds nothing. **Help > About** of the sample main window opens the library's About window in the same way,
-about the editor itself (D-038). The editor's own dialogs (Load, Save, its questions and the colour picker) block as usual.
+about the editor itself (D-038). The editor's own dialogs (Open, Save, its questions and the colour picker) block as usual.
 
 The tree of the sample main window is a fixed showcase: 192.0.2.20 is always the blue focused row, 192.0.2.30 to
 192.0.2.32 and 192.0.2.34 are selected (grey), 192.0.2.33 between them is not. Clicks and keys change nothing in it:
@@ -98,15 +107,17 @@ It builds the library and the editor when needed, then starts with the dark UI t
    colour on the background it sits on. The patches stand under **Foreground**, **Background** and **Border**, and
    each caption ends with the role's name in the code, e.g. "Tooltip (TooltipText, TooltipBackground)". Hover the
    sample windows to see the hover colours.
-4. **Save...** writes the UI theme to a `.json` file of your choice; a name without `.json` gets it. **Load...** reads one
-   back, also from an `.xml` file or an older `.ini` file. Such a file is never written over: saving makes a `.json` file,
-   and asks first when that one is already there. Both windows have a choice between HSV and RGB, see below.
-5. **Reset Defaults** goes back to the file last loaded, or to the built-in theme when none was loaded. It is greyed
+4. **File > Save** writes the UI theme at once to the file it was opened from or last saved to. The first time it asks for a
+   file, as **Save as...** does: a `.json` file; a name without `.json` gets it. **Open...** reads one back, also from an
+   `.xml` file or an older `.ini` file. Such a file is never written over: saving makes a `.json` file, and asks first when
+   that one is already there. Open... asks about changes not saved to the theme it would replace. It starts in the last
+   folder used. Both windows have a choice between HSV and RGB, see below.
+5. **Edit > Reset defaults** goes back to the theme as last opened or saved, or to the built-in theme. It is greyed
    out while nothing has changed. With changes it first asks "Save the changes to the UI theme before it goes back to
    its defaults?": OK saves first, Discard resets, Cancel does nothing. After it the theme counts as saved, and Undo
    takes it back.
 6. **Undo and Redo**: Ctrl+Z undoes a change, Ctrl+Y or Ctrl+Shift+Z redoes it, up to 10 steps. Dark and Light each
-   keep their own history; Save keeps it, Load starts a fresh one. Back at the saved state, nothing needs saving.
+   keep their own history; Save keeps it, Open starts a fresh one. Back at the saved state, nothing needs saving.
 7. **Ctrl+A** ticks every box in the view shown, each role keeping the colour it showed; **Ctrl+Shift+A** unticks
    them. Each is one Undo step. In the base colours they do nothing.
 
@@ -118,7 +129,7 @@ page, also over a dropdown. Dark and Light each have their own choices.
 
 The title bar names the file of the theme being edited, e.g. "my-dark-ui-theme.json - Colours - UI Theme Editor", or
 "Built-in dark theme" or "Built-in light theme" when its colours come from no file. Dark and Light each remember
-their own file: Load and Save set it.
+their own file: Open and Save set it.
 
 The editor's settings window (the cogwheel) has a group **Colour editor** on its General page, with two tick boxes,
 both ticked at first and kept with the editor's settings:
@@ -140,10 +151,10 @@ Below them is the switch **Color space**: HSV or RGB (D-046). See the next secti
    screen keeps exactly that colour; the boxes show its Hue, Sat and Val in whole numbers.
 2. **RGB**: red, green and blue are kept, and Hue, Sat and Val are calculated from them. They can come back different for
    a dark colour.
-3. **Load...** has the line "Color table": the table of the file that counts, HSV or RGB. A click on a file shows in which
-   color space it was saved. The editor asks before it loads a file in the other one, and before it loads the RGB table of
+3. **Open...** has the line "Color table": the table of the file that counts, HSV or RGB. A click on a file shows in which
+   color space it was saved. The editor asks before it opens a file in the other one, and before it loads the RGB table of
    a file that has no HSV table.
-4. **Save...** has the line "Color space": what the file says it was saved in. Both tables are written, whatever it is, and
+4. **Save as...** has the line "Color space": what the file says it was saved in. Save uses the color space you work in. Both tables are written, whatever it is, and
    the theme on screen does not change. The editor asks when it is not the color space you work in.
 
 ## The rows of the sections
@@ -259,9 +270,9 @@ The editor is in `ui-theme-editor/`, a program of its own built from the library
 
 ```
 QWidget
-├── ColourEditorWindow                 the colour editor, with Load and Save
+├── ColourEditorWindow                 the colour editor, with its menu bar
 ├── FollowPicker (a QComboBox)          the dropdown with the base colour a colour follows
-├── ThemeFileDialog (a QFileDialog)    the Load and Save windows, with the choice HSV or RGB
+├── ThemeFileDialog (a QFileDialog)    the Open and Save windows, with the choice HSV or RGB
 ├── PreviewPanel                       the content of the preview panel
 ├── RoundButton                        the round (i) "Details" button
 ├── RoleText                           a line of text in the colour of one role
@@ -285,8 +296,8 @@ QObject
 makes a dialog of the library a sample, for the message boxes and `sample_about.cpp`; `element_roles.cpp` which colours each kind of
 element uses (an element that paints itself names its own with `giveColourRoles`); `window_layout.cpp` the first
 layout of the three windows; `qt_arguments.cpp` gives Qt `-nograb`; `qt_platform.cpp` chooses Xwayland on Wayland. `test_ui_theme_editor` checks that every role
-shows in the sample windows, that the colour editor keeps its own colours, that Load, Save and the switch reach
-the samples, that Qt gets `-nograb`, the Xwayland choice, the preview panel's switch and widening, the two window
-buttons, closing and the question about unsaved changes, that a click shows the colours of the element while the element keeps working,
+shows in the sample windows, that the colour editor keeps its own colours, that Open, Save and the switch reach
+the samples, that Qt gets `-nograb`, the Xwayland choice, the preview panel's switch and widening, the menu
+bar, closing and the question about unsaved changes, that a click shows the colours of the element while the element keeps working,
 and the first layout with the kept sizes and places. It runs on a test screen of 1920 by 1080 pixels
 (`offscreen-screen.json`).

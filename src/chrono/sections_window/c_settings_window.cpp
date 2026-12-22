@@ -38,9 +38,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_settings_window.cpp 1.0.0
+// c_settings_window.cpp 4.0.54
 
 // --- Version history ----------------------------------------------------
+// v4.0.54: The windows of Import and Export keep their place and size; exportSettingsOver (D-047)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.3.132: The window of a part of the settings has a smallest size of its own
 // v0.3.131: The Settings window can have a smallest height of its own
@@ -74,6 +75,13 @@ QString withAllFiles(const QString &filter)
     return filter + QStringLiteral(";;") + CSettingsWindow::tr("All files (*)");
 }
 
+// After everything else of the window is set up: Qt gives a file window its size while it is made.
+void keepFilePlace(QFileDialog &dialog, QSettings *settings, const QString &key)
+{
+    if (settings != nullptr)
+        CWindowLook::keepPlace(&dialog, *settings, key, QSize(), QSize());
+}
+
 } // namespace
 
 CSettingsWindow::CSettingsWindow(const QString &programName, QSettings *settings, QSize firstSize, QSize smallestSize, QWidget *parent)
@@ -98,6 +106,7 @@ CSettingsWindow::CSettingsWindow(const QString &programName, QSettings *settings
         dialog.setFileMode(QFileDialog::ExistingFile);
         if (m_setUpImport)
             m_setUpImport(dialog);
+        keepFilePlace(dialog, m_settings, QStringLiteral("settings-window/import-place"));
         return dialog.exec() == QDialog::Accepted ? dialog.selectedFiles().value(0) : QString();
     };
     m_dialogs.chooseExport = [this](QWidget *owner, const QString &proposed) {
@@ -107,6 +116,7 @@ CSettingsWindow::CSettingsWindow(const QString &programName, QSettings *settings
         dialog.setAcceptMode(QFileDialog::AcceptSave);
         dialog.setDefaultSuffix(extension.mid(1));
         dialog.selectFile(proposed);
+        keepFilePlace(dialog, m_settings, QStringLiteral("settings-window/export-place"));
         return dialog.exec() == QDialog::Accepted ? dialog.selectedFiles().value(0) : QString();
     };
     m_reader = [this](const QString &path) { return readOwnFile(path); };
@@ -254,9 +264,9 @@ void CSettingsWindow::keepFolder(QSettings *settings, const QString &folder)
         settings->setValue(folderKey, folder);
 }
 
-void CSettingsWindow::tell(const QString &title, const QString &text)
+void CSettingsWindow::tell(QWidget *owner, const QString &title, const QString &text)
 {
-    CMessageBox message(CMessageBox::Critical, title, text, CMessageBox::Ok, this);
+    CMessageBox message(CMessageBox::Critical, title, text, CMessageBox::Ok, owner);
     message.setTextFormat(Qt::PlainText);
     message.exec();
 }
@@ -269,13 +279,18 @@ void CSettingsWindow::write(QSettings &settings) const
 
 void CSettingsWindow::exportSettings()
 {
+    exportSettingsOver(this);
+}
+
+void CSettingsWindow::exportSettingsOver(QWidget *owner)
+{
     const QString title = fileTexts().exportTitle;
-    const QString path = m_dialogs.chooseExport(this, lastFolder(m_settings) + QLatin1Char('/') + proposedFileName());
+    const QString path = m_dialogs.chooseExport(owner, lastFolder(m_settings) + QLatin1Char('/') + proposedFileName());
     if (path.isEmpty())
         return;
     keepFolder(m_settings, QFileInfo(path).absolutePath());
     if (!CSettingsFile::write(path, CSettingsFile::text(m_programName, fileParts())).isEmpty()) {
-        tell(title, tr("The file can't be written.\n\n%1").arg(path));
+        tell(owner, title, tr("The file can't be written.\n\n%1").arg(path));
         return;
     }
     QStringList notes;
@@ -283,7 +298,7 @@ void CSettingsWindow::exportSettings()
         if (const QString left = part->exportNote(); !left.isEmpty())
             notes.append(left);
     }
-    note(title, notes);
+    note(owner, title, notes);
 }
 
 QJsonObject CSettingsWindow::fileParts() const
@@ -310,12 +325,12 @@ void CSettingsWindow::importSettings()
     const CImportedSettings given = m_reader(path);
     const QString title = fileTexts().importTitle;
     if (!given.refusal.isEmpty()) {
-        tell(title, given.refusal);
+        tell(this, title, given.refusal);
         return;
     }
     if (given.isCancelled || (m_mayImport && !m_mayImport()))
         return;
-    note(title, use(given));
+    note(this, title, use(given));
 }
 
 CImportedSettings CSettingsWindow::readOwnFile(const QString &path) const
@@ -375,11 +390,11 @@ QStringList CSettingsWindow::use(const CImportedSettings &file)
     return notes;
 }
 
-void CSettingsWindow::note(const QString &title, const QStringList &notes)
+void CSettingsWindow::note(QWidget *owner, const QString &title, const QStringList &notes)
 {
     if (notes.isEmpty())
         return;
-    CMessageBox message(CMessageBox::Information, title, notes.join(QStringLiteral("\n\n")), CMessageBox::Ok, this);
+    CMessageBox message(CMessageBox::Information, title, notes.join(QStringLiteral("\n\n")), CMessageBox::Ok, owner);
     message.setTextFormat(Qt::PlainText);
     message.exec();
 }

@@ -33,9 +33,10 @@ class QFileDialog;
 class QPushButton;
 
 // --- Version ------------------------------------------------------------
-// c_settings_window.h 1.0.0
+// c_settings_window.h 4.0.54
 
 // --- Version history ----------------------------------------------------
+// v4.0.54: The windows of Import and Export keep their place and size; exportSettingsOver (D-047)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.3.132: The window of a part of the settings has a smallest size of its own
 // v0.3.131: The Settings window can have a smallest height of its own
@@ -54,7 +55,7 @@ class QPushButton;
 
 class CSettingsSection;
 
-// The windows that ask for the file of Export and Import. The tests put their own in their place.
+// The windows that ask for the file of Export and Import; each keeps its place and size (D-047). The tests put their own in their place.
 struct CSettingsFileDialogs {
     // Empty when cancelled.
     std::function<QString(QWidget *parent, const QString &folder)> chooseImport;
@@ -115,6 +116,9 @@ public:
     // Asked when the user has chosen a file that can be imported: false when the program can't have other settings now.
     void setMayImport(std::function<bool()> mayImport) { m_mayImport = std::move(mayImport); }
 
+    // Export, with its windows over `owner`: for a program that exports from elsewhere while this window may be closed.
+    void exportSettingsOver(QWidget *owner);
+
     void apply();
     void restoreDefaults();
     // Closes the window and leaves every unsaved change as it is, without a question (a factory reset).
@@ -162,8 +166,8 @@ private:
     // Writes everything that Export writes.
     void write(QSettings &settings) const;
     CImportedSettings readOwnFile(const QString &path) const;
-    void tell(const QString &title, const QString &text);
-    void note(const QString &title, const QStringList &notes);
+    void tell(QWidget *owner, const QString &title, const QString &text);
+    void note(QWidget *owner, const QString &title, const QStringList &notes);
     // Every page, and every part without one.
     std::vector<CSettingsPart *> all() const;
 

@@ -33,16 +33,19 @@
 
 class QGridLayout;
 class QListWidget;
-class QPushButton;
+class QAction;
+class QMenuBar;
+class QSettings;
 class QRadioButton;
 class QScrollArea;
 class QUndoStack;
 class QToolButton;
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.h 4.0.53
+// colour_editor_window.h 4.0.54
 
 // --- Version history ----------------------------------------------------
+// v4.0.54: A menu bar; Save at once and Save as; the picker and the file windows keep their places (D-047)
 // v4.0.53: HSV or RGB: the numbers entered for a colour are kept; the choice at Load and Save (D-046)
 // v3.1.49: The rows of a section stand in boxes (D-039)
 // v3.1.46: addColumnNames (D-035)
@@ -60,7 +63,7 @@ class QToolButton;
 // v3.1.13: Initial release: the colour editor of the UI Theme Editor
 
 // The colour groups on the left, their colours on the right: a base colour by its value, a role following its base
-// colour or, ticked, with its own colour. A switch between the dark and the light UI theme, and Load and Save of UI theme
+// colour or, ticked, with its own colour. A switch between the dark and the light UI theme, and Open and Save of UI theme
 // files. It tells every change at once; its own colours are its window's own and never the ones being edited.
 class ColourEditorWindow : public QWidget
 {
@@ -68,10 +71,10 @@ public:
     explicit ColourEditorWindow(bool startDark, QWidget* parent = nullptr);
 
     const chrono::ColourTable& colours() const;
-    // Called with the colours after every change, the switch, Load included.
+    // Called with the colours after every change, the switch, Open included.
     void setWhenChanged(std::function<void(const chrono::ColourTable&)> whenChanged);
 
-    // Load and Save without their file dialogs; false with the reason in words.
+    // Open and Save without their file dialogs; false with the reason in words.
     // `table` is the colour table of the file that counts (D-046); a file without an HSV table gives its RGB table.
     bool load(const QString& path, QString* problem, ColourSpace table = ColourSpace::Rgb);
     // Whether every section shows the code names after a row's name, and the "follows …" text of a row that follows
@@ -100,20 +103,21 @@ public:
     QWidget* baseLabel(chrono::BaseColour base) const;
     int openGroup() const;
 
-    // The sample windows the Main window and Settings window buttons bring back, and that close with the editor.
+    // The sample windows that View brings back, and that close with the editor.
     void setSampleWindows(QWidget* mainWindow, QWidget* settingsWindow);
-    QPushButton* mainWindowButton() const;
-    QPushButton* settingsWindowButton() const;
+    // The colour picker and the Open and Save windows keep their places here, and the last folder used (D-047).
+    void keepPlacesIn(QSettings* settings);
+    // What File, Factory reset does: the warning over this window, and the reset.
+    void setFactoryReset(std::function<void()> askFactoryReset);
+    QMenuBar* menuBar() const { return m_menuBar; }
     // Changes to the dark or the light UI theme since it was loaded or saved.
     bool hasUnsavedChanges() const;
     // Asks about the changes not saved, theme by theme; false when the user wants to go on as it was.
     bool settleUnsavedChanges();
-    // The editor's own Settings window, which the cogwheel in the upper right corner opens.
+    // The editor's own Settings window, which the cogwheel in the upper right corner and Edit, Preferences open.
     void setEditorSettings(QWidget* window);
     QToolButton* editorSettingsButton() const;
-    // Reset Defaults: greyed out while the theme shown has no changes not saved.
-    QPushButton* resetDefaultsButton() const;
-    // The theme shown back to the file last loaded for it, or to the built-in theme: one step of Undo; it then counts
+    // The theme shown back to its file as last opened or saved, or to the built-in theme: one step of Undo; it then counts
     // as saved.
     void resetToDefaults();
 
@@ -140,15 +144,27 @@ private:
     void clearRows();
     QUndoStack* history() const;
     bool unsaved(bool dark) const;
-    void updateResetButton();
+    // Every menu item that can do nothing now is grey.
+    void updateMenus();
+    void makeMenus();
     // The title names the file of the theme being edited, or the built-in theme (D-032).
     void updateTitle();
     // The colour picker: every colour it shows is shown at once everywhere (`show`); Cancel puts `old` back. The colour
     // chosen with OK, or none.
     std::optional<HsvColour> chooseColour(const HsvColour& old, const QString& title, const std::function<void(const HsvColour&)>& show);
-    void askLoad();
-    // True when the UI theme was saved.
-    bool askSave();
+    // Asks about the changes not saved of one theme, and shows that theme; false on Cancel, or a Save that does not happen.
+    bool settle(bool dark);
+    std::optional<EditedTheme> themeIn(const QString& path, ColourSpace table, QString* problem) const;
+    void askOpen();
+    // These are true when the UI theme was saved. Save writes at once to the opened .json, and is Save as without one.
+    bool saveNow();
+    bool askSaveAs();
+    bool write(const QString& path, ColourSpace savedIn);
+    // The opened file of the theme shown; empty for the built-in theme.
+    const QString& openedFile() const { return m_isDark ? m_darkFile : m_lightFile; }
+    void keepPlace(QWidget* window, const QString& key);
+    QString lastFolder() const;
+    void keepFolder(const QString& folder);
     void bringBack(QWidget* window);
 
     EditedTheme m_dark;
@@ -164,7 +180,7 @@ private:
     QList<chrono::ColourRole> m_found;
     QList<chrono::ColourRole> m_framed;
     QString m_clickedName;
-    // The name of the file each theme was last loaded from or saved to; empty for the built-in theme.
+    // The file each theme was last opened from or saved to; empty for the built-in theme.
     QString m_darkFile;
     bool m_showCodeNames = true;
     bool m_showFollows = true;
@@ -173,14 +189,20 @@ private:
     std::optional<chrono::BaseColour> m_foundBase;
     QHash<chrono::BaseColour, QWidget*> m_baseLabels;
     std::function<void(const chrono::ColourTable&)> m_whenChanged;
-    QPushButton* m_mainWindowButton = nullptr;
-    QPushButton* m_settingsWindowButton = nullptr;
+    QMenuBar* m_menuBar = nullptr;
+    QAction* m_undo = nullptr;
+    QAction* m_redo = nullptr;
+    QAction* m_tickAll = nullptr;
+    QAction* m_untickAll = nullptr;
+    QAction* m_reset = nullptr;
+    std::function<void()> m_askFactoryReset;
+    QSettings* m_settings = nullptr;
+    QString m_lastFolder;
     QPointer<QWidget> m_mainWindow;
     QPointer<QWidget> m_settingsWindow;
     QToolButton* m_editorSettingsButton = nullptr;
     QPointer<QWidget> m_editorSettings;
-    QPushButton* m_resetButton = nullptr;
-    // Per theme: its Undo steps, its state at the last step, and what Reset Defaults goes back to.
+    // Per theme: its Undo steps, its state at the last step, and what Reset defaults goes back to.
     QUndoStack* m_darkHistory = nullptr;
     QUndoStack* m_lightHistory = nullptr;
     EditedTheme m_lastDark;

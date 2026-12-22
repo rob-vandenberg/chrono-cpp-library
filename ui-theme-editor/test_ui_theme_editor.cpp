@@ -110,9 +110,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 4.0.53
+// test_ui_theme_editor.cpp 4.0.54
 
 // --- Version history ----------------------------------------------------
+// v4.0.54: The menu bar, Save and Save as, the question at Open, the remembered windows (D-047)
 // v4.0.53: The numbers entered in HSV, the switch, and the choice at Load and Save (D-046)
 // v4.0.52: The dropdowns with the base colour a colour follows (D-045)
 // v4.0.51: The groups Shades and Gradients, and what the rows follow (D-044)
@@ -264,7 +265,6 @@ private slots:
     void aCaptionShowsTheRolesCodeNames();
     void aClickOnASampleRowKeepsTheSelection();
     void aClickOnATableRowSelectsTheRowAndShowsAllItsColours();
-    void theFileAndWindowButtonsStandInTheTopRow();
     void theCogwheelOpensTheEditorsSettings();
     void thePickerShowsEachColourAtOnceAndCancelPutsItBack();
     void theEditorsOwnSettingsAreKeptForTheNextStart();
@@ -272,7 +272,7 @@ private slots:
     void theDetailsButtonTheMenuAndTheHandleBarAreOneSwitch();
     void theHandleBarStandsRightOfTheListInBothWindows();
     void aPageOfSettingsWithThePanelWidensTheWindow();
-    void theEditorButtonsBringBackTheSampleWindows();
+    void theViewMenuBringsBackTheSampleWindows();
     void closingTheEditorClosesTheProgram();
     void changesNotSavedAreAskedAboutOnClosing();
     void theBaseColoursStandInSevenGroups();
@@ -346,6 +346,13 @@ private slots:
     void theLoadWindowSaysHowAFileWasSavedAndAsksOnce();
     void theSaveWindowHasTheChoiceAndAsks();
     void theColourSpaceIsKeptWithTheEditorsSettings();
+    void theMenusHaveTheWordsAndKeysAgreed();
+    void aMenuItemThatCanDoNothingIsGrey();
+    void saveWritesAtOnceToTheOpenedFile();
+    void openAsksAboutTheChangesItWouldReplace();
+    void theWindowsAndTheLastFolderAreRemembered();
+    void factoryResetInTheMenuIsThatOfTheSettings();
+    void theKeysOfTheMenuLeaveTheTextFieldsAlone();
     void theTextOfFieldsAndOfListsAreTwoRows();
     void aClickOnAFieldOrAListShowsItsOwnText();
 
@@ -682,6 +689,18 @@ void TestUiThemeEditor::theWindowsOpenInTheFirstLayoutAndKeepTheirPlaces()
 }
 
 namespace {
+
+// An item of the editor's menu bar, by its words.
+QAction* menuItem(const ColourEditorWindow& editor, const char* text)
+{
+    for (const QAction* menu : editor.menuBar()->actions()) {
+        for (QAction* one : menu->menu()->actions()) {
+            if (one->text().remove(QLatin1Char('&')) == QLatin1String(text))
+                return one;
+        }
+    }
+    return nullptr;
+}
 
 // Answers each modal window as it opens, in turn: "save", "dont-save", "cancel" for the question, "file:<path>" or
 // "no-file" for the file dialog, "ok" for a warning.
@@ -1104,38 +1123,6 @@ void TestUiThemeEditor::aClickOnASampleRowKeepsTheSelection()
     QCOMPARE(devices - answering, 2);
 }
 
-void TestUiThemeEditor::theFileAndWindowButtonsStandInTheTopRow()
-{
-    ColourEditorWindow editor(true);
-    editor.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&editor));
-    QList<QPushButton*> buttons;
-    for (const QString& text : {QStringLiteral("L&oad..."), QStringLiteral("&Save..."), QStringLiteral("&Main window"),
-                                QStringLiteral("Se&ttings window")}) {
-        for (QPushButton* button : editor.findChildren<QPushButton*>()) {
-            if (button->text() == text)
-                buttons.append(button);
-        }
-    }
-    QCOMPARE(buttons.size(), 4);
-    auto* section = editor.findChild<QScrollArea*>();
-    const QPoint sectionTop = section->mapTo(&editor, QPoint(0, 0));
-    // In the top row with the choice of UI theme, in this order, the first at the section's left edge.
-    QRadioButton* dark = editor.findChild<QRadioButton*>();
-    const int rowMiddle = dark->mapTo(&editor, QPoint(0, dark->height() / 2)).y();
-    QCOMPARE(buttons.at(0)->mapTo(&editor, QPoint(0, 0)).x(), sectionTop.x());
-    // The choice of UI theme keeps its full width before them.
-    for (QRadioButton* choice : editor.findChildren<QRadioButton*>())
-        QVERIFY(choice->width() >= choice->sizeHint().width());
-    for (int i = 0; i < buttons.size(); ++i) {
-        const QRect place(buttons.at(i)->mapTo(&editor, QPoint(0, 0)), buttons.at(i)->size());
-        QVERIFY(place.top() < rowMiddle && place.bottom() > rowMiddle);
-        QVERIFY(place.bottom() < sectionTop.y());
-        if (i > 0)
-            QVERIFY(place.left() > buttons.at(i - 1)->mapTo(&editor, QPoint(0, 0)).x());
-    }
-}
-
 void TestUiThemeEditor::theCogwheelOpensTheEditorsSettings()
 {
     QSettings settings(m_folder.filePath(QStringLiteral("editor-settings.ini")), QSettings::IniFormat);
@@ -1317,7 +1304,7 @@ void TestUiThemeEditor::aPageOfSettingsWithThePanelWidensTheWindow()
     QTRY_VERIFY(settingsWindow.width() > narrow);
 }
 
-void TestUiThemeEditor::theEditorButtonsBringBackTheSampleWindows()
+void TestUiThemeEditor::theViewMenuBringsBackTheSampleWindows()
 {
     QSettings settings(m_folder.filePath(QStringLiteral("buttons.ini")), QSettings::IniFormat);
     SampleMainWindow mainWindow(settings);
@@ -1326,32 +1313,20 @@ void TestUiThemeEditor::theEditorButtonsBringBackTheSampleWindows()
     editor.setSampleWindows(&mainWindow, &settingsWindow);
     editor.show();
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
-    // In the top row after Save..., in this order.
-    QPushButton* save = nullptr;
-    for (QPushButton* button : editor.findChildren<QPushButton*>()) {
-        if (button->text() == QStringLiteral("&Save..."))
-            save = button;
-    }
-    QVERIFY(save != nullptr);
-    QCOMPARE(editor.mainWindowButton()->text(), QStringLiteral("&Main window"));
-    QCOMPARE(editor.settingsWindowButton()->text(), QStringLiteral("Se&ttings window"));
-    QVERIFY(editor.mainWindowButton()->x() > save->x());
-    QVERIFY(editor.settingsWindowButton()->x() > editor.mainWindowButton()->x());
-    QCOMPARE(editor.mainWindowButton()->y(), save->y());
     // Closed: opened again.
     QVERIFY(!mainWindow.isVisible() && !settingsWindow.isVisible());
-    QTest::mouseClick(editor.mainWindowButton(), Qt::LeftButton);
+    menuItem(editor, "Main window")->trigger();
     QVERIFY(mainWindow.isVisible());
-    QTest::mouseClick(editor.settingsWindowButton(), Qt::LeftButton);
+    menuItem(editor, "Settings window")->trigger();
     QVERIFY(settingsWindow.isVisible());
     mainWindow.close();
     QVERIFY(!mainWindow.isVisible());
-    QTest::mouseClick(editor.mainWindowButton(), Qt::LeftButton);
+    menuItem(editor, "Main window")->trigger();
     QVERIFY(mainWindow.isVisible());
     // Open: to the front.
-    QTest::mouseClick(editor.settingsWindowButton(), Qt::LeftButton);
+    menuItem(editor, "Settings window")->trigger();
     QTRY_VERIFY(settingsWindow.isActiveWindow());
-    QTest::mouseClick(editor.mainWindowButton(), Qt::LeftButton);
+    menuItem(editor, "Main window")->trigger();
     QTRY_VERIFY(mainWindow.isActiveWindow());
 }
 
@@ -2618,17 +2593,7 @@ void TestUiThemeEditor::resetDefaultsPutsBackTheLoadedOrBuiltInTheme()
     ColourEditorWindow editor(true);
     editor.show();
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
-    QPushButton* reset = editor.resetDefaultsButton();
-    QCOMPARE(reset->text(), QStringLiteral("&Reset Defaults"));
-    // In the top row, right after Save...
-    QPushButton* save = nullptr;
-    for (QPushButton* button : editor.findChildren<QPushButton*>()) {
-        if (button->text() == QStringLiteral("&Save..."))
-            save = button;
-    }
-    QVERIFY(save != nullptr);
-    QCOMPARE(reset->y(), save->y());
-    QVERIFY(reset->x() > save->x() && reset->x() < editor.mainWindowButton()->x());
+    QAction* reset = menuItem(editor, "Reset defaults");
     // Greyed out without changes; usable after one.
     QVERIFY(!reset->isEnabled());
     changeAColour(editor);
@@ -2636,7 +2601,7 @@ void TestUiThemeEditor::resetDefaultsPutsBackTheLoadedOrBuiltInTheme()
     // Discard: the built-in theme, counting as saved.
     {
         Answers answers({QStringLiteral("dont-save")});
-        reset->click();
+        reset->trigger();
         QCOMPARE(answers.asked.size(), 1);
     }
     QVERIFY(editor.colours() == ColourTable::dark());
@@ -2659,7 +2624,7 @@ void TestUiThemeEditor::resetDefaultsPutsBackTheLoadedOrBuiltInTheme()
     const ColourTable changed = editor.colours();
     {
         Answers answers({QStringLiteral("cancel")});
-        reset->click();
+        reset->trigger();
     }
     QVERIFY(editor.colours() == changed);
 }
@@ -2683,7 +2648,7 @@ void TestUiThemeEditor::undoAndRedoStepThroughTheChanges()
     QVERIFY(editor.colours() == ColourTable::dark());
     QVERIFY(shown == ColourTable::dark());
     QVERIFY(!editor.hasUnsavedChanges());
-    QVERIFY(!editor.resetDefaultsButton()->isEnabled());
+    QVERIFY(!menuItem(editor, "Reset defaults")->isEnabled());
     // Redo with Ctrl+Y and with Ctrl+Shift+Z.
     press(editor, Qt::Key_Y, Qt::ControlModifier);
     press(editor, Qt::Key_Z, Qt::ControlModifier | Qt::ShiftModifier);
@@ -3717,13 +3682,6 @@ void TestUiThemeEditor::theBaseColourPatchesStandInOneColumn()
 
 void TestUiThemeEditor::aThemeIsSavedAsJson()
 {
-    const auto button = [](ColourEditorWindow& editor, const QString& text) {
-        for (QPushButton* one : editor.findChildren<QPushButton*>()) {
-            if (one->text() == text)
-                return one;
-        }
-        return static_cast<QPushButton*>(nullptr);
-    };
     const auto read = [](const QString& path) {
         QFile file(path);
         return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
@@ -3747,15 +3705,15 @@ void TestUiThemeEditor::aThemeIsSavedAsJson()
     {
         // It has no HSV table: the question about it, answered with OK.
         Answers answers({QStringLiteral("file:") + old, QStringLiteral("ok")});
-        button(editor, QStringLiteral("L&oad..."))->click();
+        menuItem(editor, "Open...")->trigger();
         QCOMPARE(answers.offered, QStringList({QStringLiteral("UI theme files (*.json *.xml *.ini)")}));
     }
     QCOMPARE(editor.windowTitle(), QStringLiteral("old.ini - Colours - UI Theme Editor"));
     {
         Answers answers({QStringLiteral("file:") + folder.filePath(QStringLiteral("old"))});
-        button(editor, QStringLiteral("&Save..."))->click();
+        menuItem(editor, "Save as...")->trigger();
         QCOMPARE(answers.offered, QStringList({filter}));
-        QCOMPARE(answers.names, QStringList({QStringLiteral("my-dark-ui-theme.json")}));
+        QCOMPARE(answers.names, QStringList({QStringLiteral("old.json")}));
         QCOMPARE(answers.asked.size(), 1);
     }
     QCOMPARE(read(old), oldText);
@@ -3773,12 +3731,12 @@ void TestUiThemeEditor::aThemeIsSavedAsJson()
         }
         // Cancel goes back to the file dialog, with the name it was about.
         Answers answers({QStringLiteral("file:") + folder.filePath(name), QStringLiteral("cancel"), QStringLiteral("no-file")});
-        button(editor, QStringLiteral("&Save..."))->click();
+        menuItem(editor, "Save as...")->trigger();
         QCOMPARE(answers.asked, QStringList({QStringLiteral("file dialog"), question, QStringLiteral("file dialog")}));
         QCOMPARE(answers.names.constLast(), QStringLiteral("old.json"));
         QCOMPARE(read(json), QByteArray("{\"editor-theme\": {}}"));
         Answers yes({QStringLiteral("file:") + folder.filePath(name), QStringLiteral("ok")});
-        button(editor, QStringLiteral("&Save..."))->click();
+        menuItem(editor, "Save as...")->trigger();
         QCOMPARE(yes.asked, QStringList({QStringLiteral("file dialog"), question}));
         QVERIFY(read(json).contains("\"focus_ring\": \"#ff0000\""));
         QVERIFY(read(json).contains("\"editor-theme\""));
@@ -3788,7 +3746,7 @@ void TestUiThemeEditor::aThemeIsSavedAsJson()
     // The light theme has a first name of its own.
     editor.findChildren<QRadioButton*>().at(1)->click();
     Answers answers({QStringLiteral("no-file")});
-    button(editor, QStringLiteral("&Save..."))->click();
+    menuItem(editor, "Save as...")->trigger();
     QCOMPARE(answers.names, QStringList({QStringLiteral("my-light-ui-theme.json")}));
 }
 
@@ -4228,15 +4186,6 @@ QJsonObject themeIn(const QString& path)
     return file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("ui-theme")).toObject() : QJsonObject();
 }
 
-QPushButton* button(ColourEditorWindow& editor, const QString& text)
-{
-    for (QPushButton* one : editor.findChildren<QPushButton*>()) {
-        if (one->text() == text)
-            return one;
-    }
-    return nullptr;
-}
-
 void writeFile(const QString& path, const QJsonObject& theme)
 {
     QFile file(path);
@@ -4465,7 +4414,7 @@ void TestUiThemeEditor::theLoadWindowSaysHowAFileWasSavedAndAsksOnce()
     QVERIFY(chrono::saveUiTheme(rgbAlone, ColourTable::dark(), QStringLiteral("Test"), QStringLiteral("1"), &problem,
                                 {{QStringLiteral("color-space"), QStringLiteral("rgb")}}));
     for (const ColourSpace space : {ColourSpace::Hsv, ColourSpace::Rgb}) {
-        ThemeFileDialog dialog(ThemeFileDialog::Purpose::Load, space, &editor);
+        ThemeFileDialog dialog(ThemeFileDialog::Purpose::Open, space, &editor);
         QCOMPARE(dialog.space(), space);
         auto* line = dialog.findChild<QLabel*>(QStringLiteral("savedAs"));
         QVERIFY(line->parentWidget()->isVisibleTo(&dialog));
@@ -4480,7 +4429,7 @@ void TestUiThemeEditor::theLoadWindowSaysHowAFileWasSavedAndAsksOnce()
     }
     {
         // A click on a file in the list, as a person does: the whole text is there to read.
-        ThemeFileDialog dialog(ThemeFileDialog::Purpose::Load, ColourSpace::Hsv, &editor);
+        ThemeFileDialog dialog(ThemeFileDialog::Purpose::Open, ColourSpace::Hsv, &editor);
         dialog.setDirectory(m_folder.path());
         dialog.show();
         QVERIFY(QTest::qWaitForWindowExposed(&dialog));
@@ -4518,7 +4467,7 @@ void TestUiThemeEditor::theLoadWindowSaysHowAFileWasSavedAndAsksOnce()
             // Cancel: back in the window, in the same folder with the same choice; nothing loaded.
             const QString before = editor.windowTitle();
             Answers answers({step, QStringLiteral("cancel"), QStringLiteral("no-file")});
-            button(editor, QStringLiteral("L&oad..."))->click();
+            menuItem(editor, "Open...")->trigger();
             QCOMPARE(answers.asked, QStringList({files, one.question, files}));
             QCOMPARE(answers.titles.constFirst(), QStringLiteral("Confirmation"));
             QCOMPARE(answers.choices, QStringList({QStringLiteral("hsv"), one.choice}));
@@ -4526,7 +4475,7 @@ void TestUiThemeEditor::theLoadWindowSaysHowAFileWasSavedAndAsksOnce()
             QCOMPARE(editor.windowTitle(), before);
         }
         Answers answers({step, QStringLiteral("ok")});
-        button(editor, QStringLiteral("L&oad..."))->click();
+        menuItem(editor, "Open...")->trigger();
         QCOMPARE(answers.asked, one.question.isEmpty() ? QStringList({files}) : QStringList({files, one.question}));
         QCOMPARE(editor.windowTitle(), title);
         QVERIFY(editor.colours() == ColourTable::dark());
@@ -4534,7 +4483,7 @@ void TestUiThemeEditor::theLoadWindowSaysHowAFileWasSavedAndAsksOnce()
     // Preselected as the switch is set.
     editor.setColourSpace(ColourSpace::Rgb);
     Answers answers({QStringLiteral("no-file")});
-    button(editor, QStringLiteral("L&oad..."))->click();
+    menuItem(editor, "Open...")->trigger();
     QCOMPARE(answers.choices, QStringList({QStringLiteral("rgb")}));
 }
 
@@ -4554,7 +4503,7 @@ void TestUiThemeEditor::theSaveWindowHasTheChoiceAndAsks()
     {
         // Cancel: back in the window with the name and the choice, nothing written.
         Answers answers({QStringLiteral("rgb:file:") + path, QStringLiteral("cancel"), QStringLiteral("no-file")});
-        button(editor, QStringLiteral("&Save..."))->click();
+        menuItem(editor, "Save as...")->trigger();
         QCOMPARE(answers.asked, QStringList({files, rgbInHsv, files}));
         QCOMPARE(answers.titles.constFirst(), QStringLiteral("Confirmation"));
         QCOMPARE(answers.choices, QStringList({QStringLiteral("hsv"), QStringLiteral("rgb")}));
@@ -4565,7 +4514,7 @@ void TestUiThemeEditor::theSaveWindowHasTheChoiceAndAsks()
     {
         // Saved as RGB: only the file says so. The numbers entered are in it, and still in the editor.
         Answers answers({QStringLiteral("rgb:file:") + path, QStringLiteral("ok")});
-        button(editor, QStringLiteral("&Save..."))->click();
+        menuItem(editor, "Save as...")->trigger();
         QCOMPARE(answers.asked, QStringList({files, rgbInHsv}));
         QCOMPARE(themeIn(path).value(QStringLiteral("color-space")).toString(), QStringLiteral("rgb"));
         HsvColour entered = HsvColour::of(ColourTable::dark().base(BaseColour::Shadow));
@@ -4578,7 +4527,7 @@ void TestUiThemeEditor::theSaveWindowHasTheChoiceAndAsks()
     {
         // The switch is as it was; with its own choice there is only the question about the file that is there.
         Answers answers({QStringLiteral("file:") + path, QStringLiteral("ok")});
-        button(editor, QStringLiteral("&Save..."))->click();
+        menuItem(editor, "Save as...")->trigger();
         QCOMPARE(answers.choices, QStringList({QStringLiteral("hsv")}));
         QCOMPARE(answers.asked, QStringList({files, QStringLiteral("mine.json already exists. Do you want to replace it?")}));
         QCOMPARE(themeIn(path).value(QStringLiteral("color-space")).toString(), QStringLiteral("hsv"));
@@ -4586,7 +4535,7 @@ void TestUiThemeEditor::theSaveWindowHasTheChoiceAndAsks()
     editor.setColourSpace(ColourSpace::Rgb);
     {
         Answers answers({QStringLiteral("hsv:file:") + folder.filePath(QStringLiteral("other.json")), QStringLiteral("ok")});
-        button(editor, QStringLiteral("&Save..."))->click();
+        menuItem(editor, "Save as...")->trigger();
         QCOMPARE(answers.asked, QStringList({files, QStringLiteral("You are working in the RGB color space.\nAre you sure you want to save this theme using the HSV color space?")}));
     }
     // An .ini or .xml that is there is not written, so nothing is asked about it; the .json beside it is new.
@@ -4598,7 +4547,7 @@ void TestUiThemeEditor::theSaveWindowHasTheChoiceAndAsks()
             file.write("kept");
         }
         Answers answers({QStringLiteral("file:") + old});
-        button(editor, QStringLiteral("&Save..."))->click();
+        menuItem(editor, "Save as...")->trigger();
         QCOMPARE(answers.asked, QStringList({files}));
         QVERIFY(QFileInfo::exists(folder.filePath(QFileInfo(old).completeBaseName() + QStringLiteral(".json"))));
         QCOMPARE(QFileInfo(old).size(), 4);
@@ -4637,6 +4586,442 @@ void TestUiThemeEditor::theColourSpaceIsKeptWithTheEditorsSettings()
     EditorGeneral general(settings, hooks);
     QCOMPARE(told.constLast(), ColourSpace::Rgb);
     QVERIFY(EditorGeneralSection(general).spaceButton(ColourSpace::Rgb)->isChecked());
+}
+
+void TestUiThemeEditor::theMenusHaveTheWordsAndKeysAgreed()
+{
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    // Word for word, "-" for a line.
+    const QList<std::pair<QString, QStringList>> agreed{
+        {QStringLiteral("File"), {QStringLiteral("Open...|Ctrl+O"), QStringLiteral("Save|Ctrl+S"), QStringLiteral("Save as...|Ctrl+Shift+S"), QStringLiteral("-"),
+                                  QStringLiteral("Factory reset|"), QStringLiteral("-"), QStringLiteral("Quit|Ctrl+Q")}},
+        {QStringLiteral("Edit"), {QStringLiteral("Undo|Ctrl+Z"), QStringLiteral("Redo|Ctrl+Y"), QStringLiteral("-"), QStringLiteral("Tick all|Ctrl+A"),
+                                  QStringLiteral("Untick all|Ctrl+Shift+A"), QStringLiteral("-"), QStringLiteral("Reset defaults|"), QStringLiteral("-"),
+                                  QStringLiteral("Preferences|")}},
+        {QStringLiteral("View"), {QStringLiteral("Main window|"), QStringLiteral("Settings window|")}}};
+    const QList<QAction*> menus = editor.menuBar()->actions();
+    QCOMPARE(menus.size(), agreed.size());
+    for (int i = 0; i < menus.size(); ++i) {
+        QCOMPARE(menus.at(i)->text().remove(QLatin1Char('&')), agreed.at(i).first);
+        QStringList found;
+        QStringList letters;
+        for (const QAction* one : menus.at(i)->menu()->actions()) {
+            found.append(one->isSeparator() ? QStringLiteral("-")
+                                            : one->text().remove(QLatin1Char('&')) + QLatin1Char('|') + one->shortcut().toString(QKeySequence::PortableText));
+            if (!one->isSeparator())
+                letters.append(one->text().mid(one->text().indexOf(QLatin1Char('&')) + 1, 1).toLower());
+        }
+        QCOMPARE(found, agreed.at(i).second);
+        QCOMPARE(letters.removeDuplicates(), 0);
+        // An open menu takes no keyboard (L-9).
+        menus.at(i)->menu()->popup(editor.mapToGlobal(QPoint(0, 30)));
+        QTRY_VERIFY(menus.at(i)->menu()->isVisible());
+        QVERIFY(QWidget::keyboardGrabber() == nullptr);
+        menus.at(i)->menu()->close();
+    }
+    // At the top over the whole width, the cogwheel at its right end; the choice of UI theme below it, above the section.
+    const QRect bar = placeIn(editor.menuBar(), &editor);
+    QCOMPARE(bar.topLeft(), QPoint(0, 0));
+    QCOMPARE(bar.width(), editor.width());
+    const QRect cogwheel = placeIn(editor.editorSettingsButton(), &editor);
+    QVERIFY(bar.contains(cogwheel) && cogwheel.right() > bar.width() - 10);
+    for (QRadioButton* choice : editor.findChildren<QRadioButton*>()) {
+        QVERIFY(choice->width() >= choice->sizeHint().width());
+        QVERIFY(placeIn(choice, &editor).top() > bar.bottom());
+        QVERIFY(placeIn(choice, &editor).bottom() < placeIn(editor.findChild<QScrollArea*>(), &editor).top());
+    }
+    // The buttons are gone.
+    for (const QPushButton* one : editor.findChildren<QPushButton*>())
+        QVERIFY2(!one->isVisible() || one->text().isEmpty(), qPrintable(one->text()));
+}
+
+void TestUiThemeEditor::aMenuItemThatCanDoNothingIsGrey()
+{
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    const auto usable = [&editor] {
+        QStringList names;
+        for (const char* name : {"Undo", "Redo", "Tick all", "Untick all", "Reset defaults"}) {
+            if (menuItem(editor, name)->isEnabled())
+                names.append(QLatin1String(name));
+        }
+        return names.join(QLatin1Char(','));
+    };
+    QCOMPARE(usable(), QString());
+    editor.findChild<QListWidget*>()->setCurrentRow(1);
+    QCOMPARE(usable(), QStringLiteral("Tick all,Untick all"));
+    menuItem(editor, "Tick all")->trigger();
+    QCOMPARE(usable(), QStringLiteral("Undo,Tick all,Untick all,Reset defaults"));
+    menuItem(editor, "Undo")->trigger();
+    QVERIFY(editor.colours() == ColourTable::dark());
+    QCOMPARE(usable(), QStringLiteral("Redo,Tick all,Untick all"));
+    menuItem(editor, "Redo")->trigger();
+    QCOMPARE(usable(), QStringLiteral("Undo,Tick all,Untick all,Reset defaults"));
+    // The light theme has its own changes.
+    editor.findChildren<QRadioButton*>().at(1)->click();
+    QCOMPARE(usable(), QStringLiteral("Tick all,Untick all"));
+    editor.findChildren<QRadioButton*>().at(0)->click();
+    menuItem(editor, "Untick all")->trigger();
+    for (const QCheckBox* own : editor.findChildren<QCheckBox*>(QStringLiteral("ownColours")))
+        QVERIFY(!own->isChecked());
+    // A clicked item has tick boxes; the base colours have none.
+    editor.findChild<QListWidget*>()->setCurrentRow(0);
+    QVERIFY(!menuItem(editor, "Tick all")->isEnabled());
+    editor.showRoles({ColourRole::Tab});
+    QVERIFY(menuItem(editor, "Tick all")->isEnabled());
+    editor.showBase(BaseColour::Accent);
+    QVERIFY(!menuItem(editor, "Tick all")->isEnabled());
+}
+
+void TestUiThemeEditor::saveWritesAtOnceToTheOpenedFile()
+{
+    QDir folder(m_folder.path());
+    QVERIFY(folder.mkpath(QStringLiteral("save-now")));
+    folder.cd(QStringLiteral("save-now"));
+    const QString path = folder.filePath(QStringLiteral("opened.json"));
+    QString problem;
+    QVERIFY(chrono::saveUiTheme(path, ColourTable::dark(), QStringLiteral("Test"), QStringLiteral("1"), &problem));
+    const auto inFile = [&path] {
+        QString unused;
+        return chrono::loadUiTheme(path, &unused).value_or(ColourTable::light());
+    };
+    const QString files = QStringLiteral("file dialog");
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    QVERIFY(editor.load(path, &problem));
+    for (const ColourSpace space : {ColourSpace::Rgb, ColourSpace::Hsv}) {
+        editor.setColourSpace(space);
+        enter(basePatch(editor, BaseColour::Shadow), "value", space == ColourSpace::Rgb ? 60 : 70);
+        Answers answers({});
+        editor.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&editor));
+        press(editor, Qt::Key_S, Qt::ControlModifier);
+        QVERIFY(answers.asked.isEmpty());
+        QVERIFY(!editor.hasUnsavedChanges());
+        QVERIFY(inFile() == editor.colours());
+        QCOMPARE(themeIn(path).value(QStringLiteral("color-space")).toString(), space == ColourSpace::Rgb ? QStringLiteral("rgb") : QStringLiteral("hsv"));
+    }
+    // Reset defaults goes back to what was saved last, not to what was opened (Q74).
+    const ColourTable saved = editor.colours();
+    enter(basePatch(editor, BaseColour::Shadow), "value", 80);
+    {
+        Answers answers({QStringLiteral("dont-save")});
+        menuItem(editor, "Reset defaults")->trigger();
+    }
+    QVERIFY(editor.colours() == saved && inFile() == saved);
+    QVERIFY(!editor.hasUnsavedChanges());
+    // The questions about changes not saved save the same way, without a window.
+    enter(basePatch(editor, BaseColour::Shadow), "value", 90);
+    {
+        Answers answers({QStringLiteral("save")});
+        QVERIFY(editor.settleUnsavedChanges());
+        QCOMPARE(answers.asked, QStringList({QStringLiteral("Save the changes to the UI theme?")}));
+        QVERIFY(inFile() == editor.colours());
+    }
+    // A file that cannot be written: told why, and the changes stay unsaved.
+    enter(basePatch(editor, BaseColour::Shadow), "value", 100);
+    QVERIFY(QFile::setPermissions(folder.path(), QFileDevice::ReadOwner | QFileDevice::ExeOwner));
+    {
+        Answers answers({QStringLiteral("ok")});
+        menuItem(editor, "Save")->trigger();
+        QCOMPARE(answers.titles, QStringList({QStringLiteral("Save the UI theme")}));
+    }
+    QVERIFY(QFile::setPermissions(folder.path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+    QVERIFY(editor.hasUnsavedChanges());
+    // Save as: the name and folder of the opened file; the file saved is the opened one from then on.
+    const QString other = folder.filePath(QStringLiteral("other.json"));
+    {
+        Answers answers({QStringLiteral("file:") + other});
+        editor.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&editor));
+        press(editor, Qt::Key_S, Qt::ControlModifier | Qt::ShiftModifier);
+        QCOMPARE(answers.asked, QStringList({files}));
+        QCOMPARE(answers.names, QStringList({QStringLiteral("opened.json")}));
+        QCOMPARE(answers.folders, QStringList({folder.path()}));
+    }
+    QCOMPARE(editor.windowTitle(), QStringLiteral("other.json - Colours - UI Theme Editor"));
+    const ColourTable before = inFile();
+    enter(basePatch(editor, BaseColour::Shadow), "value", 110);
+    menuItem(editor, "Save")->trigger();
+    QVERIFY(inFile() == before);
+    QVERIFY(chrono::loadUiTheme(other, &problem) == editor.colours());
+    // Without a file, or with an .ini or .xml, Save opens the window of Save as; those files stay as they are.
+    editor.findChildren<QRadioButton*>().at(1)->click();
+    {
+        Answers answers({QStringLiteral("no-file")});
+        menuItem(editor, "Save")->trigger();
+        QCOMPARE(answers.names, QStringList({QStringLiteral("my-light-ui-theme.json")}));
+    }
+    for (const auto& [name, text] : {std::pair{"old.ini", "[ui-theme]\ntheme = light\n"},
+                                     std::pair{"older.xml", "<?xml version=\"1.0\"?>\n<ui-theme theme=\"light\"/>\n"}}) {
+        const QString old = folder.filePath(QLatin1String(name));
+        QFile file(old);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(text);
+        file.close();
+        if (!editor.load(old, &problem))
+            QFAIL(qPrintable(problem));
+        Answers answers({QStringLiteral("no-file")});
+        menuItem(editor, "Save")->trigger();
+        QCOMPARE(answers.names, QStringList({QFileInfo(old).completeBaseName() + QStringLiteral(".json")}));
+        QCOMPARE(answers.folders, QStringList({folder.path()}));
+    }
+}
+
+void TestUiThemeEditor::openAsksAboutTheChangesItWouldReplace()
+{
+    QDir folder(m_folder.path());
+    QVERIFY(folder.mkpath(QStringLiteral("open-asks")));
+    folder.cd(QStringLiteral("open-asks"));
+    const QString light = folder.filePath(QStringLiteral("light.json"));
+    const QString mine = folder.filePath(QStringLiteral("mine.json"));
+    const QString files = QStringLiteral("file dialog");
+    const QString question = QStringLiteral("Save the changes to the UI theme?");
+    QString problem;
+    QVERIFY(chrono::saveUiTheme(light, ColourTable::light(), QStringLiteral("Test"), QStringLiteral("1"), &problem));
+    ColourEditorWindow editor(true);
+    editor.setColourSpace(ColourSpace::Rgb);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    // Changes to the dark theme are not in the way of a light one.
+    enter(basePatch(editor, BaseColour::Shadow), "value", 60);
+    const ColourTable dark = editor.colours();
+    {
+        Answers answers({QStringLiteral("file:") + light});
+        editor.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&editor));
+        press(editor, Qt::Key_O, Qt::ControlModifier);
+        QCOMPARE(answers.asked, QStringList({files}));
+        QCOMPARE(editor.windowTitle(), QStringLiteral("light.json - Colours - UI Theme Editor"));
+    }
+    enter(basePatch(editor, BaseColour::Shadow), "value", 61);
+    const ColourTable changed = editor.colours();
+    QRadioButton* darkChoice = editor.findChildren<QRadioButton*>().at(0);
+    QRadioButton* lightChoice = editor.findChildren<QRadioButton*>().at(1);
+    darkChoice->click();
+    {
+        // Cancel: everything as it was, the theme shown included.
+        Answers answers({QStringLiteral("file:") + light, QStringLiteral("cancel")});
+        menuItem(editor, "Open...")->trigger();
+        QCOMPARE(answers.asked, QStringList({files, question}));
+        QVERIFY(darkChoice->isChecked() && editor.colours() == dark);
+        lightChoice->click();
+        QVERIFY(editor.colours() == changed && editor.hasUnsavedChanges());
+    }
+    {
+        // Discard: the file's colours.
+        Answers answers({QStringLiteral("file:") + light, QStringLiteral("dont-save")});
+        menuItem(editor, "Open...")->trigger();
+        QVERIFY(editor.colours() == ColourTable::light());
+    }
+    enter(basePatch(editor, BaseColour::Shadow), "value", 62);
+    const ColourTable toSave = editor.colours();
+    {
+        // OK, on the very file that is opened: saved first, and then opened with those changes.
+        Answers answers({QStringLiteral("file:") + light, QStringLiteral("save")});
+        menuItem(editor, "Open...")->trigger();
+        QCOMPARE(answers.asked, QStringList({files, question}));
+        QVERIFY(editor.colours() == toSave);
+        QVERIFY(chrono::loadUiTheme(light, &problem) == toSave);
+    }
+    // A Save that does not happen: as it was. The dark theme has no file.
+    QVERIFY(chrono::saveUiTheme(mine, ColourTable::dark(), QStringLiteral("Test"), QStringLiteral("1"), &problem));
+    {
+        Answers answers({QStringLiteral("file:") + mine, QStringLiteral("save"), QStringLiteral("no-file")});
+        menuItem(editor, "Open...")->trigger();
+        QCOMPARE(answers.asked, QStringList({files, question, files}));
+        QVERIFY(lightChoice->isChecked());
+        darkChoice->click();
+        QVERIFY(editor.colours() == dark && editor.hasUnsavedChanges());
+    }
+    {
+        // A file that is no UI theme is refused without the question.
+        const QString wrong = folder.filePath(QStringLiteral("wrong.json"));
+        QFile file(wrong);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("{}");
+        file.close();
+        Answers answers({QStringLiteral("file:") + wrong, QStringLiteral("ok")});
+        menuItem(editor, "Open...")->trigger();
+        QCOMPARE(answers.titles, QStringList({QStringLiteral("Open a UI theme")}));
+        QCOMPARE(answers.asked.size(), 2);
+        QVERIFY(editor.colours() == dark);
+    }
+}
+
+void TestUiThemeEditor::theWindowsAndTheLastFolderAreRemembered()
+{
+    QDir folder(m_folder.path());
+    QVERIFY(folder.mkpath(QStringLiteral("last-folder")));
+    folder.cd(QStringLiteral("last-folder"));
+    const QString path = folder.filePath(QStringLiteral("theme.json"));
+    QString problem;
+    QVERIFY(chrono::saveUiTheme(path, ColourTable::dark(), QStringLiteral("Test"), QStringLiteral("1"), &problem));
+    QSettings settings(m_folder.filePath(QStringLiteral("places.ini")), QSettings::IniFormat);
+    // Does the work, puts the window that opens at `put`, and closes it; where it opened.
+    const auto opened = [](const std::function<void()>& work, const QRect& put = {}) {
+        QRect found;
+        QTimer answer;
+        connect(&answer, &QTimer::timeout, [&answer, &found, &put] {
+            auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+            if (dialog == nullptr)
+                return;
+            answer.stop();
+            QTest::qWait(50);
+            found = QRect(dialog->pos(), dialog->size());
+            if (put.isValid()) {
+                dialog->move(put.topLeft());
+                dialog->resize(put.size());
+            }
+            dialog->reject();
+        });
+        answer.start(5);
+        work();
+        return found;
+    };
+    const QRect openPlace(100, 120, 700, 500);
+    const QRect savePlace(300, 220, 760, 540);
+    const QPoint pickerPlace(900, 90);
+    QSize pickerSize;
+    for (const bool again : {false, true}) {
+        // Each time an editor of its own, as after a restart.
+        settings.sync();
+        ColourEditorWindow editor(true);
+        editor.setColourSpace(ColourSpace::Rgb);
+        editor.keepPlacesIn(&settings);
+        editor.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&editor));
+        const auto open = [&editor] { menuItem(editor, "Open...")->trigger(); };
+        const auto save = [&editor] { menuItem(editor, "Save as...")->trigger(); };
+        const auto pick = [&editor] { basePatch(editor, BaseColour::Accent)->click(); };
+        if (!again) {
+            QVERIFY(opened(open, openPlace) != openPlace);
+            opened(save, savePlace);
+            pickerSize = opened(pick, QRect(pickerPlace, QSize(400, 400))).size();
+        }
+        QCOMPARE(opened(open), openPlace);
+        QCOMPARE(opened(save), savePlace);
+        // Its size is fixed.
+        QCOMPARE(opened(pick), QRect(pickerPlace, pickerSize));
+        Answers answers({QStringLiteral("no-file"), QStringLiteral("no-file")});
+        open();
+        save();
+        // The home folder first, then the last one used, for Save as too.
+        const QString expected = again ? folder.path() : QDir(QDir::homePath()).absolutePath();
+        QCOMPARE(answers.folders, QStringList({expected, expected}));
+        if (!again) {
+            Answers opens({QStringLiteral("file:") + path});
+            open();
+            QCOMPARE(editor.windowTitle(), QStringLiteral("theme.json - Colours - UI Theme Editor"));
+        }
+    }
+    // A folder that is gone: the home folder.
+    QVERIFY(QDir(folder.path()).removeRecursively());
+    ColourEditorWindow editor(true);
+    editor.keepPlacesIn(&settings);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    Answers answers({QStringLiteral("no-file")});
+    menuItem(editor, "Open...")->trigger();
+    QCOMPARE(answers.folders, QStringList({QDir(QDir::homePath()).absolutePath()}));
+}
+
+void TestUiThemeEditor::factoryResetInTheMenuIsThatOfTheSettings()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("menu-reset.ini")), QSettings::IniFormat);
+    settings.setValue(QStringLiteral("editor/kept"), 1);
+    int restarts = 0;
+    ColourEditorWindow editor(true);
+    std::unique_ptr<CSettingsWindow> window;
+    EditorGeneral general(settings, {.mayReset = [&editor] { return editor.settleUnsavedChanges(); },
+                                     .restart = [&restarts] { ++restarts; },
+                                     .exportOver = [&window](QWidget* owner) { window->exportSettingsOver(owner); }});
+    window.reset(makeEditorSettings(&settings, general));
+    editor.setEditorSettings(window.get());
+    editor.setFactoryReset([&editor, &window] { askFactoryReset(*window, &editor); });
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    const QString exported = m_folder.filePath(QStringLiteral("exported.json"));
+    QWidget* exportedOver = nullptr;
+    window->setFileDialogs({{}, [&exported, &exportedOver](QWidget* owner, const QString&) {
+                                exportedOver = owner;
+                                return exported;
+                            }});
+    // The warning, once with each of its buttons: Cancel; Export First..., which comes back to it, and Cancel; Reset.
+    const auto reset = [&editor](QStringList texts) {
+        int seen = 0;
+        QTimer answer;
+        QPointer<QWidget> last;
+        connect(&answer, &QTimer::timeout, [&] {
+            auto* box = qobject_cast<CMessageBox*>(QApplication::activeModalWidget());
+            if (box == nullptr || box == last || texts.isEmpty())
+                return;
+            last = box;
+            const QString text = texts.takeFirst();
+            seen += box->windowTitle() == QStringLiteral("Factory reset") && box->text().startsWith(QStringLiteral("The editor's settings are deleted"))
+                            && box->parentWidget() == &editor
+                        ? 1
+                        : 0;
+            for (QAbstractButton* one : box->buttons()) {
+                if (one->text().remove(QLatin1Char('&')) == text)
+                    QMetaObject::invokeMethod(one, &QAbstractButton::click, Qt::QueuedConnection);
+            }
+        });
+        answer.start(10);
+        menuItem(editor, "Factory reset")->trigger();
+        return seen;
+    };
+    QCOMPARE(reset({QStringLiteral("Cancel")}), 1);
+    QCOMPARE(reset({QStringLiteral("Export First..."), QStringLiteral("Cancel")}), 2);
+    QVERIFY(QFileInfo::exists(exported));
+    QVERIFY(exportedOver == &editor);
+    QCOMPARE(restarts, 0);
+    QVERIFY(settings.contains(QStringLiteral("editor/kept")));
+    QCOMPARE(reset({QStringLiteral("Reset")}), 1);
+    QCOMPARE(restarts, 1);
+    QVERIFY(settings.allKeys().isEmpty());
+    // Preferences opens the settings, as the cogwheel does; Quit closes the editor, with the question.
+    QVERIFY(!window->isVisible());
+    menuItem(editor, "Preferences")->trigger();
+    QVERIFY(window->isVisible());
+    window->hide();
+    changeAColour(editor);
+    {
+        Answers answers({QStringLiteral("cancel")});
+        menuItem(editor, "Quit")->trigger();
+        QCOMPARE(answers.asked, QStringList({QStringLiteral("Save the changes to the UI theme?")}));
+        QVERIFY(editor.isVisible());
+    }
+    Answers answers({QStringLiteral("dont-save")});
+    editor.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&editor));
+    press(editor, Qt::Key_Q, Qt::ControlModifier);
+    QVERIFY(!editor.isVisible());
+}
+
+void TestUiThemeEditor::theKeysOfTheMenuLeaveTheTextFieldsAlone()
+{
+    ColourEditorWindow editor(true);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    const ColourTable before = editor.colours();
+    inPicker(basePatch(editor, BaseColour::Accent), [](ColourPicker& picker) {
+        auto* field = picker.findChild<QLineEdit*>(QStringLiteral("htmlCode"));
+        field->setFocus();
+        const QString first = field->text();
+        QTest::keyClick(field, Qt::Key_A, Qt::ControlModifier);
+        QCOMPARE(field->selectedText(), first);
+        QTest::keyClicks(field, QStringLiteral("#12"));
+        QCOMPARE(field->text(), QStringLiteral("#12"));
+        QTest::keyClick(field, Qt::Key_Z, Qt::ControlModifier);
+        QVERIFY(field->text() != QStringLiteral("#12"));
+    }, false);
+    QVERIFY(editor.colours() == before);
+    QVERIFY(!editor.hasUnsavedChanges());
 }
 
 QTEST_MAIN(TestUiThemeEditor)

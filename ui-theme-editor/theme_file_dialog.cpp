@@ -26,9 +26,10 @@
 #include <QRadioButton>
 
 // --- Version ------------------------------------------------------------
-// theme_file_dialog.cpp 4.0.53
+// theme_file_dialog.cpp 4.0.54
 
 // --- Version history ----------------------------------------------------
+// v4.0.54: The Open window, formerly Load (D-047)
 // v4.0.53: Initial release: the Load and Save windows with the choice HSV or RGB (D-046)
 
 ThemeFileDialog::ThemeFileDialog(Purpose purpose, ColourSpace preselected, QWidget* parent)
@@ -36,15 +37,15 @@ ThemeFileDialog::ThemeFileDialog(Purpose purpose, ColourSpace preselected, QWidg
     , m_hsv(nullptr)
     , m_savedAs(nullptr)
 {
-    const bool loads = purpose == Purpose::Load;
+    const bool opens = purpose == Purpose::Open;
     // The desktop's own window has no place for the line.
     setOption(QFileDialog::DontUseNativeDialog);
     // The editor asks about the file it really writes, which may have another ending than the name chosen.
     setOption(QFileDialog::DontConfirmOverwrite);
-    setAcceptMode(loads ? QFileDialog::AcceptOpen : QFileDialog::AcceptSave);
-    setFileMode(loads ? QFileDialog::ExistingFile : QFileDialog::AnyFile);
-    setWindowTitle(loads ? QStringLiteral("Load a UI theme") : QStringLiteral("Save the UI theme"));
-    setNameFilters({loads ? QStringLiteral("UI theme files (*.json *.xml *.ini)") : QStringLiteral("UI theme files (*.json)"),
+    setAcceptMode(opens ? QFileDialog::AcceptOpen : QFileDialog::AcceptSave);
+    setFileMode(opens ? QFileDialog::ExistingFile : QFileDialog::AnyFile);
+    setWindowTitle(opens ? QStringLiteral("Open a UI theme") : QStringLiteral("Save the UI theme"));
+    setNameFilters({opens ? QStringLiteral("UI theme files (*.json *.xml *.ini)") : QStringLiteral("UI theme files (*.json)"),
                     QStringLiteral("All files (*)")});
 
     auto* line = new QWidget(this);
@@ -65,10 +66,10 @@ ThemeFileDialog::ThemeFileDialog(Purpose purpose, ColourSpace preselected, QWidg
     // Below the file name and the file type.
     if (auto* grid = qobject_cast<QGridLayout*>(layout())) {
         const int row = grid->rowCount();
-        grid->addWidget(new QLabel(loads ? QStringLiteral("Color table:") : QStringLiteral("Color space:"), this), row, 0);
+        grid->addWidget(new QLabel(opens ? QStringLiteral("Color table:") : QStringLiteral("Color space:"), this), row, 0);
         grid->addWidget(line, row, 1);
     }
-    if (loads) {
+    if (opens) {
         connect(this, &QFileDialog::currentChanged, this, [this](const QString& path) {
             const std::optional<ColourSpace> savedIn = QFileInfo(path).isFile() ? spacesOf(path).savedIn : std::nullopt;
             m_savedAs->setText(savedIn ? QStringLiteral("This file was saved as %1").arg(colourSpaceName(*savedIn)) : QString());

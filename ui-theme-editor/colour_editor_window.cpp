@@ -26,6 +26,7 @@
 #include "hsv_table_file.h"
 #include "role_layout.h"
 #include "theme_file_dialog.h"
+#include "chrono/look/window_place.h"
 
 #include "chrono/look/program_scale.h"
 #include "chrono/look/ui_theme_file.h"
@@ -42,6 +43,8 @@
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMenu>
+#include <QMenuBar>
 #include <QListWidget>
 #include <QPainter>
 #include <QPainterPath>
@@ -49,7 +52,7 @@
 #include <QRadioButton>
 #include <QScrollArea>
 #include <QScrollBar>
-#include <QShortcut>
+#include <QSettings>
 #include <QSignalBlocker>
 #include <QUndoStack>
 #include <QToolButton>
@@ -59,9 +62,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 4.0.53
+// colour_editor_window.cpp 4.0.54
 
 // --- Version history ----------------------------------------------------
+// v4.0.54: A menu bar; Save at once and Save as; the picker and the file windows keep their places (D-047)
 // v4.0.53: HSV or RGB: the numbers entered for a colour are kept; the choice at Load and Save, in windows of our own (D-046)
 // v4.0.52: After "follows" a dropdown per colour with the base colour it follows (D-045)
 // v4.0.51: Three gradients on the page Base colours (D-044)
@@ -99,6 +103,8 @@ using chrono::coloursOf;
 using chrono::scaledSize;
 
 namespace {
+
+const QString folderKey = QStringLiteral("ui-theme-files/last-used-folder");
 
 constexpr int baseGroup = 0;
 constexpr int undoSteps = 10;
@@ -180,6 +186,9 @@ public:
         setAutoRaise(true);
         setFixedSize(scaledSize(28), scaledSize(28));
     }
+
+    // The menu bar gives its corner the size asked for here.
+    QSize sizeHint() const override { return minimumSize(); }
 
 protected:
     void paintEvent(QPaintEvent* event) override
@@ -337,33 +346,16 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     themeRow->addWidget(m_lightChoice);
     themeRow->addStretch();
     top->addWidget(themeChoice);
-    // The file buttons, then those that bring a sample window back.
-    QHBoxLayout* buttons = top;
-    auto* load = new QPushButton(QStringLiteral("L&oad..."), this);
-    auto* save = new QPushButton(QStringLiteral("&Save..."), this);
-    m_resetButton = new QPushButton(QStringLiteral("&Reset Defaults"), this);
-    buttons->addWidget(load);
-    buttons->addWidget(save);
-    buttons->addWidget(m_resetButton);
-    // Each brings its sample window back: opened again when it was closed, to the front when it is open.
-    m_mainWindowButton = new QPushButton(QStringLiteral("&Main window"), this);
-    m_settingsWindowButton = new QPushButton(QStringLiteral("Se&ttings window"), this);
-    buttons->addWidget(m_mainWindowButton);
-    buttons->addWidget(m_settingsWindowButton);
     top->addStretch();
+    column->addLayout(top);
     // In the upper right corner, the cogwheel: the editor's own settings.
     m_editorSettingsButton = new CogwheelButton(this);
     m_editorSettingsButton->setObjectName(QStringLiteral("editorSettings"));
     m_editorSettingsButton->setToolTip(QStringLiteral("Settings"));
-    top->addWidget(m_editorSettingsButton);
     connect(m_editorSettingsButton, &QToolButton::clicked, this, [this] { bringBack(m_editorSettings); });
-    column->addLayout(top);
-    // The row fits at the editor's first width: a button narrows to its text, never below it.
-    for (QPushButton* button : {load, save, m_resetButton, m_mainWindowButton, m_settingsWindowButton}) {
-        button->setSizePolicy(QSizePolicy::Preferred, button->sizePolicy().verticalPolicy());
-        button->setMinimumWidth(button->fontMetrics().horizontalAdvance(button->text().remove(QLatin1Char('&')))
-                                + scaledSize(12));
-    }
+    makeMenus();
+    m_menuBar->setCornerWidget(m_editorSettingsButton);
+    column->setMenuBar(m_menuBar);
     auto* middle = new QHBoxLayout;
     m_groups->addItem(QStringLiteral("Base colours"));
     for (const RoleGroup& group : roleGroups())
@@ -402,31 +394,51 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
         showGroup(m_groups->currentRow());
         changed();
     });
-    connect(load, &QPushButton::clicked, this, &ColourEditorWindow::askLoad);
-    connect(m_resetButton, &QPushButton::clicked, this, &ColourEditorWindow::askResetDefaults);
-    // The keys of Undo and Redo, and of ticking and unticking every row shown: in the editor window only.
-    const auto key = [this](const QKeySequence& keys, const std::function<void()>& action) {
-        auto* shortcut = new QShortcut(keys, this);
-        shortcut->setContext(Qt::WindowShortcut);
-        connect(shortcut, &QShortcut::activated, this, action);
-    };
-    key(QKeySequence(Qt::CTRL | Qt::Key_Z), [this] {
-        history()->undo();
-        updateResetButton();
-    });
-    for (const QKeySequence& redo : {QKeySequence(Qt::CTRL | Qt::Key_Y), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Z)}) {
-        key(redo, [this] {
-            history()->redo();
-            updateResetButton();
-        });
-    }
-    key(QKeySequence(Qt::CTRL | Qt::Key_A), [this] { tickAll(true); });
-    key(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_A), [this] { tickAll(false); });
-    connect(save, &QPushButton::clicked, this, &ColourEditorWindow::askSave);
-    connect(m_mainWindowButton, &QPushButton::clicked, this, [this] { bringBack(m_mainWindow); });
-    connect(m_settingsWindowButton, &QPushButton::clicked, this, [this] { bringBack(m_settingsWindow); });
     m_groups->setCurrentRow(baseGroup);
-    updateResetButton();
+    updateMenus();
+}
+
+void ColourEditorWindow::makeMenus()
+{
+    // The words, their order and the lines are the owner's (D-047). The keys work in the editor window only.
+    m_menuBar = new QMenuBar(this);
+    const auto item = [this](QMenu* menu, const QString& text, const QList<QKeySequence>& keys, const std::function<void()>& work) {
+        QAction* action = menu->addAction(text);
+        action->setShortcuts(keys);
+        connect(action, &QAction::triggered, this, work);
+        return action;
+    };
+    QMenu* file = m_menuBar->addMenu(QStringLiteral("&File"));
+    item(file, QStringLiteral("&Open..."), {Qt::CTRL | Qt::Key_O}, [this] { askOpen(); });
+    item(file, QStringLiteral("&Save"), {Qt::CTRL | Qt::Key_S}, [this] { saveNow(); });
+    item(file, QStringLiteral("Save &as..."), {Qt::CTRL | Qt::SHIFT | Qt::Key_S}, [this] { askSaveAs(); });
+    file->addSeparator();
+    item(file, QStringLiteral("&Factory reset"), {}, [this] {
+        if (m_askFactoryReset)
+            m_askFactoryReset();
+    });
+    file->addSeparator();
+    item(file, QStringLiteral("&Quit"), {Qt::CTRL | Qt::Key_Q}, [this] { close(); });
+    QMenu* edit = m_menuBar->addMenu(QStringLiteral("&Edit"));
+    m_undo = item(edit, QStringLiteral("&Undo"), {Qt::CTRL | Qt::Key_Z}, [this] {
+        history()->undo();
+        updateMenus();
+    });
+    m_redo = item(edit, QStringLiteral("&Redo"), {Qt::CTRL | Qt::Key_Y, Qt::CTRL | Qt::SHIFT | Qt::Key_Z}, [this] {
+        history()->redo();
+        updateMenus();
+    });
+    edit->addSeparator();
+    m_tickAll = item(edit, QStringLiteral("&Tick all"), {Qt::CTRL | Qt::Key_A}, [this] { tickAll(true); });
+    m_untickAll = item(edit, QStringLiteral("U&ntick all"), {Qt::CTRL | Qt::SHIFT | Qt::Key_A}, [this] { tickAll(false); });
+    edit->addSeparator();
+    m_reset = item(edit, QStringLiteral("Reset &defaults"), {}, [this] { askResetDefaults(); });
+    edit->addSeparator();
+    item(edit, QStringLiteral("&Preferences"), {}, [this] { bringBack(m_editorSettings); });
+    // Each brings its sample window back: opened again when it was closed, to the front when it is open.
+    QMenu* view = m_menuBar->addMenu(QStringLiteral("&View"));
+    item(view, QStringLiteral("&Main window"), {}, [this] { bringBack(m_mainWindow); });
+    item(view, QStringLiteral("&Settings window"), {}, [this] { bringBack(m_settingsWindow); });
 }
 
 const ColourTable& ColourEditorWindow::colours() const
@@ -450,14 +462,33 @@ void ColourEditorWindow::setSampleWindows(QWidget* mainWindow, QWidget* settings
     m_settingsWindow = settingsWindow;
 }
 
-QPushButton* ColourEditorWindow::mainWindowButton() const
+void ColourEditorWindow::keepPlacesIn(QSettings* settings)
 {
-    return m_mainWindowButton;
+    m_settings = settings;
+    m_lastFolder = settings->value(folderKey).toString();
 }
 
-QPushButton* ColourEditorWindow::settingsWindowButton() const
+void ColourEditorWindow::keepPlace(QWidget* window, const QString& key)
 {
-    return m_settingsWindowButton;
+    if (m_settings != nullptr)
+        new chrono::WindowPlace(window, *m_settings, key);
+}
+
+QString ColourEditorWindow::lastFolder() const
+{
+    return !m_lastFolder.isEmpty() && QFileInfo(m_lastFolder).isDir() ? m_lastFolder : QDir::homePath();
+}
+
+void ColourEditorWindow::keepFolder(const QString& folder)
+{
+    m_lastFolder = folder;
+    if (m_settings != nullptr)
+        m_settings->setValue(folderKey, folder);
+}
+
+void ColourEditorWindow::setFactoryReset(std::function<void()> askFactoryReset)
+{
+    m_askFactoryReset = std::move(askFactoryReset);
 }
 
 bool ColourEditorWindow::hasUnsavedChanges() const
@@ -476,14 +507,14 @@ bool ColourEditorWindow::unsaved(bool dark) const
     return !(dark ? m_darkHistory : m_lightHistory)->isClean();
 }
 
-void ColourEditorWindow::updateResetButton()
+void ColourEditorWindow::updateMenus()
 {
-    m_resetButton->setEnabled(unsaved(m_isDark));
-}
-
-QPushButton* ColourEditorWindow::resetDefaultsButton() const
-{
-    return m_resetButton;
+    m_undo->setEnabled(history()->canUndo());
+    m_redo->setEnabled(history()->canRedo());
+    m_reset->setEnabled(unsaved(m_isDark));
+    const bool hasTickBoxes = m_combined || m_groups->currentRow() != baseGroup;
+    m_tickAll->setEnabled(hasTickBoxes);
+    m_untickAll->setEnabled(hasTickBoxes);
 }
 
 void ColourEditorWindow::record()
@@ -494,7 +525,7 @@ void ColourEditorWindow::record()
     const bool dark = m_isDark;
     history()->push(new TableStep(last, edited(), [this, dark](const EditedTheme& table) { setTable(dark, table); }));
     last = edited();
-    updateResetButton();
+    updateMenus();
 }
 
 void ColourEditorWindow::setTable(bool dark, const EditedTheme& table)
@@ -528,7 +559,7 @@ void ColourEditorWindow::askResetDefaults()
     const CMessageBox::StandardButton answer = CMessageBox::discard(
         this, QStringLiteral("Colours - UI Theme Editor"),
         QStringLiteral("Save the changes to the UI theme before it goes back to its defaults?"));
-    if (answer == CMessageBox::Cancel || (answer == CMessageBox::Ok && !askSave()))
+    if (answer == CMessageBox::Cancel || (answer == CMessageBox::Ok && !saveNow()))
         return;
     resetToDefaults();
 }
@@ -539,7 +570,7 @@ void ColourEditorWindow::resetToDefaults()
     record();
     history()->setClean();
     setTable(m_isDark, edited());
-    updateResetButton();
+    updateMenus();
 }
 
 void ColourEditorWindow::bringBack(QWidget* window)
@@ -563,23 +594,21 @@ QToolButton* ColourEditorWindow::editorSettingsButton() const
     return m_editorSettingsButton;
 }
 
+bool ColourEditorWindow::settle(bool dark)
+{
+    if (!unsaved(dark))
+        return true;
+    // The UI theme the question is about is the one shown.
+    (dark ? m_darkChoice : m_lightChoice)->setChecked(true);
+    const CMessageBox::StandardButton answer = CMessageBox::discard(
+        this, QStringLiteral("Colours - UI Theme Editor"), QStringLiteral("Save the changes to the UI theme?"));
+    return answer == CMessageBox::Discard || (answer == CMessageBox::Ok && saveNow());
+}
+
 bool ColourEditorWindow::settleUnsavedChanges()
 {
     // Changes not saved: saved first, left, or kept as they are (Cancel, or a Save that does not happen).
-    for (const bool dark : {true, false}) {
-        if (!unsaved(dark))
-            continue;
-        // The UI theme the question is about is the one shown.
-        (dark ? m_darkChoice : m_lightChoice)->setChecked(true);
-        const CMessageBox::StandardButton answer = CMessageBox::discard(
-            this, QStringLiteral("Colours - UI Theme Editor"), QStringLiteral("Save the changes to the UI theme?"));
-        if (answer == CMessageBox::Ok && askSave())
-            continue;
-        if (answer == CMessageBox::Discard)
-            continue;
-        return false;
-    }
-    return true;
+    return settle(true) && settle(false);
 }
 
 void ColourEditorWindow::closeEvent(QCloseEvent* event)
@@ -610,6 +639,7 @@ std::optional<HsvColour> ColourEditorWindow::chooseColour(const HsvColour& old, 
 {
     // The editor's own picker (D-030): any colour may be partly see-through.
     ColourPicker picker(old, m_space, title, this);
+    keepPlace(&picker, QStringLiteral("colour-picker-window"));
     // Every colour the picker shows, shown at once in the editor and the sample windows.
     connect(&picker, &ColourPicker::colourChanged, this, [this, &show, &picker] {
         show(picker.picked());
@@ -627,7 +657,7 @@ void ColourEditorWindow::changed()
 {
     if (m_whenChanged)
         m_whenChanged(colours());
-    updateResetButton();
+    updateMenus();
 }
 
 void ColourEditorWindow::showRoles(const QList<ColourRole>& roles)
@@ -763,6 +793,7 @@ int ColourEditorWindow::openGroup() const
 
 void ColourEditorWindow::showGroup(int group)
 {
+    updateMenus();
     clearRows();
     if (group < 0) {
         if (m_combined) {
@@ -1057,19 +1088,27 @@ bool mayLoad(QWidget* parent, const ThemeFileSpaces& file, ColourSpace table)
 
 } // namespace
 
-bool ColourEditorWindow::load(const QString& path, QString* problem, ColourSpace table)
+std::optional<EditedTheme> ColourEditorWindow::themeIn(const QString& path, ColourSpace table, QString* problem) const
 {
     const std::optional<ColourTable> inRgb = chrono::loadUiTheme(path, problem);
     if (!inRgb)
-        return false;
-    std::optional<EditedTheme> loaded(*inRgb);
-    if (!readHsvTable(path, table, *loaded, problem))
+        return {};
+    std::optional<EditedTheme> theme(*inRgb);
+    if (!readHsvTable(path, table, *theme, problem))
+        return {};
+    return theme;
+}
+
+bool ColourEditorWindow::load(const QString& path, QString* problem, ColourSpace table)
+{
+    const std::optional<EditedTheme> loaded = themeIn(path, table, problem);
+    if (!loaded)
         return false;
     (loaded->isDark() ? m_dark : m_light) = *loaded;
-    // As it is in the file: nothing to save, a fresh Undo history, and Reset Defaults comes back to it.
+    // As it is in the file: nothing to save, a fresh Undo history, and Reset defaults comes back to it.
     (loaded->isDark() ? m_lastDark : m_lastLight) = *loaded;
     (loaded->isDark() ? m_defaultDark : m_defaultLight) = *loaded;
-    (loaded->isDark() ? m_darkFile : m_lightFile) = QFileInfo(path).fileName();
+    (loaded->isDark() ? m_darkFile : m_lightFile) = QFileInfo(path).absoluteFilePath();
     updateTitle();
     (loaded->isDark() ? m_darkHistory : m_lightHistory)->clear();
     const bool switches = loaded->isDark() != m_isDark;
@@ -1087,7 +1126,9 @@ bool ColourEditorWindow::save(const QString& path, QString* problem, ColourSpace
                              QStringLiteral(UI_THEME_EDITOR_VERSION), problem,
                              hsvParts(m_isDark ? m_dark : m_light, savedIn)))
         return false;
-    (m_isDark ? m_darkFile : m_lightFile) = QFileInfo(path).fileName();
+    (m_isDark ? m_darkFile : m_lightFile) = QFileInfo(path).absoluteFilePath();
+    // Reset defaults goes back to what is in the file now.
+    (m_isDark ? m_defaultDark : m_defaultLight) = edited();
     updateTitle();
     return true;
 }
@@ -1097,43 +1138,66 @@ void ColourEditorWindow::setColourSpace(ColourSpace space)
     m_space = space;
 }
 
-void ColourEditorWindow::askLoad()
+void ColourEditorWindow::askOpen()
 {
     ColourSpace table = m_space;
-    QString folder = QDir::homePath();
+    QString path;
     while (true) {
-        ThemeFileDialog dialog(ThemeFileDialog::Purpose::Load, table, this);
-        dialog.setDirectory(folder);
+        ThemeFileDialog dialog(ThemeFileDialog::Purpose::Open, table, this);
+        dialog.setDirectory(lastFolder());
+        keepPlace(&dialog, QStringLiteral("open-theme-window"));
         if (dialog.exec() != QDialog::Accepted)
             return;
-        const QString path = dialog.path();
+        path = dialog.path();
         table = dialog.space();
-        folder = QFileInfo(path).absolutePath();
-        QString problem;
+        keepFolder(QFileInfo(path).absolutePath());
         // A file that is no UI theme is refused before any question about its tables.
-        if (chrono::loadUiTheme(path, &problem) && !mayLoad(this, spacesOf(path), table))
-            continue;
-        if (!problem.isEmpty() || !load(path, &problem, table))
-            CMessageBox::warning(this, QStringLiteral("Load a UI theme"), problem);
+        QString problem;
+        if (!chrono::loadUiTheme(path, &problem) || mayLoad(this, spacesOf(path), table))
+            break;
+    }
+    // The theme it takes the place of may have changes not saved; Cancel leaves everything as it was.
+    QString problem;
+    const std::optional<EditedTheme> found = themeIn(path, table, &problem);
+    const bool shown = m_isDark;
+    if (found && !settle(found->isDark())) {
+        (shown ? m_darkChoice : m_lightChoice)->setChecked(true);
         return;
     }
+    // Read again: the changes may just have been saved to this very file.
+    if (!found || !load(path, &problem, table))
+        CMessageBox::warning(this, QStringLiteral("Open a UI theme"), problem);
 }
 
-bool ColourEditorWindow::askSave()
+bool ColourEditorWindow::saveNow()
+{
+    // An .ini or .xml is never written over, so it has no file to save to yet.
+    const QString file = openedFile();
+    return !file.isEmpty() && jsonPath(file) == file ? write(file, m_space) : askSaveAs();
+}
+
+bool ColourEditorWindow::askSaveAs()
 {
     ColourSpace savedIn = m_space;
-    QString chosen = QDir::home().filePath(m_isDark ? QStringLiteral("my-dark-ui-theme.json")
-                                                    : QStringLiteral("my-light-ui-theme.json"));
+    // The name and folder of the opened file, as the .json it is written as.
+    const QString file = openedFile();
+    QString name = !file.isEmpty() ? QFileInfo(jsonPath(file)).fileName()
+                   : m_isDark      ? QStringLiteral("my-dark-ui-theme.json")
+                                   : QStringLiteral("my-light-ui-theme.json");
+    QString folder = !file.isEmpty() && QFileInfo(file).dir().exists() ? QFileInfo(file).absolutePath() : lastFolder();
     QString path;
     while (true) {
         ThemeFileDialog dialog(ThemeFileDialog::Purpose::Save, savedIn, this);
-        dialog.setDirectory(QFileInfo(chosen).absolutePath());
-        dialog.selectFile(QFileInfo(chosen).fileName());
+        dialog.setDirectory(folder);
+        dialog.selectFile(name);
+        keepPlace(&dialog, QStringLiteral("save-theme-window"));
         if (dialog.exec() != QDialog::Accepted)
             return false;
         // The file really written; back in the window after Cancel, it has that name.
         path = jsonPath(dialog.path());
-        chosen = path;
+        name = QFileInfo(path).fileName();
+        folder = QFileInfo(path).absolutePath();
+        keepFolder(folder);
         savedIn = dialog.space();
         if (savedIn != m_space
             && !confirmed(this, QStringLiteral("You are working in the %1 color space.").arg(colourSpaceName(m_space)),
@@ -1142,10 +1206,15 @@ bool ColourEditorWindow::askSave()
             continue;
         if (!QFileInfo::exists(path)
             || CMessageBox::question(this, QStringLiteral("Save the UI theme"),
-                                     QStringLiteral("%1 already exists. Do you want to replace it?").arg(QFileInfo(path).fileName()),
+                                     QStringLiteral("%1 already exists. Do you want to replace it?").arg(name),
                                      CMessageBox::Ok | CMessageBox::Cancel, CMessageBox::Cancel) == CMessageBox::Ok)
             break;
     }
+    return write(path, savedIn);
+}
+
+bool ColourEditorWindow::write(const QString& path, ColourSpace savedIn)
+{
     QString problem;
     if (!save(path, &problem, savedIn)) {
         CMessageBox::warning(this, QStringLiteral("Save the UI theme"), problem);
@@ -1153,7 +1222,7 @@ bool ColourEditorWindow::askSave()
     }
     // The saved point: Undo and Redo back to it count as saved.
     history()->setClean();
-    updateResetButton();
+    updateMenus();
     return true;
 }
 
@@ -1172,7 +1241,7 @@ void ColourEditorWindow::showRowTexts(bool codeNames, bool follows)
 
 void ColourEditorWindow::updateTitle()
 {
-    const QString file = m_isDark ? m_darkFile : m_lightFile;
+    const QString file = QFileInfo(openedFile()).fileName();
     const QString theme = !file.isEmpty() ? file
                           : m_isDark      ? QStringLiteral("Built-in dark theme")
                                           : QStringLiteral("Built-in light theme");

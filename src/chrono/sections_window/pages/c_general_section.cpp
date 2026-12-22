@@ -38,9 +38,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_general_section.cpp 1.1.0
+// c_general_section.cpp 4.0.54
 
 // --- Version history ----------------------------------------------------
+// v4.0.54: askFactoryReset over a window of the program (D-047)
 // v1.1.0: Check for updates: how often, Check Now and its answer, when the program has an updater
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.122: The slider of User-interface scaling is a CScaleSlider, shared with Text area scaling
@@ -141,7 +142,7 @@ CGeneralSection::CGeneralSection(CGeneralProgram &program, QWidget *parent)
         use(values);
         emit changed();
     });
-    connect(m_reset, &QPushButton::clicked, this, &CGeneralSection::askFactoryReset);
+    connect(m_reset, &QPushButton::clicked, this, [this] { askFactoryReset(this); });
     CWindowLook::whenScaled(this, [this] {
         // The program changed the scale itself (its own keys, which keep it at once): nothing to save or put back.
         if (!m_scaling)
@@ -354,12 +355,12 @@ void CGeneralSection::showTexts()
     m_reset->setText(tr("Delete All Settings"));
 }
 
-void CGeneralSection::askFactoryReset()
+void CGeneralSection::askFactoryReset(QWidget *owner)
 {
     // An export comes back to the question.
     for (;;) {
         CMessageBox ask(CMessageBox::Warning, tr("Factory reset"), m_program.factoryResetText(),
-                        CMessageBox::NoButton, this);
+                        CMessageBox::NoButton, owner);
         QPushButton *reset = ask.addButton(tr("Reset"), CMessageBox::ResetRole);  // aligned left
         QPushButton *first = ask.addButton(tr("Export First..."), CMessageBox::ActionRole);
         QPushButton *cancel = ask.addButton(CMessageBox::Cancel);
@@ -367,7 +368,7 @@ void CGeneralSection::askFactoryReset()
         ask.setEscapeButton(cancel);
         ask.exec();
         if (ask.clickedButton() == first) {
-            if (!m_program.exportFirst(this))
+            if (!m_program.exportFirst(owner))
                 emit exportAsked();
             continue;
         }

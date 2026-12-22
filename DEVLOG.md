@@ -93,3 +93,6 @@ Append-only: one entry per finished task.
 55. 2026-12-22, 4.0.53: the colours of a theme also in HSV, for the UI Theme Editor alone; the switch Color space; Load
     and Save windows of its own with the choice HSV or RGB; one decimal checked for every RGB colour; the new file read by
     a build of 4.0.52 (D-046).
+56. 2026-12-22, 4.0.54: a menu bar in the UI Theme Editor in place of its buttons; Save at once and Save as; Open asks about
+    changes not saved; Reset defaults to the theme as last opened or saved; the colour picker and the windows of Open, Save,
+    Import and Export remember their place (D-047).

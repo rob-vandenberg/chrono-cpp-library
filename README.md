@@ -214,6 +214,9 @@ A UI theme file saved by the UI Theme Editor also has its colours in HSV, for th
 the RGB table and leaves the rest alone. A program that has parts of its own to add to a theme gives them to `saveUiTheme`
 as `added`.
 
+The file windows of Import and Export keep their place and size in the settings given to `CSettingsWindow`, under
+`settings-window/import-place` and `settings-window/export-place` (D-047). A program has nothing to do for it.
+
 ## Moving to library 3 (the colour table)
 
 Library 3 replaces the 51 named colours of library 2 with a colour table ([look and scaling](docs/look-and-scaling.md)):

@@ -42,9 +42,10 @@
 
 
 // --- Version ------------------------------------------------------------
-// main.cpp 4.0.53
+// main.cpp 4.0.54
 
 // --- Version history ----------------------------------------------------
+// v4.0.54: The menu bar's Factory reset; the places of the colour picker and the file windows (D-047)
 // v4.0.53: The color space, HSV or RGB (D-046)
 // v3.1.43: The editor shows or hides the code names and the "follows …" texts as its settings say (D-032)
 // v3.1.20: The cogwheel opens the editor's own Settings window; a factory reset starts the editor again
@@ -95,12 +96,16 @@ int main(int argc, char* argv[])
                                    },
                                .showRowTexts =
                                    [&editor](bool codeNames, bool follows) { editor.showRowTexts(codeNames, follows); },
-                               .useColourSpace = [&editor](ColourSpace space) { editor.setColourSpace(space); }});
+                               .useColourSpace = [&editor](ColourSpace space) { editor.setColourSpace(space); },
+                               .exportOver = [&editorSettings](QWidget* owner) { editorSettings->exportSettingsOver(owner); }});
         editorSettings.reset(makeEditorSettings(&settings, general));
         chrono::giveOwnColours(editorSettings.get(), chrono::coloursOf(&editor));
         editor.setEditorSettings(editorSettings.get());
+        // The same warning as on its General page, over the editor.
+        editor.setFactoryReset([&editor, &editorSettings] { askFactoryReset(*editorSettings, &editor); });
+        editor.keepPlacesIn(&settings);
         editor.setWhenChanged([](const chrono::ColourTable& colours) { chrono::useColours(colours); });
-        // Its buttons bring the sample windows back; closing it closes them, and with them the program.
+        // Its View menu brings the sample windows back; closing it closes them, and with them the program.
         editor.setSampleWindows(&mainWindow, &settingsWindow);
         keepEditorPlace(&editor, settings);
         placeAtFirstStart(&editor, &settingsWindow, &mainWindow);

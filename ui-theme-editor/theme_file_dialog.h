@@ -22,22 +22,23 @@
 #include <QFileDialog>
 
 // --- Version ------------------------------------------------------------
-// theme_file_dialog.h 4.0.53
+// theme_file_dialog.h 4.0.54
 
 // --- Version history ----------------------------------------------------
+// v4.0.54: The Open window, formerly Load (D-047)
 // v4.0.53: Initial release: the Load and Save windows with the choice HSV or RGB (D-046)
 
 class QLabel;
 class QRadioButton;
 
-// The editor's own window to load or save a UI theme (D-046): Qt's file window with a line for HSV or RGB. While
-// loading, the line shows in which color space the file clicked was saved.
+// The editor's own window to open or save a UI theme (D-046): Qt's file window with a line for HSV or RGB. While
+// opening, the line shows in which color space the file clicked was saved.
 class ThemeFileDialog : public QFileDialog
 {
     Q_OBJECT
 
 public:
-    enum class Purpose { Load, Save };
+    enum class Purpose { Open, Save };
     ThemeFileDialog(Purpose purpose, ColourSpace preselected, QWidget* parent);
 
     ColourSpace space() const;

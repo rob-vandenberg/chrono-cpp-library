@@ -17,5 +17,6 @@ A page of a program's own derives from `CSettingsSection`: it adds its groups wi
 frame), and implements `title`, `hasChanges`, `save`, `revert`, `restoreDefaults`, and for Export and Import `write`
 and `load`. `CGeneralSection` takes a program's own General settings with `insertGroup`.
 
-Export and Import write and read one settings file of every page (`CSettingsFile`). `example/main.cpp` is a complete
+Export and Import write and read one settings file of every page (`CSettingsFile`); each of their file windows keeps its
+place and size in the window's settings (D-047). `example/main.cpp` is a complete
 program with the General, Regional Formats and Keyboard shortcuts pages.

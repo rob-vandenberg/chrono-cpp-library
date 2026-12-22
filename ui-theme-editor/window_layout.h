@@ -24,14 +24,15 @@ class QSettings;
 class QWidget;
 
 // --- Version ------------------------------------------------------------
-// window_layout.h 3.1.15
+// window_layout.h 4.0.54
 
 // --- Version history ----------------------------------------------------
+// v4.0.54: The colour editor 705 wide, as it opened with its row of buttons
 // v3.1.15: The colour editor 601 wide, so its top row holds the Main window and Settings window buttons
 // v3.1.14: Initial release: the first layout of the three windows
 
 // The colour editor's size at the first start, at 100%, its title bar included.
-inline constexpr QSize editorFirstSize{601, 785};
+inline constexpr QSize editorFirstSize{705, 785};
 
 // The colour editor keeps its size and place in `settings`, as the sample windows do.
 void keepEditorPlace(QWidget* editor, QSettings& settings);

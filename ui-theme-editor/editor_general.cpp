@@ -33,9 +33,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// editor_general.cpp 4.0.53
+// editor_general.cpp 4.0.54
 
 // --- Version history ----------------------------------------------------
+// v4.0.54: The export before a factory reset, over the window that asks (D-047)
 // v4.0.53: The color space, HSV or RGB (D-046)
 // v3.1.43: Show code names and Show "follows …", kept with the editor's settings (D-032)
 // v3.1.24: Kept under "editor/": "general/" never came back from the INI file; its stale sections go
@@ -146,6 +147,14 @@ QString EditorGeneral::factoryResetText() const
                           "its windows. The editor starts again. UI theme files are kept.");
 }
 
+bool EditorGeneral::exportFirst(QWidget* owner)
+{
+    if (!m_hooks.exportOver)
+        return false;
+    m_hooks.exportOver(owner->window());
+    return true;
+}
+
 void EditorGeneral::factoryReset()
 {
     if (m_hooks.mayReset && !m_hooks.mayReset())
@@ -170,6 +179,12 @@ void EditorGeneral::showTheme() const
                                : m_theme == Theme::Dark ? chrono::Theme::Dark
                                                         : chrono::Theme::System;
     m_hooks.showTheme(chrono::isDark(look));
+}
+
+void askFactoryReset(const CSettingsWindow& editorSettings, QWidget* owner)
+{
+    if (auto* page = qobject_cast<CGeneralSection*>(editorSettings.section(0)))
+        page->askFactoryReset(owner);
 }
 
 CSettingsWindow* makeEditorSettings(QSettings* settings, EditorGeneral& general, QWidget* parent)

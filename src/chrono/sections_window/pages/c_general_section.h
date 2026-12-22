@@ -32,9 +32,10 @@ class CScaleSlider;
 class CUpdater;
 
 // --- Version ------------------------------------------------------------
-// c_general_section.h 1.1.0
+// c_general_section.h 4.0.54
 
 // --- Version history ----------------------------------------------------
+// v4.0.54: askFactoryReset over a window of the program (D-047)
 // v1.1.0: Check for updates: how often, Check Now and its answer, when the program has an updater
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.122: The slider of User-interface scaling is a CScaleSlider
@@ -117,6 +118,9 @@ public:
     QPushButton *checkNowButton() const { return m_checkNow; }
     QLabel *updateAnswer() const { return m_updateAnswer; }
 
+    // The warning of Factory reset, over `owner`, and the reset: what the button does, for a program that offers it elsewhere too.
+    void askFactoryReset(QWidget *owner);
+
     // For a program with keys for the UI scaling: what the slider does, one step down (-1) or up (1), or back to 100% (0).
     void stepScale(int direction);
 
@@ -130,7 +134,6 @@ private:
     void use(const Values &values);
     void showValues();
     void showTexts();
-    void askFactoryReset();
     void addTheUpdates();
     void fitTheUpdates();
     void showTheUpdateAnswer();
