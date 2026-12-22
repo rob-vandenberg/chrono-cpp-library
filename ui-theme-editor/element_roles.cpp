@@ -56,9 +56,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 4.0.62
+// element_roles.cpp 4.0.67
 
 // --- Version history ----------------------------------------------------
+// v4.0.67: An element can show a base colour beside its roles (D-059)
 // v4.0.62: A click on an Icon button shows its nine colours (D-054)
 // v4.0.61: A click on the menu bar, a menu or an opened dropdown list shows all their colours (D-053)
 // v3.1.49: Group title; the disabled colours of buttons; both colours of a pressed button (D-041, D-042)
@@ -90,6 +91,7 @@ namespace {
 constexpr const char* rolesName = "chronoColourRoles";
 constexpr const char* elementName = "chronoElementName";
 constexpr const char* partName = "chronoColourPart";
+constexpr const char* baseName = "chronoBaseColour";
 
 using Roles = QList<ColourRole>;
 
@@ -524,6 +526,11 @@ void giveColourRoles(QWidget* element, const QList<ColourRole>& roles, const QSt
     element->setProperty(partName, valuesOf(part));
 }
 
+void giveBaseColour(QWidget* element, chrono::BaseColour base)
+{
+    element->setProperty(baseName, static_cast<int>(base));
+}
+
 std::optional<chrono::BaseColour> messageColourOf(const QWidget* clicked)
 {
     // The icon of the sample About window is the information icon.
@@ -556,6 +563,8 @@ ClickedElement elementAt(const QWidget* clicked, const QPoint& globalPlace)
             element.name = widget->property(elementName).toString();
             for (const QVariant& value : widget->property(partName).toList())
                 element.part.append(static_cast<ColourRole>(value.toInt()));
+            if (const QVariant base = widget->property(baseName); base.isValid())
+                element.base = static_cast<chrono::BaseColour>(base.toInt());
             if (!widget->isEnabled() && qobject_cast<const QAbstractButton*>(widget) != nullptr) {
                 useDisabledColours(element.roles);
                 if (!element.roles.contains(ColourRole::ButtonTextDisabled))

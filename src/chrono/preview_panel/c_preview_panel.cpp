@@ -40,9 +40,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_preview_panel.cpp 3.1.35
+// c_preview_panel.cpp 4.0.67
 
 // --- Version history ----------------------------------------------------
+// v4.0.67: keepWindowWidth(): a panel that leaves its window as wide as it is (D-059)
 // v3.1.35: The panel in the preview background
 // v3.1.15: As Chrono IP Scanner's pane: a switch shared by several panels, the handle bar right of the list, the window
 //          given back its room when dragged shut, opened outward at start, the room following a page of Settings
@@ -273,6 +274,11 @@ void CPreviewPanel::followSection()
     m_followsSection = true;
 }
 
+void CPreviewPanel::keepWindowWidth()
+{
+    m_keepsWindowWidth = true;
+}
+
 void CPreviewPanel::setButton(bool open)
 {
     // The other panels on the switch follow it; this one already is as the mouse left it.
@@ -318,7 +324,7 @@ void CPreviewPanel::show(bool open)
 int CPreviewPanel::contentWidth() const
 {
     const QWidget* window = m_section->window();
-    if (!m_panel->isVisible())
+    if (!m_panel->isVisible() || m_keepsWindowWidth)
         return m_splitter->width();
     return m_splitter->sizes().value(0) + (widensWindow(window) ? window->property(inwardProperty).toInt() : 0);
 }
@@ -341,7 +347,7 @@ void CPreviewPanel::openOutward(int wanted)
     m_panel->setMaximumWidth(most);
     const int base = window->width() - extraWidth(window);
     int grow = panel + handle;
-    if (window == m_section || window->isMaximized() || window->isFullScreen() || window->screen() == nullptr) {
+    if (m_keepsWindowWidth || window == m_section || window->isMaximized() || window->isFullScreen() || window->screen() == nullptr) {
         grow = 0;
     } else {
         // To the right as far as the screen has room; then the whole window moves left; only then the list gives.
@@ -384,7 +390,7 @@ void CPreviewPanel::openInside(int wanted)
     const int most = std::max(least, (split - handle) / 3);
     const int panel = std::clamp(wanted, least, most);
     m_panel->setMaximumWidth(std::max(panel, (split - handle - panel) / 2));
-    const bool fixed = window == m_section || window->isMaximized() || window->isFullScreen();
+    const bool fixed = m_keepsWindowWidth || window == m_section || window->isMaximized() || window->isFullScreen();
     const int grow = fixed ? 0 : panel + handle;
     window->setProperty(widenedProperty, true);
     window->setProperty(inwardProperty, panel + handle - grow);
@@ -418,6 +424,7 @@ void CPreviewPanel::applyPlan()
     if (m_splitter->width() != m_plannedSplit)
         return; // the window system has not given the size yet: the splitter's resize brings it here again
     const int panel = m_splitter->width() - m_splitter->handleWidth() - m_plannedList;
+    m_openedAt = m_plannedSplit;
     m_plannedSplit = -1;
     m_splitter->setSizes({m_plannedList, std::max(0, panel)});
     keepExtra();
@@ -428,7 +435,7 @@ void CPreviewPanel::refreshExtra()
 {
     // The panel's width as the splitter has it now, also while the section is being hidden.
     QWidget* window = m_section->window();
-    if (m_panel->isHidden() || !widensWindow(window) || m_plannedSplit >= 0)
+    if (m_panel->isHidden() || !widensWindow(window) || m_plannedSplit >= 0 || m_keepsWindowWidth)
         return;
     window->setProperty(extraProperty, std::max(0, m_splitter->sizes().value(1) + m_splitter->handleWidth()
                                                        - window->property(inwardProperty).toInt()));
@@ -441,8 +448,14 @@ void CPreviewPanel::keepExtra()
     if (!m_panel->isVisible() || !widensWindow(window) || !m_section->isVisible() || m_plannedSplit >= 0)
         return;
     const int panel = m_splitter->sizes().value(1);
-    window->setProperty(extraProperty,
-                        std::max(0, panel + m_splitter->handleWidth() - window->property(inwardProperty).toInt()));
+    if (m_keepsWindowWidth) {
+        // Opened in a window without room for the kept width, it is narrower: that is no new width to keep.
+        if (m_splitter->width() == m_openedAt)
+            return;
+    } else {
+        window->setProperty(extraProperty,
+                            std::max(0, panel + m_splitter->handleWidth() - window->property(inwardProperty).toInt()));
+    }
     if (panel > 0)
         m_settings.setValue(m_widthKey, double(panel) / m_section->fontMetrics().height());
 }

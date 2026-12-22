@@ -22,9 +22,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 4.0.62
+// colour_table.cpp 4.0.67
 
 // --- Version history ----------------------------------------------------
+// v4.0.67: The base colour Success (D-059)
 // v4.0.62: Nine colours of an Icon button in place of the circle's background and border (D-054)
 // v4.0.52: followed, setFollowed and canFollow; roleFollowed is gone (D-045)
 // v4.0.51: The shades and the gradients of a pressed and a disabled button; only buttons and column headers follow a
@@ -86,6 +87,7 @@ constexpr std::array<const char*, baseColourCount> baseKeys{
     "critical",
     "information",
     "question",
+    "success",
 };
 
 constexpr std::array<const char*, colourRoleCount> roleKeys{

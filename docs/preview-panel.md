@@ -23,6 +23,8 @@ details of a device:
    and two panels on one switch (two tabs) share one widening of the window.
 5. **A page of a Settings window**: with `followSection()`, arriving at the page with the panel open widens the
    window and leaving it narrows it again.
+   With `keepWindowWidth()` the panel never changes the width or the place of its window: it takes its room from the list and
+   gives it back (D-059). The sample Settings window of the UI Theme Editor uses it.
 6. **In a scrolling page** the handle bar stands at the right edge of the scroll area, clipped to what shows, and
    moves with the scroll bar.
 8. **Its own background**: the panel is painted in the role `PreviewBackground`.

@@ -93,6 +93,13 @@ disabled fields, number boxes and tick boxes keep their own border.
 A click on the menu bar, on its empty part, in a menu or in the opened list of a dropdown shows one list of all their
 colours: Main menu, Menu dropdown and both disabled ones, Selection, the hover colour, the separator and the icons (D-053).
 
+The section **Keys and colours** of the sample Settings window has a button for each message colour: Information, Question,
+Success, Warning and Critical. A click on one shows its base colour at the top of the view, to be changed there, and below it the rows
+of the button (D-059). No role follows Success at first; any row can.
+
+The sample Settings window keeps its width and place when its section Services, with the preview panel, is opened or left, and when the
+panel is opened or closed.
+
 ## Menus that stay open
 
 What is open in a sample window stays open while you work in the editor, so every change shows in it at once: a menu with
@@ -121,7 +128,7 @@ cmake -S . -B build -G Ninja && cmake --build build
 
 1. Choose **Dark** or **Light** at the top of the colour editor. Each keeps its own colours while the editor is open;
    the switch shows the other one in the samples.
-2. **Base colours** come first: the 27 colours the theme is made of, in the groups Shades, Gradients, Lines, Text,
+2. **Base colours** come first: the 28 colours the theme is made of, in the groups Shades, Gradients, Lines, Text,
    Messages, Links and Accent (D-044). The shades stand from the least to the most attention: Subdued, Neutral, Present,
    Featured, Prominent, Highlight and Emphasized. A gradient has its top and its bottom on one row. Click a colour to
    choose another one. Every role made from it follows. The colour patches of all groups stand in one column.

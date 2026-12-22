@@ -30,26 +30,31 @@
 class QWidget;
 
 // --- Version ------------------------------------------------------------
-// element_roles.h 3.1.45
+// element_roles.h 4.0.67
 
 // --- Version history ----------------------------------------------------
+// v4.0.67: An element can show a base colour beside its roles (D-059)
 // v3.1.45: giveColourRoles takes the colours to frame (D-034)
 // v3.1.36: The name of the clicked element and the part clicked
 // v3.1.28: The base colour of a message box's icon
 // v3.1.14: Initial release: the colours an element of the sample windows uses, for click to find
 
 // What a click on an element of the sample windows found: its name in plain words, every colour (role) it uses, and
-// the colours of the part clicked, which the editor frames; with no part named, all of them are framed.
+// the colours of the part clicked, which the editor frames; with no part named, all of them are framed. An element that shows a
+// base colour has that too.
 struct ClickedElement {
     QString name;
     QList<chrono::ColourRole> roles;
     QList<chrono::ColourRole> part;
+    std::optional<chrono::BaseColour> base = {};
 };
 
 // An element that paints itself names here all the colours it uses, and what it is called; they stand in place of
 // those of its kind. `part`: those of its state after a click, to be framed; empty when all of them are.
 void giveColourRoles(QWidget* element, const QList<chrono::ColourRole>& roles, const QString& name,
                      const QList<chrono::ColourRole>& part = {});
+// Beside its roles, the base colour such an element shows.
+void giveBaseColour(QWidget* element, chrono::BaseColour base);
 
 // The colours (roles) the element at `globalPlace` uses, `clicked` being the widget the click went to: of the first
 // widget from there up to its window that is a known kind or named its own colours.

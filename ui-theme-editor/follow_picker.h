@@ -22,9 +22,10 @@
 #include <QComboBox>
 
 // --- Version ------------------------------------------------------------
-// follow_picker.h 4.0.57
+// follow_picker.h 4.0.67
 
 // --- Version history ----------------------------------------------------
+// v4.0.67: The patches can be shown again (D-059)
 // v4.0.57: Only a comment: the word "follows" is gone (D-050)
 // v4.0.52: Initial release: the dropdown with the base colour a colour follows (D-045)
 
@@ -40,6 +41,8 @@ public:
 
     // The base colour chosen; for a gradient, its top.
     chrono::BaseColour chosen() const;
+    // The patches again, when a base colour of `table` changed.
+    void showColours(const chrono::ColourTable& table);
 
 protected:
     // The wheel scrolls the page, and never changes the choice.

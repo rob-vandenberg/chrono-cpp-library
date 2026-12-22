@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 4.0.66 is pushed: the UI Theme Editor remembers the last dark and the last light theme, and opens them by itself: one at
+Version 4.0.67 is pushed: a new base colour, Success. The sample Settings window of the UI Theme Editor has a button for each
+message colour, and keeps its width when its preview panel opens or closes.
+Before it, 4.0.66: the UI Theme Editor remembers the last dark and the last light theme, and opens them by itself: one at
 the start, the other at the first switch. A side without a theme shows the Open window.
 Before it, 4.0.65: the UI Theme Editor has a button About box beside Main window and Settings window, which opens
 the sample About box on its own, and the names of rows that are not ticked are easier to read.

@@ -18,6 +18,7 @@
 
 #include "sample_settings_window.h"
 
+#include "colour_names.h"
 #include "element_roles.h"
 #include "more_button.h"
 #include "preview_panel.h"
@@ -49,9 +50,10 @@
 #include <QToolButton>
 
 // --- Version ------------------------------------------------------------
-// sample_settings_window.cpp 4.0.63
+// sample_settings_window.cpp 4.0.67
 
 // --- Version history ----------------------------------------------------
+// v4.0.67: The five message colours as buttons with their names; the window keeps its width (D-059)
 // v4.0.63: The icon of New follows the background it stands on (D-055)
 // v4.0.61: The items that do nothing leave their menu open (D-053)
 // v3.1.49: Both colours of a pressed button (D-042)
@@ -61,6 +63,7 @@
 // v3.1.14: The library's preview panel; click to find
 // v3.1.13: Initial release: the sample Settings window of the UI Theme Editor
 
+using chrono::BaseColour;
 using chrono::ColourRole;
 using chrono::coloursOf;
 using chrono::scaledSize;
@@ -118,17 +121,18 @@ private:
     std::optional<ColourRole> m_role;
 };
 
-// A colour button: the chosen colour inside, outlined like a field.
+// A colour button: a base colour inside, as it is now, outlined like a field.
 class ColourButton : public QPushButton
 {
 public:
-    ColourButton(const QColor& colour, QWidget* parent)
+    ColourButton(BaseColour colour, QWidget* parent)
         : QPushButton(parent)
         , m_colour(colour)
     {
         giveColourRoles(this, {ColourRole::ButtonTop, ColourRole::ButtonBottom, ColourRole::ButtonPressed, ColourRole::ButtonPressedBottom,
                                ColourRole::ButtonBorder, ColourRole::FocusRing, ColourRole::FieldBorder},
                         QStringLiteral("Colour button"));
+        giveBaseColour(this, colour);
         setFixedWidth(scaledSize(60));
     }
 
@@ -138,13 +142,13 @@ protected:
         QPushButton::paintEvent(event);
         QPainter painter(this);
         const QRectF swatch = QRectF(rect()).adjusted(scaledSize(8), scaledSize(6), -scaledSize(8), -scaledSize(6));
-        painter.fillRect(swatch, m_colour);
+        painter.fillRect(swatch, coloursOf(this).base(m_colour));
         painter.setPen(QPen(coloursOf(this).colour(ColourRole::FieldBorder), 1));
         painter.drawRect(swatch.adjusted(0.5, 0.5, -0.5, -0.5));
     }
 
 private:
-    QColor m_colour;
+    BaseColour m_colour;
 };
 
 QHBoxLayout* rowIn(QVBoxLayout* group)
@@ -252,10 +256,14 @@ SamplePage* keysAndColours()
     keyRow->addWidget(new KeyButton(QStringLiteral("Ctrl+K (can be taken)"), ColourRole::KeyFree, page));
     keyRow->addWidget(new KeyButton(QStringLiteral("Ctrl+S (in use)"), ColourRole::KeyTaken, page));
     keyRow->addStretch();
-    QHBoxLayout* colourRow = rowIn(page->addGroup(QStringLiteral("Colours")));
-    for (const QColor& colour : {QColor(0x3d, 0xae, 0xe9), QColor(0x27, 0xae, 0x60), QColor(0xf6, 0x74, 0x00)})
-        colourRow->addWidget(new ColourButton(colour, page));
-    colourRow->addStretch();
+    // The message colours, below each other, each with its name.
+    QVBoxLayout* colours = page->addGroup(QStringLiteral("Colours"));
+    for (const BaseColour colour : {BaseColour::Information, BaseColour::Question, BaseColour::Success, BaseColour::Warning, BaseColour::Critical}) {
+        QHBoxLayout* row = rowIn(colours);
+        row->addWidget(new ColourButton(colour, page));
+        row->addWidget(new QLabel(baseColourName(colour), page));
+        row->addStretch();
+    }
     return page;
 }
 
@@ -264,7 +272,8 @@ SamplePage* services(QSettings& settings)
     auto* page = new SamplePage(QStringLiteral("Services"));
     QVBoxLayout* group = page->addGroup(QStringLiteral("Services to check"));
     CPreviewPanel* preview = withPreview(new SampleTree(true), settings, QStringLiteral("sample-settings-window-preview"));
-    // Its room comes and goes with this page, as in Chrono IP Scanner's Settings window.
+    // The sample windows stand where the person put them: the panel takes its room from the list (D-059).
+    preview->keepWindowWidth();
     preview->followSection();
     group->addWidget(preview->splitter()->parentWidget());
     page->letGroupGrow(0);

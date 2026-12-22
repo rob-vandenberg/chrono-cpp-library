@@ -21,9 +21,10 @@
 #include "role_layout.h"
 
 // --- Version ------------------------------------------------------------
-// colour_names.cpp 4.0.62
+// colour_names.cpp 4.0.67
 
 // --- Version history ----------------------------------------------------
+// v4.0.67: The base colour Success, between Question and Warning (D-059)
 // v4.0.62: The Icon button in place of the round button (D-054)
 // v4.0.52: baseRowName; followedName is gone (D-045)
 // v4.0.51: The groups Shades and Gradients, and their names (D-044)
@@ -264,6 +265,7 @@ QString baseColourName(BaseColour base)
     case BaseColour::Critical: return QStringLiteral("Critical");
     case BaseColour::Information: return QStringLiteral("Information");
     case BaseColour::Question: return QStringLiteral("Question");
+    case BaseColour::Success: return QStringLiteral("Success");
     }
     return {};
 }
@@ -279,7 +281,7 @@ QList<BaseGroup> baseGroups()
         {QStringLiteral("Lines"), {BaseColour::LineSoft, BaseColour::Line, BaseColour::LineStrong}},
         {QStringLiteral("Text"), {BaseColour::TextDisabled, BaseColour::TextMuted, BaseColour::Text}},
         {QStringLiteral("Messages"),
-         {BaseColour::Information, BaseColour::Question, BaseColour::Warning, BaseColour::Critical}},
+         {BaseColour::Information, BaseColour::Question, BaseColour::Success, BaseColour::Warning, BaseColour::Critical}},
         {QStringLiteral("Links"), {BaseColour::Link, BaseColour::Visited}},
         {QStringLiteral("Accent"), {BaseColour::Accent}},
     };

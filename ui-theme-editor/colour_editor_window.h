@@ -43,9 +43,10 @@ class QUndoStack;
 class QToolButton;
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.h 4.0.66
+// colour_editor_window.h 4.0.67
 
 // --- Version history ----------------------------------------------------
+// v4.0.67: Clicked item: the base colour an element shows (D-059)
 // v4.0.66: The last dark and the last light theme, loaded by themselves (D-058)
 // v4.0.57: A row on two lines (D-050); showCodeNames, in place of showRowTexts
 // v4.0.54: A menu bar; Save at once and Save as; the picker and the file windows keep their places (D-047)
@@ -93,7 +94,7 @@ public:
     // hold them are marked in the list, and the list has no current row. A click in the list shows a group again.
     void showRoles(const QList<chrono::ColourRole>& roles);
     // The same for a clicked element: the title names it, "Clicked item: Progress bar", and only the rows of the part
-    // clicked are framed.
+    // clicked are framed. The base colour it shows, if any, stands above them (D-059).
     void showElement(const ClickedElement& element);
     bool showsClickedItem() const;
     const QList<chrono::ColourRole>& shownRoles() const;
@@ -199,6 +200,8 @@ private:
     QHash<chrono::ColourRole, QWidget*> m_rolePlaces;
     std::optional<chrono::BaseColour> m_foundBase;
     QHash<chrono::BaseColour, QWidget*> m_baseLabels;
+    // Shows the role rows on screen again, when a base colour beside them changed.
+    QList<std::function<void()>> m_refreshRows;
     std::function<void(const chrono::ColourTable&)> m_whenChanged;
     QMenuBar* m_menuBar = nullptr;
     QAction* m_undo = nullptr;

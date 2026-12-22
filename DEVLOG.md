@@ -124,3 +124,5 @@ Append-only: one entry per finished task.
     name of an unticked row was a disabled label, left from before 4.0.57; it is now drawn in Text muted.
 68. 2026-12-22, 4.0.66: last_themes.cpp keeps the last dark and the last light theme file and the side in use; the editor loads each when
     its side is first needed, and shows the Open window when there is none (D-058).
+69. 2026-12-22, 4.0.67: the base colour Success, after Question in the enum, so that no number of an older one changes. An element can show
+    a base colour beside its roles (`giveBaseColour`), which "Clicked item" shows first. `CPreviewPanel::keepWindowWidth()` (D-059).

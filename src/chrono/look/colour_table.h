@@ -28,9 +28,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// colour_table.h 4.0.62
+// colour_table.h 4.0.67
 
 // --- Version history ----------------------------------------------------
+// v4.0.67: The base colour Success (D-059)
 // v4.0.62: Nine colours of an Icon button in place of the circle's background and border (D-054)
 // v4.0.52: Every theme has its own links from the roles to the base colours: followed, setFollowed, canFollow; no role
 //          follows another role any more (D-045)
@@ -92,8 +93,9 @@ enum class BaseColour {
     Critical,
     Information,
     Question,
+    Success,
 };
-inline constexpr int baseColourCount = static_cast<int>(BaseColour::Question) + 1;
+inline constexpr int baseColourCount = static_cast<int>(BaseColour::Success) + 1;
 
 // One entry per role, never one per place (UI-COLOURS-AND-UI-EDITOR.md, section 2). In groups, as a person sees them.
 enum class ColourRole {

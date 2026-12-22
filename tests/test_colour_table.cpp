@@ -23,9 +23,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_colour_table.cpp 4.0.52
+// test_colour_table.cpp 4.0.67
 
 // --- Version history ----------------------------------------------------
+// v4.0.67: The base colour Success (D-059)
 // v4.0.52: A theme has links of its own; no role follows another role (D-045)
 // v4.0.51: The shades and gradients; only buttons and column headers follow a gradient (D-044)
 // v3.1.49: Group title, the pressed and the disabled colours of a button (D-041, D-042)
@@ -527,7 +528,13 @@ void TestColourTable::theOldNamesOfTheShadesAreRead()
     QCOMPARE(baseColourFromKey(QStringLiteral("surface")), BaseColour::Subdued);
     QCOMPARE(baseColourFromKey(QStringLiteral("background")), BaseColour::Neutral);
     QCOMPARE(baseColourFromKey(QStringLiteral("raised")), BaseColour::Present);
-    QCOMPARE(baseColourCount, 27);
+    QCOMPARE(baseColourCount, 28);
+    // Success is there in both built-in themes, and no role follows it.
+    QCOMPARE(baseColourKey(BaseColour::Success), QStringLiteral("success"));
+    QCOMPARE(ColourTable::dark().base(BaseColour::Success), QColor(0x27, 0xae, 0x60));
+    QCOMPARE(ColourTable::light().base(BaseColour::Success), QColor(0x1e, 0x84, 0x49));
+    for (int i = 0; i < chrono::colourRoleCount; ++i)
+        QVERIFY(chrono::baseOf(static_cast<ColourRole>(i)) != BaseColour::Success);
     for (int i = 0; i < baseColourCount; ++i)
         QCOMPARE(baseColourFromKey(baseColourKey(static_cast<BaseColour>(i))), static_cast<BaseColour>(i));
 }

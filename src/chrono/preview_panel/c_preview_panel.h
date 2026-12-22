@@ -28,9 +28,10 @@ class QScrollArea;
 class QSettings;
 
 // --- Version ------------------------------------------------------------
-// c_preview_panel.h 3.1.15
+// c_preview_panel.h 4.0.67
 
 // --- Version history ----------------------------------------------------
+// v4.0.67: keepWindowWidth(): a panel that leaves its window as wide as it is (D-059)
 // v3.1.15: As Chrono IP Scanner's pane: a switch shared by several panels, the handle bar right of the list, the window
 //          given back its room when dragged shut, opened outward at start, the room following a page of Settings
 // v3.1.14: Initial release: the preview panel beside a list, as in Chrono IP Scanner
@@ -106,6 +107,8 @@ public:
     static bool widensWindow(const QWidget* window);
     // In a window of pages: the room comes and goes as the section is shown and hidden (a Settings window).
     void followSection();
+    // The panel never changes the width or the place of its window: it takes its room from the list, and gives it back (D-059).
+    void keepWindowWidth();
     // The panel at the width kept for it, when open: another panel on the same switch may have set it (another tab).
     void showKeptWidth();
 
@@ -146,6 +149,8 @@ private:
     QPointer<QScrollArea> m_area;      // the page the section scrolls in, once it is in the window
     bool m_shown = false;              // opened or closed as it was left, once the list had its width
     bool m_followsSection = false;
+    bool m_keepsWindowWidth = false;
+    int m_openedAt = -1;               // the splitter's width the panel opened at
     int m_plannedSplit = -1;           // the splitter's width the growth waits for, and the list's width then
     int m_plannedList = 0;
 };

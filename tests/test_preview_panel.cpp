@@ -40,9 +40,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// test_preview_panel.cpp 3.1.35
+// test_preview_panel.cpp 4.0.67
 
 // --- Version history ----------------------------------------------------
+// v4.0.67: keepWindowWidth() (D-059)
 // v3.1.35: The panel in the preview background
 // v3.1.15: As Chrono IP Scanner: the handle bar right of the list, dragged shut narrows, opens inside its size at start, a
 //          scrolling page, a page of Settings, one switch for two tabs
@@ -157,6 +158,7 @@ private slots:
     void aPageWithThePanelOpenWidensTheWindowAndLeavingNarrowsIt();
     void twoTabsShareOneSwitchAndOneWidening();
     void thePanelIsInThePreviewBackground();
+    void aPanelThatKeepsTheWindowTakesItsRoomFromTheList();
 
 private:
     QTemporaryDir m_folder;
@@ -440,6 +442,47 @@ void TestPreviewPanel::thePanelIsInThePreviewBackground()
     const QImage image = shown.panel->grab().toImage();
     QCOMPARE(image.pixelColor(QPoint(2, shown.panel->height() - 3) * image.devicePixelRatio()),
              chrono::coloursOf(shown.panel).colour(ColourRole::PreviewBackground));
+}
+
+void TestPreviewPanel::aPanelThatKeepsTheWindowTakesItsRoomFromTheList()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("keeps.ini")), QSettings::IniFormat);
+    Window shown(settings);
+    shown.preview->keepWindowWidth();
+    QVERIFY(QTest::qWaitForWindowExposed(&shown.window));
+    // At the right edge of the screen, where a panel that widens its window moves it.
+    const QRect room = shown.window.screen()->availableGeometry();
+    shown.window.move(room.right() + 1 - firstWidth, 0);
+    const QRect place = shown.window.geometry();
+    const int list = shown.list->width();
+    const QString widthKey = QStringLiteral("preview-width");
+    settings.setValue(widthKey, 100.0);  // more than there is room for
+    for (int i = 0; i < 2; ++i) {
+        shown.preview->setOpen(true);
+        QTest::qWait(30);
+        QVERIFY(shown.panel->isVisible() && shown.panel->width() > 0);
+        QCOMPARE(shown.window.geometry(), place);
+        QCOMPARE(CPreviewPanel::extraWidth(&shown.window), 0);
+        QCOMPARE(shown.list->width() + shown.panel->width() + shown.preview->splitter()->handleWidth(), list);
+        // Opening it in a narrow window keeps the width asked for.
+        QCOMPARE(settings.value(widthKey).toDouble(), 100.0);
+        shown.preview->setOpen(false);
+        QTest::qWait(30);
+        QCOMPARE(shown.window.geometry(), place);
+        QCOMPARE(shown.list->width(), list);
+    }
+    // Dragged narrower: that width is kept; dragged shut: closed. The window stays.
+    shown.preview->setOpen(true);
+    QTest::qWait(30);
+    const int before = shown.panel->width();
+    drag(shown.preview, 5);
+    QVERIFY(shown.panel->width() <= before);
+    QVERIFY(settings.value(widthKey).toDouble() < 100.0);
+    drag(shown.preview, firstWidth);
+    QTRY_VERIFY(!shown.panel->isVisible());
+    QVERIFY(!shown.preview->isOpen());
+    QCOMPARE(shown.window.geometry(), place);
+    QTRY_COMPARE(shown.list->width(), list);
 }
 
 QTEST_MAIN(TestPreviewPanel)

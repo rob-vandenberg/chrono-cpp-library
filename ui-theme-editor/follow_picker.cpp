@@ -31,9 +31,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// follow_picker.cpp 4.0.57
+// follow_picker.cpp 4.0.67
 
 // --- Version history ----------------------------------------------------
+// v4.0.67: The patches can be shown again (D-059)
 // v4.0.57: It keeps the width its layout gives it (D-050)
 // v4.0.52: Initial release: the dropdown with the base colour a colour follows (D-045)
 
@@ -106,6 +107,17 @@ FollowPicker::FollowPicker(const ColourTable& table, ColourRole role, QWidget* p
 BaseColour FollowPicker::chosen() const
 {
     return static_cast<BaseColour>(currentData().toInt());
+}
+
+void FollowPicker::showColours(const ColourTable& table)
+{
+    for (int row = 0; row < count(); ++row) {
+        const QVariant data = itemData(row);
+        if (!data.isValid())  // the name of a group
+            continue;
+        const auto base = static_cast<BaseColour>(data.toInt());
+        setItemIcon(row, patchOf(this, table.base(base), table.base(pairedBase(base).value_or(base))));
+    }
 }
 
 void FollowPicker::wheelEvent(QWheelEvent* event)

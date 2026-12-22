@@ -116,9 +116,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 4.0.66
+// test_ui_theme_editor.cpp 4.0.67
 
 // --- Version history ----------------------------------------------------
+// v4.0.67: Success, the five colour buttons, and the sample Settings window that keeps its width (D-059)
 // v4.0.66: The last dark and the last light theme (D-058)
 // v4.0.65: The button About box, and the colour of the row names (D-057)
 // v4.0.64: Play in place of Star (D-056)
@@ -329,7 +330,9 @@ private slots:
     void theWindowsOpenInTheFirstLayoutAndKeepTheirPlaces();
     void theDetailsButtonTheMenuAndTheHandleBarAreOneSwitch();
     void theHandleBarStandsRightOfTheListInBothWindows();
-    void aPageOfSettingsWithThePanelWidensTheWindow();
+    void theSampleSettingsWindowKeepsItsWidth();
+    void theColourButtonsShowTheMessageColours();
+    void aThemeFileWithoutSuccessGetsTheGreen();
     void theViewMenuBringsBackTheSampleWindows();
     void closingTheEditorClosesTheProgram();
     void changesNotSavedAreAskedAboutOnClosing();
@@ -1437,22 +1440,50 @@ void TestUiThemeEditor::theHandleBarStandsRightOfTheListInBothWindows()
     QVERIFY(bar->geometry().top() >= view.top() && bar->geometry().bottom() <= view.bottom());
 }
 
-void TestUiThemeEditor::aPageOfSettingsWithThePanelWidensTheWindow()
+void TestUiThemeEditor::theSampleSettingsWindowKeepsItsWidth()
 {
-    QSettings settings(m_folder.filePath(QStringLiteral("page.ini")), QSettings::IniFormat);
-    SampleSettingsWindow settingsWindow(&settings);
-    settingsWindow.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&settingsWindow));
-    settingsWindow.setCurrentSection(0);
-    const int narrow = settingsWindow.width();
-    // Arriving on Services, whose panel is open at the first start: wider; leaving it: as before.
-    settingsWindow.setCurrentSection(3);
-    QTRY_VERIFY(settingsWindow.width() > narrow);
-    QTRY_COMPARE(settingsWindow.width(), narrow + CPreviewPanel::extraWidth(&settingsWindow));
-    settingsWindow.setCurrentSection(0);
-    QTRY_COMPARE(settingsWindow.width(), narrow);
-    settingsWindow.setCurrentSection(3);
-    QTRY_VERIFY(settingsWindow.width() > narrow);
+    for (const QSize& size : {QSize(900, 600), QSize(640, 420)}) {
+        QSettings settings(m_folder.filePath(QStringLiteral("page-%1.ini").arg(size.width())), QSettings::IniFormat);
+        SampleSettingsWindow settingsWindow(&settings);
+        settingsWindow.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&settingsWindow));
+        settingsWindow.setCurrentSection(0);
+        settingsWindow.resize(size);
+        const QRect screen = settingsWindow.screen()->availableGeometry();
+        settingsWindow.move(screen.right() + 1 - size.width(), screen.top());
+        QTest::qWait(30);
+        const QRect place = settingsWindow.geometry();
+        auto* splitter = settingsWindow.findChild<CPreviewSplitter*>();
+        QWidget* panel = splitter->widget(1);
+        // Arriving on Services, whose panel is open at the first start, and leaving it.
+        for (int i = 0; i < 2; ++i) {
+            settingsWindow.setCurrentSection(3);
+            QTRY_VERIFY(panel->isVisible());
+            QTest::qWait(30);
+            QCOMPARE(settingsWindow.geometry(), place);
+            settingsWindow.setCurrentSection(0);
+            QTest::qWait(30);
+            QCOMPARE(settingsWindow.geometry(), place);
+        }
+        // The handle bar closes and opens the panel, the splitter closes it.
+        settingsWindow.setCurrentSection(3);
+        QTRY_VERIFY(panel->isVisible());
+        auto* bar = settingsWindow.findChild<CPreviewHandleBar*>();
+        for (const bool open : {false, true}) {
+            QTest::mouseClick(bar, Qt::LeftButton, {}, bar->tab().center());
+            QTRY_COMPARE(panel->isVisible(), open);
+            QTest::qWait(30);
+            QCOMPARE(settingsWindow.geometry(), place);
+        }
+        QSplitterHandle* handle = splitter->handle(1);
+        const QPoint start = handle->rect().center();
+        QTest::mousePress(handle, Qt::LeftButton, {}, start);
+        QTest::mouseMove(handle, start + QPoint(size.width(), 0));
+        QTest::mouseRelease(handle, Qt::LeftButton, {}, start + QPoint(size.width(), 0));
+        QTRY_VERIFY(!panel->isVisible());
+        QTest::qWait(30);
+        QCOMPARE(settingsWindow.geometry(), place);
+    }
 }
 
 void TestUiThemeEditor::theViewMenuBringsBackTheSampleWindows()
@@ -1575,7 +1606,7 @@ void TestUiThemeEditor::theBaseColoursStandInSevenGroups()
         if (!label->text().startsWith(QLatin1Char('#')))
             messageNames.append(label->text());
     }
-    QCOMPARE(messageNames, QStringList({QStringLiteral("Information"), QStringLiteral("Question"),
+    QCOMPARE(messageNames, QStringList({QStringLiteral("Information"), QStringLiteral("Question"), QStringLiteral("Success"),
                                         QStringLiteral("Warning"), QStringLiteral("Critical")}));
     QStringList lineNames;
     for (QLabel* label : editor.findChildren<QGroupBox*>().at(2)->findChildren<QLabel*>()) {
@@ -6532,6 +6563,137 @@ void TestUiThemeEditor::theLastThemesFollowOpenAndSave()
     QCOMPARE(last.file(false), otherLight);
     QCOMPARE(last.file(true), copy);
     QCOMPARE(answers.asked, QStringList());
+}
+
+void TestUiThemeEditor::theColourButtonsShowTheMessageColours()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("colour-buttons.ini")), QSettings::IniFormat);
+    SampleSettingsWindow settingsWindow(&settings);
+    ColourEditorWindow editor(true);
+    ClickToFind clickToFind(&editor, {&settingsWindow});
+    editor.setWhenChanged([](const ColourTable& colours) { chrono::useColours(colours); });
+    const auto restore = qScopeGuard([] { chrono::useColours(ColourTable::dark()); });
+    chrono::useColours(ColourTable::dark());
+    chrono::giveOwnColours(&editor, ColourTable::dark());
+    editor.resize(editorFirstSize);
+    editor.show();
+    settingsWindow.show();
+    settingsWindow.setCurrentSection(2);
+    QVERIFY(QTest::qWaitForWindowExposed(&settingsWindow));
+    QWidget* group = nullptr;
+    for (QLabel* label : settingsWindow.findChildren<QLabel*>()) {
+        if (label->text() == QStringLiteral("Success"))
+            group = label->parentWidget();
+    }
+    QVERIFY(group != nullptr);
+    const QList<QPushButton*> buttons = group->findChildren<QPushButton*>();
+    const QList<QLabel*> names = group->findChildren<QLabel*>();
+    const QList<BaseColour> colours{BaseColour::Information, BaseColour::Question, BaseColour::Success, BaseColour::Warning, BaseColour::Critical};
+    const QStringList words{QStringLiteral("Information"), QStringLiteral("Question"), QStringLiteral("Success"), QStringLiteral("Warning"),
+                            QStringLiteral("Critical")};
+    QCOMPARE(buttons.size(), 5);
+    const auto inside = [](QPushButton* button) {
+        const QImage image = button->grab().toImage();
+        return image.pixelColor(image.rect().center());
+    };
+    const auto wordsOf = [](const QWidget* parent) {
+        QStringList texts;
+        for (const QLabel* label : parent->findChildren<QLabel*>())
+            texts.append(label->text());
+        return texts;
+    };
+    QCOMPARE(wordsOf(group), words);
+    for (int i = 0; i < 5; ++i) {
+        // Below each other, each with its name to the right.
+        if (i > 0)
+            QVERIFY(buttons.at(i)->mapTo(group, QPoint(0, 0)).y() >= buttons.at(i - 1)->geometry().bottom());
+        QVERIFY(names.at(i)->geometry().left() > buttons.at(i)->geometry().right());
+        QVERIFY(std::abs(names.at(i)->geometry().center().y() - buttons.at(i)->geometry().center().y()) <= 1);
+        QCOMPARE(inside(buttons.at(i)), ColourTable::dark().base(colours.at(i)));
+        // A click: its base colour at the top, framed, and the rows of the button below it.
+        QTest::mouseClick(buttons.at(i), Qt::LeftButton);
+        QTest::qWait(30);  // the rows get their places
+        QVERIFY(editor.showsClickedItem());
+        QWidget* base = editor.baseLabel(colours.at(i));
+        QVERIFY(base != nullptr && isFramed(base));
+        QCOMPARE(qobject_cast<QLabel*>(base)->text(), words.at(i));
+        QWidget* row = editor.roleLabel(ColourRole::ButtonBorder);
+        QVERIFY(row != nullptr && isFramed(row));
+        QVERIFY(base->mapTo(&editor, QPoint(0, 0)).y() < row->mapTo(&editor, QPoint(0, 0)).y());
+        QVERIFY(editor.findChild<QListWidget*>()->item(0)->font().bold());
+        if (const QString folder = qEnvironmentVariable("CHRONO_TEST_PICTURES"); !folder.isEmpty() && i == 2) {
+            settingsWindow.grab().save(folder + QStringLiteral("/colour-buttons.png"));
+            editor.grab().save(folder + QStringLiteral("/clicked-success.png"));
+        }
+    }
+    // The border of a button follows Success; then Success is changed at the top of the view.
+    QTest::mouseClick(buttons.at(2), Qt::LeftButton);
+    QWidget* border = editor.roleLabel(ColourRole::ButtonBorder);
+    if (QCheckBox* own = border->parentWidget()->findChild<QCheckBox*>(QStringLiteral("ownColours")); own->isChecked())
+        own->setChecked(false);
+    // Of its places the last one is the border's.
+    QComboBox* picker = pickersBeside(border).constLast();
+    const int success = picker->findData(static_cast<int>(BaseColour::Success));
+    // In the dropdown between Question and Warning.
+    QCOMPARE(picker->itemText(success - 1), QStringLiteral("Question"));
+    QCOMPARE(picker->itemText(success + 1), QStringLiteral("Warning"));
+    picker->setCurrentIndex(success);
+    emit picker->activated(success);
+    QCOMPARE(editor.colours().colour(ColourRole::ButtonBorder), QColor(0x27, 0xae, 0x60));
+    const QImage before = picker->itemIcon(success).pixmap(16, 16).toImage();
+    auto* patch = editor.baseLabel(BaseColour::Success)->parentWidget()->findChild<QPushButton*>();
+    QVERIFY(patch != nullptr);
+    pickColour(patch, QColor(0xc0, 0x20, 0xd0));
+    QCOMPARE(editor.colours().base(BaseColour::Success), QColor(0xc0, 0x20, 0xd0));
+    QCOMPARE(inside(buttons.at(2)), QColor(0xc0, 0x20, 0xd0));
+    QVERIFY(picker->itemIcon(success).pixmap(16, 16).toImage() != before);
+    QCOMPARE(editor.colours().colour(ColourRole::ButtonBorder), QColor(0xc0, 0x20, 0xd0));
+    // Undo and Redo in this view, which stays.
+    menuItem(editor, "Undo")->trigger();
+    QCOMPARE(inside(buttons.at(2)), QColor(0x27, 0xae, 0x60));
+    QVERIFY(editor.showsClickedItem() && editor.baseLabel(BaseColour::Success) != nullptr);
+    menuItem(editor, "Redo")->trigger();
+    QCOMPARE(inside(buttons.at(2)), QColor(0xc0, 0x20, 0xd0));
+    // Another element has no base colour at the top.
+    settingsWindow.setCurrentSection(0);
+    QTest::mouseClick(settingsWindow.findChild<QSpinBox*>(), Qt::LeftButton);
+    QVERIFY(editor.showsClickedItem() && editor.baseLabel(BaseColour::Success) == nullptr);
+    QVERIFY(!editor.findChild<QListWidget*>()->item(0)->font().bold());
+}
+
+void TestUiThemeEditor::aThemeFileWithoutSuccessGetsTheGreen()
+{
+    QTemporaryDir folder;
+    for (const bool dark : {true, false}) {
+        const QColor green = dark ? QColor(0x27, 0xae, 0x60) : QColor(0x1e, 0x84, 0x49);
+        const QString path = folder.filePath(QStringLiteral("before.json"));
+        QString problem;
+        {
+            ColourEditorWindow writer(dark);
+            QVERIFY(writer.save(path, &problem, ColourSpace::Hsv));
+        }
+        // As a file from before Success: its lines go, from the RGB and the HSV table.
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QByteArrayList lines = file.readAll().split('\n');
+        file.close();
+        const qsizetype all = lines.size();
+        lines.removeIf([](const QByteArray& line) { return line.contains("\"success\""); });
+        QCOMPARE(lines.size(), all - 2);
+        QVERIFY(file.open(QIODevice::WriteOnly) && file.write(lines.join('\n')) > 0);
+        file.close();
+        for (const ColourSpace space : {ColourSpace::Hsv, ColourSpace::Rgb}) {
+            ColourEditorWindow editor(dark);
+            QVERIFY2(editor.load(path, &problem, space), qPrintable(problem));
+            QCOMPARE(editor.colours().base(BaseColour::Success), green);
+            QVERIFY(!editor.hasUnsavedChanges());
+            const QString saved = folder.filePath(QStringLiteral("after.json"));
+            QVERIFY(editor.save(saved, &problem, space));
+            QFile after(saved);
+            QVERIFY(after.open(QIODevice::ReadOnly));
+            QCOMPARE(after.readAll().count("\"success\""), 2);
+        }
+    }
 }
 
 QTEST_MAIN(TestUiThemeEditor)

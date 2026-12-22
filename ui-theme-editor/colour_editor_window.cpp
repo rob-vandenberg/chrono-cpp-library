@@ -64,9 +64,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 4.0.66
+// colour_editor_window.cpp 4.0.67
 
 // --- Version history ----------------------------------------------------
+// v4.0.67: Clicked item: the base colour an element shows stands above its rows (D-059)
 // v4.0.66: The last dark and the last light theme, loaded by themselves (D-058)
 // v4.0.65: The button About box above the section; the name of an unticked row in Text muted, not disabled (D-057)
 // v4.0.59: The group boxes have their usual margins back (D-051)
@@ -790,7 +791,13 @@ void ColourEditorWindow::showElement(const ClickedElement& element)
     m_found = roles;
     m_framed = element.part.isEmpty() ? roles : element.part;
     m_clickedName = element.name;
-    m_foundBase.reset();
+    m_foundBase = element.base;
+    {
+        QListWidgetItem* bases = m_groups->item(baseGroup);
+        QFont font = bases->font();
+        font.setBold(element.base.has_value());
+        bases->setFont(font);
+    }
     // The groups that hold any of them are marked.
     const QList<RoleGroup> groups = roleGroups();
     bool any = false;
@@ -831,7 +838,30 @@ void ColourEditorWindow::showClickedItem()
     title->setFont(bold);
     title->setObjectName(QStringLiteral("clickedItemTitle"));
     m_rows->addWidget(title, 0, 0, 1, spareColumn + 1);
-    int row = 2;
+    const auto addHeading = [this](const QString& text, int row) {
+        auto* heading = new QLabel(text, m_page);
+        heading->setObjectName(QStringLiteral("clickedItemGroup"));
+        QFont small = heading->font();
+        small.setBold(true);
+        small.setPointSizeF(small.pointSizeF() * 0.9);
+        heading->setFont(small);
+        m_rows->addWidget(heading, row, 0, 1, spareColumn + 1);
+    };
+    int row = 1;
+    // The base colour it shows first, as in the base colours.
+    if (m_foundBase) {
+        for (const BaseGroup& group : baseGroups()) {
+            if (group.bases.contains(*m_foundBase))
+                addHeading(group.name, row++);
+        }
+        auto* line = new QWidget(m_page);
+        auto* grid = new QGridLayout(line);
+        grid->setContentsMargins(0, 0, 0, 0);
+        grid->setColumnStretch(3, 1);
+        addBaseRow(grid, 0, *m_foundBase);
+        m_rows->addWidget(line, row++, 0, 1, spareColumn + 1);
+    }
+    const int columnNames = row++;
     QList<RoleRow> allRows;
     // A block per box, in the order of the list on the left.
     for (const RoleGroup& group : roleGroups()) {
@@ -844,13 +874,7 @@ void ColourEditorWindow::showClickedItem()
             }
             if (block.isEmpty())
                 continue;
-            auto* heading = new QLabel(box.name, m_page);
-            heading->setObjectName(QStringLiteral("clickedItemGroup"));
-            QFont small = heading->font();
-            small.setBold(true);
-            small.setPointSizeF(small.pointSizeF() * 0.9);
-            heading->setFont(small);
-            m_rows->addWidget(heading, row++, 0, 1, spareColumn + 1);
+            addHeading(box.name, row++);
             for (const RoleRow& line : block) {
                 addRoleRow(m_rows, row, line);
                 row += 2;
@@ -858,7 +882,7 @@ void ColourEditorWindow::showClickedItem()
             allRows.append(block);
         }
     }
-    addColumnNames(m_rows, 1, allRows);
+    addColumnNames(m_rows, columnNames, allRows);
     prepareColumns(m_rows);
     alignColumns({m_rows});
 }
@@ -868,6 +892,7 @@ void ColourEditorWindow::clearRows()
     m_roleLabels.clear();
     m_rolePlaces.clear();
     m_baseLabels.clear();
+    m_refreshRows.clear();
     while (QLayoutItem* item = m_rows->takeAt(0)) {
         delete item->widget();
         delete item;
@@ -1024,6 +1049,8 @@ void ColourEditorWindow::addBaseRow(QGridLayout* grid, int row, BaseColour base)
                 edited().setBase(one, colour);
                 swatch->setColour(colour.colour());
                 value->setText(chrono::uiThemeColourText(colour.colour()));
+                for (const std::function<void()>& refresh : std::as_const(m_refreshRows))
+                    refresh();
             };
             const std::optional<HsvColour> chosen = chooseColour(edited().baseHsv(one), baseColourName(one), show);
             if (!chosen)
@@ -1157,6 +1184,11 @@ void ColourEditorWindow::addRoleRow(QGridLayout* grid, int row, const RoleRow& r
         name->setFollows(!own->isChecked());
     };
     refresh();
+    m_refreshRows.append([this, refresh, pickers] {
+        for (const auto& [picker, roles] : pickers)
+            picker->showColours(edited());
+        refresh();
+    });
     connect(own, &QCheckBox::toggled, this, [this, rowRoles, refresh](bool ticked) {
         // Ticked, the row starts on what it shows; not ticked, its own colours are dropped.
         for (const ColourRole one : rowRoles)
