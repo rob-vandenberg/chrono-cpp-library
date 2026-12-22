@@ -23,9 +23,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_colour_table.cpp 4.0.69
+// test_colour_table.cpp 4.0.71
 
 // --- Version history ----------------------------------------------------
+// v4.0.71: The seven shades (D-064)
 // v4.0.69: The eight shades of D-062
 // v4.0.67: The base colour Success (D-059)
 // v4.0.52: A theme has links of its own; no role follows another role (D-045)
@@ -83,7 +84,7 @@ private slots:
     void aProgramAddsItsOwnGroupOfRoles();
     void thePaletteTakesItsEdgesFromTheBaseColours();
     void onlyButtonsAndHeadersFollowAGradient();
-    void theEightShades();
+    void theSevenShades();
     void aThemeHasLinksOfItsOwn();
     void theMessageColoursStartAsLinkAndAccent();
     void aSelectedRowStartsGreyInItsOwnColours();
@@ -164,9 +165,9 @@ void TestColourTable::theRolesFollowTheBasesOfTheirKind()
     QCOMPARE(baseOf(ColourRole::FrameLight), BaseColour::LineSoft);
     QCOMPARE(baseOf(ColourRole::Tab), BaseColour::Neutral);
     QCOMPARE(baseOf(ColourRole::SelectedTab), BaseColour::Featured);
-    QCOMPARE(baseOf(ColourRole::GroupRowBackground), BaseColour::Prominent);
+    QCOMPARE(baseOf(ColourRole::GroupRowBackground), BaseColour::Featured);
     QCOMPARE(baseOf(ColourRole::HoverFill), BaseColour::Highlight);
-    QCOMPARE(baseOf(ColourRole::SelectedFill), BaseColour::Prominent);
+    QCOMPARE(baseOf(ColourRole::SelectedFill), BaseColour::Featured);
     QCOMPARE(baseOf(ColourRole::FieldAlternateRow), baseOf(ColourRole::ListRowBackground));
     QCOMPARE(baseOf(ColourRole::ListBorder), BaseColour::Line);
     QCOMPARE(baseOf(ColourRole::FrameDark), BaseColour::Shadow);
@@ -524,24 +525,24 @@ void TestColourTable::aThemeHasLinksOfItsOwn()
         QVERIFY(chrono::canFollow(role, baseOf(role)));
 }
 
-void TestColourTable::theEightShades()
+void TestColourTable::theSevenShades()
 {
-    // In this order, with these names in a file; no Present and no Emphasized (D-062).
+    // In this order, with these names in a file; no Present, no Emphasized (D-062) and no Prominent (D-064).
     const QStringList names{QStringLiteral("shadow"),     QStringLiteral("secluded"), QStringLiteral("subdued"),   QStringLiteral("background"),
-                            QStringLiteral("neutral"),    QStringLiteral("featured"), QStringLiteral("prominent"), QStringLiteral("highlight")};
+                            QStringLiteral("neutral"),    QStringLiteral("featured"), QStringLiteral("highlight")};
     for (int i = 0; i < names.size(); ++i)
         QCOMPARE(baseColourKey(static_cast<BaseColour>(i)), names.at(i));
-    for (const char* gone : {"present", "emphasized", "surface", "raised"})
+    for (const char* gone : {"present", "emphasized", "prominent", "surface", "raised"})
         QVERIFY(!baseColourFromKey(QLatin1String(gone)).has_value());
     // The built-in colours, and which roles follow each shade.
     const auto coloursOfShades = [](const ColourTable& table) {
         QStringList colours;
-        for (int i = 0; i < 8; ++i)
+        for (int i = 0; i < 7; ++i)
             colours.append(table.base(static_cast<BaseColour>(i)).name());
         return colours.join(QLatin1Char(' '));
     };
-    QCOMPARE(coloursOfShades(ColourTable::dark()), QStringLiteral("#000000 #1a1c1f #1d2023 #202326 #292c30 #292c30 #292c30 #292c30"));
-    QCOMPARE(coloursOfShades(ColourTable::light()), QStringLiteral("#46494b #ffffff #f7f8f8 #eff0f1 #fcfcfc #fcfcfc #fcfcfc #fcfcfc"));
+    QCOMPARE(coloursOfShades(ColourTable::dark()), QStringLiteral("#000000 #1a1c1f #1d2023 #202326 #292c30 #292c30 #292c30"));
+    QCOMPARE(coloursOfShades(ColourTable::light()), QStringLiteral("#46494b #ffffff #f7f8f8 #eff0f1 #fcfcfc #fcfcfc #fcfcfc"));
     const std::pair<BaseColour, QStringList> followers[] = {
         {BaseColour::Shadow, {QStringLiteral("frame_dark")}},
         {BaseColour::Secluded, {QStringLiteral("field_background"), QStringLiteral("field_alternate_row"), QStringLiteral("list_row_background"),
@@ -555,8 +556,8 @@ void TestColourTable::theEightShades()
         {BaseColour::Neutral, {QStringLiteral("menu_background"), QStringLiteral("menu_bar_background"), QStringLiteral("tooltip_background"),
                                QStringLiteral("tab"), QStringLiteral("preview_tab"), QStringLiteral("icon_button_hover_background"),
                                QStringLiteral("icon_button_hover_border")}},
-        {BaseColour::Featured, {QStringLiteral("selected_tab"), QStringLiteral("slider_handle"), QStringLiteral("slider_handle_disabled")}},
-        {BaseColour::Prominent, {QStringLiteral("selected_fill"), QStringLiteral("group_row_background")}},
+        {BaseColour::Featured, {QStringLiteral("selected_tab"), QStringLiteral("slider_handle"), QStringLiteral("slider_handle_disabled"),
+                                QStringLiteral("selected_fill"), QStringLiteral("group_row_background")}},
         {BaseColour::Highlight, {QStringLiteral("hover_fill")}},
     };
     for (const auto& [base, wanted] : followers) {
@@ -571,7 +572,7 @@ void TestColourTable::theEightShades()
         }
         QCOMPARE(found, QSet<QString>(wanted.begin(), wanted.end()));
     }
-    QCOMPARE(baseColourCount, 28);
+    QCOMPARE(baseColourCount, 27);
     // Success is there in both built-in themes, and no role follows it.
     QCOMPARE(baseColourKey(BaseColour::Success), QStringLiteral("success"));
     QCOMPARE(ColourTable::dark().base(BaseColour::Success), QColor(0x27, 0xae, 0x60));

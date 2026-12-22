@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 4.0.70 is pushed: number boxes, and dropdowns one can type in, have the colour of the other fields everywhere, also behind
+Version 4.0.71 is pushed: the shade Prominent is gone, so there are seven; UI theme files from before keep their look. Text boxes of several
+lines have the background of the other fields.
+Before it, 4.0.70: number boxes, and dropdowns one can type in, have the colour of the other fields everywhere, also behind
 their text.
 Before it, 4.0.69: eight shades with new names: Shadow, Secluded, Subdued, Background, Neutral, Featured, Prominent and Highlight.
 UI theme files from before keep their look.

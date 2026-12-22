@@ -26,9 +26,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// theme.cpp 3.1.44
+// theme.cpp 4.0.71
 
 // --- Version history ----------------------------------------------------
+// v4.0.71: A text box of several lines has the background of fields (D-065)
 // v3.1.44: A list, a tree or a table has the text colour of lists, ListText (D-033)
 // v3.1.13: useColours: a table of the program's choosing, painted again at once
 // v3.0.12: The named colours gave way to the colour table of each style; useTheme gives the program's style its table
@@ -80,6 +81,9 @@ void useColours(const ColourTable& colours)
     QApplication::setPalette(colours.palette());
     // Lists, trees and tables have a text colour of their own; the dropdown lists among them keep that of menus.
     QApplication::setPalette(colours.listPalette(), "QAbstractItemView");
+    // So has a text box of several lines its background, that of the other fields (D-065).
+    for (const char *kind : {"QTextEdit", "QPlainTextEdit"})
+        QApplication::setPalette(colours.textBoxPalette(), kind);
     for (const char *kind : {"QMenu", "QComboBoxPrivateContainer", "QComboBoxListView"})
         QApplication::setPalette(colours.menuPalette(), kind);
     // A colour that is no part of the palette changes no palette, so nothing would be painted again by itself.

@@ -65,3 +65,5 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 61. [D-061](decisions/D-061.md) A Settings window closed on a page with an open preview panel does not grow
 62. [D-062](decisions/D-062.md) The eight shades
 63. [D-063](decisions/D-063.md) A number box is one field, and so is an editable dropdown
+64. [D-064](decisions/D-064.md) Seven shades, without Prominent
+65. [D-065](decisions/D-065.md) A text box of several lines has the background of fields

@@ -27,9 +27,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// hsv_table_file.cpp 4.0.69
+// hsv_table_file.cpp 4.0.71
 
 // --- Version history ----------------------------------------------------
+// v4.0.71: Prominent is gone: what followed it has its numbers as its own (D-064)
 // v4.0.69: Files from before 4.0.69 keep their look, and the HSV numbers of their shades (D-062)
 // v4.0.62: A file from before the Icon button keeps its look, in Hue, Sat and Val too (D-054)
 // v4.0.53: Initial release: the HSV table and the color space in a UI theme file (D-046)
@@ -84,34 +85,49 @@ bool readHsvTable(const QString& path, ColourSpace chosen, EditedTheme& theme, Q
                        .arg(path, QLatin1String(kind), name, value.toVariant().toString());
         return false;
     };
-    // The shades of a file from before 4.0.69 had other names; Emphasized is the own colour now of what followed it (D-062).
+    // The shades of a file from before 4.0.69 had other names (D-062).
     const QJsonObject follow = file.value(QLatin1String("follow")).toObject();
     QStringList names = file.value(QLatin1String("base")).toObject().keys();
     for (const QJsonValue& link : follow)
         names.append(link.toString());
     const bool isOlder = chrono::hasOlderShades(names);
-    const QLatin1String emphasizedName(chrono::emphasizedName);
-    std::optional<HsvColour> emphasized;
-    QList<ColourRole> followedEmphasized;
-    if (isOlder) {
-        for (int i = 0; i < chrono::colourRoleCount; ++i) {
-            const auto role = static_cast<ColourRole>(i);
-            const QString name = chrono::colourRoleKey(role);
-            const bool isStandard = role == ColourRole::SelectedFill && !follow.contains(name);
-            if ((isStandard || follow.value(name).toString() == emphasizedName) && theme.ownColour(role).isValid() && !own.contains(name))
-                followedEmphasized.append(role);
-        }
+    // Emphasized and Prominent are gone: their numbers are those of the own colour now of what followed them (D-062, D-064).
+    struct GoneShade {
+        QString name;
+        std::optional<HsvColour> numbers;
+        QList<ColourRole> followers;
+    };
+    GoneShade emphasized{QLatin1String(chrono::emphasizedName), std::nullopt, {}};
+    GoneShade prominent{QLatin1String(chrono::prominentName), std::nullopt, {}};
+    const bool hasProminent = isOlder || names.contains(prominent.name);
+    const auto standardShade = [&](ColourRole role) -> GoneShade* {
+        if (role == ColourRole::SelectedFill && isOlder)
+            return &emphasized;
+        const bool isOfProminent = role == ColourRole::SelectedFill || role == ColourRole::GroupRowBackground;
+        return isOfProminent && hasProminent ? &prominent : nullptr;
+    };
+    const auto goneNamed = [&](const QString& name) -> GoneShade* {
+        if (name == prominent.name)
+            return &prominent;
+        return isOlder && name == emphasized.name ? &emphasized : nullptr;
+    };
+    for (int i = 0; i < chrono::colourRoleCount; ++i) {
+        const auto role = static_cast<ColourRole>(i);
+        const QString name = chrono::colourRoleKey(role);
+        GoneShade* const shade = follow.contains(name) ? goneNamed(follow.value(name).toString()) : standardShade(role);
+        if (shade != nullptr && theme.ownColour(role).isValid() && !own.contains(name))
+            shade->followers.append(role);
     }
     for (auto entry = bases.begin(); entry != bases.end(); ++entry) {
-        const bool isEmphasized = isOlder && entry.key() == emphasizedName;
+        GoneShade* const goneShade = goneNamed(entry.key());
         const std::optional<BaseColour> base = isOlder ? chrono::baseColourOfOlderFile(entry.key()) : chrono::baseColourFromKey(entry.key());
-        if (!base && !isEmphasized)
+        if (!base && goneShade == nullptr)
             continue;
         const std::optional<HsvColour> colour = HsvColour::fromText(entry.value().toString());
         if (!colour && isChosen)
             return wrong("base", entry.key(), entry.value());
-        if (isEmphasized) {
-            emphasized = colour;
+        if (goneShade != nullptr) {
+            goneShade->numbers = colour;
             continue;
         }
         if (colour && (isChosen || colour->colour() == theme.base(*base)))
@@ -120,18 +136,18 @@ bool readHsvTable(const QString& path, ColourSpace chosen, EditedTheme& theme, Q
     if (isChosen && isOlder)
         theme.setBase(BaseColour::Subdued, HsvColour::of(chrono::subduedOfOlderFile(theme)));
     // Without its numbers: those of the colour it has.
-    QHash<ColourRole, HsvColour> emphasizedOf;
-    for (const ColourRole role : std::as_const(followedEmphasized)) {
-        if (emphasized && (isChosen || emphasized->colour() == theme.ownColour(role)))
-            emphasizedOf.insert(role, *emphasized);
-        else
-            emphasizedOf.insert(role, theme.roleHsv(role));
+    QHash<ColourRole, HsvColour> numbersOf;
+    for (const GoneShade* shade : {&emphasized, &prominent}) {
+        for (const ColourRole role : shade->followers) {
+            const bool hasNumbers = shade->numbers && (isChosen || shade->numbers->colour() == theme.ownColour(role));
+            numbersOf.insert(role, hasNumbers ? *shade->numbers : theme.roleHsv(role));
+        }
     }
     if (isChosen) {
         for (int i = 0; i < chrono::colourRoleCount; ++i)
             theme.clearColour(static_cast<ColourRole>(i));
     }
-    for (auto role = emphasizedOf.begin(); role != emphasizedOf.end(); ++role)
+    for (auto role = numbersOf.begin(); role != numbersOf.end(); ++role)
         theme.setColour(role.key(), role.value());
     for (auto entry = own.begin(); entry != own.end(); ++entry) {
         const QList<ColourRole> roles = chrono::rolesNamed(entry.key());

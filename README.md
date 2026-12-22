@@ -192,6 +192,14 @@ currency and the long date. Its Language list has the 13 languages of the Chrono
 fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
 library's translation, and the names of days and months) and kept for the next start.
 
+## Moving to library 4.0.71 (no Prominent)
+
+The shade `BaseColour::Prominent` is gone (D-064): a line that names it no longer compiles, and names `BaseColour::Featured` instead.
+`SelectedFill` and `GroupRowBackground` follow `Featured`. The built-in themes and older UI theme files keep their look.
+
+A text box of several lines (`QTextEdit`, `QPlainTextEdit`) has the background of fields, `FieldBackground`, in place of that of lists
+(D-065). A program has nothing to do for it.
+
 ## Moving to library 4.0.69 (the eight shades)
 
 Library 4.0.69 gives the shades other names and adds one (D-062). The names of the roles do not change. **Two names stay and now mean
@@ -202,7 +210,7 @@ another shade**, so the compiler does not point them out: change every line that
 | `Subdued` | `Secluded` |
 | `Neutral` | `Background` |
 | `Present` | `Neutral` |
-| `Emphasized` | gone; `SelectedFill` follows `Prominent` |
+| `Emphasized` | gone; `SelectedFill` follows `Prominent` (from 4.0.71 `Featured`) |
 
 New is `Subdued`, between `Secluded` and `Background`, for the inside of radio buttons and checkboxes. `Shadow`, `Featured`, `Prominent` and
 `Highlight` stay. The built-in themes keep their other colours, and older UI theme files keep their look. The table below has the names of

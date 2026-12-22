@@ -128,9 +128,9 @@ cmake -S . -B build -G Ninja && cmake --build build
 
 1. Choose **Dark** or **Light** at the top of the colour editor. Each keeps its own colours while the editor is open;
    the switch shows the other one in the samples.
-2. **Base colours** come first: the 28 colours the theme is made of, in the groups Shades, Gradients, Lines, Text,
-   Messages, Links and Accent (D-044). The shades are Shadow, Secluded, Subdued, Background, Neutral, Featured, Prominent and
-   Highlight (D-062). At first, Secluded is for fields and lists, Subdued for the inside of radio buttons and checkboxes, Background for the
+2. **Base colours** come first: the 27 colours the theme is made of, in the groups Shades, Gradients, Lines, Text,
+   Messages, Links and Accent (D-044). The shades are Shadow, Secluded, Subdued, Background, Neutral, Featured and
+   Highlight (D-062, D-064). At first, Secluded is for fields and lists, Subdued for the inside of radio buttons and checkboxes, Background for the
    window and its parts, and Neutral for menus and tabs. A gradient has its top and its bottom on one row. Click a colour to
    choose another one. Every role made from it follows. The colour patches of all groups stand in one column.
 3. Every other group holds **roles**: what an element on screen is painted with. Each element has a box, and each of its
@@ -236,7 +236,7 @@ The section **Tooltip and menu** has, after Tooltip, **Main menu** (the menu bar
 disabled**, **Menu dropdown** (every menu, right-click menu and opened dropdown list: text and background) and **Menu
 dropdown disabled**. The disabled rows are only a text, shown on the background of their bar or menu (D-037).
 
-The six backgrounds are separate roles: Field background (fields, number boxes and editable dropdowns, each as a whole (D-063), and text boxes), List row
+The six backgrounds are separate roles: Field background (fields, number boxes and editable dropdowns, each as a whole (D-063), and text boxes of several lines (D-065)), List row
 background (lists), Sidebar background (the list of sections), Preview background (the preview panel), the background of
 Main menu and Group background (the settings groups).
 
@@ -297,6 +297,8 @@ an editor theme, which a save keeps:
    `neutral`. It keeps its look: what followed `emphasized`, which is gone, gets that colour as its own, and the inside of radio buttons and
    checkboxes follows `secluded`. The new `subdued` is halfway between `secluded` and `background`. The file itself changes only when it is
    saved (D-062). A program with a library from before 4.0.69 refuses a file saved by a later one.
+   A file from before 4.0.71 can name `prominent`, a shade that is gone. What followed it gets that colour as its own, and follows `featured`
+   when its box is unticked; a file in which nothing follows it gets no own colours (D-064).
    A file from before 4.0.51 has the base colours `surface`, `background` and `raised`, now `secluded`, `background` and
    `neutral`. It keeps its look: what follows another colour now gets the colour it had as its own (D-044).
 7. A file from before 4.0.52 has no `follow`. It keeps its look: a colour that showed the own colour of another row gets

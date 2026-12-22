@@ -47,6 +47,7 @@
 #include <QToolBar>
 #include <QScopeGuard>
 #include <QPainter>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSettings>
 #include <QSlider>
@@ -55,7 +56,10 @@
 #include <QStyleOptionSlider>
 #include <QStyleOptionSpinBox>
 #include <QStyleFactory>
+#include <QTableWidget>
 #include <QTemporaryDir>
+#include <QTextBrowser>
+#include <QTextEdit>
 #include <QVBoxLayout>
 #include <QWidget>
 #include <QtTest>
@@ -63,9 +67,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_look.cpp 4.0.70
+// test_look.cpp 4.0.71
 
 // --- Version history ----------------------------------------------------
+// v4.0.71: A text box of several lines is in the field background (D-065)
 // v4.0.70: A number box and an editable dropdown are wholly in the field background (D-063)
 // v4.0.69: The inside of tick boxes and radio buttons is Subdued (D-062)
 // v3.1.49: The colours of a button per state; the title of a group (D-041, D-042)
@@ -111,6 +116,7 @@ private slots:
     void aBusyProgressBarIsDrawnInItsRolesAndMoves();
     void aDisabledButtonOrDropdownHasTheDisabledBorder();
     void aNumberBoxAndAnEditableDropdownAreWhollyInTheFieldBackground();
+    void aTextBoxOfSeveralLinesIsInTheFieldBackground();
     void aButtonHasColoursPerState();
     void aGroupTitleIsWrittenInItsOwnColour();
 
@@ -835,6 +841,51 @@ void TestLook::aNumberBoxAndAnEditableDropdownAreWhollyInTheFieldBackground()
         QCOMPARE(pixel(rows->viewport(), rows->viewport()->rect().center()), list);
         if (const QString folder = qEnvironmentVariable("CHRONO_TEST_PICTURES"); !folder.isEmpty())
             QVERIFY(window.grab().save(folder + (isEnabled ? QStringLiteral("/fields.png") : QStringLiteral("/fields-disabled.png"))));
+    }
+    QVERIFY2(wrong.isEmpty(), qPrintable(wrong.join(QStringLiteral(", "))));
+}
+
+void TestLook::aTextBoxOfSeveralLinesIsInTheFieldBackground()
+{
+    const auto coloursWith = [](const QColor& field, const QColor& list) {
+        ColourTable colours = ColourTable::dark();
+        colours.setColour(ColourRole::FieldBackground, field);
+        colours.setColour(ColourRole::ListRowBackground, list);
+        return colours;
+    };
+    const QColor field(0x10, 0x20, 0x90);
+    const QColor list(0x90, 0x20, 0x10);
+    const QColor ownField(0x10, 0x80, 0x70);
+    const QColor ownList(0x80, 0x10, 0x70);
+    useColours(coloursWith(field, list));
+    const auto restore = qScopeGuard([] { useColours(ColourTable::light()); });
+    QStringList wrong;
+    for (const bool hasOwnColours : {false, true}) {
+        QWidget window;
+        auto* column = new QVBoxLayout(&window);
+        const QList<QAbstractScrollArea*> texts{new QTextEdit, new QPlainTextEdit, new QTextBrowser};
+        const QList<QAbstractScrollArea*> lists{new QListWidget, new QTreeWidget, new QTableWidget};
+        for (QAbstractScrollArea* area : texts + lists)
+            column->addWidget(area);
+        window.resize(300, 480);
+        if (hasOwnColours)
+            chrono::giveOwnColours(&window, coloursWith(ownField, ownList));
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        for (const bool isEnabled : {true, false}) {
+            window.setEnabled(isEnabled);
+            for (QAbstractScrollArea* area : texts + lists) {
+                const QColor wanted = texts.contains(area) ? (hasOwnColours ? ownField : field) : (hasOwnColours ? ownList : list);
+                const QColor seen = pixel(area->viewport(), area->viewport()->rect().center());
+                if (seen != wanted)
+                    wrong.append(QStringLiteral("%1 %2%3 %4").arg(QLatin1String(area->metaObject()->className()),
+                                                                 isEnabled ? QStringLiteral("enabled") : QStringLiteral("disabled"),
+                                                                 hasOwnColours ? QStringLiteral(" own colours") : QString(), seen.name()));
+            }
+        }
+        window.setEnabled(true);
+        if (const QString folder = qEnvironmentVariable("CHRONO_TEST_PICTURES"); !folder.isEmpty() && !hasOwnColours)
+            QVERIFY(window.grab().save(folder + QStringLiteral("/text-boxes.png")));
     }
     QVERIFY2(wrong.isEmpty(), qPrintable(wrong.join(QStringLiteral(", "))));
 }

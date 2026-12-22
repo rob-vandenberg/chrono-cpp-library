@@ -116,9 +116,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 4.0.70
+// test_ui_theme_editor.cpp 4.0.71
 
 // --- Version history ----------------------------------------------------
+// v4.0.71: The seven shades, and files with Prominent (D-064)
 // v4.0.70: The number boxes of the sample Settings window are in the field background (D-063)
 // v4.0.69: The eight shades, and files from before them (D-062)
 // v4.0.68: The sample main window keeps its width (D-060)
@@ -339,6 +340,7 @@ private slots:
     void theColourButtonsShowTheMessageColours();
     void theNumberBoxesOfTheSampleWindowAreInTheFieldBackground();
     void aThemeFileWithoutSuccessGetsTheGreen();
+    void aThemeFileWithTheOlderShadesKeepsItsLook_data();
     void aThemeFileWithTheOlderShadesKeepsItsLook();
     void theViewMenuBringsBackTheSampleWindows();
     void closingTheEditorClosesTheProgram();
@@ -1630,8 +1632,8 @@ void TestUiThemeEditor::theBaseColoursStandInSevenGroups()
     }
     QCOMPARE(names, QStringList({QStringLiteral("Shadow"), QStringLiteral("Secluded"), QStringLiteral("Subdued"),
                                  QStringLiteral("Background"), QStringLiteral("Neutral"), QStringLiteral("Featured"),
-                                 QStringLiteral("Prominent"), QStringLiteral("Highlight")}));
-    QCOMPARE(first->findChildren<QPushButton*>().size(), 8);
+                                 QStringLiteral("Highlight")}));
+    QCOMPARE(first->findChildren<QPushButton*>().size(), 7);
     QGroupBox* gradients = editor.findChildren<QGroupBox*>().at(1);
     QStringList gradientNames;
     QStringList gradientValues;
@@ -4871,12 +4873,12 @@ void TestUiThemeEditor::aFollowColourIsChosenInItsRow()
     QVERIFY(shown == expected);
     QCOMPARE(shown.colour(GroupBackground), shown.base(BaseColour::Neutral));
     QVERIFY(editor.hasUnsavedChanges());
-    // A heading is stepped over.
-    for (int i = 0; i < 4; ++i)
+    // A heading is stepped over: Featured, Highlight, Line soft.
+    for (int i = 0; i < 3; ++i)
         QTest::keyClick(picker(GroupBackground, 0), Qt::Key_Down);
     QCOMPARE(picker(GroupBackground, 0)->currentText(), QStringLiteral("Line soft"));
     // Each choice is one step of Undo.
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < 3; ++i)
         press(editor, Qt::Key_Z, Qt::ControlModifier);
     QVERIFY(editor.colours() == expected);
     QCOMPARE(picker(GroupBackground, 0)->currentText(), QStringLiteral("Neutral"));
@@ -6805,11 +6807,21 @@ void TestUiThemeEditor::aThemeFileWithoutSuccessGetsTheGreen()
     }
 }
 
+void TestUiThemeEditor::aThemeFileWithTheOlderShadesKeepsItsLook_data()
+{
+    QTest::addColumn<QString>("version");
+    QTest::addColumn<QString>("name");
+    QTest::newRow("4.0.68") << QStringLiteral("4.0.68") << QStringLiteral("links-and-own-colours.json");
+    QTest::newRow("4.0.70") << QStringLiteral("4.0.70") << QStringLiteral("links-and-own-colours.json");
+    QTest::newRow("4.0.70, no row") << QStringLiteral("4.0.70") << QStringLiteral("no-row-follows-prominent.json");
+}
+
 void TestUiThemeEditor::aThemeFileWithTheOlderShadesKeepsItsLook()
 {
-    // Saved by 4.0.68, with HSV numbers that do not follow from the RGB colours (D-062).
-    const QString folder = QFINDTESTDATA("../tests/ui-themes-4.0.68");
-    const QString name = QStringLiteral("links-and-own-colours.json");
+    // Saved by an older version, with HSV numbers that do not follow from the RGB colours (D-062, D-064).
+    QFETCH(QString, version);
+    QFETCH(QString, name);
+    const QString folder = QFINDTESTDATA("../tests/ui-themes-" + version);
     const QString path = folder + QLatin1Char('/') + name;
     const auto objectOf = [](const QString& file) {
         QFile open(file);
@@ -6819,9 +6831,12 @@ void TestUiThemeEditor::aThemeFileWithTheOlderShadesKeepsItsLook()
     const QJsonObject before = themeIn(path);
     const QJsonObject numbers = before.value(QStringLiteral("hsv")).toObject();
     const QJsonObject numbersOfBases = numbers.value(QStringLiteral("base")).toObject();
-    const QHash<QString, QString> moved{{QStringLiteral("subdued"), QStringLiteral("secluded")},
-                                        {QStringLiteral("neutral"), QStringLiteral("background")},
-                                        {QStringLiteral("present"), QStringLiteral("neutral")}};
+    QHash<QString, QString> moved;
+    if (version == QStringLiteral("4.0.68"))
+        moved = {{QStringLiteral("subdued"), QStringLiteral("secluded")},
+                 {QStringLiteral("neutral"), QStringLiteral("background")},
+                 {QStringLiteral("present"), QStringLiteral("neutral")}};
+    const QStringList gone{QStringLiteral("emphasized"), QStringLiteral("prominent")};
     QString problem;
     for (const ColourSpace space : {ColourSpace::Hsv, ColourSpace::Rgb}) {
         ColourEditorWindow editor(true);
@@ -6841,12 +6856,16 @@ void TestUiThemeEditor::aThemeFileWithTheOlderShadesKeepsItsLook()
         QCOMPARE(savedBases.size(), chrono::baseColourCount);
         QCOMPARE(savedBases.keys(), after.value(QStringLiteral("base")).toObject().keys());
         for (auto number = numbersOfBases.begin(); number != numbersOfBases.end(); ++number) {
-            if (number.key() != QLatin1String("emphasized"))
+            if (!gone.contains(number.key()))
                 QCOMPARE(savedBases.value(moved.value(number.key(), number.key())), number.value());
         }
-        // What followed Emphasized has its numbers; the other own colours are as they were.
+        // What followed Emphasized or Prominent has its numbers; the other own colours are as they were.
         QJsonObject own = numbers.value(QStringLiteral("own")).toObject();
-        own.insert(QStringLiteral("window_background"), numbersOfBases.value(QStringLiteral("emphasized")));
+        const QJsonObject follow = before.value(QStringLiteral("follow")).toObject();
+        for (auto link = follow.begin(); link != follow.end(); ++link) {
+            if (gone.contains(link.value().toString()) && !own.contains(link.key()))
+                own.insert(link.key(), numbersOfBases.value(link.value().toString()));
+        }
         QCOMPARE(after.value(QStringLiteral("hsv")).toObject().value(QStringLiteral("own")).toObject(), own);
         ColourEditorWindow again(true);
         QVERIFY2(again.load(saved, &problem, space), qPrintable(problem));

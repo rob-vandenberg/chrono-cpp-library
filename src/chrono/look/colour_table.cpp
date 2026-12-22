@@ -22,9 +22,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 4.0.69
+// colour_table.cpp 4.0.71
 
 // --- Version history ----------------------------------------------------
+// v4.0.71: Seven shades, without Prominent (D-064); a palette for text boxes of several lines (D-065)
 // v4.0.69: The shades Secluded, Subdued, Background and Neutral; no Emphasized (D-062)
 // v4.0.67: The base colour Success (D-059)
 // v4.0.62: Nine colours of an Icon button in place of the circle's background and border (D-054)
@@ -67,7 +68,6 @@ constexpr std::array<const char*, baseColourCount> baseKeys{
     "background",
     "neutral",
     "featured",
-    "prominent",
     "highlight",
     "gradient_top",
     "gradient_bottom",
@@ -255,8 +255,8 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::Secluded,
     BaseColour::Line,
     BaseColour::Line,
-    BaseColour::Prominent,
-    BaseColour::Prominent,
+    BaseColour::Featured,
+    BaseColour::Featured,
     BaseColour::Highlight,
     BaseColour::Text,
     BaseColour::GradientTop,
@@ -550,6 +550,13 @@ QPalette ColourTable::listPalette() const
     lists.setColor(QPalette::Active, QPalette::Text, colour(ColourRole::ListText));
     lists.setColor(QPalette::Inactive, QPalette::Text, colour(ColourRole::ListText));
     return lists;
+}
+
+QPalette ColourTable::textBoxPalette() const
+{
+    QPalette texts = palette();
+    texts.setColor(QPalette::Base, colour(ColourRole::FieldBackground));
+    return texts;
 }
 
 QPalette ColourTable::menuPalette() const

@@ -29,11 +29,13 @@
 #include <QSet>
 
 #include <algorithm>
+#include <array>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.cpp 4.0.69
+// ui_theme_file.cpp 4.0.71
 
 // --- Version history ----------------------------------------------------
+// v4.0.71: Prominent is gone: what followed it keeps its colour as its own, as with Emphasized (D-064)
 // v4.0.69: Files from before 4.0.69 keep their look with the new shades (D-062)
 // v4.0.62: A file from before the Icon button keeps its look (D-054)
 // v4.0.53: saveUiTheme: parts a program adds for itself (D-046)
@@ -153,7 +155,6 @@ void completeOlderBases(const QSet<BaseColour>& named, ColourTable& table)
 {
     const std::pair<BaseColour, BaseColour> sources[] = {
         {BaseColour::Featured, BaseColour::Neutral},
-        {BaseColour::Prominent, BaseColour::Neutral},
         {BaseColour::Highlight, BaseColour::Neutral},
         {BaseColour::GradientPressedTop, BaseColour::Accent},
         {BaseColour::GradientPressedBottom, BaseColour::Accent},
@@ -233,28 +234,41 @@ bool areOneGradient(BaseColour top, BaseColour bottom)
         || (top == BaseColour::GradientDisabledTop && bottom == BaseColour::GradientDisabledBottom);
 }
 
-// The shades of a file from before 4.0.69: whether it names Emphasized, the colour it had, and the roles that followed it.
-struct OlderShades {
+// A shade of an older file that is gone: whether the file names it, the colour it had, and the roles that followed it.
+struct GoneShade {
+    QString name;
     bool isNamed = false;
-    QColor emphasized;
-    QSet<ColourRole> followedEmphasized{ColourRole::SelectedFill};
+    QColor colour;
+    QSet<ColourRole> followers;
 };
 
-// The standard link of such a file, whose Emphasized is Prominent now.
+// The shades that are gone, with the roles whose standard link they were. Before 4.0.69 the selected fill followed Emphasized (D-062),
+// after it Prominent, which is gone since 4.0.71 (D-064). Without a colour in the file each was as Featured in the built-in themes.
+std::array<GoneShade, 2> goneShades(bool isFrom4068, const QColor& featured)
+{
+    const QSet<ColourRole> selected{ColourRole::SelectedFill};
+    const QSet<ColourRole> group{ColourRole::GroupRowBackground};
+    return {GoneShade{QLatin1String(emphasizedName), false, featured, isFrom4068 ? selected : QSet<ColourRole>()},
+            GoneShade{QLatin1String(prominentName), false, featured, isFrom4068 ? group : group + selected}};
+}
+
+// Such a file keeps its look: what followed a shade that is gone gets that colour as its own. A file that names none and shows no
+// difference is left alone.
+void completeGoneShades(const std::array<GoneShade, 2>& shades, ColourTable& table)
+{
+    const QColor featured = table.base(BaseColour::Featured);
+    for (const GoneShade& shade : shades) {
+        for (const ColourRole role : shade.followers) {
+            if (!table.ownColour(role).isValid() && (shade.isNamed || shade.colour != featured))
+                table.setColour(role, shade.colour);
+        }
+    }
+}
+
+// The standard link of a file from before 4.0.69.
 BaseColour olderBaseOf(ColourRole role)
 {
     return baseOf(role) == BaseColour::Subdued ? BaseColour::Secluded : baseOf(role);
-}
-
-// Such a file keeps its look (D-062): what followed Emphasized gets that colour as its own.
-void completeOlderShades(const OlderShades& older, ColourTable& table)
-{
-    table.setBase(BaseColour::Subdued, subduedOfOlderFile(table));
-    const QColor emphasized = older.emphasized.isValid() ? older.emphasized : table.base(BaseColour::Prominent);
-    for (const ColourRole role : older.followedEmphasized) {
-        if (!table.ownColour(role).isValid() && (older.isNamed || emphasized != table.base(BaseColour::Prominent)))
-            table.setColour(role, emphasized);
-    }
 }
 
 // Whether the entries are those of a file from before 4.0.69.
@@ -279,9 +293,14 @@ bool applyEntries(const QString& path, const QList<UiThemeEntry>& entries, Colou
         return false;
     };
     const bool hasOlder = haveOlderShades(entries);
-    OlderShades older;
-    // A file that does not name Emphasized had the built-in one, which was the same as Prominent.
-    older.emphasized = table.base(BaseColour::Prominent);
+    std::array<GoneShade, 2> gone = goneShades(hasOlder, table.base(BaseColour::Featured));
+    const auto goneNamed = [&gone, hasOlder](const QString& name) -> GoneShade* {
+        for (GoneShade& shade : gone) {
+            if (shade.name == name && (hasOlder || name != QLatin1String(emphasizedName)))
+                return &shade;
+        }
+        return nullptr;
+    };
     const auto baseNamed = [hasOlder](const QString& name) { return hasOlder ? baseColourOfOlderFile(name) : baseColourFromKey(name); };
     // The file says which roles have an own colour: none but the ones it names. A link it leaves out is the standard one.
     for (int i = 0; i < colourRoleCount; ++i) {
@@ -319,9 +338,9 @@ bool applyEntries(const QString& path, const QList<UiThemeEntry>& entries, Colou
                 table.setBase(*base, *colour);
                 namedBases.insert(*base);
                 isOlder = isOlder && !isNewIn4(name);
-            } else if (hasOlder && name == QLatin1String(emphasizedName)) {
-                older.emphasized = *colour;
-                older.isNamed = true;
+            } else if (GoneShade* shade = goneNamed(name)) {
+                shade->colour = *colour;
+                shade->isNamed = true;
                 isOlder = false;
             }
         } else if (kind == QLatin1String("role")) {
@@ -350,8 +369,8 @@ bool applyEntries(const QString& path, const QList<UiThemeEntry>& entries, Colou
             }
         } else if (kind == QLatin1String("follow")) {
             hasLinks = true;
-            const bool isEmphasized = hasOlder && entry.value == QLatin1String(emphasizedName);
-            const std::optional<BaseColour> base = isEmphasized ? BaseColour::Prominent : baseNamed(entry.value);
+            GoneShade* const goneShade = goneNamed(entry.value);
+            const std::optional<BaseColour> base = goneShade != nullptr ? BaseColour::Featured : baseNamed(entry.value);
             if (!base)
                 return wrong(entry);
             for (const ColourRole role : rolesNamed(name)) {
@@ -359,11 +378,12 @@ bool applyEntries(const QString& path, const QList<UiThemeEntry>& entries, Colou
                     return wrong(entry);
                 table.setFollowed(role, *base);
                 links.insert(role, entry);
-                older.isNamed = older.isNamed || isEmphasized;
-                if (isEmphasized)
-                    older.followedEmphasized.insert(role);
-                else
-                    older.followedEmphasized.remove(role);
+                for (GoneShade& shade : gone)
+                    shade.followers.remove(role);
+                if (goneShade != nullptr) {
+                    goneShade->followers.insert(role);
+                    goneShade->isNamed = true;
+                }
             }
         } else if (kind == QLatin1String("group")) {
             const qsizetype slash = name.indexOf(QLatin1Char('/'));
@@ -383,7 +403,8 @@ bool applyEntries(const QString& path, const QList<UiThemeEntry>& entries, Colou
     }
     if (isOlder) {
         completeOlderBases(namedBases, table);
-        older.emphasized = table.base(BaseColour::Prominent);
+        for (GoneShade& shade : gone)
+            shade.colour = table.base(BaseColour::Featured);
     }
     for (const auto& [role, colour] : roleColours) {
         if (!table.ownColour(role).isValid() && colour != table.base(table.followed(role)))
@@ -394,7 +415,9 @@ bool applyEntries(const QString& path, const QList<UiThemeEntry>& entries, Colou
     if (!hasLinks)
         completeRolesThatFollowedRoles(table);
     if (hasOlder)
-        completeOlderShades(older, table);
+        table.setBase(BaseColour::Subdued, subduedOfOlderFile(table));
+    if (hasOlder || std::any_of(gone.begin(), gone.end(), [](const GoneShade& shade) { return shade.isNamed; }))
+        completeGoneShades(gone, table);
     if (!hasIconButton) {
         for (const ColourRole role : rolesThatShowedTheWindow) {
             table.setFollowed(role, table.followed(ColourRole::WindowBackground));

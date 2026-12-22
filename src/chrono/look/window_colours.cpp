@@ -23,14 +23,17 @@
 #include <QApplication>
 #include <QChildEvent>
 #include <QMenu>
+#include <QPlainTextEdit>
 #include <QPointer>
 #include <QStyleFactory>
+#include <QTextEdit>
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// window_colours.cpp 3.1.44
+// window_colours.cpp 4.0.71
 
 // --- Version history ----------------------------------------------------
+// v4.0.71: A text box of several lines has the background of fields (D-065)
 // v3.1.44: A list, a tree or a table has the text colour of lists, ListText (D-033)
 // v3.0.12: New: per-window colours, a window keeps a colour table of its own (decision 272)
 
@@ -90,6 +93,8 @@ private:
             widget->setPalette(colours.menuPalette());
         else if (qobject_cast<QAbstractItemView*>(widget) != nullptr)
             widget->setPalette(colours.listPalette());
+        else if (qobject_cast<QTextEdit*>(widget) != nullptr || qobject_cast<QPlainTextEdit*>(widget) != nullptr)
+            widget->setPalette(colours.textBoxPalette());
         widget->installEventFilter(this);
         for (QObject* child : widget->children()) {
             if (auto* childWidget = qobject_cast<QWidget*>(child))

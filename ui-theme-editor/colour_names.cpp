@@ -21,9 +21,10 @@
 #include "role_layout.h"
 
 // --- Version ------------------------------------------------------------
-// colour_names.cpp 4.0.69
+// colour_names.cpp 4.0.71
 
 // --- Version history ----------------------------------------------------
+// v4.0.71: No Prominent (D-064)
 // v4.0.69: The eight shades of D-062
 // v4.0.67: The base colour Success, between Question and Warning (D-059)
 // v4.0.62: The Icon button in place of the round button (D-054)
@@ -245,7 +246,6 @@ QString baseColourName(BaseColour base)
     case BaseColour::Background: return QStringLiteral("Background");
     case BaseColour::Neutral: return QStringLiteral("Neutral");
     case BaseColour::Featured: return QStringLiteral("Featured");
-    case BaseColour::Prominent: return QStringLiteral("Prominent");
     case BaseColour::Highlight: return QStringLiteral("Highlight");
     case BaseColour::GradientTop: return QStringLiteral("Gradient top");
     case BaseColour::GradientBottom: return QStringLiteral("Gradient bottom");
@@ -276,7 +276,7 @@ QList<BaseGroup> baseGroups()
     return {
         {QStringLiteral("Shades"),
          {BaseColour::Shadow, BaseColour::Secluded, BaseColour::Subdued, BaseColour::Background, BaseColour::Neutral,
-          BaseColour::Featured, BaseColour::Prominent, BaseColour::Highlight}},
+          BaseColour::Featured, BaseColour::Highlight}},
         {QStringLiteral("Gradients"),
          {BaseColour::GradientTop, BaseColour::GradientPressedTop, BaseColour::GradientDisabledTop}},
         {QStringLiteral("Lines"), {BaseColour::LineSoft, BaseColour::Line, BaseColour::LineStrong}},

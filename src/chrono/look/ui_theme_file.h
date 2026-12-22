@@ -26,9 +26,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.h 4.0.69
+// ui_theme_file.h 4.0.71
 
 // --- Version history ----------------------------------------------------
+// v4.0.71: Prominent is a shade of older files only (D-064)
 // v4.0.69: Files from before 4.0.69: the older names of the shades (D-062)
 // v4.0.62: The names of an Icon button, and what a file from before them gives to it (D-054)
 // v4.0.53: saveUiTheme: parts a program adds for itself (D-046)
@@ -72,8 +73,10 @@ QList<ColourRole> rolesNamed(const QString& name);
 bool hasOlderShades(const QStringList& names);
 
 // The base colour a name of such a file is now: "subdued" is Secluded, "neutral" Background and "present" Neutral; so are the names from
-// before 4.0.51. Nothing for "emphasized", which has no place any more, and for an unknown name.
+// before 4.0.51. Nothing for "emphasized" and "prominent", which have no place any more, and for an unknown name.
 inline constexpr const char* emphasizedName = "emphasized";
+// The shade that is gone since 4.0.71 (D-064). What followed it, or Emphasized, has its colour as its own and follows Featured.
+inline constexpr const char* prominentName = "prominent";
 std::optional<BaseColour> baseColourOfOlderFile(const QString& name);
 
 // The new shade Subdued in such a file: the middle between its Secluded and its Background.

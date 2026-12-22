@@ -27,9 +27,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_file.cpp 4.0.69
+// test_ui_theme_file.cpp 4.0.71
 
 // --- Version history ----------------------------------------------------
+// v4.0.71: A file with Prominent keeps its look (D-064)
 // v4.0.69: Files of 4.0.68 keep their look; the eight shades (D-062)
 // v4.0.62: The nine colours of the Icon button, and files from before them (D-054)
 // v4.0.53: Parts a program adds for itself (D-046)
@@ -168,6 +169,9 @@ private slots:
     void anOlderFileLooksTheSame_data();
     void aFileOf4068KeepsItsLookAndItsLinks_data();
     void aFileOf4068KeepsItsLookAndItsLinks();
+    void aFileOf4070KeepsItsLookWithoutProminent_data();
+    void aFileOf4070KeepsItsLookWithoutProminent();
+    void aRowWithoutALinkFollowedProminent();
     void aNewFileKnowsNoOlderShades();
     void anOlderFileLooksTheSame();
     void anIconButtonOfAnOlderFileLooksTheSame();
@@ -688,7 +692,9 @@ void TestUiThemeFile::aFileOf4068KeepsItsLookAndItsLinks()
     const QHash<QString, QString> moved{{QStringLiteral("subdued"), QStringLiteral("secluded")},
                                         {QStringLiteral("neutral"), QStringLiteral("background")},
                                         {QStringLiteral("present"), QStringLiteral("neutral")},
-                                        {QStringLiteral("emphasized"), QStringLiteral("prominent")}};
+                                        {QStringLiteral("emphasized"), QStringLiteral("featured")},
+                                        {QStringLiteral("prominent"), QStringLiteral("featured")}};
+    const QStringList gone{QStringLiteral("emphasized"), QStringLiteral("prominent")};
     const QJsonObject theme = savedTheme(path);
     const QJsonObject follow = theme.value(QStringLiteral("follow")).toObject();
     const QJsonObject own = theme.value(QStringLiteral("own")).toObject();
@@ -699,11 +705,11 @@ void TestUiThemeFile::aFileOf4068KeepsItsLookAndItsLinks()
         QVERIFY2(uiThemeColourText(loaded->colour(role)) == look.value(key).toString(), qPrintable(key));
         const QString link = follow.value(key).toString();
         QCOMPARE(baseColourKey(loaded->followed(role)), moved.value(link, link));
-        // An own colour where it had one, and where it followed Emphasized.
-        QCOMPARE(loaded->ownColour(role).isValid(), own.contains(key) || link == QLatin1String("emphasized"));
+        // An own colour where it had one, and where it followed Emphasized or Prominent.
+        QCOMPARE(loaded->ownColour(role).isValid(), own.contains(key) || gone.contains(link));
     }
     for (auto base = bases.begin(); base != bases.end(); ++base) {
-        if (base.key() != QLatin1String("emphasized"))
+        if (!gone.contains(base.key()))
             QCOMPARE(uiThemeColourText(loaded->base(*chrono::baseColourFromKey(moved.value(base.key(), base.key())))), base.value().toString());
     }
     const QColor secluded = loaded->base(BaseColour::Secluded), subdued = loaded->base(BaseColour::Subdued), background = loaded->base(BaseColour::Background);
@@ -716,10 +722,80 @@ void TestUiThemeFile::aFileOf4068KeepsItsLookAndItsLinks()
     QVERIFY2(saveUiTheme(saved, *loaded, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
     const QStringList names = savedTheme(saved).value(QStringLiteral("base")).toObject().keys();
     QCOMPARE(names.size(), baseColourCount);
-    QVERIFY(names.contains(QStringLiteral("secluded")) && !names.contains(QStringLiteral("present")) && !names.contains(QStringLiteral("emphasized")));
+    QVERIFY(names.contains(QStringLiteral("secluded")) && !names.contains(QStringLiteral("present")) && !names.contains(QStringLiteral("emphasized"))
+            && !names.contains(QStringLiteral("prominent")));
     const std::optional<ColourTable> again = loadUiTheme(saved, &problem);
     QVERIFY2(again.has_value(), qPrintable(problem));
     QVERIFY(sameTable(*again, *loaded));
+}
+
+void TestUiThemeFile::aFileOf4070KeepsItsLookWithoutProminent_data()
+{
+    QTest::addColumn<QString>("name");
+    for (const char* name : {"dark.json", "light.json", "links-and-own-colours.json", "no-row-follows-prominent.json"})
+        QTest::newRow(name) << QString::fromLatin1(name);
+}
+
+void TestUiThemeFile::aFileOf4070KeepsItsLookWithoutProminent()
+{
+    // Files 4.0.70 saved, and the colour every role had in it (looks.json) (D-064).
+    QFETCH(QString, name);
+    const QString prominent = QStringLiteral("prominent");
+    const QString folder = QFINDTESTDATA("ui-themes-4.0.70");
+    const QString path = folder + QLatin1Char('/') + name;
+    const QByteArray before = read(path);
+    const QJsonObject look = QJsonDocument::fromJson(read(folder + QStringLiteral("/looks.json"))).object().value(name).toObject();
+    QCOMPARE(look.size(), colourRoleCount);
+    QString problem;
+    const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
+    QVERIFY2(loaded.has_value(), qPrintable(problem));
+    const QJsonObject theme = savedTheme(path);
+    const QJsonObject follow = theme.value(QStringLiteral("follow")).toObject();
+    const QJsonObject own = theme.value(QStringLiteral("own")).toObject();
+    const QJsonObject bases = theme.value(QStringLiteral("base")).toObject();
+    QVERIFY(bases.contains(prominent));
+    for (int i = 0; i < colourRoleCount; ++i) {
+        const auto role = static_cast<ColourRole>(i);
+        const QString key = colourRoleKey(role);
+        QVERIFY2(uiThemeColourText(loaded->colour(role)) == look.value(key).toString(), qPrintable(key));
+        const QString link = follow.value(key).toString();
+        QCOMPARE(baseColourKey(loaded->followed(role)), link == prominent ? QStringLiteral("featured") : link);
+        QCOMPARE(loaded->ownColour(role).isValid(), own.contains(key) || link == prominent);
+        // The built-in themes look as they did.
+        if (name == QLatin1String("dark.json") || name == QLatin1String("light.json"))
+            QCOMPARE(uiThemeColourText((loaded->isDark() ? ColourTable::dark() : ColourTable::light()).colour(role)), look.value(key).toString());
+    }
+    for (auto base = bases.begin(); base != bases.end(); ++base) {
+        if (base.key() != prominent)
+            QCOMPARE(uiThemeColourText(loaded->base(*chrono::baseColourFromKey(base.key()))), base.value().toString());
+    }
+    // Opening changes nothing in the file. Saved, it has the new form and reads back the same.
+    QCOMPARE(read(path), before);
+    const QString saved = m_folder.filePath(QStringLiteral("saved-4070-") + name);
+    QVERIFY2(saveUiTheme(saved, *loaded, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
+    QVERIFY(!read(saved).contains("prominent"));
+    const std::optional<ColourTable> again = loadUiTheme(saved, &problem);
+    QVERIFY2(again.has_value(), qPrintable(problem));
+    QVERIFY(sameTable(*again, *loaded));
+}
+
+void TestUiThemeFile::aRowWithoutALinkFollowedProminent()
+{
+    // A file that names Prominent and leaves out the link of its two rows: they followed it. Without Prominent they follow Featured.
+    const QString path = m_folder.filePath(QStringLiteral("no-links.json"));
+    QString problem;
+    for (const bool named : {true, false}) {
+        write(path, QByteArray(R"({"ui-theme": {"theme": "dark", "base": {"secluded": "#070809", "featured": "#010203")")
+                        + (named ? R"(, "prominent": "#040506")" : "") + "}}}");
+        const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
+        QVERIFY2(loaded.has_value(), qPrintable(problem));
+        for (const ColourRole role : {ColourRole::SelectedFill, ColourRole::GroupRowBackground}) {
+            QCOMPARE(loaded->followed(role), BaseColour::Featured);
+            QCOMPARE(loaded->ownColour(role).isValid(), named);
+            QCOMPARE(loaded->colour(role), named ? QColor(4, 5, 6) : QColor(1, 2, 3));
+        }
+        QVERIFY(!loaded->ownColour(ColourRole::SelectedTab).isValid());
+    }
 }
 
 void TestUiThemeFile::aNewFileKnowsNoOlderShades()

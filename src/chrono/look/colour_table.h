@@ -28,9 +28,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// colour_table.h 4.0.69
+// colour_table.h 4.0.71
 
 // --- Version history ----------------------------------------------------
+// v4.0.71: Seven shades, without Prominent (D-064); a palette for text boxes of several lines (D-065)
 // v4.0.69: The shades Secluded, Subdued, Background and Neutral, in place of Subdued, Neutral and Present; no Emphasized (D-062)
 // v4.0.67: The base colour Success (D-059)
 // v4.0.62: Nine colours of an Icon button in place of the circle's background and border (D-054)
@@ -72,7 +73,6 @@ enum class BaseColour {
     Background,
     Neutral,
     Featured,
-    Prominent,
     Highlight,
     // The gradients, only for what has a gradient: buttons and column headers
     GradientTop,
@@ -298,6 +298,8 @@ public:
     QPalette menuPalette() const;
     // The palette of a list, a tree or a table: the window's, with the text of lists (D-033).
     QPalette listPalette() const;
+    // The palette of a text box of several lines: the window's, with the background of fields (D-065).
+    QPalette textBoxPalette() const;
 
     bool operator==(const ColourTable& other) const = default;
 
