@@ -24,13 +24,15 @@
 #include <QImage>
 #include <QPainter>
 #include <QPainterPath>
+#include <QRawFont>
 
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_icon_button.cpp 4.0.62
+// c_icon_button.cpp 4.0.64
 
 // --- Version history ----------------------------------------------------
+// v4.0.64: A plain symbol comes from the Noto Sans of the library, its centre of gravity in the middle (D-056)
 // v4.0.62: Initial release: the UI Theme Editor's round button with nine colours, showing an icon or a symbol (D-054)
 
 using chrono::ColourRole;
@@ -48,7 +50,46 @@ struct Symbol
     QPainterPath shape;
     // The room a coloured symbol takes, the same for every symbol of its font.
     QRectF room;
+    // What stands in the middle of the button, from left to right: for a symbol of our own font its centre of gravity.
+    qreal middle = 0;
 };
+
+// The centre of gravity of a shape, from left to right: a triangle that points right has its tip further from it than its side.
+qreal gravityOf(const QPainterPath& shape)
+{
+    qreal area = 0;
+    qreal moment = 0;
+    for (const QPolygonF& outline : shape.toSubpathPolygons()) {
+        for (qsizetype i = 0; i < outline.size(); ++i) {
+            const QPointF& one = outline.at(i);
+            const QPointF& next = outline.at((i + 1) % outline.size());
+            const qreal cross = one.x() * next.y() - next.x() * one.y();
+            area += cross;
+            moment += (one.x() + next.x()) * cross;
+        }
+    }
+    return qFuzzyIsNull(area) ? shape.boundingRect().center().x() : moment / (3 * area);
+}
+
+// The symbol from the Noto Sans in the library itself, whatever fonts the computer has; nothing when that font does not have it,
+// or when the text asks for the coloured form with U+FE0F (D-056).
+QPainterPath fromOurFont(const QString& symbol)
+{
+    if (symbol.contains(QChar(0xFE0F)))
+        return {};
+    static const QRawFont font(QStringLiteral(":/fonts/NotoSans-Bold.ttf"), measuredAt, QFont::PreferNoHinting);
+    const QList<quint32> glyphs = font.isValid() ? font.glyphIndexesForString(symbol) : QList<quint32>();
+    if (glyphs.isEmpty() || glyphs.contains(0))
+        return {};
+    const QList<QPointF> widths = font.advancesForGlyphIndexes(glyphs);
+    QPainterPath shape;
+    QPointF place;
+    for (qsizetype i = 0; i < glyphs.size(); ++i) {
+        shape.addPath(font.pathForGlyph(glyphs.at(i)).translated(place));
+        place += widths.at(i);
+    }
+    return shape;
+}
 
 // Whether the font draws `symbol` in colours of its own: drawn with a pen of one colour, it shows another one.
 bool isColoured(const QString& symbol, const QFont& font)
@@ -82,10 +123,15 @@ Symbol measured(const QString& symbol, QFont font)
     font.setWeight(QFont::Normal);
     font.setPixelSize(measuredAt);
     Symbol result;
-    if (isColoured(symbol, font))
+    result.shape = fromOurFont(symbol);
+    if (!result.shape.isEmpty()) {
+        result.middle = gravityOf(result.shape);
+    } else if (isColoured(symbol, font)) {
         result.room = QFontMetricsF(font).tightBoundingRect(symbol);
-    else
+    } else {
         result.shape.addText(QPointF(0, 0), font, symbol);
+        result.middle = result.shape.boundingRect().center().x();
+    }
     return *known.insert(key, result);
 }
 
@@ -134,7 +180,7 @@ void drawSymbol(QPainter& painter, const QRectF& place, const QString& text, con
         const qreal scale = symbolShare * std::min(place.width() / drawn.width(), place.height() / drawn.height());
         painter.translate(place.center());
         painter.scale(scale, scale);
-        painter.translate(-drawn.center());
+        painter.translate(-(areAlike ? (symbol.middle + second.middle) / 2 : symbol.middle), -drawn.center().y());
         painter.fillPath(symbol.shape, colour);
     } else {
         // The room is a little larger than the symbol in it, so it fills the whole square.

@@ -26,9 +26,10 @@
 #include <QToolButton>
 
 // --- Version ------------------------------------------------------------
-// more_button.cpp 4.0.62
+// more_button.cpp 4.0.64
 
 // --- Version history ----------------------------------------------------
+// v4.0.64: The three dots of Noto Sans (D-056)
 // v4.0.62: An Icon button with three vertical dots (D-054)
 // v4.0.61: The items that do nothing leave their menu open (D-053)
 // v3.1.26: A round button, in the circle colours of the (i)
@@ -38,7 +39,7 @@ QToolButton* makeMoreButton(QWidget* parent)
 {
     auto* more = new CIconButton(parent);
     more->setObjectName(QStringLiteral("more"));
-    more->setSymbol(QStringLiteral("\u22EE"));
+    more->setSymbol(QStringLiteral("\u205D"));
     more->setToolTip(QStringLiteral("More"));
     more->setPopupMode(QToolButton::InstantPopup);
     auto* menu = new QMenu(more);

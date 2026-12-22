@@ -4,9 +4,9 @@
 in its middle:
 
 ```cpp
-auto* star = new CIconButton(parent);
-star->setSymbol(QStringLiteral("\u2605"));                                  // a symbol
-star->setCheckable(true);
+auto* play = new CIconButton(parent);
+play->setSymbol(QStringLiteral("\u2023"));                                  // a symbol, of Noto Sans
+play->setCheckable(true);
 
 auto* lock = new CIconButton(parent);
 lock->setSymbols(QStringLiteral("\U0001F513"), QStringLiteral("\U0001F512"));  // one for off, one for on
@@ -34,4 +34,9 @@ in the disabled text colour.
 3. A symbol stands in the middle by what is really drawn of it, at every UI scaling; the two symbols of `setSymbols` have one
    size and one place.
 4. The size is that of `iconSize()`; a program sets it with `chrono::scaledSize`.
-5. A computer without a font that has the symbol shows an empty box.
+5. **The rule** (D-056): a symbol the library colours comes from Noto Sans, the font in the library. It is drawn from the library's
+   own file, in bold, so it is the same on every computer and with every font of the program. A coloured symbol is the program's
+   own choice and depends on the computer: without a font that has it, there is an empty box. A plain symbol
+   that Noto Sans does not have depends on the computer too; do not use one.
+6. A symbol of Noto Sans stands with its centre of gravity in the middle, from left to right: a triangle that points right looks
+   centred, as on a Play button.

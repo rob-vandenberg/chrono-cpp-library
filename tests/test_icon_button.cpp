@@ -24,22 +24,25 @@
 #include <QApplication>
 #include <QFontDatabase>
 #include <QPainter>
+#include <QRawFont>
 #include <QtTest>
 
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_icon_button.cpp 4.0.62
+// test_icon_button.cpp 4.0.64
 
 // --- Version history ----------------------------------------------------
+// v4.0.64: Play and the three dots, from the fonts of the library alone (D-056)
 // v4.0.62: Initial release: the colours of every state, plain and coloured symbols, and where they are drawn (D-054)
 
 using namespace chrono;
 
 namespace {
 
-const QString star = QStringLiteral("\u2605");
-const QString dots = QStringLiteral("\u22EE");
+// Both are in Noto Sans, the font of the library.
+const QString play = QStringLiteral("\u2023");
+const QString dots = QStringLiteral("\u205D");
 const QString closedLock = QStringLiteral("\U0001F512");
 const QString openLock = QStringLiteral("\U0001F513");
 
@@ -99,6 +102,10 @@ private slots:
     void aSymbolIsInTheMiddle_data();
     void aSymbolIsInTheMiddle();
     void theTwoPadlocksDoNotJump();
+    void ourSymbolsAreInOurFonts();
+    void ourSymbolsAreDrawnFromOurFont_data();
+    void ourSymbolsAreDrawnFromOurFont();
+    void aColouredFormIsAskedFor();
 
 private:
     // The button's picture; its colours are looked up in it.
@@ -122,7 +129,7 @@ void TestIconButton::init()
     m_button = new CIconButton(m_window.get());
     m_button->setGeometry(50, 50, 44, 44);
     m_button->setIconSize(QSize(32, 32));
-    m_button->setSymbol(star);
+    m_button->setSymbol(play);
     m_button->setFocusPolicy(Qt::TabFocus);
     m_window->show();
     m_window->setAttribute(Qt::WA_KeyboardFocusChange, false);
@@ -230,7 +237,7 @@ void TestIconButton::aSymbolIsInTheMiddle_data()
     QTest::addColumn<QString>("symbol");
     QTest::addColumn<int>("percent");
     for (const int percent : {100, 115, 150, 200}) {
-        QTest::addRow("star %d", percent) << star << percent;
+        QTest::addRow("play %d", percent) << play << percent;
         QTest::addRow("dots %d", percent) << dots << percent;
         QTest::addRow("closed lock %d", percent) << closedLock << percent;
         QTest::addRow("open lock %d", percent) << openLock << percent;
@@ -246,16 +253,18 @@ void TestIconButton::aSymbolIsInTheMiddle()
     QFETCH(QString, symbol);
     QFETCH(int, percent);
     const int icon = qRound(16 * percent / 100.0);
-    const int side = icon + 8;
+    // Twice as large, so that the square of the icon lies wholly on the round background.
+    const int side = 2 * icon;
     m_button->setIconSize(QSize(icon, icon));
     m_button->resize(side, side);
     m_button->setSymbol(symbol);
-    const QRect square(4, 4, icon, icon);
+    const QRect square(icon / 2, icon / 2, icon, icon);
     const QRect drawn = drawnIn(m_button->grab().toImage(), square, normalBackground);
     // As large as the round icons beside it: nearly the whole height, or for a wide one the width.
     QVERIFY2(std::max(drawn.width(), drawn.height()) >= icon * 0.75, qPrintable(QStringLiteral("%1 x %2").arg(drawn.width()).arg(drawn.height())));
     const QPointF off = QRectF(drawn).center() - QRectF(square).center();
-    QVERIFY2(qAbs(off.x()) <= 0.5 + icon * 0.03 && qAbs(off.y()) <= 0.5 + icon * 0.03, qPrintable(QStringLiteral("%1, %2").arg(off.x()).arg(off.y())));
+    // Play stands by its centre of gravity (ourSymbolsAreDrawnFromOurFont).
+    QVERIFY2((symbol == play || qAbs(off.x()) <= 0.5 + icon * 0.03) && qAbs(off.y()) <= 0.5 + icon * 0.03, qPrintable(QStringLiteral("%1, %2").arg(off.x()).arg(off.y())));
 }
 
 void TestIconButton::theTwoPadlocksDoNotJump()
@@ -270,6 +279,77 @@ void TestIconButton::theTwoPadlocksDoNotJump()
     // The body stands on the same line, and is as large.
     QVERIFY(qAbs(off.bottom() - on.bottom()) <= 1);
     QVERIFY(qAbs(off.height() - on.height()) <= 2);
+}
+
+void TestIconButton::ourSymbolsAreInOurFonts()
+{
+    for (const char* file : {":/fonts/NotoSans-Regular.ttf", ":/fonts/NotoSans-Bold.ttf"}) {
+        const QRawFont font(QLatin1String(file), 100);
+        QVERIFY(font.isValid());
+        for (const QString& symbol : {play, dots})
+            QVERIFY2(!font.glyphIndexesForString(symbol).contains(0), file);
+    }
+}
+
+void TestIconButton::ourSymbolsAreDrawnFromOurFont_data()
+{
+    QTest::addColumn<int>("percent");
+    for (const int percent : {100, 115, 150, 200})
+        QTest::addRow("%d", percent) << percent;
+}
+
+void TestIconButton::ourSymbolsAreDrawnFromOurFont()
+{
+    // Runs twice: with the fonts of the computer, and with those of the library alone (tests/CMakeLists.txt).
+    QFETCH(int, percent);
+    if (qEnvironmentVariableIsSet("CHRONO_ONLY_OUR_FONTS")) {
+        // Three names stand for a kind of font and have none of their own.
+        const QStringList kinds{QStringLiteral("Monospace"), QStringLiteral("Sans Serif"), QStringLiteral("Serif")};
+        for (const QString& family : QFontDatabase::families())
+            QVERIFY2(family.startsWith(QLatin1String("Noto Sans")) || kinds.contains(family), qPrintable(family));
+        QVERIFY(!QFontDatabase::families().contains(QStringLiteral("Noto Color Emoji")));
+    }
+    ColourTable table = ninePlainColours();
+    table.setColour(ColourRole::IconButtonBorder, normalBackground);
+    giveOwnColours(m_window.get(), table);
+    // Another font of the program changes nothing.
+    m_button->setFont(QFont(QStringLiteral("Noto Sans Mono")));
+    const int icon = qRound(16 * percent / 100.0);
+    // Twice as large, so that the square of the icon lies wholly on the round background.
+    const int side = 2 * icon;
+    m_button->setIconSize(QSize(icon, icon));
+    m_button->resize(side, side);
+    const QRect square(icon / 2, icon / 2, icon, icon);
+    const auto drawn = [&] { return QRectF(drawnIn(m_button->grab().toImage(), square, normalBackground)); };
+    m_button->setSymbol(play);
+    const QRectF triangle = drawn();
+    m_button->setSymbol(dots);
+    const QRectF points = drawn();
+    m_button->setSymbol(QString());
+    m_button->setIcon(toolbarIcon(QStringLiteral("message-information")));
+    const QRectF ball = drawn();
+    QVERIFY2(qAbs(triangle.height() - ball.height()) <= 2, qPrintable(QStringLiteral("%1 beside %2").arg(triangle.height()).arg(ball.height())));
+    QVERIFY(qAbs(points.height() - ball.height()) <= 2);
+    QVERIFY(points.width() < 0.35 * points.height());
+    // A triangle that points right: its flat side a third of its width left of the middle, its tip two thirds right of it.
+    const qreal middle = side / 2.0;
+    QVERIFY(triangle.width() < triangle.height());
+    QVERIFY2(qAbs(middle - triangle.left() - triangle.width() / 3) <= 1.2, qPrintable(QStringLiteral("%1 of %2").arg(triangle.left()).arg(triangle.width())));
+    QVERIFY(qAbs(triangle.center().y() - middle) <= 1);
+    QVERIFY(qAbs(points.center().x() - middle) <= 1);
+}
+
+void TestIconButton::aColouredFormIsAskedFor()
+{
+    if (!QFontDatabase::families().contains(QStringLiteral("Noto Color Emoji")))
+        QSKIP("The font Noto Color Emoji is not on this computer.");
+    // Noto Sans has the plain copyright sign; the coloured form of it is asked for with U+FE0F.
+    const QString plain = QStringLiteral("\u00A9");
+    QVERIFY(!QRawFont(QStringLiteral(":/fonts/NotoSans-Bold.ttf"), 100).glyphIndexesForString(plain).contains(0));
+    m_button->setSymbol(plain);
+    QVERIFY(holds(m_button->grab().toImage(), normalIcon));
+    m_button->setSymbol(plain + QChar(0xFE0F));
+    QVERIFY(!holds(m_button->grab().toImage(), normalIcon));
 }
 
 QTEST_MAIN(TestIconButton)

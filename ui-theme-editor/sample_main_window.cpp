@@ -53,9 +53,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// sample_main_window.cpp 4.0.63
+// sample_main_window.cpp 4.0.64
 
 // --- Version history ----------------------------------------------------
+// v4.0.64: A Play triangle in place of the star (D-056)
 // v4.0.63: The icons follow the background they stand on (D-055)
 // v4.0.62: Five Icon buttons right of the tabs (D-054)
 // v4.0.61: The items that do nothing leave their menu open (D-053)
@@ -252,9 +253,9 @@ QWidget* SampleMainWindow::makeTabs(QSettings& settings)
         button->setToolTip(toolTip);
         return button;
     };
-    CIconButton* star = add(QStringLiteral("star"), QStringLiteral("Star"));
-    star->setSymbol(QStringLiteral("\u2605"));
-    star->setCheckable(true);
+    CIconButton* play = add(QStringLiteral("play"), QStringLiteral("Play"));
+    play->setSymbol(QStringLiteral("\u2023"));
+    play->setCheckable(true);
     CIconButton* lock = add(QStringLiteral("lock"), QStringLiteral("Lock"));
     lock->setSymbols(QStringLiteral("\U0001F513"), QStringLiteral("\U0001F512"));
     lock->setCheckable(true);
@@ -262,7 +263,7 @@ QWidget* SampleMainWindow::makeTabs(QSettings& settings)
     print->setSymbol(QStringLiteral("\U0001F5A8\uFE0F"));
     m_detailsButton = add(QStringLiteral("details"), QStringLiteral("Details"));
     m_detailsButton->setIcon(toolbarIconFor(m_detailsButton, ColourRole::IconButtonBackground, QStringLiteral("message-information"), ColourRole::IconButtonActiveBackground));
-    const QList<QToolButton*> cornerButtons{star, lock, print, m_detailsButton, makeMoreButton(corner)};
+    const QList<QToolButton*> cornerButtons{play, lock, print, m_detailsButton, makeMoreButton(corner)};
     for (QToolButton* button : cornerButtons)
         buttons->addWidget(button);
     chrono::whenScaled(corner, [buttons, cornerButtons] {

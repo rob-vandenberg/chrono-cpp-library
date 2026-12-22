@@ -117,3 +117,6 @@ Append-only: one entry per finished task.
 65. 2026-12-22, 4.0.63: toolbarIconFor, an icon that chooses its dark or light version each time it is painted, by the background it
     stands on (D-055). The samples chose theirs once; a dark editor with a light sample had OK, Cancel and the view buttons of its
     file windows for a light background, seen in a failing test first.
+66. 2026-12-22, 4.0.64: the symbols of an Icon button are drawn from the Noto Sans file in the library; Play and three dots of that
+    font in place of the star and the dots that came from fonts of the computer (D-056). test_icon_button runs once more without any
+    font of the computer. Its measuring at 115% and up reached past the round background, and so said nothing; corrected.

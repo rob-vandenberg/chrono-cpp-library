@@ -22,9 +22,10 @@
 #include <QToolButton>
 
 // --- Version ------------------------------------------------------------
-// c_icon_button.h 4.0.62
+// c_icon_button.h 4.0.64
 
 // --- Version history ----------------------------------------------------
+// v4.0.64: A plain symbol comes from the Noto Sans of the library (D-056)
 // v4.0.62: Initial release: the UI Theme Editor's round button with nine colours, showing an icon or a symbol (D-054)
 
 // A small button drawn as a circle, with an icon or a symbol in its middle, and three sets of colours of the UI theme for its
@@ -34,8 +35,8 @@
 //   - hover: the mouse is on it, or it is reached with the keyboard. One that is switched on keeps its active border.
 //
 // It shows a QIcon as any button does, in the icon's own colours, or a symbol: text, mostly one character. A plain symbol is
-// drawn in the icon colour; one a font has in colours keeps those. A symbol that exists both ways is plain, unless the text
-// asks for the coloured one with U+FE0F after it. A program that wants the icon colour for a drawing of its own asks iconColour.
+// drawn in the icon colour, from the Noto Sans in the library, so it is the same on every computer (D-056); a coloured one keeps
+// its colours, and depends on the fonts of the computer. U+FE0F after a symbol asks for its coloured form. A program that wants the icon colour for a drawing of its own asks iconColour.
 class CIconButton : public QToolButton
 {
     Q_OBJECT

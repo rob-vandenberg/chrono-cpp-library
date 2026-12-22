@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 4.0.63 is pushed: the icons in the sample windows of the UI Theme Editor switch between their dark and light version
+Version 4.0.64 is pushed: the symbols of an Icon button come from Noto Sans, the font of the library, so they are the same on
+every computer; the sample main window of the UI Theme Editor has a Play button in place of the star.
+Before it, 4.0.63: the icons in the sample windows of the UI Theme Editor switch between their dark and light version
 with the background they stand on, and those of a window with colours of its own follow that window.
 Before it, 4.0.62: the library has an Icon button, a small round button with an icon or a symbol and nine colours in
 the UI theme, and the sample main window of the UI Theme Editor shows five of them. Existing themes keep their look.

@@ -114,9 +114,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 4.0.63
+// test_ui_theme_editor.cpp 4.0.64
 
 // --- Version history ----------------------------------------------------
+// v4.0.64: Play in place of Star (D-056)
 // v4.0.63: The icons follow the background they stand on (D-055)
 // v4.0.62: The Icon buttons (D-054)
 // v4.0.61: The sample menus stay open, close as asked, and show one complete list (D-053)
@@ -2845,7 +2846,7 @@ void TestUiThemeEditor::theIconButtonsOfTheSampleWindows()
     QStringList tips;
     for (const CIconButton* button : buttons)
         tips.append(button->toolTip());
-    QCOMPARE(tips, QStringList({QStringLiteral("Star"), QStringLiteral("Lock"), QStringLiteral("Print"), QStringLiteral("Details"), QStringLiteral("More")}));
+    QCOMPARE(tips, QStringList({QStringLiteral("Play"), QStringLiteral("Lock"), QStringLiteral("Print"), QStringLiteral("Details"), QStringLiteral("More")}));
     if (const QString folder = qEnvironmentVariable("CHRONO_TEST_PICTURES"); !folder.isEmpty()) {
         // Rows of normal, hover, pressed, and switched on, dark and light, at 100% and 200%.
         for (const bool dark : {true, false}) {

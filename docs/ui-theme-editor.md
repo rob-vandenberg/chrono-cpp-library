@@ -10,7 +10,7 @@ program. It opens three windows at once:
    with text, alarm text, the progress bar and the resize grip. Four buttons open a warning, question, information
    and error message box.
 2. **A sample Settings window**, with groups, buttons (the "New" button with its dropdown arrow, a disabled button,
-   the Icon button "⋮"), fields, number fields, dropdowns, sliders with the larger tick mark, round buttons, tick boxes,
+   the Icon button "⁝"), fields, number fields, dropdowns, sliders with the larger tick mark, round buttons, tick boxes,
    keyboard shortcut buttons in the key dialog's orange and red, colour buttons, a list with tick boxes and bold group
    rows beside its preview panel, the Settings search, OK, Cancel and a disabled Apply, and disabled controls.
 3. **The colour editor**: the colour groups on the left, their colours on the right. Every change shows at once in
@@ -200,8 +200,8 @@ same four follow for a disabled slider; unticked, each follows the same base col
 
 The section **Button** has the rows Button, Button pressed and Button disabled (D-042), and a box for the Icon button, a small round button with an icon or a
 symbol: Icon button, Icon button active (pressed or switched on) and Icon button hover, each with an icon, a background and
-a border (D-054). The sample main window has five right of its tabs: a star and a padlock, switched by a click, a printer, the
-(i) and the menu "⋮". A click on one shows all nine colours; framed is what it shows then: hover, and for one that is
+a border (D-054). The sample main window has five right of its tabs: Play and a padlock, switched by a click, a printer, the
+(i) and the menu "⁝". A click on one shows all nine colours; framed is what it shows then: hover, and for one that is
 switched on the border of active. A coloured symbol, as the padlock and the printer, and an icon as the (i) keep their own colours.
 The section **Settings group** has the row Group title, the colour of the titles of group boxes and of the headings in a
 Settings window (D-041).

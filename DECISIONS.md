@@ -57,3 +57,4 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 53. [D-053](decisions/D-053.md) The menus of the sample windows stay open, and show one list of colours
 54. [D-054](decisions/D-054.md) The Icon button: nine colours, and symbols as icons
 55. [D-055](decisions/D-055.md) The icons switch with the background they stand on
+56. [D-056](decisions/D-056.md) The symbols of an Icon button come from Noto Sans

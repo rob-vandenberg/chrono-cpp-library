@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# tests/CMakeLists.txt 4.0.62
+# tests/CMakeLists.txt 4.0.64
 
 # --- Version history ----------------------------------------------------
+# v4.0.64: test_icon_button once more without any font of the computer
 # v4.0.62: test_icon_button
 # v3.1.14: test_preview_panel
 # v3.1.13: test_ui_theme_file: UI theme files saved and loaded
@@ -36,6 +37,11 @@ chrono_cpp_test(test_general_updates)
 chrono_cpp_test(test_message_box)
 chrono_cpp_test(test_about_box)
 chrono_cpp_test(test_icon_button)
+# Its symbols with the fonts of the library alone: an empty list of the computer's fonts.
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/no-fonts.conf "<?xml version=\"1.0\"?>\n<!DOCTYPE fontconfig SYSTEM \"fonts.dtd\">\n<fontconfig/>\n")
+add_test(NAME test_icon_button_our_fonts COMMAND test_icon_button)
+set_tests_properties(test_icon_button_our_fonts PROPERTIES TIMEOUT 20 ENVIRONMENT
+    "QT_QPA_PLATFORM=offscreen;CHRONO_ONLY_OUR_FONTS=1;FONTCONFIG_FILE=${CMAKE_CURRENT_BINARY_DIR}/no-fonts.conf")
 chrono_cpp_test(test_program_restart)
 chrono_cpp_test(test_popup_placement)
 chrono_cpp_test(test_look)
