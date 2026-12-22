@@ -20,12 +20,12 @@
 
 #include "more_button.h"
 #include "preview_panel.h"
-#include "round_button.h"
 #include "sample_about.h"
 #include "sample_menus.h"
 #include "sample_message.h"
 #include "sample_tree.h"
 
+#include "chrono/icon_button/c_icon_button.h"
 #include "chrono/look/program_scale.h"
 #include "chrono/look/toolbar_icon.h"
 #include "chrono/look/window_place.h"
@@ -53,9 +53,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// sample_main_window.cpp 4.0.61
+// sample_main_window.cpp 4.0.62
 
 // --- Version history ----------------------------------------------------
+// v4.0.62: Five Icon buttons right of the tabs (D-054)
 // v4.0.61: The items that do nothing leave their menu open (D-053)
 // v4.0.55: F1 opens the About window (D-048)
 // v3.1.49: Help > About opens the sample About window (D-038)
@@ -238,29 +239,30 @@ QWidget* SampleMainWindow::makeTabs(QSettings& settings)
     history->addItems({QStringLiteral("Today 10:12, %1 devices").arg(SampleTree::devices), QStringLiteral("Yesterday 18:40, 41 devices")});
     // A click shows the colours of a row, it does not select it.
     history->setSelectionMode(QAbstractItemView::NoSelection);
-    // At the far right of the tab bar the round (i) that opens and closes the preview panel on both tabs.
-    m_detailsButton = new RoundButton;
-    m_detailsButton->setObjectName(QStringLiteral("details"));
-    m_detailsButton->setIcon(toolbarIcon(QStringLiteral("message-information")));
-    m_detailsButton->setToolTip(QStringLiteral("Details"));
+    // At the far right of the tab bar five Icon buttons; the (i) opens and closes the preview panel on both tabs.
     auto* corner = new QWidget;
     auto* buttons = new QHBoxLayout(corner);
     buttons->setContentsMargins(0, 0, 0, 0);
-    QList<QToolButton*> cornerButtons;
-    for (const QString& icon : {QStringLiteral("folder-new"), QStringLiteral("close")}) {
-        auto* button = new QToolButton(corner);
-        button->setIcon(toolbarIcon(icon));
-        button->setAutoRaise(true);
-        button->setToolTip(icon == QLatin1String("close") ? QStringLiteral("Close the tab") : QStringLiteral("New tab"));
+    // Each kind of Icon button (D-054): a plain symbol, coloured ones, an icon, and a menu, as in the sample Settings window.
+    const auto add = [corner](const QString& name, const QString& toolTip) {
+        auto* button = new CIconButton(corner);
+        button->setObjectName(name);
+        button->setToolTip(toolTip);
+        return button;
+    };
+    CIconButton* star = add(QStringLiteral("star"), QStringLiteral("Star"));
+    star->setSymbol(QStringLiteral("\u2605"));
+    star->setCheckable(true);
+    CIconButton* lock = add(QStringLiteral("lock"), QStringLiteral("Lock"));
+    lock->setSymbols(QStringLiteral("\U0001F513"), QStringLiteral("\U0001F512"));
+    lock->setCheckable(true);
+    CIconButton* print = add(QStringLiteral("print"), QStringLiteral("Print"));
+    print->setSymbol(QStringLiteral("\U0001F5A8\uFE0F"));
+    m_detailsButton = add(QStringLiteral("details"), QStringLiteral("Details"));
+    m_detailsButton->setIcon(toolbarIcon(QStringLiteral("message-information")));
+    const QList<QToolButton*> cornerButtons{star, lock, print, m_detailsButton, makeMoreButton(corner)};
+    for (QToolButton* button : cornerButtons)
         buttons->addWidget(button);
-        cornerButtons.append(button);
-    }
-    buttons->addWidget(m_detailsButton);
-    cornerButtons.append(m_detailsButton);
-    // Right of the (i), the 3-dot menu, as in the sample Settings window.
-    QToolButton* more = makeMoreButton(corner);
-    buttons->addWidget(more);
-    cornerButtons.append(more);
     chrono::whenScaled(corner, [buttons, cornerButtons] {
         buttons->setSpacing(scaledSize(2));
         for (QToolButton* button : cornerButtons)

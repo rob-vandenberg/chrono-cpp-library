@@ -10,7 +10,7 @@ program. It opens three windows at once:
    with text, alarm text, the progress bar and the resize grip. Four buttons open a warning, question, information
    and error message box.
 2. **A sample Settings window**, with groups, buttons (the "New" button with its dropdown arrow, a disabled button,
-   the "⋮" button), fields, number fields, dropdowns, sliders with the larger tick mark, round buttons, tick boxes,
+   the Icon button "⋮"), fields, number fields, dropdowns, sliders with the larger tick mark, round buttons, tick boxes,
    keyboard shortcut buttons in the key dialog's orange and red, colour buttons, a list with tick boxes and bold group
    rows beside its preview panel, the Settings search, OK, Cancel and a disabled Apply, and disabled controls.
 3. **The colour editor**: the colour groups on the left, their colours on the right. Every change shows at once in
@@ -194,7 +194,11 @@ The section **Slider** has a row for each part: Slider (Foreground is the filled
 handle (with its border), Slider tick marks and Slider tick marks alternate, the one larger mark a slider can have. The
 same four follow for a disabled slider; unticked, each follows the same base colour as its enabled row (D-036, D-045).
 
-The section **Button** has the rows Button, Button pressed and Button disabled, and a box for the round button (D-042).
+The section **Button** has the rows Button, Button pressed and Button disabled (D-042), and a box for the Icon button, a small round button with an icon or a
+symbol: Icon button, Icon button active (pressed or switched on) and Icon button hover, each with an icon, a background and
+a border (D-054). The sample main window has five right of its tabs: a star and a padlock, switched by a click, a printer, the
+(i) and the menu "⋮". A click on one shows all nine colours; framed is what it shows then: hover, and for one that is
+switched on the border of active. A coloured symbol, as the padlock and the printer, and an icon as the (i) keep their own colours.
 The section **Settings group** has the row Group title, the colour of the titles of group boxes and of the headings in a
 Settings window (D-041).
 
@@ -225,8 +229,8 @@ an editor theme, which a save keeps:
             "search/found": "#00ff00"
         },
         "own": {
-            "circle_background": "#aabbcc80",
-            "focus_ring": "#ff0000"
+            "focus_ring": "#ff0000",
+            "icon_button_hover_background": "#aabbcc80"
         },
         "hsv": {
             "base": {
@@ -252,11 +256,14 @@ an editor theme, which a save keeps:
    they may be missing (D-046). `hsv` has the same colours as `base` and `own`: Hue 0 to 359, Sat and Val 0 to 255, and the
    alpha as a fourth number when the colour is partly see-through. An editor from before 4.0.53 leaves both out when it
    saves.
-5. A file from before 4.0.51 has the base colours `surface`, `background` and `raised`, now `subdued`, `neutral` and
+5. A file from before 4.0.62 has `circle_background` and `circle_border` in place of the nine colours of the Icon button. The
+   first is the background and the border of hover, the second the border of active. Its other backgrounds and its normal
+   border take what the window background of the file has, so the theme looks as before (D-054).
+6. A file from before 4.0.51 has the base colours `surface`, `background` and `raised`, now `subdued`, `neutral` and
    `present`. It keeps its look: what follows another colour now gets the colour it had as its own (D-044).
-6. A file from before 4.0.52 has no `follow`. It keeps its look: a colour that showed the own colour of another row gets
+7. A file from before 4.0.52 has no `follow`. It keeps its look: a colour that showed the own colour of another row gets
    that colour as its own (D-045).
-7. Names the library does not know are left alone, so a file from a later version still loads. A damaged file or a wrong
+8. Names the library does not know are left alone, so a file from a later version still loads. A damaged file or a wrong
    value, such as a base colour in `follow` that does not exist or a gradient where none belongs, is refused with a message, and the theme on screen stays as it was.
 
 Two other formats are read, never written; the content of a file says which it is, not its name (D-043).
@@ -291,7 +298,6 @@ QWidget
 ├── FollowPicker (a QComboBox)          the dropdown with the base colour a colour follows
 ├── ThemeFileDialog (a QFileDialog)    the Open and Save windows, with the choice HSV or RGB
 ├── PreviewPanel                       the content of the preview panel
-├── RoundButton                        the round (i) "Details" button
 ├── RoleText                           a line of text in the colour of one role
 └── QAbstractButton
     └── HeaderToggle                   expand or collapse every group, at the left end of a list header
@@ -303,9 +309,8 @@ QHeaderView
 └── ToggleHeader                       a list header with HeaderToggle at its left end
 QTreeWidget
 └── SampleTree                         the sample lists, with SampleRowsDelegate for group rows and grey rows
-```
-
 QObject
+├── SampleMenus                        keeps the open menus and lists of the samples open
 └── ClickToFind                        watches the clicks in the samples and shows their colours in the colour editor
 ```
 

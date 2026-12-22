@@ -26,9 +26,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.h 4.0.53
+// ui_theme_file.h 4.0.62
 
 // --- Version history ----------------------------------------------------
+// v4.0.62: The names of an Icon button, and what a file from before them gives to it (D-054)
 // v4.0.53: saveUiTheme: parts a program adds for itself (D-046)
 // v3.1.50: Saved as JSON; read as JSON, XML and the older files (D-043)
 // v3.1.26: Base colours and own colours only; older files are still read; colours with opacity, #rrggbbaa
@@ -46,7 +47,7 @@ namespace chrono {
 //           "theme": "dark",                           dark or light
 //           "base": { "accent": "#3daee9" },           the base colours
 //           "own": { "focus_ring": "#ff0000",          a role's own colour; a role without one follows its base colour
-//                    "circle_background": "#aabbcc80" },   any colour may have an opacity, last: 80 is 50%
+//                    "icon_button_hover_background": "#aabbcc80" },   any colour may have an opacity, last: 80 is 50%
 //           "group": { "search/found": "#00ff00" }     a colour a role of a program's own group was given alone
 //       }
 //   }
@@ -60,6 +61,21 @@ namespace chrono {
 // names one. Older files hold "role.<name> = #hex" for every role, which becomes an own colour where it differs from
 // the role's base colour, or "role.<name> = base +N", which is left alone: the role follows its base colour.
 inline constexpr const char* uiThemeSection = "ui-theme";
+
+// The roles a name in a UI theme file gives its colour or its link to: the role of that name; for a name from before 4.0.62 those
+// that show it now (D-054); none for a name this version does not know.
+QList<ColourRole> rolesNamed(const QString& name);
+
+// Whether `name` is one of the names of an Icon button, new in 4.0.62.
+bool isIconButtonName(const QString& name);
+
+// In a file from before 4.0.62 an Icon button had no background of its own and showed the window behind it: these roles get the
+// colour and the link of WindowBackground, so it looks the same (D-054).
+inline constexpr ColourRole rolesThatShowedTheWindow[] = {
+    ColourRole::IconButtonBackground,
+    ColourRole::IconButtonBorder,
+    ColourRole::IconButtonActiveBackground,
+};
 
 // A colour as a UI theme file writes it: "#rrggbb", or "#rrggbbaa" when it is not fully opaque (the opacity last).
 QString uiThemeColourText(const QColor& colour);

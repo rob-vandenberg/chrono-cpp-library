@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# tests/CMakeLists.txt 3.1.14
+# tests/CMakeLists.txt 4.0.62
 
 # --- Version history ----------------------------------------------------
+# v4.0.62: test_icon_button
 # v3.1.14: test_preview_panel
 # v3.1.13: test_ui_theme_file: UI theme files saved and loaded
 # v3.0.12: test_colour_table and test_window_colours: the colour table and per-window colours
@@ -34,6 +35,7 @@ chrono_cpp_test(test_update_dialog)
 chrono_cpp_test(test_general_updates)
 chrono_cpp_test(test_message_box)
 chrono_cpp_test(test_about_box)
+chrono_cpp_test(test_icon_button)
 chrono_cpp_test(test_program_restart)
 chrono_cpp_test(test_popup_placement)
 chrono_cpp_test(test_look)

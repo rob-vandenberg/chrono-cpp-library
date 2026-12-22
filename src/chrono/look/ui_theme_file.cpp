@@ -31,9 +31,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.cpp 4.0.53
+// ui_theme_file.cpp 4.0.62
 
 // --- Version history ----------------------------------------------------
+// v4.0.62: A file from before the Icon button keeps its look (D-054)
 // v4.0.53: saveUiTheme: parts a program adds for itself (D-046)
 // v4.0.52: The links of a theme, the section "follow"; a file without them keeps its look (D-045)
 // v4.0.51: The base colours of 4.0.51; a file from before it keeps its look (D-044)
@@ -123,9 +124,7 @@ QList<ColourRole> rolesOfKey(const QString& key)
     // Before 3.1.49 a pressed button had one colour. A file of a later version names the bottom after it (D-042).
     if (key == QLatin1String("button_pressed"))
         return {ColourRole::ButtonPressed, ColourRole::ButtonPressedBottom};
-    if (const std::optional<ColourRole> role = colourRoleFromKey(key))
-        return {*role};
-    return {};
+    return rolesNamed(key);
 }
 
 // The names of the base colours that are new in 4.0.51.
@@ -261,11 +260,14 @@ bool applyEntries(const QString& path, const QList<UiThemeEntry>& entries, Colou
     QSet<ColourRole> namedRoles;
     // A file from before 4.0.51 names none of the base colours that are new in it.
     bool isOlder = true;
+    // A file from before 4.0.62 names no Icon button (D-054).
+    bool hasIconButton = false;
     for (const UiThemeEntry& entry : entries) {
         // A colour is "kind.name"; program, version and theme have no dot.
         const qsizetype dot = entry.key.indexOf(QLatin1Char('.'));
         const QString kind = dot < 0 ? QString() : entry.key.left(dot);
         const QString name = dot < 0 ? QString() : entry.key.mid(dot + 1);
+        hasIconButton = hasIconButton || isIconButtonName(name);
         if (kind == QLatin1String("base")) {
             const std::optional<BaseColour> base = baseColourFromKey(name);
             const std::optional<QColor> colour = colourOf(entry.value);
@@ -305,11 +307,11 @@ bool applyEntries(const QString& path, const QList<UiThemeEntry>& entries, Colou
             const std::optional<BaseColour> base = baseColourFromKey(entry.value);
             if (!base)
                 return wrong(entry);
-            if (const std::optional<ColourRole> role = colourRoleFromKey(name)) {
-                if (!canFollow(*role, *base))
+            for (const ColourRole role : rolesNamed(name)) {
+                if (!canFollow(role, *base))
                     return wrong(entry);
-                table.setFollowed(*role, *base);
-                links.insert(*role, entry);
+                table.setFollowed(role, *base);
+                links.insert(role, entry);
             }
         } else if (kind == QLatin1String("group")) {
             const qsizetype slash = name.indexOf(QLatin1Char('/'));
@@ -337,10 +339,34 @@ bool applyEntries(const QString& path, const QList<UiThemeEntry>& entries, Colou
         completeOlderRoles(namedRoles, table);
     if (!hasLinks)
         completeRolesThatFollowedRoles(table);
+    if (!hasIconButton) {
+        for (const ColourRole role : rolesThatShowedTheWindow) {
+            table.setFollowed(role, table.followed(ColourRole::WindowBackground));
+            table.setColour(role, table.ownColour(ColourRole::WindowBackground));
+        }
+    }
     return true;
 }
 
 } // namespace
+
+QList<ColourRole> rolesNamed(const QString& name)
+{
+    // The circle under the mouse had no border; now its border has a colour too. The circle's border was that of a button
+    // switched on.
+    if (name == QLatin1String("circle_background"))
+        return {ColourRole::IconButtonHoverBackground, ColourRole::IconButtonHoverBorder};
+    if (name == QLatin1String("circle_border"))
+        return {ColourRole::IconButtonActiveBorder};
+    if (const std::optional<ColourRole> role = colourRoleFromKey(name))
+        return {*role};
+    return {};
+}
+
+bool isIconButtonName(const QString& name)
+{
+    return name.startsWith(QLatin1String("icon_button_"));
+}
 
 QString uiThemeColourText(const QColor& colour)
 {

@@ -22,6 +22,7 @@
 #include <QPoint>
 #include <QPointer>
 
+class QAbstractButton;
 class QAction;
 class QComboBox;
 class QKeyEvent;
@@ -30,9 +31,10 @@ class QMouseEvent;
 class QWidget;
 
 // --- Version ------------------------------------------------------------
-// sample_menus.h 4.0.61
+// sample_menus.h 4.0.62
 
 // --- Version history ----------------------------------------------------
+// v4.0.62: An Icon button is down only as long as it is pressed (D-054)
 // v4.0.61: Initial release: the open menus and dropdown lists of the sample windows stay open (D-053)
 
 // An item of a sample menu that does nothing: a click on it leaves the menu open.
@@ -75,6 +77,8 @@ private:
     void comeBack();
     bool mousePressed(QWidget* widget, QMouseEvent* event);
     bool pressedMenuButton(QWidget* widget, const QMouseEvent* event);
+    bool openMenuOf(QAbstractButton* button, Qt::FocusReason reason);
+    void releaseIconButton();
     bool draggedInto(QMouseEvent* event);
     bool keyPressed(QKeyEvent* event);
 

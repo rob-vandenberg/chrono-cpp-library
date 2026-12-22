@@ -22,9 +22,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 4.0.52
+// colour_table.cpp 4.0.62
 
 // --- Version history ----------------------------------------------------
+// v4.0.62: Nine colours of an Icon button in place of the circle's background and border (D-054)
 // v4.0.52: followed, setFollowed and canFollow; roleFollowed is gone (D-045)
 // v4.0.51: The shades and the gradients of a pressed and a disabled button; only buttons and column headers follow a
 //          gradient (D-044)
@@ -124,8 +125,15 @@ constexpr std::array<const char*, colourRoleCount> roleKeys{
     "disabled_border",
     "button_text",
     "button_text_disabled",
-    "circle_background",
-    "circle_border",
+    "icon_button_icon",
+    "icon_button_background",
+    "icon_button_border",
+    "icon_button_active_icon",
+    "icon_button_active_background",
+    "icon_button_active_border",
+    "icon_button_hover_icon",
+    "icon_button_hover_background",
+    "icon_button_hover_border",
     "field_background",
     "list_row_background",
     "field_alternate_row",
@@ -230,8 +238,15 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
     BaseColour::LineSoft,
     BaseColour::Text,
     BaseColour::TextDisabled,
-    BaseColour::Present,
+    BaseColour::Text,
+    BaseColour::Neutral,
+    BaseColour::Neutral,
+    BaseColour::Text,
+    BaseColour::Neutral,
     BaseColour::Line,
+    BaseColour::Text,
+    BaseColour::Present,
+    BaseColour::Present,
     BaseColour::Subdued,
     BaseColour::Subdued,
     BaseColour::Subdued,

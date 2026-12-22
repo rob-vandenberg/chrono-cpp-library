@@ -27,9 +27,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_file.cpp 4.0.53
+// test_ui_theme_file.cpp 4.0.62
 
 // --- Version history ----------------------------------------------------
+// v4.0.62: The nine colours of the Icon button, and files from before them (D-054)
 // v4.0.53: Parts a program adds for itself (D-046)
 // v4.0.52: The links of a theme (D-045); the look of files of 4.0.51
 // v4.0.51: The base colours of 4.0.51; older files and the built-in themes look as in 3.1.50 (D-044)
@@ -98,6 +99,27 @@ bool sameTable(const ColourTable& one, const ColourTable& other)
     return true;
 }
 
+// The Icon button has nine roles in place of the two of the round button (D-054).
+constexpr int newRoles = 7;
+
+// The colour `role` had in the version of `look`. The nine of the Icon button were those of the round button, and of the window
+// behind it; its icons had the text colour.
+QString lookOf(const QJsonObject& look, const ColourTable& table, ColourRole role)
+{
+    switch (role) {
+    case ColourRole::IconButtonIcon:
+    case ColourRole::IconButtonActiveIcon:
+    case ColourRole::IconButtonHoverIcon: return uiThemeColourText(table.base(BaseColour::Text));
+    case ColourRole::IconButtonBackground:
+    case ColourRole::IconButtonBorder:
+    case ColourRole::IconButtonActiveBackground: return look.value(QStringLiteral("window_background")).toString();
+    case ColourRole::IconButtonActiveBorder: return look.value(QStringLiteral("circle_border")).toString();
+    case ColourRole::IconButtonHoverBackground:
+    case ColourRole::IconButtonHoverBorder: return look.value(QStringLiteral("circle_background")).toString();
+    default: return look.value(colourRoleKey(role)).toString();
+    }
+}
+
 } // namespace
 
 class TestUiThemeFile : public QObject
@@ -133,6 +155,7 @@ private slots:
     void theBottomOfAPressedButtonWinsWhereverItStands();
     void anOlderFileLooksTheSame_data();
     void anOlderFileLooksTheSame();
+    void anIconButtonOfAnOlderFileLooksTheSame();
     void theBuiltInThemesLookAsIn3150();
     void aFileOfThisVersionGetsNoOwnColours();
     void theLinksAreSavedAndRead();
@@ -328,17 +351,17 @@ void TestUiThemeFile::aColourWithOpacityHasItsOpacityLast()
 {
     // #rrggbbaa: written and read with the opacity last; #rrggbb is fully opaque.
     ColourTable table = ColourTable::dark();
-    table.setColour(ColourRole::CircleBackground, QColor(0xaa, 0xbb, 0xcc, 0x80));
+    table.setColour(ColourRole::IconButtonHoverBackground, QColor(0xaa, 0xbb, 0xcc, 0x80));
     table.setBase(BaseColour::Accent, QColor(0x12, 0x34, 0x56, 0x40));
     const QString path = m_folder.filePath(QStringLiteral("opacity.json"));
     QString problem;
     QVERIFY2(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
-    QVERIFY(holds(path, "own.circle_background = #aabbcc80"));
+    QVERIFY(holds(path, "own.icon_button_hover_background = #aabbcc80"));
     QVERIFY(holds(path, "base.accent = #12345640"));
     QVERIFY(holds(path, "base.neutral = #202326"));
     const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
     QVERIFY2(loaded.has_value(), qPrintable(problem));
-    QCOMPARE(loaded->colour(ColourRole::CircleBackground), QColor(0xaa, 0xbb, 0xcc, 0x80));
+    QCOMPARE(loaded->colour(ColourRole::IconButtonHoverBackground), QColor(0xaa, 0xbb, 0xcc, 0x80));
     QCOMPARE(loaded->base(BaseColour::Accent), QColor(0x12, 0x34, 0x56, 0x40));
     QCOMPARE(loaded->base(BaseColour::Neutral).alpha(), 255);
 }
@@ -388,7 +411,7 @@ void TestUiThemeFile::theRowBordersOfAnOlderFileAreLeftOut()
     const QString again = m_folder.filePath(QStringLiteral("without-borders.json"));
     QVERIFY2(saveUiTheme(again, *loaded, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
     QVERIFY(!read(again).contains("selected_border"));
-    QVERIFY(!read(again).contains("hover_border"));
+    QVERIFY(!read(again).contains("\"hover_border"));
 }
 
 namespace {
@@ -550,7 +573,9 @@ void TestUiThemeFile::aThemeIsTheSameInEveryFormat()
     wanted.setBase(BaseColour::Accent, QColor(0x12, 0x34, 0x56));
     wanted.setBase(BaseColour::Neutral, QColor(0xe0, 0xe1, 0xe2));
     wanted.setColour(ColourRole::FocusRing, QColor(0xff, 0, 0));
-    wanted.setColour(ColourRole::CircleBackground, QColor(0xaa, 0xbb, 0xcc, 0x80));
+    // Its name from before 4.0.62, in all four formats.
+    wanted.setColour(ColourRole::IconButtonHoverBackground, QColor(0xaa, 0xbb, 0xcc, 0x80));
+    wanted.setColour(ColourRole::IconButtonHoverBorder, QColor(0xaa, 0xbb, 0xcc, 0x80));
     wanted.setColour(QStringLiteral("search"), QStringLiteral("found"), QColor(0, 0xff, 0));
     // Whatever the file is called: its content says what it is. Some editors put a mark in front of the text.
     for (const char* ending : {"json", "xml", "ini", "txt"}) {
@@ -639,14 +664,14 @@ void TestUiThemeFile::anOlderFileLooksTheSame()
     QFETCH(QString, folder);
     QFETCH(QString, name);
     const QJsonObject look = QJsonDocument::fromJson(read(folder + QStringLiteral("/looks.json"))).object().value(name).toObject();
-    QCOMPARE(look.size(), colourRoleCount);
+    QCOMPARE(look.size(), colourRoleCount - newRoles);
     QString problem;
     const std::optional<ColourTable> loaded = loadUiTheme(folder + QLatin1Char('/') + name, &problem);
     QVERIFY2(loaded.has_value(), qPrintable(problem));
     for (int i = 0; i < colourRoleCount; ++i) {
         const auto role = static_cast<ColourRole>(i);
         const QString text = uiThemeColourText(loaded->colour(role));
-        QVERIFY2(text == look.value(colourRoleKey(role)).toString(), qPrintable(colourRoleKey(role) + QStringLiteral(" is ") + text));
+        QVERIFY2(text == lookOf(look, *loaded, role), qPrintable(colourRoleKey(role) + QStringLiteral(" is ") + text));
     }
 }
 
@@ -655,16 +680,59 @@ void TestUiThemeFile::theBuiltInThemesLookAsIn3150()
     const QJsonObject looks = QJsonDocument::fromJson(read(QFINDTESTDATA("ui-themes-3.1.50/looks.json"))).object();
     for (const ColourTable& table : {ColourTable::dark(), ColourTable::light()}) {
         const QJsonObject look = looks.value(table.isDark() ? QStringLiteral("dark.json") : QStringLiteral("light.json")).toObject();
-        QCOMPARE(look.size(), colourRoleCount);
+        QCOMPARE(look.size(), colourRoleCount - newRoles);
         for (int i = 0; i < colourRoleCount; ++i) {
             const auto role = static_cast<ColourRole>(i);
-            QVERIFY2(uiThemeColourText(table.colour(role)) == look.value(colourRoleKey(role)).toString(), qPrintable(colourRoleKey(role)));
+            QVERIFY2(uiThemeColourText(table.colour(role)) == lookOf(look, table, role), qPrintable(colourRoleKey(role)));
         }
     }
     // Their files of 3.1.50 load as the themes themselves, with the same own colours.
     QString problem;
     QVERIFY(sameTable(*loadUiTheme(QFINDTESTDATA("ui-themes-3.1.50/dark.json"), &problem), ColourTable::dark()));
     QVERIFY(sameTable(*loadUiTheme(QFINDTESTDATA("ui-themes-3.1.50/light.json"), &problem), ColourTable::light()));
+}
+
+void TestUiThemeFile::anIconButtonOfAnOlderFileLooksTheSame()
+{
+    using enum ColourRole;
+    // The circle under the mouse now has a border, of its own colour; a button that is not under it shows the window (D-054).
+    const char* const colours[] = {"\"own\": {\"circle_background\": \"#010203\", \"circle_border\": \"#040506\", \"window_background\": \"#070809\"}",
+                                   "\"role\": {\"circle_background\": \"#010203\", \"circle_border\": \"#040506\", \"window_background\": \"#070809\"}"};
+    for (const char* const part : colours) {
+        const QByteArray json = QByteArray("{\"ui-theme\": {\"theme\": \"dark\", ") + part + "}}";
+        const QByteArray kind = part[1] == 'o' ? "own" : "role";
+        const QByteArray ini = "[ui-theme]\ntheme = dark\n" + kind + ".circle_background = #010203\n" + kind + ".circle_border = #040506\n" + kind + ".window_background = #070809\n";
+        const QByteArray xml = "<ui-theme theme=\"dark\"><" + kind + " name=\"circle_background\" colour=\"#010203\"/><" + kind
+            + " name=\"circle_border\" colour=\"#040506\"/><" + kind + " name=\"window_background\" colour=\"#070809\"/></ui-theme>";
+        for (const QByteArray& content : {json, ini, xml}) {
+            const QString path = m_folder.filePath(QStringLiteral("older-icon-button"));
+            write(path, content);
+            QString problem;
+            const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
+            QVERIFY2(loaded.has_value(), qPrintable(problem));
+            for (const ColourRole role : {IconButtonHoverBackground, IconButtonHoverBorder})
+                QCOMPARE(loaded->colour(role), QColor(1, 2, 3));
+            QCOMPARE(loaded->colour(IconButtonActiveBorder), QColor(4, 5, 6));
+            for (const ColourRole role : {IconButtonBackground, IconButtonBorder, IconButtonActiveBackground})
+                QCOMPARE(loaded->colour(role), QColor(7, 8, 9));
+        }
+    }
+    // The links of such a file, too.
+    const QString path = m_folder.filePath(QStringLiteral("older-links.json"));
+    write(path, R"({"ui-theme": {"theme": "dark", "follow": {"circle_background": "accent", "circle_border": "critical", "window_background": "subdued"}}})");
+    QString problem;
+    std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
+    QVERIFY2(loaded.has_value(), qPrintable(problem));
+    for (const ColourRole role : {IconButtonHoverBackground, IconButtonHoverBorder})
+        QCOMPARE(loaded->followed(role), BaseColour::Accent);
+    QCOMPARE(loaded->followed(IconButtonActiveBorder), BaseColour::Critical);
+    for (const ColourRole role : {IconButtonBackground, IconButtonBorder, IconButtonActiveBackground})
+        QCOMPARE(loaded->followed(role), BaseColour::Subdued);
+    // A file of this version names the Icon button: its window says nothing about it.
+    write(path, R"({"ui-theme": {"theme": "dark", "own": {"window_background": "#070809"}, "follow": {"icon_button_background": "neutral"}}})");
+    loaded = loadUiTheme(path, &problem);
+    QVERIFY2(loaded.has_value(), qPrintable(problem));
+    QVERIFY(!loaded->ownColour(IconButtonBackground).isValid());
 }
 
 void TestUiThemeFile::aFileOfThisVersionGetsNoOwnColours()

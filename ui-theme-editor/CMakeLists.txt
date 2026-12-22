@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# ui-theme-editor/CMakeLists.txt 4.0.61
+# ui-theme-editor/CMakeLists.txt 4.0.62
 
 # --- Version history ----------------------------------------------------
+# v4.0.62: The round button is CIconButton of the library now (D-054)
 # v4.0.61: sample_menus.cpp, the open menus of the sample windows stay open (D-053)
 # v4.0.55: editor_about.cpp, the About window of the editor (D-048)
 # v4.0.53: The HSV numbers of the colours (hsv_colour, edited_theme, hsv_table_file) and theme_file_dialog.cpp
@@ -27,7 +28,6 @@ add_library(chrono_ui_theme_editor_parts STATIC
     element_roles.cpp
     more_button.cpp
     preview_panel.cpp
-    round_button.cpp
     qt_arguments.cpp
     qt_platform.cpp
     sample_main_window.cpp

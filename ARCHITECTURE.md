@@ -8,6 +8,7 @@ C++20 and Qt 6, built with CMake. One static library, `chrono-cpp-library`, with
 | `sections_window/` (+ `pages/`) | A window with sections and pages; the Settings window, General, Regional Formats and Keyboard shortcuts pages |
 | `message_box/` | CMessageBox |
 | `about_box/` | CAboutBox |
+| `icon_button/` | CIconButton |
 | `look/` | The colour table and UI theme files, the theme painter, ScaledStyle (a proxy style around Fusion), UI scaling, fonts, window places |
 | `popup_placement/` | Menus and lists open inside their window |
 | `regional_formats/` | Dates, times, numbers and measurements |

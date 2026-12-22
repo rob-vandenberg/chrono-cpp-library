@@ -37,6 +37,7 @@
 #include "qt_platform.h"
 #include "sample_main_window.h"
 #include "sample_menus.h"
+#include "chrono/icon_button/c_icon_button.h"
 #include "sample_message.h"
 #include "sample_settings_window.h"
 #include "window_layout.h"
@@ -111,9 +112,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 4.0.61
+// test_ui_theme_editor.cpp 4.0.62
 
 // --- Version history ----------------------------------------------------
+// v4.0.62: The Icon buttons (D-054)
 // v4.0.61: The sample menus stay open, close as asked, and show one complete list (D-053)
 // v4.0.59: The first width of the editor is 825 (D-051)
 // v4.0.58: "Sample text" before the colours, and the tick box level with the name at four scales (D-051)
@@ -348,6 +350,8 @@ private slots:
     void menusAndDropdownListsShowTheirTextColours();
     void whatIsOpenInASampleWindowStaysOpenForTheEditor();
     void anOpenSampleMenuClosesInTheSampleWindow();
+    void theIconButtonsOfTheSampleWindows();
+    void anOlderHsvTableKeepsTheIconButton();
     void aSampleMenuClosesOnlyForAnItemThatDoesSomething();
     void anOpenSampleMenuMovesAndMinimisesWithItsWindow();
     void everyPartOfAMenuShowsTheSameCompleteList();
@@ -671,7 +675,7 @@ void TestUiThemeEditor::aClickShowsTheColoursOfTheElement()
         shut.start(20);
         QTest::mouseClick(more, Qt::LeftButton);
         QTRY_VERIFY(opened);
-        QVERIFY(editor.shownRoles().contains(ColourRole::Icon));
+        QVERIFY(editor.shownRoles().contains(ColourRole::IconButtonIcon));
         QVERIFY(editor.shownRoles().contains(ColourRole::MenuBackground));
     }
 }
@@ -2752,6 +2756,95 @@ void TestUiThemeEditor::anOpenSampleMenuClosesInTheSampleWindow()
     QVERIFY(!file->isVisible());
 }
 
+void TestUiThemeEditor::theIconButtonsOfTheSampleWindows()
+{
+    using enum ColourRole;
+    OpenSamples samples(m_folder.filePath(QStringLiteral("icon-buttons.ini")));
+    QWidget* corner = samples.mainWindow.tabs()->cornerWidget(Qt::TopRightCorner);
+    QList<CIconButton*> buttons = corner->findChildren<CIconButton*>();
+    std::sort(buttons.begin(), buttons.end(), [](const CIconButton* one, const CIconButton* other) { return one->x() < other->x(); });
+    QStringList tips;
+    for (const CIconButton* button : buttons)
+        tips.append(button->toolTip());
+    QCOMPARE(tips, QStringList({QStringLiteral("Star"), QStringLiteral("Lock"), QStringLiteral("Print"), QStringLiteral("Details"), QStringLiteral("More")}));
+    if (const QString folder = qEnvironmentVariable("CHRONO_TEST_PICTURES"); !folder.isEmpty()) {
+        // Rows of normal, hover, pressed, and switched on, dark and light, at 100% and 200%.
+        for (const bool dark : {true, false}) {
+            chrono::useColours(dark ? ColourTable::dark() : ColourTable::light());
+            QCoreApplication::processEvents();
+            samples.mainWindow.grab().save(folder + (dark ? QStringLiteral("/icon-buttons-window-dark.png") : QStringLiteral("/icon-buttons-window-light.png")));
+            for (const int factor : {1, 2}) {
+                QImage picture(corner->width() * factor, corner->height() * factor * 4, QImage::Format_ARGB32_Premultiplied);
+                picture.fill(chrono::coloursOf(corner).colour(WindowBackground));
+                for (int row = 0; row < 4; ++row) {
+                    for (CIconButton* button : buttons) {
+                        const QSize size = button->size();
+                        const QSize icon = button->iconSize();
+                        button->setAttribute(Qt::WA_UnderMouse, row == 1);
+                        button->setDown(row == 2);
+                        const bool wasOn = button->isChecked();
+                        const QSignalBlocker quiet(button);
+                        button->setChecked(row == 3);
+                        button->setIconSize(icon * factor);
+                        button->resize(size * factor);
+                        QPainter painter(&picture);
+                        painter.drawPixmap(button->pos() * factor + QPoint(0, row * corner->height() * factor), button->grab());
+                        button->setChecked(wasOn);
+                        button->setDown(false);
+                        button->setAttribute(Qt::WA_UnderMouse, false);
+                        button->setIconSize(icon);
+                        button->resize(size);
+                    }
+                }
+                picture.save(folder + QStringLiteral("/icon-buttons-%1-%2.png").arg(dark ? QStringLiteral("dark") : QStringLiteral("light")).arg(factor * 100));
+            }
+        }
+        chrono::useColours(ColourTable::dark());
+        samples.mainWindow.grab().save(folder + QStringLiteral("/icon-buttons-window.png"));
+        samples.settingsWindow.grab().save(folder + QStringLiteral("/icon-buttons-settings.png"));
+    }
+    QVERIFY(!buttons.at(0)->isChecked() && !buttons.at(1)->isChecked());
+    const QList<ColourRole> all{IconButtonIcon,       IconButtonBackground,       IconButtonBorder,
+                                IconButtonActiveIcon, IconButtonActiveBackground, IconButtonActiveBorder,
+                                IconButtonHoverIcon,  IconButtonHoverBackground,  IconButtonHoverBorder};
+    // A click shows all nine, and frames the state the button then has: hover, with the border of one that is on.
+    const auto click = [&](CIconButton* button, ColourRole border) {
+        QTest::mouseClick(button, Qt::LeftButton);
+        QCOMPARE(samples.editor.shownRoles(), all);
+        QCOMPARE(samples.editor.findChild<QLabel*>(QStringLiteral("clickedItemTitle"))->text(), QStringLiteral("Clicked item: Icon button"));
+        QCOMPARE(elementAt(button, button->mapToGlobal(button->rect().center())).roles, all);
+        QVERIFY(isFramed(samples.editor.roleLabel(IconButtonHoverIcon)));
+        QCOMPARE(isFramed(samples.editor.roleLabel(IconButtonActiveBackground)), border == IconButtonActiveBorder);
+        QVERIFY(!isFramed(samples.editor.roleLabel(IconButtonBackground)));
+    };
+    for (CIconButton* button : {buttons.at(0), buttons.at(1)}) {
+        click(button, IconButtonActiveBorder);
+        QVERIFY(button->isChecked());
+        click(button, IconButtonHoverBorder);
+        QVERIFY(!button->isChecked());
+    }
+    // The printer does nothing.
+    click(buttons.at(2), IconButtonHoverBorder);
+    QVERIFY(!buttons.at(2)->isCheckable());
+    // The 3 dots are active only while pressed, with the mouse and with the space bar; the menu stays open.
+    for (QWidget* window : std::initializer_list<QWidget*>{&samples.mainWindow, &samples.settingsWindow}) {
+        auto* more = window->findChild<CIconButton*>(QStringLiteral("more"));
+        QVERIFY(more != nullptr);
+        QTest::mousePress(more, Qt::LeftButton);
+        QVERIFY(more->isDown() && more->menu()->isVisible());
+        QTest::mouseRelease(more, Qt::LeftButton);
+        QVERIFY(!more->isDown() && more->menu()->isVisible());
+        QTest::mouseClick(more, Qt::LeftButton);
+        QVERIFY(!more->isDown() && !more->menu()->isVisible());
+        QTest::keyPress(more, Qt::Key_Space);
+        QVERIFY(more->isDown() && more->menu()->isVisible());
+        QTest::keyRelease(more, Qt::Key_Space);
+        QVERIFY(!more->isDown() && more->menu()->isVisible());
+        QTest::keyClick(window, Qt::Key_Escape);
+        QVERIFY(!more->menu()->isVisible());
+    }
+}
+
 void TestUiThemeEditor::aSampleMenuClosesOnlyForAnItemThatDoesSomething()
 {
     OpenSamples samples(m_folder.filePath(QStringLiteral("items.ini")));
@@ -3343,7 +3436,7 @@ QList<AgreedBox> agreedLayout()
         one("Selection and focus", "Selection", "Foreground Background", "Selection"),
         one("Selection and focus", "Focus and hover outline", "Border", "Focus and hover outline"),
         one("Button", "Button", "Foreground Background Border", "Button|Button pressed|Button disabled"),
-        one("Button", "Round button", "Background Border", "Round button"),
+        one("Button", "Icon button", "Foreground Background Border", "Icon button|Icon button active|Icon button hover"),
         one("Field and list", "Field", "Foreground Background Border", "Field|Field placeholder"),
         one("Field and list", "List", "Foreground Background Border",
             "List row|List row alternate|List row selected|List row hover|List group row|List border"),
@@ -4904,6 +4997,30 @@ void TestUiThemeEditor::theTableChosenAtLoadCounts()
     QVERIFY2(problem.contains(QStringLiteral("\"hsv.base.neutral = 400, 1, 1\" is not a UI theme value.")), qPrintable(problem));
     QVERIFY(editor.colours() == shown);
     QVERIFY(editor.load(path, &problem, ColourSpace::Rgb));
+}
+
+void TestUiThemeEditor::anOlderHsvTableKeepsTheIconButton()
+{
+    using enum ColourRole;
+    const QString path = m_folder.filePath(QStringLiteral("older-hsv.json"));
+    writeFile(path, QJsonObject{
+        {QStringLiteral("theme"), QStringLiteral("dark")},
+        {QStringLiteral("color-space"), QStringLiteral("hsv")},
+        {QStringLiteral("follow"), QJsonObject{{QStringLiteral("window_background"), QStringLiteral("subdued")}}},
+        {QStringLiteral("hsv"), QJsonObject{{QStringLiteral("own"), QJsonObject{{QStringLiteral("circle_background"), QStringLiteral("100, 200, 50")},
+                                                                               {QStringLiteral("circle_border"), QStringLiteral("10, 20, 30")},
+                                                                               {QStringLiteral("window_background"), QStringLiteral("30, 40, 50")}}}}}});
+    QString problem;
+    ColourEditorWindow editor(true);
+    QVERIFY2(editor.load(path, &problem, ColourSpace::Hsv), qPrintable(problem));
+    const ColourTable& colours = editor.colours();
+    for (const ColourRole role : {IconButtonHoverBackground, IconButtonHoverBorder})
+        QCOMPARE(colours.ownColour(role), QColor(QColor::fromHsv(100, 200, 50).rgb()));
+    QCOMPARE(colours.ownColour(IconButtonActiveBorder), QColor(QColor::fromHsv(10, 20, 30).rgb()));
+    for (const ColourRole role : {IconButtonBackground, IconButtonBorder, IconButtonActiveBackground}) {
+        QCOMPARE(colours.ownColour(role), QColor(QColor::fromHsv(30, 40, 50).rgb()));
+        QCOMPARE(colours.followed(role), BaseColour::Subdued);
+    }
 }
 
 void TestUiThemeEditor::theLoadWindowSaysHowAFileWasSavedAndAsksOnce()

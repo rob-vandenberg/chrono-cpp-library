@@ -110,3 +110,7 @@ Append-only: one entry per finished task.
 63. 2026-12-22, 4.0.61: the open menus and dropdown lists of the sample windows stay open while the editor is used: tool windows in
     place of popups, tried first under KWin for X11 and through Xwayland. One complete list of colours for the menu bar, menus and
     opened lists (D-053). Menus shown as another kind of window are placed inside their window too (c_popup_placement 4.0.61).
+64. 2026-12-22, 4.0.62: CIconButton in the library, moved out of the UI Theme Editor's round button: nine colours in place of two,
+    an icon or a symbol, measured by what is drawn. Older theme files keep their look, the HSV table too (D-054). Five Icon buttons
+    in the sample main window. Found on the way: Qt draws no text without a pen, so a coloured symbol was missing on a button
+    without a border; the test has that case now.

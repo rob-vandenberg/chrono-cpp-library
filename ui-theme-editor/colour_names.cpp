@@ -21,9 +21,10 @@
 #include "role_layout.h"
 
 // --- Version ------------------------------------------------------------
-// colour_names.cpp 4.0.52
+// colour_names.cpp 4.0.62
 
 // --- Version history ----------------------------------------------------
+// v4.0.62: The Icon button in place of the round button (D-054)
 // v4.0.52: baseRowName; followedName is gone (D-045)
 // v4.0.51: The groups Shades and Gradients, and their names (D-044)
 // v3.1.49: No punctuation in a name (D-040); a colour is named after its row; the sections and rows moved to role_layout.cpp (D-039)
@@ -93,8 +94,15 @@ QString roleCodeName(ColourRole role)
     case ColourRole::DisabledBorder: return QStringLiteral("DisabledBorder");
     case ColourRole::ButtonText: return QStringLiteral("ButtonText");
     case ColourRole::ButtonTextDisabled: return QStringLiteral("ButtonTextDisabled");
-    case ColourRole::CircleBackground: return QStringLiteral("CircleBackground");
-    case ColourRole::CircleBorder: return QStringLiteral("CircleBorder");
+    case ColourRole::IconButtonIcon: return QStringLiteral("IconButtonIcon");
+    case ColourRole::IconButtonBackground: return QStringLiteral("IconButtonBackground");
+    case ColourRole::IconButtonBorder: return QStringLiteral("IconButtonBorder");
+    case ColourRole::IconButtonActiveIcon: return QStringLiteral("IconButtonActiveIcon");
+    case ColourRole::IconButtonActiveBackground: return QStringLiteral("IconButtonActiveBackground");
+    case ColourRole::IconButtonActiveBorder: return QStringLiteral("IconButtonActiveBorder");
+    case ColourRole::IconButtonHoverIcon: return QStringLiteral("IconButtonHoverIcon");
+    case ColourRole::IconButtonHoverBackground: return QStringLiteral("IconButtonHoverBackground");
+    case ColourRole::IconButtonHoverBorder: return QStringLiteral("IconButtonHoverBorder");
     case ColourRole::FrameLight: return QStringLiteral("FrameLight");
     case ColourRole::FrameDark: return QStringLiteral("FrameDark");
     case ColourRole::FieldBackground: return QStringLiteral("FieldBackground");

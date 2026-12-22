@@ -38,6 +38,7 @@ QLineEdit            └── CSearchField
 QDialogButtonBox     └── CSettingsButtons
 QStyledItemDelegate  └── CRowEnds
 QSlider              └── CArrowSlider
+QToolButton          └── CIconButton         a small round button with an icon or a symbol
 QSplitter            └── CPreviewSplitter    the bar between a list and its preview panel
 QEvent               └── CKeyPairEvent
 

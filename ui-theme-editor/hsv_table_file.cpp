@@ -23,10 +23,13 @@
 #include <QFile>
 #include <QJsonDocument>
 
+#include <algorithm>
+
 // --- Version ------------------------------------------------------------
-// hsv_table_file.cpp 4.0.53
+// hsv_table_file.cpp 4.0.62
 
 // --- Version history ----------------------------------------------------
+// v4.0.62: A file from before the Icon button keeps its look, in Hue, Sat and Val too (D-054)
 // v4.0.53: Initial release: the HSV table and the color space in a UI theme file (D-046)
 
 using chrono::BaseColour;
@@ -93,14 +96,22 @@ bool readHsvTable(const QString& path, ColourSpace chosen, EditedTheme& theme, Q
             theme.clearColour(static_cast<ColourRole>(i));
     }
     for (auto entry = own.begin(); entry != own.end(); ++entry) {
-        const std::optional<ColourRole> role = chrono::colourRoleFromKey(entry.key());
-        if (!role)
+        const QList<ColourRole> roles = chrono::rolesNamed(entry.key());
+        if (roles.isEmpty())
             continue;
         const std::optional<HsvColour> colour = HsvColour::fromText(entry.value().toString());
         if (!colour && isChosen)
             return wrong("own", entry.key(), entry.value());
-        if (colour && (isChosen || colour->colour() == theme.ownColour(*role)))
-            theme.setColour(*role, *colour);
+        for (const ColourRole role : roles) {
+            if (colour && (isChosen || colour->colour() == theme.ownColour(role)))
+                theme.setColour(role, *colour);
+        }
+    }
+    // A file from before 4.0.62 names no Icon button in its links, of which it names every one (D-054).
+    const QStringList links = themeIn(path).value(QLatin1String("follow")).toObject().keys();
+    if (std::none_of(links.begin(), links.end(), chrono::isIconButtonName) && theme.ownColour(ColourRole::WindowBackground).isValid()) {
+        for (const ColourRole role : chrono::rolesThatShowedTheWindow)
+            theme.setColour(role, theme.roleHsv(ColourRole::WindowBackground));
     }
     return true;
 }

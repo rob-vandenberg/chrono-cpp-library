@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 4.0.61 is pushed: in the UI Theme Editor the open menus and dropdown lists of the sample windows stay open while
+Version 4.0.62 is pushed: the library has an Icon button, a small round button with an icon or a symbol and nine colours in
+the UI theme, and the sample main window of the UI Theme Editor shows five of them. Existing themes keep their look.
+Before it, 4.0.61: in the UI Theme Editor the open menus and dropdown lists of the sample windows stay open while
 you choose colours, and a click on any of them shows all the colours of menus together.
 Before it, 4.0.60: the start script of the UI Theme Editor only starts it, at once, and never builds it.
 Before it, 4.0.59: the group boxes of the UI Theme Editor have their usual margins back, and its window opens 825 pixels wide.

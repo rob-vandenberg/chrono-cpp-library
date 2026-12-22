@@ -18,9 +18,10 @@
 #include "role_layout.h"
 
 // --- Version ------------------------------------------------------------
-// role_layout.cpp 3.1.49
+// role_layout.cpp 4.0.62
 
 // --- Version history ----------------------------------------------------
+// v4.0.62: The Icon button in place of the round button (D-054)
 // v3.1.49: New: the sections, boxes and rows of the colour editor (D-039); from colour_names.cpp
 
 using chrono::ColourRole;
@@ -111,9 +112,11 @@ const QList<RoleGroup>& roleGroups()
                   {QStringLiteral("Button pressed"), {}, {ColourRole::ButtonPressed, ColourRole::ButtonPressedBottom}},
                   {QStringLiteral("Button disabled"), {ColourRole::ButtonTextDisabled}, {ColourRole::ButtonDisabledTop, ColourRole::ButtonDisabledBottom}, {ColourRole::DisabledBorder}},
               }},
-             {QStringLiteral("Round button"),
+             {QStringLiteral("Icon button"),
               {
-                  {QStringLiteral("Round button"), {}, {ColourRole::CircleBackground}, {ColourRole::CircleBorder}},
+                  {QStringLiteral("Icon button"), {ColourRole::IconButtonIcon}, {ColourRole::IconButtonBackground}, {ColourRole::IconButtonBorder}},
+                  {QStringLiteral("Icon button active"), {ColourRole::IconButtonActiveIcon}, {ColourRole::IconButtonActiveBackground}, {ColourRole::IconButtonActiveBorder}},
+                  {QStringLiteral("Icon button hover"), {ColourRole::IconButtonHoverIcon}, {ColourRole::IconButtonHoverBackground}, {ColourRole::IconButtonHoverBorder}},
               }},
          }},
         {QStringLiteral("Field and list"),

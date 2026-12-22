@@ -28,9 +28,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// colour_table.h 4.0.52
+// colour_table.h 4.0.62
 
 // --- Version history ----------------------------------------------------
+// v4.0.62: Nine colours of an Icon button in place of the circle's background and border (D-054)
 // v4.0.52: Every theme has its own links from the roles to the base colours: followed, setFollowed, canFollow; no role
 //          follows another role any more (D-045)
 // v4.0.51: Seven shades, Subdued to Emphasized, in place of Surface, Background and Raised; the gradients of a pressed
@@ -140,9 +141,16 @@ enum class ColourRole {
     DisabledBorder,
     ButtonText,
     ButtonTextDisabled,
-    // The round buttons, (i) and the 3-dot menu: the circle's background and its border
-    CircleBackground,
-    CircleBorder,
+    // An Icon button (CIconButton): its icon, its circle and the border of that; active is pressed or switched on
+    IconButtonIcon,
+    IconButtonBackground,
+    IconButtonBorder,
+    IconButtonActiveIcon,
+    IconButtonActiveBackground,
+    IconButtonActiveBorder,
+    IconButtonHoverIcon,
+    IconButtonHoverBackground,
+    IconButtonHoverBorder,
     // Field and list
     FieldBackground,
     ListRowBackground,

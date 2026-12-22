@@ -17,6 +17,8 @@
 
 #include "sample_menus.h"
 
+#include "chrono/icon_button/c_icon_button.h"
+
 #include <QAbstractButton>
 #include <QAbstractItemView>
 #include <QApplication>
@@ -30,9 +32,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// sample_menus.cpp 4.0.61
+// sample_menus.cpp 4.0.62
 
 // --- Version history ----------------------------------------------------
+// v4.0.62: An Icon button is down only as long as it is pressed (D-054); the space bar opens a menu the same way
 // v4.0.61: Initial release: the open menus and dropdown lists of the sample windows stay open (D-053)
 
 namespace {
@@ -107,6 +110,12 @@ QMenu* menuOf(const QAbstractButton* button)
             return action->menu();
     }
     return nullptr;
+}
+
+// Whether `button` stays down as long as its menu is open.
+bool staysDown(const QAbstractButton* button)
+{
+    return qobject_cast<const CIconButton*>(button) == nullptr;
 }
 
 } // namespace
@@ -243,7 +252,7 @@ void SampleMenus::comeBack()
         bar->setActiveAction(back.menu->menuAction());
     else if (back.opener != nullptr)
         back.menu->popup(back.opener->mapToGlobal(m_minimisedPlace));
-    if (auto* button = qobject_cast<QAbstractButton*>(back.opener.data()))
+    if (auto* button = qobject_cast<QAbstractButton*>(back.opener.data()); button != nullptr && staysDown(button))
         button->setDown(true);
     QMenu* menu = back.menu;
     for (const QPointer<QAction>& item : submenus) {
@@ -291,19 +300,31 @@ bool SampleMenus::mousePressed(QWidget* widget, QMouseEvent* event)
 }
 
 // Qt waits inside the click on a button until its menu closes. A menu that stays open would keep it waiting, and the next one
-// inside it: so the menu opens from here, with the button down as long as it is open.
+// inside it: so the menu opens from here, with the button down as long as it is open; an Icon button only as long as it is
+// pressed (D-054).
 bool SampleMenus::pressedMenuButton(QWidget* widget, const QMouseEvent* event)
 {
     auto* button = qobject_cast<QAbstractButton*>(widget);
-    if (button == nullptr || !button->isEnabled() || event->button() != Qt::LeftButton)
+    return button != nullptr && event->button() == Qt::LeftButton && openMenuOf(button, Qt::MouseFocusReason);
+}
+
+bool SampleMenus::openMenuOf(QAbstractButton* button, Qt::FocusReason reason)
+{
+    if (!button->isEnabled())
         return false;
     QMenu* menu = menuOf(button);
     if (menu == nullptr || !isOurs(menu))
         return false;
-    button->setFocus(Qt::MouseFocusReason);
+    button->setFocus(reason);
     menu->popup(button->mapToGlobal(QPoint(0, button->height())));
     button->setDown(true);
     return true;
+}
+
+void SampleMenus::releaseIconButton()
+{
+    if (auto* button = qobject_cast<QAbstractButton*>(m_open.opener.data()); button != nullptr && !staysDown(button))
+        button->setDown(false);
 }
 
 // The button went down on what opened the menu or the list, and the mouse is now on an item: the item gets the event, as it
@@ -417,8 +438,13 @@ bool SampleMenus::eventFilter(QObject* watched, QEvent* event)
     case QEvent::MouseButtonPress:
     case QEvent::MouseButtonDblClick:
         return mousePressed(widget, static_cast<QMouseEvent*>(event));
+    case QEvent::KeyRelease:
+        releaseIconButton();
+        break;
     case QEvent::MouseMove:
     case QEvent::MouseButtonRelease: {
+        if (event->type() == QEvent::MouseButtonRelease)
+            releaseIconButton();
         auto* mouse = static_cast<QMouseEvent*>(event);
         if (!isOurs(widget->window()))
             return sampleOf(widget) != nullptr && draggedInto(mouse);
@@ -432,6 +458,9 @@ bool SampleMenus::eventFilter(QObject* watched, QEvent* event)
     case QEvent::KeyPress:
         if (m_open.isOpen() && !m_isSendingKey && !isOurs(widget->window()) && sampleOf(widget) != nullptr)
             return keyPressed(static_cast<QKeyEvent*>(event));
+        if (auto* button = qobject_cast<QAbstractButton*>(widget); button != nullptr && !m_open.isOpen() && event->type() == QEvent::KeyPress
+            && static_cast<QKeyEvent*>(event)->key() == Qt::Key_Space)
+            return openMenuOf(button, Qt::OtherFocusReason);
         break;
     default:
         break;

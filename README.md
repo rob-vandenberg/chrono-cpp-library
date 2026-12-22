@@ -20,6 +20,7 @@ Regional Formats is the new name of what used to be called Localization: how dat
 | `src/chrono/sections_window/pages/` | Keyboard shortcuts, with key pairs | [keyboard shortcuts](docs/keyboard-shortcuts.md) |
 | `src/chrono/message_box/` | CMessageBox | [message box](docs/message-box.md) |
 | `src/chrono/about_box/` | CAboutBox | [about box](docs/about-box.md) |
+| `src/chrono/icon_button/` | CIconButton | [icon button](docs/icon-button.md) |
 | `src/chrono/look/` | The colour table and per-window colours, their painting, UI scaling, exact font sizes, window places, Alt underlines | [look and scaling](docs/look-and-scaling.md) |
 | `src/chrono/popup_placement/` | Menus and lists open inside their window | [pop-up placement](docs/popup-placement.md) |
 | `src/chrono/regional_formats/` | Regional Formats: how dates, times, numbers and measurements are written | [regional formats](docs/regional-formats.md) |

@@ -18,9 +18,9 @@
 
 #include "element_roles.h"
 
-#include "round_button.h"
 #include "sample_tree.h"
 
+#include "chrono/icon_button/c_icon_button.h"
 #include "chrono/message_box/c_message_box.h"
 #include "chrono/preview_panel/c_preview_panel.h"
 
@@ -56,9 +56,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 4.0.61
+// element_roles.cpp 4.0.62
 
 // --- Version history ----------------------------------------------------
+// v4.0.62: A click on an Icon button shows its nine colours (D-054)
 // v4.0.61: A click on the menu bar, a menu or an opened dropdown list shows all their colours (D-053)
 // v3.1.49: Group title; the disabled colours of buttons; both colours of a pressed button (D-041, D-042)
 // v3.1.48: Menus, the main menu and opened dropdown lists with their text colours; disabled items their own (D-037)
@@ -105,6 +106,10 @@ const Roles menuColours{ColourRole::MenuBarText,         ColourRole::MenuBarBack
                         ColourRole::MenuText,            ColourRole::MenuBackground,    ColourRole::MenuTextDisabled,
                         ColourRole::SelectionBackground, ColourRole::SelectionText,     ColourRole::HoverFill,
                         ColourRole::WindowSeparator,     ColourRole::Icon};
+
+const Roles iconButtonRoles{ColourRole::IconButtonIcon,       ColourRole::IconButtonBackground,       ColourRole::IconButtonBorder,
+                            ColourRole::IconButtonActiveIcon, ColourRole::IconButtonActiveBackground, ColourRole::IconButtonActiveBorder,
+                            ColourRole::IconButtonHoverIcon,  ColourRole::IconButtonHoverBackground,  ColourRole::IconButtonHoverBorder};
 
 // Every state of a radio button and of a tick box.
 const Roles radioRoles{ColourRole::RadioOffBackground, ColourRole::RadioOffBorder, ColourRole::RadioOnMark,
@@ -413,14 +418,21 @@ ClickedElement kindElement(const QWidget* widget, const QPoint& globalPlace)
             return kindElement(widget->parentWidget(), globalPlace);
         roles = fieldRoles;
         name = QStringLiteral("Field");
+    } else if (const auto* iconButton = qobject_cast<const CIconButton*>(widget)) {
+        // The mouse is still on it after the click: hover, with the active border when the click switched it on (D-054).
+        roles = iconButtonRoles;
+        const bool isOn = iconButton->isCheckable() && !iconButton->isChecked();
+        part = {ColourRole::IconButtonHoverIcon, ColourRole::IconButtonHoverBackground,
+                isOn ? ColourRole::IconButtonActiveBorder : ColourRole::IconButtonHoverBorder};
+        name = QStringLiteral("Icon button");
+        if (iconButton->menu() != nullptr)
+            add(roles, {ColourRole::MenuBackground, ColourRole::MenuText});
     } else if (const auto* button = qobject_cast<const QAbstractButton*>(widget)) {
         const auto* tool = qobject_cast<const QToolButton*>(widget);
-        const bool round = dynamic_cast<const RoundButton*>(widget) != nullptr;
         const bool flat = tool != nullptr && tool->autoRaise();
-        roles = round  ? Roles{ColourRole::CircleBackground, ColourRole::CircleBorder}
-                : flat ? Roles{ColourRole::ButtonTop, ColourRole::ButtonBottom, ColourRole::ButtonBorder, ColourRole::ButtonText}
-                       : buttonRoles;
-        name = round ? QStringLiteral("Round button") : flat ? QStringLiteral("Toolbar button") : QStringLiteral("Button");
+        roles = flat ? Roles{ColourRole::ButtonTop, ColourRole::ButtonBottom, ColourRole::ButtonBorder, ColourRole::ButtonText}
+                     : buttonRoles;
+        name = flat ? QStringLiteral("Toolbar button") : QStringLiteral("Button");
         if (!button->icon().isNull() || (tool != nullptr && tool->arrowType() != Qt::NoArrow))
             add(roles, {ColourRole::Icon});
         if (tool != nullptr && tool->menu() != nullptr)
