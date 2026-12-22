@@ -104,3 +104,4 @@ Append-only: one entry per finished task.
     no greyed patches, no "follows"; every section fits in 705 pixels at 100% (D-050).
 60. 2026-12-22, 4.0.58: "Sample text" on the second line of a row, in a column before the colours; the tick box level with the
     name, tested at four scales; the editor opens 800 pixels wide (D-051).
+61. 2026-12-22, 4.0.59: the group boxes of the UI Theme Editor have their usual margins back; it opens 825 pixels wide (D-051).

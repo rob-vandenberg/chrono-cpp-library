@@ -63,9 +63,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 4.0.58
+// colour_editor_window.cpp 4.0.59
 
 // --- Version history ----------------------------------------------------
+// v4.0.59: The group boxes have their usual margins back (D-051)
 // v4.0.58: "Sample text" before the colours, in a column of its own (D-051)
 // v4.0.57: A row on two lines: the name above, one control per colour below it; no greyed patches, no "follows" (D-050)
 // v4.0.56: The buttons Main window and Settings window above the section (D-049)
@@ -122,8 +123,6 @@ constexpr int backgroundColumn = 5;
 constexpr int borderColumn = 7;
 constexpr int spareColumn = 8;
 constexpr int columnGap = 6;
-// Left and right of a group box, and inside it, in pixels at 100%: small, so that the window can be narrow.
-constexpr int sideMargin = 2;
 // The first line of a row: its tick box and its name, over all columns.
 constexpr const char* rowLineName = "rowLine";
 // Above every row, in pixels at 100%, so that its two lines stand closer to each other than to the next row.
@@ -418,10 +417,6 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     m_page = new QWidget(scroll);
     m_rows = new QGridLayout(m_page);
     m_rows->setAlignment(Qt::AlignTop);
-    QMargins around = m_rows->contentsMargins();
-    around.setLeft(scaledSize(sideMargin));
-    around.setRight(scaledSize(sideMargin));
-    m_rows->setContentsMargins(around);
     scroll->setWidget(m_page);
     middle->addWidget(scroll, 1);
     column->addLayout(middle, 1);
@@ -902,10 +897,6 @@ void ColourEditorWindow::showGroup(int group)
                 row += 2;
             }
             prepareColumns(grid);
-            QMargins inside = grid->contentsMargins();
-            inside.setLeft(scaledSize(sideMargin));
-            inside.setRight(scaledSize(sideMargin));
-            grid->setContentsMargins(inside);
             m_rows->addWidget(box, i, 0);
             grids.append(grid);
         }

@@ -110,9 +110,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 4.0.58
+// test_ui_theme_editor.cpp 4.0.59
 
 // --- Version history ----------------------------------------------------
+// v4.0.59: The first width of the editor is 825 (D-051)
 // v4.0.58: "Sample text" before the colours, and the tick box level with the name at four scales (D-051)
 // v4.0.57: The rows on two lines, their widths, and no setting for "follows …" (D-050)
 // v4.0.56: The buttons Main window and Settings window above the section (D-049)
@@ -710,11 +711,11 @@ void TestUiThemeEditor::theWindowsOpenInTheFirstLayoutAndKeepTheirPlaces()
         mainWindow.show();
         QVERIFY(QTest::qWaitForWindowExposed(&mainWindow));
         const QRect room = QGuiApplication::primaryScreen()->availableGeometry();
-        QCOMPARE(editor.geometry(), QRect(room.topLeft(), QSize(800, 785)));
+        QCOMPARE(editor.geometry(), QRect(room.topLeft(), QSize(825, 785)));
         QCOMPARE(settingsWindow.geometry(), QRect(QPoint(room.right() + 1 - 900, room.top()), QSize(900, 600)));
         // The preview panel is open at the first start, inside the window's first size: 39 right of the editor.
         QTRY_VERIFY(CPreviewPanel::extraWidth(&mainWindow) > 0);
-        QCOMPARE(mainWindow.geometry(), QRect(room.topLeft() + QPoint(800 + 39, 142), QSize(1000, 680)));
+        QCOMPARE(mainWindow.geometry(), QRect(room.topLeft() + QPoint(825 + 39, 142), QSize(1000, 680)));
         // Each one moved and made a different size; that is kept when it closes.
         editor.setGeometry(10, 20, 750, 700);
         settingsWindow.setGeometry(1000, 30, 820, 560);
