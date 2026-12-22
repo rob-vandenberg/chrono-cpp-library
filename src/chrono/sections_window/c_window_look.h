@@ -29,9 +29,10 @@ class QSettings;
 class QWidget;
 
 // --- Version ------------------------------------------------------------
-// c_window_look.h 3.0.12
+// c_window_look.h 4.0.63
 
 // --- Version history ----------------------------------------------------
+// v4.0.63: iconOn: an icon that follows the colours it stands on (D-055)
 // v3.0.12: The frame colour is asked for a widget, in the colours of its window
 // v1.0.0: Moved into the Chrono C++ library
 // v0.0.29: Initial release
@@ -53,6 +54,9 @@ public:
         std::function<QIcon(const QString &name)> icon;
         // Remembers the window's size and place under `key`; the sizes are at 100%.
         std::function<void(QWidget *window, QSettings &settings, const QString &key, QSize first, QSize smallest)> keepPlace;
+        // The icon of this name for a place on `widget`, a button or a field: it follows the colours there. May be left out;
+        // `icon` is used then.
+        std::function<QIcon(const QWidget *widget, const QString &name)> iconOn{};
     };
 
     static void setParts(Parts parts);
@@ -61,5 +65,6 @@ public:
     static void whenScaled(QObject *owner, const std::function<void()> &apply);
     static QColor frameColour(const QWidget *widget);
     static QIcon icon(const QString &name);
+    static QIcon iconOn(const QWidget *widget, const QString &name);
     static void keepPlace(QWidget *window, QSettings &settings, const QString &key, QSize first, QSize smallest);
 };

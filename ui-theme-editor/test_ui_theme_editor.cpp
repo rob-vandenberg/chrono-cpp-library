@@ -38,6 +38,7 @@
 #include "sample_main_window.h"
 #include "sample_menus.h"
 #include "chrono/icon_button/c_icon_button.h"
+#include "chrono/sections_window/c_window_look.h"
 #include "sample_message.h"
 #include "sample_settings_window.h"
 #include "window_layout.h"
@@ -69,6 +70,7 @@
 #include <QMimeData>
 #include <QSpinBox>
 #include <QComboBox>
+#include <QFileIconProvider>
 #include <QFileDialog>
 #include <QGridLayout>
 #include <QJsonDocument>
@@ -112,9 +114,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 4.0.62
+// test_ui_theme_editor.cpp 4.0.63
 
 // --- Version history ----------------------------------------------------
+// v4.0.63: The icons follow the background they stand on (D-055)
 // v4.0.62: The Icon buttons (D-054)
 // v4.0.61: The sample menus stay open, close as asked, and show one complete list (D-053)
 // v4.0.59: The first width of the editor is 825 (D-051)
@@ -314,6 +317,7 @@ private slots:
     void aCaptionShowsTheRolesCodeNames();
     void aClickOnASampleRowKeepsTheSelection();
     void aClickOnATableRowSelectsTheRowAndShowsAllItsColours();
+    void theEditorsOwnIconsFollowItsOwnColours();
     void theCogwheelOpensTheEditorsSettings();
     void thePickerShowsEachColourAtOnceAndCancelPutsItBack();
     void theEditorsOwnSettingsAreKeptForTheNextStart();
@@ -357,6 +361,7 @@ private slots:
     void everyPartOfAMenuShowsTheSameCompleteList();
     void aDisabledMenuBarItemOrDropdownOpensNothing();
     void aClickShowsOneViewOfEveryRowTheItemUses();
+    void theSampleIconsSwitchWithTheirBackground();
     void resetDefaultsPutsBackTheLoadedOrBuiltInTheme();
     void undoAndRedoStepThroughTheChanges();
     void ctrlATicksAndCtrlShiftAUnticksTheRowsShown();
@@ -1181,6 +1186,80 @@ void TestUiThemeEditor::aClickOnASampleRowKeepsTheSelection()
     QVERIFY2(texts.contains(QStringLiteral("%1 devices, %2 answering").arg(devices).arg(answering)), qPrintable(texts.join(QStringLiteral(" | "))));
     // "2 devices stopped answering": the two grey rows.
     QCOMPARE(devices - answering, 2);
+}
+
+namespace {
+
+// Whether `icon` is the dark or the light version of the library's icon `name`, for a dark or a light background.
+bool isVersionFor(bool dark, const QIcon& icon, const char* name, QIcon::State state = QIcon::Off)
+{
+    const QIcon wanted = chrono::toolbarIconOn(dark ? Qt::black : Qt::white, QLatin1String(name));
+    return icon.pixmap(QSize(24, 24), 1.0, QIcon::Normal, state).toImage() == wanted.pixmap(QSize(24, 24), 1.0).toImage();
+}
+
+QPushButton* buttonOf(const QWidget& window, QDialogButtonBox::StandardButton which)
+{
+    for (auto* box : window.findChildren<QDialogButtonBox*>()) {
+        if (QPushButton* button = box->button(which))
+            return button;
+    }
+    return nullptr;
+}
+
+} // namespace
+
+void TestUiThemeEditor::theEditorsOwnIconsFollowItsOwnColours()
+{
+    // An editor in one shade with a sample in the other, and the editor's shade changed while its windows are open (D-055).
+    QSettings settings(m_folder.filePath(QStringLiteral("own-icons.ini")), QSettings::IniFormat);
+    // Icons in the buttons, as on the desktops that show them; the test screen has none.
+    chrono::setStyleHintAnswer([](QStyle::StyleHint hint, const QWidget*) -> std::optional<int> {
+        return hint == QStyle::SH_DialogButtonBox_ButtonsHaveIcons ? std::optional<int>(1) : std::nullopt;
+    });
+    const auto noAnswer = qScopeGuard([] { chrono::setStyleHintAnswer({}); });
+    for (const bool dark : {true, false}) {
+        chrono::useColours(dark ? ColourTable::light() : ColourTable::dark());
+        ColourEditorWindow editor(true);
+        EditorGeneral general(settings, {});
+        std::unique_ptr<CSettingsWindow> window(makeEditorSettings(&settings, general));
+        const auto give = [&](bool shade) {
+            const ColourTable colours = shade ? ColourTable::dark() : ColourTable::light();
+            chrono::giveOwnColours(&editor, colours);
+            chrono::giveOwnColours(window.get(), colours);
+        };
+        give(dark);
+        editor.show();
+        window->show();
+        ColourPicker picker(QColor(0x10, 0x20, 0x30), QStringLiteral("Accent"), &editor);
+        picker.show();
+        ThemeFileDialog open(ThemeFileDialog::Purpose::Open, ColourSpace::Rgb, &editor);
+        open.setDirectory(m_folder.path());
+        open.show();
+        CMessageBox box(CMessageBox::Question, QStringLiteral("Test"), QStringLiteral("Save?"), CMessageBox::Yes | CMessageBox::No, &editor);
+        box.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&open));
+        if (const QString folder = qEnvironmentVariable("CHRONO_TEST_PICTURES"); !folder.isEmpty()) {
+            const QString shade = dark ? QStringLiteral("dark") : QStringLiteral("light");
+            picker.grab().save(folder + QStringLiteral("/picker-%1.png").arg(shade));
+            open.grab().save(folder + QStringLiteral("/open-%1.png").arg(shade));
+            window->grab().save(folder + QStringLiteral("/settings-%1.png").arg(shade));
+        }
+        for (const bool shade : {dark, !dark, dark}) {
+            give(shade);
+            QCoreApplication::processEvents();
+            QVERIFY(isVersionFor(shade, buttonOf(picker, QDialogButtonBox::Ok)->icon(), "ok"));
+            QVERIFY(isVersionFor(shade, buttonOf(picker, QDialogButtonBox::Cancel)->icon(), "cancel"));
+            QVERIFY(isVersionFor(shade, buttonOf(*window, QDialogButtonBox::Ok)->icon(), "ok"));
+            QVERIFY(isVersionFor(shade, buttonOf(*window, QDialogButtonBox::Cancel)->icon(), "cancel"));
+            QVERIFY(isVersionFor(shade, buttonOf(open, QDialogButtonBox::Cancel)->icon(), "cancel"));
+            QVERIFY(isVersionFor(shade, open.findChild<QToolButton*>(QStringLiteral("backButton"))->icon(), "go-back"));
+            QVERIFY(isVersionFor(shade, open.findChild<QToolButton*>(QStringLiteral("newFolderButton"))->icon(), "folder-new"));
+            QVERIFY(isVersionFor(shade, open.iconProvider()->icon(QFileIconProvider::Folder), "folder"));
+            for (QPushButton* button : box.findChildren<QPushButton*>())
+                QVERIFY(isVersionFor(shade, button->icon(), button->text().contains(QLatin1String("Y")) ? "ok" : "cancel"));
+        }
+    }
+    chrono::useColours(ColourTable::dark());
 }
 
 void TestUiThemeEditor::theCogwheelOpensTheEditorsSettings()
@@ -3048,6 +3127,87 @@ void TestUiThemeEditor::aClickShowsOneViewOfEveryRowTheItemUses()
     QVERIFY(!editor.showsClickedItem());
     QVERIFY(editor.roleLabel(ColourRole::SliderGroove) != nullptr);
     QVERIFY(editor.findChild<QLabel*>(QStringLiteral("clickedItemTitle")) == nullptr);
+}
+
+void TestUiThemeEditor::theSampleIconsSwitchWithTheirBackground()
+{
+    // Icons in the buttons of the message box, as on the desktops that show them; the test screen has none.
+    chrono::setStyleHintAnswer([](QStyle::StyleHint hint, const QWidget*) -> std::optional<int> {
+        return hint == QStyle::SH_DialogButtonBox_ButtonsHaveIcons ? std::optional<int>(1) : std::nullopt;
+    });
+    const auto noAnswer = qScopeGuard([] { chrono::setStyleHintAnswer({}); });
+    OpenSamples samples(m_folder.filePath(QStringLiteral("sample-icons.ini")));
+    ColourEditorWindow& editor = samples.editor;
+    showSampleMessage(&samples.mainWindow, SampleMessage::Discard);
+    auto* box = samples.mainWindow.findChild<CMessageBox*>();
+    auto* bar = samples.mainWindow.findChild<QToolBar*>();
+    QMenu* right = samples.rightClick();
+    samples.clickBar(0);
+    QMenu* file = samples.menu(0);
+    QVERIFY(file->isVisible() && box->isVisible());
+    const QAction* find = nullptr;
+    const QAction* live = nullptr;
+    for (const QAction* action : bar->actions()) {
+        find = action->text() == QLatin1String("Find") ? action : find;
+        live = action->text() == QLatin1String("Live") ? action : live;
+    }
+    QPushButton* make = nullptr;
+    for (QPushButton* button : samples.settingsWindow.findChildren<QPushButton*>())
+        make = button->menu() != nullptr ? button : make;
+    QVERIFY(find != nullptr && live != nullptr && live->isChecked() && make != nullptr);
+    const auto toolbarIs = [&](bool dark) { return isVersionFor(dark, find->icon(), "search") && isVersionFor(dark, live->icon(), "view-detail"); };
+    // Everything but the toolbar, in windows, menus and a message box that stay open.
+    const auto othersAre = [&](bool dark) {
+        return isVersionFor(dark, live->icon(), "view-detail", QIcon::On) && isVersionFor(dark, file->actions().at(0)->icon(), "folder")
+            && isVersionFor(dark, file->actions().at(1)->icon(), "file") && isVersionFor(dark, right->actions().at(0)->icon(), "search")
+            && isVersionFor(dark, make->icon(), "folder-new")
+            && isVersionFor(dark, buttonOf(samples.settingsWindow, QDialogButtonBox::Ok)->icon(), "ok")
+            && isVersionFor(dark, buttonOf(samples.settingsWindow, QDialogButtonBox::Cancel)->icon(), "cancel")
+            && isVersionFor(dark, buttonOf(*box, QDialogButtonBox::Ok)->icon(), "ok")
+            && isVersionFor(dark, buttonOf(*box, QDialogButtonBox::Cancel)->icon(), "cancel")
+            && isVersionFor(dark, CWindowLook::iconOn(samples.settingsWindow.searchField(), QStringLiteral("search")), "search");
+    };
+    QVERIFY(toolbarIs(true) && othersAre(true));
+    // The switch, and back.
+    const QList<QRadioButton*> choices = editor.findChildren<QRadioButton*>();
+    choices.at(1)->click();
+    QVERIFY(!editor.colours().isDark());
+    QVERIFY(toolbarIs(false) && othersAre(false));
+    if (const QString folder = qEnvironmentVariable("CHRONO_TEST_PICTURES"); !folder.isEmpty()) {
+        QCoreApplication::processEvents();
+        samples.mainWindow.grab().save(folder + QStringLiteral("/sample-light.png"));
+        samples.settingsWindow.grab().save(folder + QStringLiteral("/sample-settings-light.png"));
+        file->grab().save(folder + QStringLiteral("/sample-menu-light.png"));
+        box->grab().save(folder + QStringLiteral("/sample-box-light.png"));
+    }
+    // What is on the screen changes with it: the picture of the button New.
+    QCoreApplication::processEvents();
+    const QImage lightNew = make->grab().toImage();
+    choices.at(0)->click();
+    QVERIFY(toolbarIs(true) && othersAre(true));
+    QCoreApplication::processEvents();
+    QVERIFY(make->grab().toImage() != lightNew);
+    // Only the toolbar's background made light by hand: its icons alone; Undo, Redo and Reset defaults.
+    editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::ToolbarBackground));
+    pickColour(patchesBeside(editor, editor.roleLabel(ColourRole::ToolbarBackground)).at(0), QColor(0xee, 0xee, 0xee));
+    QCOMPARE(editor.colours().colour(ColourRole::ToolbarBackground), QColor(0xee, 0xee, 0xee));
+    QVERIFY(toolbarIs(false) && othersAre(true));
+    menuItem(editor, "Undo")->trigger();
+    QVERIFY(toolbarIs(true) && othersAre(true));
+    menuItem(editor, "Redo")->trigger();
+    QVERIFY(toolbarIs(false) && othersAre(true));
+    editor.resetToDefaults();
+    QVERIFY(toolbarIs(true) && othersAre(true));
+    // Open: a file whose light background is only half there, over a dark window, is dark; a light one is light.
+    for (const int opacity : {40, 255}) {
+        ColourTable table = ColourTable::dark();
+        table.setColour(ColourRole::ToolbarBackground, QColor(0xff, 0xff, 0xff, opacity));
+        const QString path = m_folder.filePath(QStringLiteral("sample-icons.json"));
+        QString problem;
+        QVERIFY(chrono::saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1"), &problem));
+        QVERIFY2(editor.load(path, &problem), qPrintable(problem));
+        QVERIFY(toolbarIs(opacity == 40) && othersAre(true));
+    }
 }
 
 void TestUiThemeEditor::resetDefaultsPutsBackTheLoadedOrBuiltInTheme()

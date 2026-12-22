@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 4.0.62 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 4.0.63 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 4.0.62
+# CMakeLists.txt 4.0.63
 
 # --- Version history ----------------------------------------------------
+# v4.0.63: The icons follow the background they stand on, in the colours of their own window
 # v4.0.62: CIconButton, with nine colours of the UI theme; the five Icon buttons of the UI Theme Editor
 # v4.0.61: The open menus and dropdown lists of the sample windows stay open while the editor is used
 # v4.0.60: The start script of the UI Theme Editor only starts it, and never builds

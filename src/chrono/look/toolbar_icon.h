@@ -17,15 +17,22 @@
 
 #pragma once
 
+#include "chrono/look/colour_table.h"
+
 #include <QColor>
 #include <QIcon>
 #include <QPixmap>
 #include <QString>
 
+#include <optional>
+
+class QWidget;
+
 // --- Version ------------------------------------------------------------
-// toolbar_icon.h 3.1.32
+// toolbar_icon.h 4.0.63
 
 // --- Version history ----------------------------------------------------
+// v4.0.63: An icon that follows the background it stands on (D-055)
 // v3.1.32: disabledIconPixmap
 // v3.1.28: An icon in a colour of choice
 // v1.0.0: Moved into the Chrono C++ library
@@ -43,6 +50,10 @@ inline constexpr int iconPixels = 24;
 QIcon toolbarIcon(const QString& name);
 // The one for this background, light or dark, and in a chosen line the one for that.
 QIcon toolbarIconOn(const QColor& background, const QString& name, const QColor& chosen = {});
+// The one for what it stands on: this colour of the widget's window, seen anew every time the icon is painted. So it is the right
+// one after every change of those colours by itself, also in a window with colours of its own (D-055). `backgroundWhenOn` is the
+// colour under the icon of a button that is switched on. While the widget is gone, or its style has no colours, as toolbarIcon.
+QIcon toolbarIconFor(const QWidget* widget, ColourRole background, const QString& name, std::optional<ColourRole> backgroundWhenOn = {});
 // The one of the theme in use, its first filled shape in `colour`: a message box's icon in its Messages colour.
 QIcon toolbarIconIn(const QString& name, const QColor& colour);
 // A disabled icon: its shape in one colour, the theme's disabled text, instead of a shade Qt calculates.

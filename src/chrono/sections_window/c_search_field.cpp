@@ -27,9 +27,10 @@
 #include <QStyleOptionFrame>
 
 // --- Version ------------------------------------------------------------
-// c_search_field.cpp 1.0.0
+// c_search_field.cpp 4.0.63
 
 // --- Version history ----------------------------------------------------
+// v4.0.63: Its icons follow the background they stand on (D-055)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.0.36: Leaves the keys that change the section to the window
 // v0.0.34: Initial release
@@ -70,7 +71,7 @@ void CSearchField::paintEvent(QPaintEvent *event)
     QRect icon(inside.left() + CWindowLook::scaledSize(beforeIcon), 0, side, side);
     icon.moveTop(inside.top() + (inside.height() - side) / 2);
     QPainter painter(this);
-    CWindowLook::icon(QStringLiteral("search")).paint(&painter, icon);
+    CWindowLook::iconOn(this, QStringLiteral("search")).paint(&painter, icon);
     painter.setPen(palette().color(QPalette::PlaceholderText));
     painter.drawText(inside.adjusted(icon.right() + 1 + CWindowLook::scaledSize(iconToWords) - inside.left(), 0, 0, 0),
                      Qt::AlignLeft | Qt::AlignVCenter, tr("Search..."));

@@ -114,3 +114,6 @@ Append-only: one entry per finished task.
     an icon or a symbol, measured by what is drawn. Older theme files keep their look, the HSV table too (D-054). Five Icon buttons
     in the sample main window. Found on the way: Qt draws no text without a pen, so a coloured symbol was missing on a button
     without a border; the test has that case now.
+65. 2026-12-22, 4.0.63: toolbarIconFor, an icon that chooses its dark or light version each time it is painted, by the background it
+    stands on (D-055). The samples chose theirs once; a dark editor with a light sample had OK, Cancel and the view buttons of its
+    file windows for a light background, seen in a failing test first.

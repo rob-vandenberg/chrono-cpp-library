@@ -33,9 +33,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_key_dialog.cpp 1.0.0
+// c_key_dialog.cpp 4.0.63
 
 // --- Version history ----------------------------------------------------
+// v4.0.63: Its icons follow the background they stand on (D-055)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.113: What is in the way of the key is bold, and orange or red
 // v0.2.103: Initial release
@@ -86,8 +87,8 @@ CKeyDialog::CKeyDialog(const QString &action, CKeyQuestion::Judge judge, QWidget
     m_ok = buttons->addButton(tr("OK"), QDialogButtonBox::AcceptRole);
     auto *cancel = buttons->addButton(tr("Cancel"), QDialogButtonBox::RejectRole);
     m_ok->setDefault(true);
-    m_ok->setIcon(CWindowLook::icon(QStringLiteral("ok")));
-    cancel->setIcon(CWindowLook::icon(QStringLiteral("cancel")));
+    m_ok->setIcon(CWindowLook::iconOn(m_ok, QStringLiteral("ok")));
+    cancel->setIcon(CWindowLook::iconOn(cancel, QStringLiteral("cancel")));
     // Every key goes to the new shortcut, so none walks over the buttons.
     m_ok->setFocusPolicy(Qt::NoFocus);
     cancel->setFocusPolicy(Qt::NoFocus);

@@ -53,9 +53,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// sample_main_window.cpp 4.0.62
+// sample_main_window.cpp 4.0.63
 
 // --- Version history ----------------------------------------------------
+// v4.0.63: The icons follow the background they stand on (D-055)
 // v4.0.62: Five Icon buttons right of the tabs (D-054)
 // v4.0.61: The items that do nothing leave their menu open (D-053)
 // v4.0.55: F1 opens the About window (D-048)
@@ -72,8 +73,9 @@
 // v3.1.14: The library's preview panel; keeps its size and place
 // v3.1.13: Initial release: the sample main window of the UI Theme Editor
 
+using chrono::ColourRole;
 using chrono::scaledSize;
-using chrono::toolbarIcon;
+using chrono::toolbarIconFor;
 
 namespace {
 
@@ -81,8 +83,8 @@ namespace {
 QAction* addMenus(QMainWindow* window)
 {
     QMenu* file = window->menuBar()->addMenu(QStringLiteral("&File"));
-    doesNothing(file->addAction(toolbarIcon(QStringLiteral("folder")), QStringLiteral("&Open list...")));
-    doesNothing(file->addAction(toolbarIcon(QStringLiteral("file")), QStringLiteral("&Save list")));
+    doesNothing(file->addAction(toolbarIconFor(file, ColourRole::MenuBackground, QStringLiteral("folder")), QStringLiteral("&Open list...")));
+    doesNothing(file->addAction(toolbarIconFor(file, ColourRole::MenuBackground, QStringLiteral("file")), QStringLiteral("&Save list")));
     file->addSeparator();
     QMenu* recent = file->addMenu(QStringLiteral("&Recent lists"));
     doesNothing(recent->addAction(QStringLiteral("home.list")));
@@ -140,9 +142,9 @@ QToolBar* toolbar(QMainWindow* window)
     bar->setMovable(false);
     QAction* scan = bar->addAction(QStringLiteral("Scan"));
     scan->setToolTip(QStringLiteral("Scan the address range"));
-    QAction* search = bar->addAction(toolbarIcon(QStringLiteral("search")), QStringLiteral("Find"));
+    QAction* search = bar->addAction(toolbarIconFor(bar, ColourRole::ToolbarBackground, QStringLiteral("search")), QStringLiteral("Find"));
     search->setToolTip(QStringLiteral("Find a device"));
-    QAction* live = bar->addAction(toolbarIcon(QStringLiteral("view-detail")), QStringLiteral("Live"));
+    QAction* live = bar->addAction(toolbarIconFor(bar, ColourRole::ToolbarBackground, QStringLiteral("view-detail"), ColourRole::ButtonPressed), QStringLiteral("Live"));
     live->setCheckable(true);
     live->setChecked(true);
     live->setToolTip(QStringLiteral("Keep checking the devices"));
@@ -228,10 +230,10 @@ QWidget* SampleMainWindow::makeTabs(QSettings& settings)
     tree->setContextMenuPolicy(Qt::CustomContextMenu);
     auto* menu = new QMenu(tree);
     menu->setObjectName(QStringLiteral("rightClickMenu"));
-    doesNothing(menu->addAction(toolbarIcon(QStringLiteral("search")), QStringLiteral("&Check again")));
+    doesNothing(menu->addAction(toolbarIconFor(menu, ColourRole::MenuBackground, QStringLiteral("search")), QStringLiteral("&Check again")));
     doesNothing(menu->addAction(QStringLiteral("Copy &address")));
     menu->addSeparator();
-    menu->addAction(toolbarIcon(QStringLiteral("delete")), QStringLiteral("&Remove"))->setEnabled(false);
+    menu->addAction(toolbarIconFor(menu, ColourRole::MenuBackground, QStringLiteral("delete")), QStringLiteral("&Remove"))->setEnabled(false);
     QObject::connect(tree, &QWidget::customContextMenuRequested, menu, [tree, menu](const QPoint& place) {
         menu->popup(tree->viewport()->mapToGlobal(place));
     });
@@ -259,7 +261,7 @@ QWidget* SampleMainWindow::makeTabs(QSettings& settings)
     CIconButton* print = add(QStringLiteral("print"), QStringLiteral("Print"));
     print->setSymbol(QStringLiteral("\U0001F5A8\uFE0F"));
     m_detailsButton = add(QStringLiteral("details"), QStringLiteral("Details"));
-    m_detailsButton->setIcon(toolbarIcon(QStringLiteral("message-information")));
+    m_detailsButton->setIcon(toolbarIconFor(m_detailsButton, ColourRole::IconButtonBackground, QStringLiteral("message-information"), ColourRole::IconButtonActiveBackground));
     const QList<QToolButton*> cornerButtons{star, lock, print, m_detailsButton, makeMoreButton(corner)};
     for (QToolButton* button : cornerButtons)
         buttons->addWidget(button);

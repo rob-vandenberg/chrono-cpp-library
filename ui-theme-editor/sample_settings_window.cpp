@@ -49,9 +49,10 @@
 #include <QToolButton>
 
 // --- Version ------------------------------------------------------------
-// sample_settings_window.cpp 4.0.61
+// sample_settings_window.cpp 4.0.63
 
 // --- Version history ----------------------------------------------------
+// v4.0.63: The icon of New follows the background it stands on (D-055)
 // v4.0.61: The items that do nothing leave their menu open (D-053)
 // v3.1.49: Both colours of a pressed button (D-042)
 // v3.1.36: The names of the shortcut key and the colour button, for the Clicked item view
@@ -63,7 +64,7 @@
 using chrono::ColourRole;
 using chrono::coloursOf;
 using chrono::scaledSize;
-using chrono::toolbarIcon;
+using chrono::toolbarIconFor;
 
 namespace {
 
@@ -157,7 +158,8 @@ SamplePage* buttonsAndFields()
 {
     auto* page = new SamplePage(QStringLiteral("Buttons and fields"));
     QHBoxLayout* buttons = rowIn(page->addGroup(QStringLiteral("Buttons")));
-    auto* add = new QPushButton(toolbarIcon(QStringLiteral("folder-new")), QStringLiteral("New"), page);
+    auto* add = new QPushButton(QStringLiteral("New"), page);
+    add->setIcon(toolbarIconFor(add, ColourRole::ButtonTop, QStringLiteral("folder-new"), ColourRole::ButtonPressed));
     auto* kinds = new QMenu(add);
     doesNothing(kinds->addAction(QStringLiteral("Profile")));
     doesNothing(kinds->addAction(QStringLiteral("Service")));

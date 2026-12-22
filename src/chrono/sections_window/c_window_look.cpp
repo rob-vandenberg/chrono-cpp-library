@@ -24,9 +24,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_window_look.cpp 3.0.12
+// c_window_look.cpp 4.0.63
 
 // --- Version history ----------------------------------------------------
+// v4.0.63: iconOn: an icon that follows the colours it stands on (D-055)
 // v3.0.12: The frame colour is asked for a widget, in the colours of its window
 // v1.0.0: Moved into the Chrono C++ library
 // v0.0.29: Initial release
@@ -67,6 +68,11 @@ QColor CWindowLook::frameColour(const QWidget *widget)
 QIcon CWindowLook::icon(const QString &name)
 {
     return partsInUse().icon ? partsInUse().icon(name) : QIcon();
+}
+
+QIcon CWindowLook::iconOn(const QWidget *widget, const QString &name)
+{
+    return partsInUse().iconOn ? partsInUse().iconOn(widget, name) : icon(name);
 }
 
 void CWindowLook::keepPlace(QWidget *window, QSettings &settings, const QString &key, QSize first, QSize smallest)

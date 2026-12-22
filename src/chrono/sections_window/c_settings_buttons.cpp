@@ -24,9 +24,10 @@
 #include <QPushButton>
 
 // --- Version ------------------------------------------------------------
-// c_settings_buttons.cpp 1.0.0
+// c_settings_buttons.cpp 4.0.63
 
 // --- Version history ----------------------------------------------------
+// v4.0.63: Its icons follow the background they stand on (D-055)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.1.63: Initial release, taken out of c_settings_window
 
@@ -80,8 +81,8 @@ void CSettingsButtons::showIcons()
 {
     // Again after a switch between light and dark. On Windows buttons have no icons.
 #ifndef Q_OS_WIN
-    m_ok->setIcon(CWindowLook::icon(QStringLiteral("ok")));
-    m_apply->setIcon(CWindowLook::icon(QStringLiteral("ok")));
-    m_cancel->setIcon(CWindowLook::icon(QStringLiteral("cancel")));
+    m_ok->setIcon(CWindowLook::iconOn(m_ok, QStringLiteral("ok")));
+    m_apply->setIcon(CWindowLook::iconOn(m_apply, QStringLiteral("ok")));
+    m_cancel->setIcon(CWindowLook::iconOn(m_cancel, QStringLiteral("cancel")));
 #endif
 }

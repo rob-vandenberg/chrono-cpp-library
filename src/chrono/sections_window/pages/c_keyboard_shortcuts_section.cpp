@@ -33,9 +33,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_keyboard_shortcuts_section.cpp 1.0.0
+// c_keyboard_shortcuts_section.cpp 4.0.63
 
 // --- Version history ----------------------------------------------------
+// v4.0.63: Its icons follow the background they stand on (D-055)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.113: What has the key is named with its menu in the window that asks for a key too
 // v0.2.111: One question for a key that is in use, also when it starts other shortcuts or its first key is one
@@ -219,7 +220,7 @@ private:
             showIcon();
     }
 
-    void showIcon() { m_delete->setIcon(CWindowLook::icon(QStringLiteral("delete"))); }
+    void showIcon() { m_delete->setIcon(CWindowLook::iconOn(m_delete, QStringLiteral("delete"))); }
 
     // The name becomes a button that opens the action; the search finds its words.
     void addOwnButtons()

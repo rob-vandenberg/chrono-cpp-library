@@ -19,6 +19,7 @@
 #include "chrono/look/colour_table.h"
 #include "chrono/look/scaled_style.h"
 #include "chrono/look/theme.h"
+#include "chrono/look/toolbar_icon.h"
 #include "chrono/look/window_colours.h"
 
 #include <QAbstractItemView>
@@ -38,9 +39,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_window_colours.cpp 3.1.49
+// test_window_colours.cpp 4.0.63
 
 // --- Version history ----------------------------------------------------
+// v4.0.63: The icons of a window follow its colours (D-055)
 // v3.1.49: A group title and a disabled button in a window's own colours
 // v3.1.48: The text of an opened dropdown list is that of menus (D-037)
 // v3.1.44: The text of fields and of lists apart (D-033)
@@ -56,6 +58,7 @@ class TestWindowColours : public QObject
 private slots:
     void initTestCase();
     void cleanup();
+    void theIconsOfAWindowFollowItsColours();
     void aWindowWithColoursOfItsOwnKeepsThem();
     void aChildAddedLaterTakesTheWindowsColours();
     void aDropdownListTakesTheWindowsMenuColours();
@@ -73,6 +76,35 @@ void TestWindowColours::initTestCase()
 void TestWindowColours::cleanup()
 {
     useTheme(Theme::Light);
+}
+
+void TestWindowColours::theIconsOfAWindowFollowItsColours()
+{
+    const std::pair<QStyle::StandardPixmap, const char*> icons[] = {
+        {QStyle::SP_DialogOkButton, "ok"},          {QStyle::SP_DialogCancelButton, "cancel"},   {QStyle::SP_DialogCloseButton, "close"},
+        {QStyle::SP_DirIcon, "folder"},             {QStyle::SP_FileIcon, "file"},               {QStyle::SP_DriveHDIcon, "drive"},
+        {QStyle::SP_FileDialogBack, "go-back"},     {QStyle::SP_FileDialogDetailedView, "view-detail"},
+        {QStyle::SP_ToolBarHorizontalExtensionButton, "toolbar-more"}, {QStyle::SP_MessageBoxWarning, "message-warning"}};
+    const auto picture = [](const QIcon& icon, QIcon::Mode mode = QIcon::Normal) { return icon.pixmap(QSize(24, 24), 1.0, mode).toImage(); };
+    QWidget window;
+    QLineEdit field(&window);
+    // A window with the program's colours: the program's icons, disabled ones too, as before.
+    for (const Theme theme : {Theme::Dark, Theme::Light, Theme::Dark}) {
+        useTheme(theme);
+        for (const auto& [which, name] : icons) {
+            for (const QIcon::Mode mode : {QIcon::Normal, QIcon::Disabled}) {
+                const QImage wanted = picture(toolbarIcon(QLatin1String(name)), mode);
+                QCOMPARE(picture(window.style()->standardIcon(which, nullptr, &window), mode), wanted);
+                QCOMPARE(picture(window.style()->standardIcon(which), mode), wanted);
+            }
+        }
+    }
+    // One with colours of its own: its own icons, also one made before it had them.
+    const QIcon before = window.style()->standardIcon(QStyle::SP_DialogOkButton, nullptr, &window);
+    giveOwnColours(&window, ColourTable::light());
+    for (const auto& [which, name] : icons)
+        QCOMPARE(picture(window.style()->standardIcon(which, nullptr, &window)), picture(toolbarIconOn(Qt::white, QLatin1String(name))));
+    QCOMPARE(picture(before), picture(toolbarIconOn(Qt::white, QStringLiteral("ok"))));
 }
 
 void TestWindowColours::aWindowWithColoursOfItsOwnKeepsThem()

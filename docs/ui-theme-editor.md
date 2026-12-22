@@ -20,6 +20,10 @@ Both samples show their list with the library's [preview panel](preview-panel.md
 and the handle bar right of the list, whose arrow points right while the panel is closed and left while it is open.
 In the sample main window the round (i) "Details" on the tab bar and View > Show details open and close it too.
 
+The icons of the samples have a dark and a light version, and switch with the background they stand on: at the switch between
+Dark and Light, Open, Undo, Redo or Reset defaults, and when you change that one colour. The icons of the editor's own windows
+follow the editor's own colours in the same way (D-055).
+
 The colour editor has a menu bar (D-047). The keys work in its window only, and an item that can do nothing now is grey:
 
 | Menu | Items |

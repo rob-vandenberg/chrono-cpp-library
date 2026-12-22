@@ -33,9 +33,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_reassign_question.cpp 1.0.0
+// c_reassign_question.cpp 4.0.63
 
 // --- Version history ----------------------------------------------------
+// v4.0.63: Its icons follow the background they stand on (D-055)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.113: The window is as wide as its text, and 560 is only the most
 // v0.2.111: Initial release
@@ -121,8 +122,8 @@ CReassignQuestion::CReassignQuestion(const QKeySequence &key, const QList<CKeyQu
     auto *buttons = new QDialogButtonBox;
     auto *ok = buttons->addButton(tr("OK"), QDialogButtonBox::AcceptRole);
     auto *cancel = buttons->addButton(tr("Cancel"), QDialogButtonBox::RejectRole);
-    ok->setIcon(CWindowLook::icon(QStringLiteral("ok")));
-    cancel->setIcon(CWindowLook::icon(QStringLiteral("cancel")));
+    ok->setIcon(CWindowLook::iconOn(ok, QStringLiteral("ok")));
+    cancel->setIcon(CWindowLook::iconOn(cancel, QStringLiteral("cancel")));
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 

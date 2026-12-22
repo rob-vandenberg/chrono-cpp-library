@@ -18,9 +18,11 @@
 #include "theme_file_dialog.h"
 
 #include "hsv_table_file.h"
+#include "chrono/look/toolbar_icon.h"
 
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QFileIconProvider>
 #include <QFileInfo>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -30,12 +32,62 @@
 #include <QRadioButton>
 
 // --- Version ------------------------------------------------------------
-// theme_file_dialog.cpp 4.0.55
+// theme_file_dialog.cpp 4.0.63
 
 // --- Version history ----------------------------------------------------
+// v4.0.63: The icons of the list follow the colours of the editor (D-055)
 // v4.0.55: The line stands above the file name, and is called Color space in both windows (D-046)
 // v4.0.54: The Open window, formerly Load (D-047)
 // v4.0.53: Initial release: the Load and Save windows with the choice HSV or RGB (D-046)
+
+namespace {
+
+// The folder, file and drive icons of the list, in the colours of the dialog's own window (D-055). An icon of the desktop's own
+// theme stays. A child of the dialog that comes after its list, so the list, which asks from a thread of its own, goes first.
+class FileIcons : public QObject, public QFileIconProvider
+{
+public:
+    explicit FileIcons(QWidget* dialog)
+        : QObject(dialog)
+        , m_folder(iconFor(dialog, "folder"))
+        , m_file(iconFor(dialog, "file"))
+        , m_drive(iconFor(dialog, "drive"))
+    {
+    }
+
+    QIcon icon(IconType type) const override
+    {
+        switch (type) {
+        case Computer:
+        case Network:
+        case Drive: return m_drive;
+        case File: return m_file;
+        case Desktop:
+        case Folder: return m_folder;
+        default: return QFileIconProvider::icon(type);
+        }
+    }
+
+    QIcon icon(const QFileInfo& info) const override
+    {
+        const QIcon given = QFileIconProvider::icon(info);
+        if (!given.name().isEmpty())
+            return given;
+        return info.isRoot() ? m_drive : info.isDir() ? m_folder : m_file;
+    }
+
+private:
+    static QIcon iconFor(const QWidget* dialog, const char* name)
+    {
+        return chrono::toolbarIconFor(dialog, chrono::ColourRole::ListRowBackground, QLatin1String(name));
+    }
+
+    QIcon m_folder;
+    QIcon m_file;
+    QIcon m_drive;
+};
+
+} // namespace
 
 ThemeFileDialog::ThemeFileDialog(Purpose purpose, ColourSpace preselected, QWidget* parent)
     : QFileDialog(parent)
@@ -45,6 +97,7 @@ ThemeFileDialog::ThemeFileDialog(Purpose purpose, ColourSpace preselected, QWidg
     const bool opens = purpose == Purpose::Open;
     // The desktop's own window has no place for the line.
     setOption(QFileDialog::DontUseNativeDialog);
+    setIconProvider(new FileIcons(this));
     // The editor asks about the file it really writes, which may have another ending than the name chosen.
     setOption(QFileDialog::DontConfirmOverwrite);
     setAcceptMode(opens ? QFileDialog::AcceptOpen : QFileDialog::AcceptSave);

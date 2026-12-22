@@ -27,11 +27,13 @@
 
 #include <QApplication>
 #include <QFontDatabase>
+#include <QLineEdit>
 
 // --- Version ------------------------------------------------------------
-// library_look.cpp 3.1.28
+// library_look.cpp 4.0.63
 
 // --- Version history ----------------------------------------------------
+// v4.0.63: The icons of the Settings windows follow the background they stand on (D-055)
 // v3.1.28: A message box's icon in its Messages colour, of the colours of its window
 // v3.0.12: The settings group border comes from the colours of its window
 // v1.0.0: Initial release
@@ -72,6 +74,10 @@ void useLibraryLook()
         .icon = [](const QString &name) { return toolbarIcon(name); },
         .keepPlace = [](QWidget *window, QSettings &settings, const QString &key, QSize first, QSize smallest) {
             new WindowPlace(window, settings, key, first, smallest);
+        },
+        .iconOn = [](const QWidget *widget, const QString &name) {
+            const bool isField = qobject_cast<const QLineEdit *>(widget) != nullptr;
+            return toolbarIconFor(widget, isField ? ColourRole::FieldBackground : ColourRole::ButtonTop, name);
         },
     });
     // Every menu and dropdown list opens inside its window when it fits there.

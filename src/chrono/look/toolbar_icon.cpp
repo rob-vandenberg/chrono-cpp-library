@@ -17,20 +17,25 @@
 
 #include "chrono/look/toolbar_icon.h"
 #include "chrono/look/colour_table.h"
+#include "chrono/look/scaled_style.h"
 #include "chrono/look/window_colours.h"
 
 #include <QApplication>
 #include <QFile>
+#include <QHash>
 #include <QIconEngine>
 #include <QPainter>
 #include <QPalette>
+#include <QPointer>
 #include <QRegularExpression>
 #include <QSvgRenderer>
+#include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// toolbar_icon.cpp 3.1.32
+// toolbar_icon.cpp 4.0.63
 
 // --- Version history ----------------------------------------------------
+// v4.0.63: An icon that follows the background it stands on (D-055)
 // v3.1.32: A disabled icon is its shape in the disabled text colour, also a message box icon
 // v3.1.28: An icon in a colour of choice, drawn sharp at every size
 // v1.0.0: Moved into the Chrono C++ library
@@ -91,6 +96,74 @@ private:
     QByteArray m_svg;
 };
 
+// The colours a widget is painted with, or none where nothing of the library's style is in use.
+const ColourTable* tableOf(const QWidget* widget)
+{
+    const auto* own = widget != nullptr ? qobject_cast<const ScaledStyle*>(widget->style()) : nullptr;
+    const auto* style = own != nullptr ? own : qobject_cast<const ScaledStyle*>(QApplication::style());
+    return style != nullptr ? &style->colours() : nullptr;
+}
+
+// An icon that chooses its dark or light version every time it is asked for (toolbarIconFor).
+class FollowingIconEngine : public QIconEngine
+{
+public:
+    FollowingIconEngine(const QWidget* widget, ColourRole background, QString name, std::optional<ColourRole> backgroundWhenOn)
+        : m_widget(widget)
+        , m_background(background)
+        , m_name(std::move(name))
+        , m_backgroundWhenOn(backgroundWhenOn)
+    {
+    }
+
+    void paint(QPainter* painter, const QRect& rect, QIcon::Mode mode, QIcon::State state) override
+    {
+        painter->drawPixmap(rect, scaledPixmap(rect.size(), mode, state, painter->device()->devicePixelRatioF()));
+    }
+
+    QIconEngine* clone() const override { return new FollowingIconEngine(*this); }
+
+    QPixmap pixmap(const QSize& size, QIcon::Mode mode, QIcon::State state) override
+    {
+        return scaledPixmap(size, mode, state, 1.0);
+    }
+
+    QPixmap scaledPixmap(const QSize& size, QIcon::Mode mode, QIcon::State state, qreal scale) override
+    {
+        const ColourTable* colours = tableOf(m_widget);
+        if (colours == nullptr)
+            return fileIcon(iconFile(QApplication::palette().color(QPalette::Window), m_name)).pixmap(size, scale, mode);
+        const ColourRole role = state == QIcon::On ? m_backgroundWhenOn.value_or(m_background) : m_background;
+        const QPixmap picture = fileIcon(iconFile(seen(*colours, role), m_name)).pixmap(size, scale);
+        // In the disabled text colour of its own window, not of the program's.
+        return mode == QIcon::Disabled ? disabledIconPixmap(picture, colours->colour(ColourRole::TextDisabled)) : picture;
+    }
+
+private:
+    // One per file, so that painting does not read the file again.
+    static QIcon fileIcon(const QString& file)
+    {
+        static QHash<QString, QIcon> icons;
+        if (!icons.contains(file))
+            icons.insert(file, QIcon(file));
+        return icons.value(file);
+    }
+
+    // A colour with opacity as it is seen, over the window's background.
+    static QColor seen(const ColourTable& colours, ColourRole role)
+    {
+        const QColor colour = colours.colour(role);
+        const QColor under = colours.colour(ColourRole::WindowBackground);
+        const auto mix = [&](int above, int below) { return qRound(above * colour.alphaF() + below * (1 - colour.alphaF())); };
+        return {mix(colour.red(), under.red()), mix(colour.green(), under.green()), mix(colour.blue(), under.blue())};
+    }
+
+    QPointer<const QWidget> m_widget;
+    ColourRole m_background;
+    QString m_name;
+    std::optional<ColourRole> m_backgroundWhenOn;
+};
+
 } // namespace
 
 QPixmap disabledIconPixmap(const QPixmap& pixmap, const QColor& colour)
@@ -114,6 +187,11 @@ QIcon toolbarIconOn(const QColor& background, const QString& name, const QColor&
     if (chosen.isValid())
         icon.addFile(iconFile(chosen, name), {}, QIcon::Selected);
     return icon;
+}
+
+QIcon toolbarIconFor(const QWidget* widget, ColourRole background, const QString& name, std::optional<ColourRole> backgroundWhenOn)
+{
+    return QIcon(new FollowingIconEngine(widget, background, name, backgroundWhenOn));
 }
 
 QIcon toolbarIconIn(const QString& name, const QColor& colour)

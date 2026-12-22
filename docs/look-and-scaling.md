@@ -44,6 +44,9 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
    scaling (`FixedDialog`).
 8. **Icons** (`toolbar_icon.h`): `toolbarIcon(name)` is the program's `:/art/icons-dark|light/<name>.svg` for the
    theme in use, or the library's own of that name.
+   An icon for a place on a widget is `toolbarIconFor(widget, ColourRole::ToolbarBackground, name)`: it chooses its dark or light
+   version by that background in the colours of the widget's own window, each time it is painted, so it needs no new icon after
+   a change (D-055). The standard icons of buttons and file windows, and those of the Settings window, are of that kind.
 9. **The one call** (`library_look.h`): `useLibraryLook()` hands all of this to the windows, the message box and the
    pop-up placement, and sets the program font.
 10. **Alt underlines** (`underlined_letters.h`): `UnderlinedLetters::follow()`, once, shows the underlined letters of

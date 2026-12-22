@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 4.0.62 is pushed: the library has an Icon button, a small round button with an icon or a symbol and nine colours in
+Version 4.0.63 is pushed: the icons in the sample windows of the UI Theme Editor switch between their dark and light version
+with the background they stand on, and those of a window with colours of its own follow that window.
+Before it, 4.0.62: the library has an Icon button, a small round button with an icon or a symbol and nine colours in
 the UI theme, and the sample main window of the UI Theme Editor shows five of them. Existing themes keep their look.
 Before it, 4.0.61: in the UI Theme Editor the open menus and dropdown lists of the sample windows stay open while
 you choose colours, and a click on any of them shows all the colours of menus together.

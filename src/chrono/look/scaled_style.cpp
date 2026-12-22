@@ -54,9 +54,10 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 3.1.49
+// scaled_style.cpp 4.0.63
 
 // --- Version history ----------------------------------------------------
+// v4.0.63: The standard icons follow the background they stand on, in the colours of their own window (D-055)
 // v3.1.49: The text of disabled buttons and dropdowns, and the title of a group box, in their own colours (D-041, D-042)
 // v3.1.45: Header labels and arrows in Header text; a grey selected row without a border (D-034)
 // v3.1.40: A view with the property chronoShowsFocus shows its current row as the focused row
@@ -1177,32 +1178,36 @@ QPixmap ScaledStyle::generatedIconPixmap(QIcon::Mode mode, const QPixmap& pixmap
 
 QIcon ScaledStyle::standardIcon(StandardPixmap icon, const QStyleOption* option, const QWidget* widget) const
 {
+    // For the background it stands on in the colours of the widget's window (D-055); without a widget, the program's.
+    const auto toolbarIcon = [widget](const QString& name, ColourRole background) {
+        return widget != nullptr ? toolbarIconFor(widget, background, name, ColourRole::ButtonPressed) : chrono::toolbarIcon(name);
+    };
     // Qt's own is black in both themes.
     if (icon == SP_ToolBarHorizontalExtensionButton) {
-        return toolbarIcon(QStringLiteral("toolbar-more"));
+        return toolbarIcon(QStringLiteral("toolbar-more"), ColourRole::ToolbarBackground);
     }
     // The OK, Cancel, Yes, No and Close buttons of every window and dialog box carry our own icons in the program's
     // theme: the desktop's are coloured for the desktop's theme and could not be seen on a light window (the owner).
     if (icon == SP_DialogOkButton || icon == SP_DialogApplyButton || icon == SP_DialogYesButton) {
-        return toolbarIcon(QStringLiteral("ok"));
+        return toolbarIcon(QStringLiteral("ok"), ColourRole::ButtonTop);
     }
     if (icon == SP_DialogCancelButton || icon == SP_DialogNoButton) {
-        return toolbarIcon(QStringLiteral("cancel"));
+        return toolbarIcon(QStringLiteral("cancel"), ColourRole::ButtonTop);
     }
     if (icon == SP_DialogCloseButton) {
-        return toolbarIcon(QStringLiteral("close"));
+        return toolbarIcon(QStringLiteral("close"), ColourRole::ButtonTop);
     }
     // The message boxes and the file dialogs carry the program's own icons too, never the desktop's
     // (application-requirements.md, section 9.4).
     switch (icon) {
     case SP_MessageBoxInformation:
-        return toolbarIcon(QStringLiteral("message-information"));
+        return toolbarIcon(QStringLiteral("message-information"), ColourRole::WindowBackground);
     case SP_MessageBoxWarning:
-        return toolbarIcon(QStringLiteral("message-warning"));
+        return toolbarIcon(QStringLiteral("message-warning"), ColourRole::WindowBackground);
     case SP_MessageBoxCritical:
-        return toolbarIcon(QStringLiteral("message-critical"));
+        return toolbarIcon(QStringLiteral("message-critical"), ColourRole::WindowBackground);
     case SP_MessageBoxQuestion:
-        return toolbarIcon(QStringLiteral("message-question"));
+        return toolbarIcon(QStringLiteral("message-question"), ColourRole::WindowBackground);
     case SP_DirIcon:
     case SP_DirOpenIcon:
     case SP_DirClosedIcon:
@@ -1210,30 +1215,30 @@ QIcon ScaledStyle::standardIcon(StandardPixmap icon, const QStyleOption* option,
     case SP_DesktopIcon:
     case SP_DirLinkIcon:
     case SP_DirLinkOpenIcon:
-        return toolbarIcon(QStringLiteral("folder"));
+        return toolbarIcon(QStringLiteral("folder"), ColourRole::ListRowBackground);
     case SP_FileIcon:
     case SP_FileLinkIcon:
-        return toolbarIcon(QStringLiteral("file"));
+        return toolbarIcon(QStringLiteral("file"), ColourRole::ListRowBackground);
     case SP_DriveHDIcon:
     case SP_DriveFDIcon:
     case SP_DriveCDIcon:
     case SP_DriveDVDIcon:
     case SP_DriveNetIcon:
     case SP_ComputerIcon:
-        return toolbarIcon(QStringLiteral("drive"));
+        return toolbarIcon(QStringLiteral("drive"), ColourRole::ListRowBackground);
     case SP_FileDialogToParent:
-        return toolbarIcon(QStringLiteral("folder-up"));
+        return toolbarIcon(QStringLiteral("folder-up"), ColourRole::WindowBackground);
     case SP_FileDialogNewFolder:
-        return toolbarIcon(QStringLiteral("folder-new"));
+        return toolbarIcon(QStringLiteral("folder-new"), ColourRole::WindowBackground);
     case SP_FileDialogListView:
-        return toolbarIcon(QStringLiteral("view-list"));
+        return toolbarIcon(QStringLiteral("view-list"), ColourRole::WindowBackground);
     case SP_FileDialogDetailedView:
-        return toolbarIcon(QStringLiteral("view-detail"));
+        return toolbarIcon(QStringLiteral("view-detail"), ColourRole::WindowBackground);
     case SP_ArrowBack:
     case SP_FileDialogBack:
-        return toolbarIcon(QStringLiteral("go-back"));
+        return toolbarIcon(QStringLiteral("go-back"), ColourRole::WindowBackground);
     case SP_ArrowForward:
-        return toolbarIcon(QStringLiteral("go-forward"));
+        return toolbarIcon(QStringLiteral("go-forward"), ColourRole::WindowBackground);
     default:
         break;
     }
