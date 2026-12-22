@@ -92,8 +92,13 @@ From the library's folder:
 ./run-ui-theme-editor.sh
 ```
 
-It builds the library and the editor when needed, then starts with the dark UI theme. `./run-ui-theme-editor.sh
---light` starts with the light one.
+It starts the editor with the dark UI theme; `./run-ui-theme-editor.sh --light` starts with the light one. It never builds
+anything (D-052): when the editor has not been built yet, it says so. A developer builds it first, also after a change of
+the code:
+
+```bash
+cmake -S . -B build -G Ninja && cmake --build build
+```
 
 ## How to make and save a UI theme
 

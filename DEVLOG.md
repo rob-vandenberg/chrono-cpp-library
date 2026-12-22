@@ -105,3 +105,5 @@ Append-only: one entry per finished task.
 60. 2026-12-22, 4.0.58: "Sample text" on the second line of a row, in a column before the colours; the tick box level with the
     name, tested at four scales; the editor opens 800 pixels wide (D-051).
 61. 2026-12-22, 4.0.59: the group boxes of the UI Theme Editor have their usual margins back; it opens 825 pixels wide (D-051).
+62. 2026-12-22, 4.0.60: run-ui-theme-editor.sh only starts the finished editor. It built everything at every start, half a
+    minute without a word, and two starts at once spoiled each other's build. The finished editor now comes with every version (D-052).

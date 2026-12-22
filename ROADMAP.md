@@ -30,6 +30,7 @@
 4.W. Done: the rows of the UI Theme Editor on two lines (4.0.57).
 4.X. Done: "Sample text" before the colours of a row in the UI Theme Editor (4.0.58).
 4.Y. Done: the usual margins of the group boxes in the UI Theme Editor (4.0.59).
+4.Z. Done: the start script of the UI Theme Editor only starts it (4.0.60).
 5. Waiting for the owner: column resizing in the sample lists, which the owner reports not working.
 6. Later: the Windows twin of the library, set up together with Chrono Text's.
 7. Later: Chrono Text takes the UI theme feature with FetchContent when it is finished.

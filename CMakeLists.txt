@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 4.0.59 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 4.0.60 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 4.0.59
+# CMakeLists.txt 4.0.60
 
 # --- Version history ----------------------------------------------------
+# v4.0.60: The start script of the UI Theme Editor only starts it, and never builds
 # v4.0.59: The usual margins of the group boxes in the UI Theme Editor
 # v4.0.58: "Sample text" before the colours in the UI Theme Editor
 # v4.0.57: The rows of the UI Theme Editor on two lines, so that its window can be narrow
