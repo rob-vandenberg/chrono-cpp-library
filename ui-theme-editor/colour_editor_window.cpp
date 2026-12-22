@@ -63,9 +63,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 4.0.55
+// colour_editor_window.cpp 4.0.56
 
 // --- Version history ----------------------------------------------------
+// v4.0.56: The buttons Main window and Settings window above the section (D-049)
 // v4.0.55: Help > About... and F1 (D-048)
 // v4.0.54: A menu bar; Save at once and Save as; the picker and the file windows keep their places (D-047)
 // v4.0.53: HSV or RGB: the numbers entered for a colour are kept; the choice at Load and Save, in windows of our own (D-046)
@@ -348,6 +349,15 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     themeRow->addWidget(m_lightChoice);
     themeRow->addStretch();
     top->addWidget(themeChoice);
+    // Above the section, the quick way to the sample windows: the same as their items under View (D-049).
+    const auto windowButton = [this, top](const QString& text, const QString& name, const std::function<void()>& work) {
+        auto* button = new QPushButton(text, this);
+        button->setObjectName(name);
+        connect(button, &QPushButton::clicked, this, work);
+        top->addWidget(button);
+    };
+    windowButton(QStringLiteral("Main window"), QStringLiteral("showMainWindow"), [this] { bringBack(m_mainWindow); });
+    windowButton(QStringLiteral("Settings window"), QStringLiteral("showSettingsWindow"), [this] { bringBack(m_settingsWindow); });
     top->addStretch();
     column->addLayout(top);
     // In the upper right corner, the cogwheel: the editor's own settings.

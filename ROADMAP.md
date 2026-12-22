@@ -26,6 +26,7 @@
 4.S. Done: the UI Theme Editor keeps Hue, Sat and Val; the choice HSV or RGB (4.0.53).
 4.T. Done: a menu bar in the UI Theme Editor; windows that remember their place (4.0.54).
 4.U. Done: Help > About... and F1 in the UI Theme Editor; the choice HSV or RGB above the file name (4.0.55).
+4.V. Done: buttons for the two sample windows in the UI Theme Editor (4.0.56).
 5. Waiting for the owner: column resizing in the sample lists, which the owner reports not working.
 6. Later: the Windows twin of the library, set up together with Chrono Text's.
 7. Later: Chrono Text takes the UI theme feature with FetchContent when it is finished.

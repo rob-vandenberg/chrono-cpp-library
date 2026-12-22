@@ -29,7 +29,8 @@ The colour editor has a menu bar (D-047). The keys work in its window only, and 
 | View | Main window, Settings window |
 | Help | About... (F1) |
 
-**View** brings back a sample window that was closed, or brings it to the front. **Preferences** and the cogwheel open the
+**View** brings back a sample window that was closed, or brings it to the front; so do the buttons **Main window** and
+**Settings window** above the section (D-049). **Preferences** and the cogwheel open the
 editor's settings. **Factory reset** is the one of those settings, with the same warning. Closing the colour editor closes
 the program; with changes not saved it first asks "Save the changes to the UI theme?" (OK, Discard, Cancel), and Cancel
 keeps it open. **About...** opens the About window of the editor, in the editor's own colours (D-048).

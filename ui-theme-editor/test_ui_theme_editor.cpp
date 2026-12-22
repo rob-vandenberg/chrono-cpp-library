@@ -110,9 +110,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 4.0.55
+// test_ui_theme_editor.cpp 4.0.56
 
 // --- Version history ----------------------------------------------------
+// v4.0.56: The buttons Main window and Settings window above the section (D-049)
 // v4.0.55: Help > About... and F1 (D-048); the line Color space above the file name (D-046)
 // v4.0.54: The menu bar, Save and Save as, the question at Open, the remembered windows (D-047)
 // v4.0.53: The numbers entered in HSV, the switch, and the choice at Load and Save (D-046)
@@ -356,6 +357,8 @@ private slots:
     void theKeysOfTheMenuLeaveTheTextFieldsAlone();
     void f1OpensTheAboutWindows();
     void theColourSpaceLineStandsAboveTheFileName();
+    void theButtonsAboveTheSectionBringBackTheSampleWindows();
+    void theButtonsAboveTheSectionFitAtEveryScale();
     void theTextOfFieldsAndOfListsAreTwoRows();
     void aClickOnAFieldOrAListShowsItsOwnText();
 
@@ -4636,9 +4639,13 @@ void TestUiThemeEditor::theMenusHaveTheWordsAndKeysAgreed()
         QVERIFY(placeIn(choice, &editor).top() > bar.bottom());
         QVERIFY(placeIn(choice, &editor).bottom() < placeIn(editor.findChild<QScrollArea*>(), &editor).top());
     }
-    // The buttons are gone.
-    for (const QPushButton* one : editor.findChildren<QPushButton*>())
-        QVERIFY2(!one->isVisible() || one->text().isEmpty(), qPrintable(one->text()));
+    // The buttons are gone, but for the two of the sample windows (D-049).
+    QStringList buttons;
+    for (const QPushButton* one : editor.findChildren<QPushButton*>()) {
+        if (one->isVisible() && !one->text().isEmpty())
+            buttons.append(one->text());
+    }
+    QCOMPARE(buttons, QStringList({QStringLiteral("Main window"), QStringLiteral("Settings window")}));
 }
 
 void TestUiThemeEditor::aMenuItemThatCanDoNothingIsGrey()
@@ -5210,6 +5217,85 @@ void TestUiThemeEditor::theColourSpaceLineStandsAboveTheFileName()
         hsv->setFocus();
         QTest::keyClick(hsv, Qt::Key_Right);
         QCOMPARE(dialog.space(), ColourSpace::Rgb);
+    }
+}
+
+void TestUiThemeEditor::theButtonsAboveTheSectionBringBackTheSampleWindows()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("window-buttons.ini")), QSettings::IniFormat);
+    SampleMainWindow mainWindow(settings);
+    SampleSettingsWindow settingsWindow(&settings);
+    ColourEditorWindow editor(true);
+    ClickToFind clickToFind(&editor, {&mainWindow});
+    editor.setSampleWindows(&mainWindow, &settingsWindow);
+    editor.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&editor));
+    auto* showMain = editor.findChild<QPushButton*>(QStringLiteral("showMainWindow"));
+    auto* showSettings = editor.findChild<QPushButton*>(QStringLiteral("showSettingsWindow"));
+    QVERIFY(showMain != nullptr && showSettings != nullptr);
+    QCOMPARE(showMain->text(), QStringLiteral("Main window"));
+    QCOMPARE(showSettings->text(), QStringLiteral("Settings window"));
+    const std::pair<QPushButton*, QWidget*> pairs[] = {{showMain, &mainWindow}, {showSettings, &settingsWindow}};
+    for (const auto& [button, window] : pairs) {
+        // Closed: opened, also a second time. Minimised: back on the screen.
+        QVERIFY(!window->isVisible());
+        QTest::mouseClick(button, Qt::LeftButton);
+        QTRY_VERIFY(window->isVisible() && window->isActiveWindow());
+        window->close();
+        QVERIFY(!window->isVisible());
+        QTest::mouseClick(button, Qt::LeftButton);
+        QTRY_VERIFY(window->isVisible() && window->isActiveWindow());
+        window->showMinimized();
+        QTRY_VERIFY(window->isMinimized());
+        QTest::mouseClick(button, Qt::LeftButton);
+        QTRY_VERIFY(!window->isMinimized() && window->isActiveWindow());
+    }
+    // Both open: the one asked for comes to the front.
+    QTest::mouseClick(showMain, Qt::LeftButton);
+    QTRY_VERIFY(mainWindow.isActiveWindow());
+    QTest::mouseClick(showSettings, Qt::LeftButton);
+    QTRY_VERIFY(settingsWindow.isActiveWindow());
+    // They stay in every section, and in the view of a clicked item.
+    auto* sections = editor.findChild<QListWidget*>();
+    QVERIFY(sections->count() > 1);
+    for (int row = 0; row < sections->count(); ++row) {
+        sections->setCurrentRow(row);
+        QVERIFY(showMain->isVisible() && showSettings->isVisible());
+    }
+    QTest::mouseClick(mainWindow.menuBar(), Qt::LeftButton, {}, QPoint(mainWindow.menuBar()->width() - 5, 5));
+    QVERIFY(editor.showsClickedItem());
+    QVERIFY(showMain->isVisible() && showSettings->isVisible());
+}
+
+void TestUiThemeEditor::theButtonsAboveTheSectionFitAtEveryScale()
+{
+    const auto restore = qScopeGuard([] { chrono::setProgramScale(100); });
+    for (const int scale : {50, 100, 150, 200}) {
+        chrono::setProgramScale(scale);
+        ColourEditorWindow editor(true);
+        const QSize first(chrono::scaledSize(editorFirstSize.width()), chrono::scaledSize(editorFirstSize.height()));
+        QVERIFY2(editor.minimumSizeHint().width() <= first.width(),
+                 qPrintable(QStringLiteral("%1%: needs %2, opens at %3").arg(scale).arg(editor.minimumSizeHint().width()).arg(first.width())));
+        editor.resize(first);
+        editor.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&editor));
+        QCOMPARE(editor.width(), first.width());
+        const auto placeOf = [&editor](const QWidget* widget) {
+            return QRect(widget->mapTo(&editor, QPoint(0, 0)), widget->size());
+        };
+        const QWidget* showMain = editor.findChild<QPushButton*>(QStringLiteral("showMainWindow"));
+        const QWidget* showSettings = editor.findChild<QPushButton*>(QStringLiteral("showSettingsWindow"));
+        const QWidget* section = editor.findChild<QScrollArea*>();
+        for (const QWidget* button : {showMain, showSettings}) {
+            QVERIFY(button->width() >= button->sizeHint().width() && button->height() >= button->sizeHint().height());
+            QVERIFY(placeOf(button).bottom() < placeOf(section).top());
+        }
+        // In the row of Dark and Light, from where the section starts.
+        QCOMPARE(placeOf(showMain).left(), placeOf(section).left());
+        QVERIFY(placeOf(showMain).right() < placeOf(showSettings).left());
+        QVERIFY(placeOf(showSettings).right() < editor.width());
+        const QRect light = placeOf(editor.findChildren<QRadioButton*>().constFirst());
+        QVERIFY(std::abs(light.center().y() - placeOf(showMain).center().y()) <= 1);
     }
 }
 
