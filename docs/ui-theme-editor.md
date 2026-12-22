@@ -123,8 +123,8 @@ It builds the library and the editor when needed, then starts with the dark UI t
 7. **Ctrl+A** ticks every box in the view shown, each role keeping the colour it showed; **Ctrl+Shift+A** unticks
    them. Each is one Undo step. In the base colours they do nothing.
 
-A row takes two lines (D-050): the tick box, the name and "Sample text" for a text, and below them one control per colour,
-in the columns Foreground, Background and Border. Unticked, that is a dropdown with a patch and the name of the base colour
+A row takes two lines (D-050, D-051): the tick box and the name, and below them "Sample text" for a text and one control per
+colour, in the columns Foreground, Background and Border. Unticked, that is a dropdown with a patch and the name of the base colour
 it follows (D-045); ticked, the patch with its own colour, in the same place. The list of a dropdown has the base colours in
 the groups of the section Base colours. A gradient has one dropdown, with Gradient, Gradient pressed and Gradient disabled;
 only buttons and column headers have it. A choice shows at once, and is one step of Undo. The mouse wheel scrolls the

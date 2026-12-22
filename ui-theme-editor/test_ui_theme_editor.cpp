@@ -110,9 +110,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 4.0.57
+// test_ui_theme_editor.cpp 4.0.58
 
 // --- Version history ----------------------------------------------------
+// v4.0.58: "Sample text" before the colours, and the tick box level with the name at four scales (D-051)
 // v4.0.57: The rows on two lines, their widths, and no setting for "follows …" (D-050)
 // v4.0.56: The buttons Main window and Settings window above the section (D-049)
 // v4.0.55: Help > About... and F1 (D-048); the line Color space above the file name (D-046)
@@ -225,7 +226,7 @@ QList<QImage> screens(SampleMainWindow& mainWindow, SampleSettingsWindow& settin
     return images;
 }
 
-// A row stands on two lines (D-050): its tick box, name and preview, and below it a place per colour.
+// A row stands on two lines (D-050, D-051): its tick box and name, and below them its preview and a place per colour.
 QWidget* lineOf(const QWidget* name)
 {
     return name->parentWidget();
@@ -244,6 +245,17 @@ QList<QWidget*> placesBeside(const QWidget* name)
             places.append(item->widget());
     }
     return places;
+}
+
+// "Sample text" of the row of `name`; null for a row without one.
+QWidget* previewBeside(const QWidget* name)
+{
+    auto* grid = qobject_cast<QGridLayout*>(lineOf(name)->parentWidget()->layout());
+    int row = 0, column = 0, rows = 0, columns = 0;
+    grid->getItemPosition(grid->indexOf(lineOf(name)), &row, &column, &rows, &columns);
+    const QLayoutItem* item = grid->itemAtPosition(row + 1, 1);
+    QWidget* found = item == nullptr ? nullptr : item->widget();
+    return found != nullptr && found->objectName() == QLatin1String("textPreview") ? found : nullptr;
 }
 
 // The dropdowns of the row a role is on, shown or not.
@@ -368,6 +380,7 @@ private slots:
     void aClickOnTheCodeNameTooltipCopiesTheCodeNames();
     void noSectionScrollsSidewaysAtTheFirstWidth();
     void aRowHasItsDropdownOrItsPatchInOnePlace();
+    void theTickBoxesAndTheSampleTextsStandInLine();
     void theDropdownsListTheBaseColoursInTheirGroups();
     void aFollowColourIsChosenInItsRow();
     void theWheelScrollsThePageOverADropdown();
@@ -697,11 +710,11 @@ void TestUiThemeEditor::theWindowsOpenInTheFirstLayoutAndKeepTheirPlaces()
         mainWindow.show();
         QVERIFY(QTest::qWaitForWindowExposed(&mainWindow));
         const QRect room = QGuiApplication::primaryScreen()->availableGeometry();
-        QCOMPARE(editor.geometry(), QRect(room.topLeft(), QSize(705, 785)));
+        QCOMPARE(editor.geometry(), QRect(room.topLeft(), QSize(800, 785)));
         QCOMPARE(settingsWindow.geometry(), QRect(QPoint(room.right() + 1 - 900, room.top()), QSize(900, 600)));
         // The preview panel is open at the first start, inside the window's first size: 39 right of the editor.
         QTRY_VERIFY(CPreviewPanel::extraWidth(&mainWindow) > 0);
-        QCOMPARE(mainWindow.geometry(), QRect(room.topLeft() + QPoint(705 + 39, 142), QSize(1000, 680)));
+        QCOMPARE(mainWindow.geometry(), QRect(room.topLeft() + QPoint(800 + 39, 142), QSize(1000, 680)));
         // Each one moved and made a different size; that is kept when it closes.
         editor.setGeometry(10, 20, 750, 700);
         settingsWindow.setGeometry(1000, 30, 820, 560);
@@ -964,11 +977,7 @@ void TestUiThemeEditor::aTextShowsAPreviewOnItsBackground()
     QCoreApplication::processEvents();
     QWidget* row = editor.roleLabel(ColourRole::Text);
     QVERIFY(row != nullptr);
-    QWidget* preview = nullptr;
-    for (QWidget* found : editor.findChildren<QWidget*>(QStringLiteral("textPreview"))) {
-        if (qAbs(placeOf(editor, found).y() - placeOf(editor, row).y()) < found->height() / 2)
-            preview = found;
-    }
+    QWidget* preview = previewBeside(row);
     QVERIFY(preview != nullptr);
     QCOMPARE(preview->property("backgroundColour").value<QColor>(), ColourTable::dark().colour(ColourRole::WindowBackground));
     QCOMPARE(preview->grab().toImage().pixelColor(1, 1), ColourTable::dark().colour(ColourRole::WindowBackground));
@@ -3973,8 +3982,13 @@ void TestUiThemeEditor::aClickOnAFieldOrAListShowsItsOwnText()
 
 void TestUiThemeEditor::noSectionScrollsSidewaysAtTheFirstWidth()
 {
-    // With a folder in CHRONO_TEST_PICTURES the test also leaves pictures of three sections there.
+    // With a folder in CHRONO_TEST_PICTURES the test also leaves pictures of seven views there.
     const QString pictures = qEnvironmentVariable("CHRONO_TEST_PICTURES");
+    const QStringList shown{QStringLiteral("Selection and focus"), QStringLiteral("Field and list"), QStringLiteral("Button"),
+                            QStringLiteral("List header"), QStringLiteral("Radio buttons and checkboxes"), QStringLiteral("Text"), QStringLiteral("Clicked field")};
+    QLineEdit field;
+    field.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&field));
     QMap<QString, int> widest;
     for (const int scale : {100, 115}) {
         chrono::setProgramScale(scale);
@@ -3990,16 +4004,21 @@ void TestUiThemeEditor::noSectionScrollsSidewaysAtTheFirstWidth()
                 QCOMPARE(editor.width(), first.width());
                 auto* groups = editor.findChild<QListWidget*>();
                 auto* scroll = editor.findChild<QScrollArea*>();
-                for (int group = 0; group < groups->count(); ++group) {
-                    groups->setCurrentRow(group);
-                    const QString name = groups->item(group)->text();
+                // Every section, and last the view of a clicked field.
+                for (int group = 0; group <= groups->count(); ++group) {
+                    const bool clicked = group == groups->count();
+                    if (clicked)
+                        editor.showElement({QStringLiteral("Field"), rolesOf(&field, field.mapToGlobal(QPoint(5, 5))), {}});
+                    else
+                        groups->setCurrentRow(group);
+                    const QString name = clicked ? QStringLiteral("Clicked field") : groups->item(group)->text();
                     for (const bool ticked : {true, false}) {
                         press(editor, Qt::Key_A, ticked ? Qt::KeyboardModifiers(Qt::ControlModifier) : Qt::ControlModifier | Qt::ShiftModifier);
                         QCoreApplication::processEvents();
                         const int needs = editor.width() - scroll->viewport()->width() + scroll->widget()->minimumSizeHint().width();
                         if (scale == 100)
                             widest[name] = std::max(widest.value(name), needs);
-                        if (!pictures.isEmpty() && scale == 100 && dark && (name == u"Button" || name == u"List header" || name.startsWith(u"Radio"))) {
+                        if (!pictures.isEmpty() && scale == 100 && dark && shown.contains(name)) {
                             const QString file = QStringLiteral("%1-%2-%3.png").arg(QString(name).replace(u' ', u'-').toLower(), ticked ? "ticked" : "unticked", codeNames ? "code-names" : "names");
                             QVERIFY(editor.grab().save(pictures + u'/' + file));
                         }
@@ -4049,11 +4068,9 @@ void TestUiThemeEditor::aRowHasItsDropdownOrItsPatchInOnePlace()
                     QVERIFY2(rectOf(place->findChild<FollowPicker*>()).width() == here.second,
                              qPrintable(QStringLiteral("%1: %2 of %3").arg(row.name).arg(place->findChild<FollowPicker*>()->width()).arg(here.second)));
                 }
-                // The tick box, the first line of the name and the preview stand at one height.
+                // The tick box and the first line of the name stand at one height.
                 const int firstLine = rectOf(name).top() + name->contentsMargins().top() + name->fontMetrics().height() / 2;
                 QVERIFY(qAbs(rectOf(tick).center().y() - firstLine) <= 1);
-                if (const QWidget* preview = lineOf(name)->findChild<QWidget*>(QStringLiteral("textPreview")))
-                    QVERIFY(qAbs(rectOf(preview).center().y() - firstLine) <= 1);
                 QList<QRect> before;
                 for (const bool ticked : {false, true, false}) {
                     if (tick->isChecked() != ticked)
@@ -4092,10 +4109,70 @@ void TestUiThemeEditor::aRowHasItsDropdownOrItsPatchInOnePlace()
     // A long name with code names wraps; what stands on it is all there to read.
     groups->setCurrentRow(groupOf(ButtonText));
     QCoreApplication::processEvents();
-    auto* button = qobject_cast<QLabel*>(editor.roleLabel(ButtonText));
-    QVERIFY(button->text().contains(QStringLiteral("ButtonBorder")));
+    auto* button = qobject_cast<QLabel*>(editor.roleLabel(ButtonTextDisabled));
+    QVERIFY(button->text().contains(QStringLiteral("DisabledBorder")));
     QVERIFY(button->height() >= button->heightForWidth(button->width()));
     QVERIFY(button->height() >= 2 * button->fontMetrics().height());
+}
+
+void TestUiThemeEditor::theTickBoxesAndTheSampleTextsStandInLine()
+{
+    const auto fullSize = qScopeGuard([] { chrono::setProgramScale(100); });
+    for (const int scale : {100, 115, 150, 200}) {
+        chrono::setProgramScale(scale);
+        ColourEditorWindow editor(true);
+        editor.resize(chrono::scaledSize(editorFirstSize.width()), chrono::scaledSize(editorFirstSize.height()));
+        editor.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&editor));
+        const auto rectOf = [&editor](const QWidget* widget) { return QRect(widget->mapTo(&editor, QPoint(0, 0)), widget->size()); };
+        auto* groups = editor.findChild<QListWidget*>();
+        for (int section = 0; section < roleGroups().size(); ++section) {
+            groups->setCurrentRow(section + 1);
+            for (const bool ticked : {false, true}) {
+                press(editor, Qt::Key_A, ticked ? Qt::KeyboardModifiers(Qt::ControlModifier) : Qt::ControlModifier | Qt::ShiftModifier);
+                QCoreApplication::processEvents();
+                int sampleLeft = -1, sampleRight = -1, coloursLeft = -1, nameLeft = -1;
+                for (const RoleBox& box : roleGroups().at(section).boxes) {
+                    for (const RoleRow& row : box.rows) {
+                        const QString where = QStringLiteral("%1% %2 %3").arg(scale).arg(row.name).arg(ticked);
+                        QWidget* name = editor.roleLabel(row.roles().constFirst());
+                        // The box itself, as the style draws it, at the middle of the name's first line.
+                        const QCheckBox* tick = lineOf(name)->findChild<QCheckBox*>();
+                        QStyleOptionButton option;
+                        option.initFrom(tick);
+                        const QRect drawn = tick->style()->subElementRect(QStyle::SE_CheckBoxIndicator, &option, tick);
+                        const double boxMiddle = rectOf(tick).top() + drawn.top() + drawn.height() / 2.0;
+                        const double nameMiddle = rectOf(name).top() + name->contentsRect().top() + name->fontMetrics().height() / 2.0;
+                        QVERIFY2(qAbs(boxMiddle - nameMiddle) <= 1, qPrintable(QStringLiteral("%1: %2, %3").arg(where).arg(boxMiddle).arg(nameMiddle)));
+                        nameLeft = rectOf(name).left();
+                        for (const QWidget* place : placesBeside(name))
+                            coloursLeft = coloursLeft < 0 ? rectOf(place).left() : std::min(coloursLeft, rectOf(place).left());
+                        const QWidget* sample = previewBeside(name);
+                        QCOMPARE(sample != nullptr, backgroundOfText(row.roles().constFirst()).has_value());
+                        if (sample == nullptr)
+                            continue;
+                        // Below the name, at its left edge, and level with the colours.
+                        const QRect here = rectOf(sample);
+                        QCOMPARE(here.left(), nameLeft);
+                        QVERIFY(here.top() > rectOf(name).bottom());
+                        for (const QWidget* place : placesBeside(name)) {
+                            QCOMPARE(here.top(), rectOf(place).top());
+                            QCOMPARE(here.height(), rectOf(place).height());
+                        }
+                        sampleLeft = here.left();
+                        sampleRight = std::max(sampleRight, here.right());
+                    }
+                }
+                // The colours stand right of it in every row; without a "Sample text" they start below the name.
+                if (sampleLeft >= 0)
+                    QVERIFY(coloursLeft > sampleRight);
+                else if (std::any_of(roleGroups().at(section).boxes.begin(), roleGroups().at(section).boxes.end(), [](const RoleBox& box) {
+                             return std::any_of(box.rows.begin(), box.rows.end(), [](const RoleRow& row) { return !row.foreground.isEmpty(); });
+                         }))
+                    QCOMPARE(coloursLeft, nameLeft);
+            }
+        }
+    }
 }
 
 void TestUiThemeEditor::theDropdownsListTheBaseColoursInTheirGroups()

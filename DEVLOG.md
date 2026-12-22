@@ -102,3 +102,5 @@ Append-only: one entry per finished task.
 58. 2026-12-22, 4.0.56: the buttons Main window and Settings window above the section in the UI Theme Editor (D-049).
 59. 2026-12-22, 4.0.57: the rows of the UI Theme Editor on two lines, with the dropdown or the own patch in one place per colour;
     no greyed patches, no "follows"; every section fits in 705 pixels at 100% (D-050).
+60. 2026-12-22, 4.0.58: "Sample text" on the second line of a row, in a column before the colours; the tick box level with the
+    name, tested at four scales; the editor opens 800 pixels wide (D-051).

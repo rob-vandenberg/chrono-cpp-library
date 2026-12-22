@@ -63,9 +63,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 4.0.57
+// colour_editor_window.cpp 4.0.58
 
 // --- Version history ----------------------------------------------------
+// v4.0.58: "Sample text" before the colours, in a column of its own (D-051)
 // v4.0.57: A row on two lines: the name above, one control per colour below it; no greyed patches, no "follows" (D-050)
 // v4.0.56: The buttons Main window and Settings window above the section (D-049)
 // v4.0.55: Help > About... and F1 (D-048)
@@ -112,16 +113,18 @@ const QString folderKey = QStringLiteral("ui-theme-files/last-used-folder");
 
 constexpr int baseGroup = 0;
 constexpr int undoSteps = 10;
-// The columns of a box: below the tick box nothing, below the name the colours, and the space left over (D-050).
-// Between two colours stands an empty column, in place of the grid's own spacing, which the space left over would get too.
-constexpr int foregroundColumn = 1;
-constexpr int backgroundColumn = 3;
-constexpr int borderColumn = 5;
-constexpr int spareColumn = 6;
+// The columns of a box: below the tick box nothing, below the name the preview of a text, where the section has one, then the
+// colours, and the space left over (D-050, D-051). Between two of them stands an empty column, in place of the grid's own
+// spacing, which the space left over would get too.
+constexpr int previewColumn = 1;
+constexpr int foregroundColumn = 3;
+constexpr int backgroundColumn = 5;
+constexpr int borderColumn = 7;
+constexpr int spareColumn = 8;
 constexpr int columnGap = 6;
 // Left and right of a group box, and inside it, in pixels at 100%: small, so that the window can be narrow.
 constexpr int sideMargin = 2;
-// The first line of a row: its tick box, its name and its preview, over all columns.
+// The first line of a row: its tick box and its name, over all columns.
 constexpr const char* rowLineName = "rowLine";
 // Above every row, in pixels at 100%, so that its two lines stand closer to each other than to the next row.
 constexpr int aboveRow = 6;
@@ -313,16 +316,18 @@ void prepareColumns(QGridLayout* grid)
 // place. A column a box does not use holds an empty widget there: a grid leaves out the space beside an empty column.
 void alignColumns(const QList<QGridLayout*>& grids)
 {
+    // What stands in one column alone: not the first line of a row, or a heading.
     const auto cellsOf = [](QGridLayout* grid, int column) {
         QList<QWidget*> cells;
-        for (int row = 0; row < grid->rowCount(); ++row) {
-            const QLayoutItem* item = grid->itemAtPosition(row, column);
-            if (item != nullptr && item->widget() != nullptr && item->widget()->objectName() != QLatin1String(rowLineName))
-                cells.append(item->widget());
+        for (int i = 0; i < grid->count(); ++i) {
+            int row = 0, itsColumn = 0, rows = 0, columns = 0;
+            grid->getItemPosition(i, &row, &itsColumn, &rows, &columns);
+            if (itsColumn == column && columns == 1 && grid->itemAt(i)->widget() != nullptr)
+                cells.append(grid->itemAt(i)->widget());
         }
         return cells;
     };
-    for (const int column : {foregroundColumn, backgroundColumn, borderColumn}) {
+    for (const int column : {previewColumn, foregroundColumn, backgroundColumn, borderColumn}) {
         int widest = 0;
         for (QGridLayout* grid : grids) {
             for (const QWidget* cell : cellsOf(grid, column))
@@ -332,6 +337,8 @@ void alignColumns(const QList<QGridLayout*>& grids)
             continue;
         for (QGridLayout* grid : grids) {
             grid->setColumnMinimumWidth(column, widest);
+            if (column == previewColumn)
+                grid->setColumnMinimumWidth(column + 1, scaledSize(columnGap));
             if (cellsOf(grid, column).isEmpty())
                 grid->addWidget(new QWidget(grid->parentWidget()), 0, column);
         }
@@ -784,6 +791,7 @@ void ColourEditorWindow::showClickedItem()
     }
     addColumnNames(m_rows, 1, allRows);
     prepareColumns(m_rows);
+    alignColumns({m_rows});
 }
 
 void ColourEditorWindow::clearRows()
@@ -985,7 +993,7 @@ void ColourEditorWindow::addRoleRow(QGridLayout* grid, int row, const RoleRow& r
     QStringList codes;
     for (const ColourRole one : rowRoles)
         codes.append(roleCodeName(one));
-    // Line 1 (D-050): the tick box, the name, and at its end the preview of a text.
+    // Line 1 (D-050): the tick box and the name.
     auto* line = new QWidget(box);
     line->setObjectName(QLatin1String(rowLineName));
     auto* inLine = new QHBoxLayout(line);
@@ -1013,19 +1021,8 @@ void ColourEditorWindow::addRoleRow(QGridLayout* grid, int row, const RoleRow& r
         m_roleLabels.insert(one, name);
         found = found || m_framed.contains(one);
     }
-    // A text, its preview in its own colour on the background it sits on.
-    const ColourRole first = rowRoles.constFirst();
-    const std::optional<ColourRole> sitsOn = backgroundOfText(first);
-    TextPreview* preview = nullptr;
-    if (sitsOn) {
-        preview = new TextPreview(line);
-        inLine->addWidget(preview, 0, Qt::AlignTop);
-    }
-    // The tick box, the first line of the name and the preview at one height.
-    const int words = name->fontMetrics().height();
-    const int lineHeight = preview != nullptr ? std::max(preview->height(), words) : words;
-    name->setContentsMargins(0, (lineHeight - words) / 2, 0, 0);
-    own->setFixedHeight(lineHeight);
+    // The tick box stands level with the first line of the name.
+    own->setFixedHeight(name->fontMetrics().height());
     // Line 2: in the column of each colour one place, with the dropdown of what it follows or, ticked, the row's own
     // colour. It is as large as the larger of the two, so nothing moves with a tick. A gradient is one place: one dropdown,
     // or its two patches side by side, top first.
@@ -1071,6 +1068,15 @@ void ColourEditorWindow::addRoleRow(QGridLayout* grid, int row, const RoleRow& r
     addPlace(foregroundColumn, roleRow.foreground, QStringLiteral("Foreground colour"));
     addPlace(backgroundColumn, roleRow.background, QStringLiteral("Background colour"));
     addPlace(borderColumn, roleRow.border, QStringLiteral("Border colour"));
+    // A text, before its colours: its preview in its own colour on the background it sits on, as high as they are (D-051).
+    const ColourRole first = rowRoles.constFirst();
+    const std::optional<ColourRole> sitsOn = backgroundOfText(first);
+    TextPreview* preview = nullptr;
+    if (sitsOn) {
+        preview = new TextPreview(box);
+        preview->setFixedHeight(m_rolePlaces.value(first)->sizeHint().height());
+        grid->addWidget(preview, row + 1, previewColumn);
+    }
     // What the row shows: its own colours, or what it follows, with its name greyed.
     const auto refresh = [this, choices, patches, preview, first, sitsOn, own, name, found] {
         if (found)

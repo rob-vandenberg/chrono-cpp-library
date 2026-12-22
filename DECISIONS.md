@@ -52,3 +52,4 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 48. [D-048](decisions/D-048.md) Help > About... and F1 in the UI Theme Editor
 49. [D-049](decisions/D-049.md) Two buttons for the sample windows in the UI Theme Editor
 50. [D-050](decisions/D-050.md) The rows of the UI Theme Editor on two lines
+51. [D-051](decisions/D-051.md) "Sample text" before the colours of a row

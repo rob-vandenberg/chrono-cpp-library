@@ -1,6 +1,7 @@
 # Status of Chrono Cpp Library
 
-Version 4.0.57 is pushed: the rows of the UI Theme Editor stand on two lines, so that its window can be narrow.
+Version 4.0.58 is pushed: in the UI Theme Editor "Sample text" stands before the colours of a row, and the window opens 800 pixels wide.
+Before it, 4.0.57: the rows of the UI Theme Editor stand on two lines, so that its window can be narrow.
 Before it, 4.0.56: the UI Theme Editor has the buttons Main window and Settings window above the
 section, for its two sample windows.
 Before it, 4.0.55: the UI Theme Editor has Help > About..., with F1, and the choice HSV or RGB stands above
