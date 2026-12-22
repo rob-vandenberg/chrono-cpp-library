@@ -50,7 +50,10 @@
 #include <QPushButton>
 #include <QSettings>
 #include <QSlider>
+#include <QSpinBox>
+#include <QStyleOptionComboBox>
 #include <QStyleOptionSlider>
+#include <QStyleOptionSpinBox>
 #include <QStyleFactory>
 #include <QTemporaryDir>
 #include <QVBoxLayout>
@@ -60,9 +63,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_look.cpp 4.0.69
+// test_look.cpp 4.0.70
 
 // --- Version history ----------------------------------------------------
+// v4.0.70: A number box and an editable dropdown are wholly in the field background (D-063)
 // v4.0.69: The inside of tick boxes and radio buttons is Subdued (D-062)
 // v3.1.49: The colours of a button per state; the title of a group (D-041, D-042)
 // v3.1.48: The text colours of the menu bar and of menus (D-037)
@@ -106,6 +110,7 @@ private slots:
     void menusAreWrittenInTheirOwnTextColours();
     void aBusyProgressBarIsDrawnInItsRolesAndMoves();
     void aDisabledButtonOrDropdownHasTheDisabledBorder();
+    void aNumberBoxAndAnEditableDropdownAreWhollyInTheFieldBackground();
     void aButtonHasColoursPerState();
     void aGroupTitleIsWrittenInItsOwnColour();
 
@@ -769,6 +774,69 @@ void TestLook::aDisabledButtonOrDropdownHasTheDisabledBorder()
     QCOMPARE(border(editable), disabled);
     // A disabled field keeps the field border.
     QCOMPARE(border(line), field);
+}
+
+void TestLook::aNumberBoxAndAnEditableDropdownAreWhollyInTheFieldBackground()
+{
+    ColourTable colours = ColourTable::dark();
+    const QColor field(0x10, 0x20, 0x90);
+    const QColor list(0x90, 0x20, 0x10);
+    colours.setColour(ColourRole::FieldBackground, field);
+    colours.setColour(ColourRole::ListRowBackground, list);
+    useColours(colours);
+    const auto restore = qScopeGuard([] { useColours(ColourTable::light()); });
+    QWidget window;
+    auto* column = new QVBoxLayout(&window);
+    // The list comes first, so it has the focus and no box shows a cursor or a selection.
+    auto* rows = new QListWidget;
+    auto* whole = new QSpinBox;
+    auto* part = new QDoubleSpinBox;
+    auto* editable = new QComboBox;
+    editable->setEditable(true);
+    for (QWidget* widget : {static_cast<QWidget*>(rows), static_cast<QWidget*>(whole), static_cast<QWidget*>(part),
+                            static_cast<QWidget*>(editable)})
+        column->addWidget(widget);
+    window.resize(240, 300);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    const auto arrowOf = [](QWidget* widget) {
+        if (qobject_cast<QComboBox*>(widget) != nullptr) {
+            QStyleOptionComboBox option;
+            option.initFrom(widget);
+            option.editable = true;
+            return widget->style()->subControlRect(QStyle::CC_ComboBox, &option, QStyle::SC_ComboBoxArrow, widget);
+        }
+        QStyleOptionSpinBox option;
+        option.initFrom(widget);
+        option.frame = true;
+        option.buttonSymbols = QAbstractSpinBox::UpDownArrows;
+        option.subControls = QStyle::SC_All;
+        return widget->style()->subControlRect(QStyle::CC_SpinBox, &option, QStyle::SC_SpinBoxUp, widget);
+    };
+    QStringList wrong;
+    for (const bool isEnabled : {true, false}) {
+        window.setEnabled(isEnabled);
+        for (QWidget* box : {static_cast<QWidget*>(whole), static_cast<QWidget*>(part), static_cast<QWidget*>(editable)}) {
+            // The end of the text part, past the short text; the corner beside the arrow; the edge before the text.
+            const QRect text = box->findChild<QLineEdit*>()->geometry();
+            const QRect arrow = arrowOf(box);
+            QVERIFY(!arrow.isEmpty());
+            const std::pair<const char*, QPoint> places[] = {{"text", QPoint(text.right() - 3, text.center().y())},
+                                                             {"arrow", arrow.topLeft() + QPoint(2, 3)},
+                                                             {"edge", QPoint(2, box->height() / 2)}};
+            for (const auto& [name, place] : places) {
+                const QColor seen = pixel(box, place);
+                if (seen != field)
+                    wrong.append(QStringLiteral("%1 %2 %3 %4").arg(QLatin1String(box->metaObject()->className()),
+                                                                 isEnabled ? QStringLiteral("enabled") : QStringLiteral("disabled"),
+                                                                 QLatin1String(name), seen.name()));
+            }
+        }
+        QCOMPARE(pixel(rows->viewport(), rows->viewport()->rect().center()), list);
+        if (const QString folder = qEnvironmentVariable("CHRONO_TEST_PICTURES"); !folder.isEmpty())
+            QVERIFY(window.grab().save(folder + (isEnabled ? QStringLiteral("/fields.png") : QStringLiteral("/fields-disabled.png"))));
+    }
+    QVERIFY2(wrong.isEmpty(), qPrintable(wrong.join(QStringLiteral(", "))));
 }
 
 void TestLook::aButtonHasColoursPerState()

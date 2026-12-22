@@ -236,7 +236,7 @@ The section **Tooltip and menu** has, after Tooltip, **Main menu** (the menu bar
 disabled**, **Menu dropdown** (every menu, right-click menu and opened dropdown list: text and background) and **Menu
 dropdown disabled**. The disabled rows are only a text, shown on the background of their bar or menu (D-037).
 
-The six backgrounds are separate roles: Field background (fields, number boxes, text boxes), List row
+The six backgrounds are separate roles: Field background (fields, number boxes and editable dropdowns, each as a whole (D-063), and text boxes), List row
 background (lists), Sidebar background (the list of sections), Preview background (the preview panel), the background of
 Main menu and Group background (the settings groups).
 

@@ -41,9 +41,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// theme_painter.cpp 3.1.49
+// theme_painter.cpp 4.0.70
 
 // --- Version history ----------------------------------------------------
+// v4.0.70: A number box and an editable dropdown are wholly in the field background, their text part included (D-063)
 // v3.1.49: A pressed and a disabled button each in a gradient of their own (D-042)
 // v3.1.48: The menu bar in its own text colours (D-037)
 // v3.1.47: A slider with its own handle border, larger tick mark and disabled colours (D-036)
@@ -507,6 +508,19 @@ void paintSpinBox(const ColourTable& colours, const QStyle& style, const QStyleO
     }
 }
 
+// An editable dropdown is one field, like a number box, the part with its arrow included (D-063); the arrow is Qt's.
+void paintEditableDropdown(const ColourTable& colours, const QStyle& style, const QStyleOptionComboBox& box, QPainter& painter,
+                           const QWidget* widget)
+{
+    if (box.frame)
+        paintField(colours, box, painter, true, true);
+    else
+        painter.fillRect(box.rect, colours.colour(ColourRole::FieldBackground));
+    QStyleOption arrow = box;
+    arrow.rect = style.subControlRect(QStyle::CC_ComboBox, &box, QStyle::SC_ComboBoxArrow, widget);
+    style.drawPrimitive(QStyle::PE_IndicatorArrowDown, &arrow, &painter, widget);
+}
+
 // The menu bar flat in its own colour, with a line in the window separator colour along its bottom.
 void paintMenuBarArea(const ColourTable& colours, const QStyleOption& option, QPainter& painter)
 {
@@ -670,15 +684,16 @@ bool paintThemedPrimitive(const ColourTable& colours, QStyle::PrimitiveElement e
         paintButton(colours, *option, *painter);
         return true;
     case QStyle::PE_PanelLineEdit:
-        // A field inside a dropdown or a number box keeps the outline its parent draws.
+        // The field inside a dropdown or a number box draws nothing: its parent has painted the whole box, this part included.
+        // Left to Qt it was filled with the palette's Base, the background of lists (D-063).
         if (widget != nullptr && qobject_cast<const QWidget*>(widget->parentWidget()) != nullptr
             && (widget->parentWidget()->inherits("QComboBox") || widget->parentWidget()->inherits("QAbstractSpinBox"))) {
-            return false;
+            return true;
         }
-        paintField(colours, *option, *painter, true, widget != nullptr && widget->inherits("QComboBox"));
+        paintField(colours, *option, *painter, true);
         return true;
     case QStyle::PE_FrameLineEdit:
-        paintField(colours, *option, *painter, false, widget != nullptr && widget->inherits("QComboBox"));
+        paintField(colours, *option, *painter, false);
         return true;
     case QStyle::PE_Frame:
         paintFrame(colours, *option, *painter,
@@ -783,6 +798,11 @@ bool paintThemedComplex(const ColourTable& colours, const QStyle* style, QStyle:
     }
     if (const auto* box = qstyleoption_cast<const QStyleOptionSpinBox*>(option); control == QStyle::CC_SpinBox && box != nullptr) {
         paintSpinBox(colours, *style, *box, *painter, widget);
+        return true;
+    }
+    if (const auto* box = qstyleoption_cast<const QStyleOptionComboBox*>(option);
+        control == QStyle::CC_ComboBox && box != nullptr && box->editable) {
+        paintEditableDropdown(colours, *style, *box, *painter, widget);
         return true;
     }
     const auto* slider = qstyleoption_cast<const QStyleOptionSlider*>(option);

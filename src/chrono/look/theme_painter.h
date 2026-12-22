@@ -27,9 +27,10 @@ class QStyleOptionComplex;
 class QWidget;
 
 // --- Version ------------------------------------------------------------
-// theme_painter.h 3.1.45
+// theme_painter.h 4.0.70
 
 // --- Version history ----------------------------------------------------
+// v4.0.70: An editable dropdown is painted as a whole (D-063)
 // v3.1.45: paintSelectedRow draws a flat row, without a border (D-034)
 // v3.1.35: The menu bar, the progress bar, the scroll corner, the size grip and the toolbar separator
 // v3.1.33: paintSelectedRow reads the state it is given, for a whole row or one cell
@@ -59,7 +60,7 @@ bool paintThemedControl(const ColourTable& colours, QStyle::ControlElement eleme
 // the panel under a tree row's branches: flat grey, Hover's under the mouse. A focused item keeps the
 // selection blue. False for an item this does not draw; after true the caller draws the item as not selected.
 bool paintSelectedRow(const ColourTable& colours, const QStyleOption* option, QPainter* painter);
-// The scroll bar, the slider and the number box, each as a whole.
+// The scroll bar, the slider, the number box and the editable dropdown, each as a whole.
 bool paintThemedComplex(const ColourTable& colours, const QStyle* style, QStyle::ComplexControl control, const QStyleOptionComplex* option,
                         QPainter* painter, const QWidget* widget);
 

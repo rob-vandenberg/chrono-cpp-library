@@ -40,6 +40,7 @@
 4.AG. Done: the base colour Success, a button for each message colour, and a sample Settings window that keeps its width (4.0.67).
 4.AH. Done: the sample main window keeps its width, and a Settings window with an open preview panel no longer grows (4.0.68).
 4.AI. Done: the eight shades, and older UI theme files that keep their look with them (4.0.69).
+4.AJ. Done: number boxes and editable dropdowns wholly in the field background (4.0.70).
 5. Waiting for the owner: column resizing in the sample lists, which the owner reports not working.
 6. Later: the Windows twin of the library, set up together with Chrono Text's.
 7. Later: Chrono Text takes the UI theme feature with FetchContent when it is finished.

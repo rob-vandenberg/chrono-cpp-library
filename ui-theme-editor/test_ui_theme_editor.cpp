@@ -116,9 +116,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 4.0.69
+// test_ui_theme_editor.cpp 4.0.70
 
 // --- Version history ----------------------------------------------------
+// v4.0.70: The number boxes of the sample Settings window are in the field background (D-063)
 // v4.0.69: The eight shades, and files from before them (D-062)
 // v4.0.68: The sample main window keeps its width (D-060)
 // v4.0.67: Success, the five colour buttons, and the sample Settings window that keeps its width (D-059)
@@ -336,6 +337,7 @@ private slots:
     void theSampleMainWindowKeepsItsWidth_data();
     void theSampleMainWindowKeepsItsWidth();
     void theColourButtonsShowTheMessageColours();
+    void theNumberBoxesOfTheSampleWindowAreInTheFieldBackground();
     void aThemeFileWithoutSuccessGetsTheGreen();
     void aThemeFileWithTheOlderShadesKeepsItsLook();
     void theViewMenuBringsBackTheSampleWindows();
@@ -6644,6 +6646,32 @@ void TestUiThemeEditor::theSampleMainWindowKeepsItsWidth()
         QTest::qWait(30);
         QCOMPARE(mainWindow.geometry(), place);
     }
+}
+
+void TestUiThemeEditor::theNumberBoxesOfTheSampleWindowAreInTheFieldBackground()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("number-boxes.ini")), QSettings::IniFormat);
+    ColourTable colours = ColourTable::dark();
+    const QColor field(0x20, 0x40, 0x70);
+    colours.setColour(ColourRole::FieldBackground, field);
+    colours.setColour(ColourRole::ListRowBackground, QColor(0x70, 0x30, 0x20));
+    const auto restore = qScopeGuard([] { chrono::useColours(ColourTable::dark()); });
+    chrono::useColours(colours);
+    SampleSettingsWindow settingsWindow(&settings);
+    settingsWindow.show();
+    settingsWindow.setCurrentSection(0);
+    QVERIFY(QTest::qWaitForWindowExposed(&settingsWindow));
+    QTest::qWait(30);  // the page gets its places
+    const QList<QAbstractSpinBox*> boxes = settingsWindow.findChildren<QAbstractSpinBox*>();
+    QCOMPARE(boxes.size(), 2);
+    for (QAbstractSpinBox* box : boxes) {
+        QVERIFY(box->isVisible());
+        const QRect text = box->findChild<QLineEdit*>()->geometry();
+        const QImage image = box->grab().toImage();
+        QCOMPARE(image.pixelColor(QPoint(text.right() - 1, text.top() + 2) * image.devicePixelRatio()), field);
+    }
+    if (const QString folder = qEnvironmentVariable("CHRONO_TEST_PICTURES"); !folder.isEmpty())
+        QVERIFY(settingsWindow.grab().save(folder + QStringLiteral("/number-boxes.png")));
 }
 
 void TestUiThemeEditor::theColourButtonsShowTheMessageColours()

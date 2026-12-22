@@ -64,3 +64,4 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 60. [D-060](decisions/D-060.md) The sample main window keeps its width too
 61. [D-061](decisions/D-061.md) A Settings window closed on a page with an open preview panel does not grow
 62. [D-062](decisions/D-062.md) The eight shades
+63. [D-063](decisions/D-063.md) A number box is one field, and so is an editable dropdown

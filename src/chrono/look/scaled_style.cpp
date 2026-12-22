@@ -54,9 +54,10 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 4.0.63
+// scaled_style.cpp 4.0.70
 
 // --- Version history ----------------------------------------------------
+// v4.0.70: An editable dropdown is painted from the colour table (D-063)
 // v4.0.63: The standard icons follow the background they stand on, in the colours of their own window (D-055)
 // v3.1.49: The text of disabled buttons and dropdowns, and the title of a group box, in their own colours (D-041, D-042)
 // v3.1.45: Header labels and arrows in Header text; a grey selected row without a border (D-034)
@@ -1131,7 +1132,7 @@ void ScaledStyle::drawComplexControl(ComplexControl control, const QStyleOptionC
     // its title would otherwise fade out like any one-pixel outline in a
     // reduced painter. Its frame is a line, its title words, and both are
     // as large as the program draws them already.
-    // The scroll bar, the slider and the number boxes from the style's colour table.
+    // The scroll bar, the slider, the number boxes and the editable dropdowns from the style's colour table.
     if (paintThemedComplex(m_colours, this, control, option, painter, widget)) {
         return;
     }

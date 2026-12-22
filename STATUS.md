@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 4.0.69 is pushed: eight shades with new names: Shadow, Secluded, Subdued, Background, Neutral, Featured, Prominent and Highlight.
+Version 4.0.70 is pushed: number boxes, and dropdowns one can type in, have the colour of the other fields everywhere, also behind
+their text.
+Before it, 4.0.69: eight shades with new names: Shadow, Secluded, Subdued, Background, Neutral, Featured, Prominent and Highlight.
 UI theme files from before keep their look.
 Before it, 4.0.68: the sample main window of the UI Theme Editor keeps its width when its preview panel opens or closes.
 A Settings window closed on a page with an open preview panel no longer gets wider at each opening.

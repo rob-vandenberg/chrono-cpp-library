@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 4.0.69 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 4.0.70 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 4.0.69
+# CMakeLists.txt 4.0.70
 
 # --- Version history ----------------------------------------------------
+# v4.0.70: A number box and an editable dropdown are wholly in the field background, their text part included
 # v4.0.69: The eight shades Shadow, Secluded, Subdued, Background, Neutral, Featured, Prominent and Highlight; older UI theme files keep their look
 # v4.0.68: The sample main window keeps its width too; a Settings window closed on a page with an open preview panel no longer grows
 # v4.0.67: The base colour Success; five colour buttons in the UI Theme Editor, whose sample Settings window keeps its width

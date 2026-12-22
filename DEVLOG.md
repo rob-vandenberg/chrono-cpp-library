@@ -130,3 +130,5 @@ Append-only: one entry per finished task.
     the panel's room at each opening; `WindowPlace::leaveOut()` keeps that room out of the size kept (D-061).
 71. 2026-12-22, 4.0.69: the eight shades (D-062). A file without `secluded` is read with the older names (`baseColourOfOlderFile`), its HSV
     table too. Test files saved by 4.0.68 stand in `tests/ui-themes-4.0.68`.
+72. 2026-12-22, 4.0.70: the text part of a number box and of an editable dropdown was left to Qt, which fills it with the palette's Base, the
+    list row background. It now draws nothing over the box its parent painted; an editable dropdown is painted by us as a whole (D-063).
