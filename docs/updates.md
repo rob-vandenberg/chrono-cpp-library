@@ -13,9 +13,11 @@ hands in its name, its GitHub repository and its version; nothing in the library
    fingerprint, installs through the system's software installer (PackageKit, which asks for the password) and asks
    for the restart. Its three records live in the `QSettings` the program hands in, under `update/`: how often, when
    GitHub last answered, and the skipped version.
-3. `CUpdateDialog` (`c_update_dialog.h`) is its window: Update available (Update, Skip This Update, Close), the
-   download with Stop, Update downloaded (Install, Close), Installing update (Cancel) and Update complete (Restart,
-   Later). Stop and Cancel each say what happened in a message box. After Later, any later check, by hand or
+3. `CUpdateSteps` (`c_update_steps.h`) follows it, and opens a [dialog box](dialog-box.md) for each step (D-071): Update available (Skip This
+   Update; Update, Close), Downloading update (Stop), Update downloaded (Install, Close), Installing update (Cancel) and
+   Update complete (Restart, Later). The box of the next step takes the place of the one before it, and has the keyboard only when that one had
+   it. Cancel is gray while the system's installer can't be stopped any more, which it says with its property AllowCancel, and after a click it
+   refused. Stop and Cancel each say what happened in a box of their own. After Later, any later check, by hand or
    automatic, brings Update complete back. It also brings every offer forward (`offerWhenFound`) and serves the About box's Check for Update (`serve`).
 4. The General section (`CGeneralSection`) shows Check for updates before Factory reset when
    `CGeneralProgram::updater()` returns the updater: the list of how often, Check Now and its answer. The choice is
@@ -25,9 +27,9 @@ hands in its name, its GitHub repository and its version; nothing in the library
 ```cpp
 // The QSettings must outlive the updater.
 auto *updater = new CUpdater({"Chrono Example", "owner/chrono-example", "1.0.0"}, settings, mainWindow);
-auto *window = new CUpdateDialog(*updater, mainWindow);
-window->offerWhenFound();
-window->serve(aboutBox);  // for each About box the program opens
+auto *steps = new CUpdateSteps(*updater, mainWindow);
+steps->offerWhenFound();
+steps->serve(aboutBox);  // for each About box the program opens
 QObject::connect(updater, &CUpdater::restartRequested, mainWindow, [=] {
     // The program stops its busy work and keeps what must not be lost, then:
     CProgramRestart::ask({}, updater->installedProgramFile());
@@ -38,8 +40,8 @@ updater->startAutomaticChecks();
 
 The restart starts the installed program file, because the install has replaced the file this copy runs from.
 The tests never reach the network or install anything: `answerForTests`, `setInstallKindForTests`,
-`installKindAskedForTests`, `installKindAnsweredForTests`, `checkAutomaticallyForTests`, `downloadedForTests`,
-`installAnsweredForTests` and `installCancelledForTests` stand in for GitHub, the package records, the timer and the
+`installKindAskedForTests`, `installKindAnsweredForTests`, `checkAutomaticallyForTests`, `downloadingForTests`, `downloadFailedForTests`,
+`downloadedForTests`, `installingForTests`, `installerAllowsCancelForTests`, `installAnsweredForTests` and `installCancelledForTests` stand in for GitHub, the package records, the timer and the
 installer.
 
 ## What the package needs

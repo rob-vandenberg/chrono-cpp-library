@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 5.1.75 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 5.1.76 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 5.1.75
+# CMakeLists.txt 5.1.76
 
 # --- Version history ----------------------------------------------------
+# v5.1.76: CUpdateSteps in place of CUpdateDialog
 # v5.1.75: CDialog, CDialogBox and CDialogWindow; CKeyDialog, CReassignQuestion and FixedDialog go
 # v5.0.74: In the built-in dark theme the list of sections follows Subdued in place of Background
 # v5.0.73: The UI Theme Editor: a section for each kind of part; a divider in the list of a sections window; three more sample settings pages
@@ -150,7 +151,7 @@ add_library(chrono_cpp STATIC
     src/chrono/sections_window/pages/c_reassign_words.cpp
     src/chrono/sections_window/pages/c_shortcuts_window.cpp
     src/chrono/updates/c_update_check.cpp
-    src/chrono/updates/c_update_dialog.cpp
+    src/chrono/updates/c_update_steps.cpp
     src/chrono/updates/c_updater.cpp
 )
 target_include_directories(chrono_cpp PUBLIC src)

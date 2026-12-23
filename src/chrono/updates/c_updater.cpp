@@ -44,9 +44,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_updater.cpp 1.1.0
+// c_updater.cpp 5.1.76
 
 // --- Version history ----------------------------------------------------
+// v5.1.76: canCancelInstall(): Cancel follows AllowCancel of PackageKit, and a refused click (D-071)
 // v1.1.0: Initial release in the library: the update of every Chrono program
 
 namespace {
@@ -423,10 +424,23 @@ void CUpdater::finishDownload()
     setState(State::Downloaded, downloadedText());
 }
 
+void CUpdater::downloadingForTests(double progress)
+{
+    setState(State::Downloading, [this] { return tr("Downloading version %1").arg(newVersion()); });
+    m_progress = progress;
+    emit progressChanged();
+}
+
+void CUpdater::downloadFailedForTests()
+{
+    setState(State::Available, availableText(),
+             [] { return tr("The download did not complete. Nothing was installed. Choose Update to try again."); });
+}
+
 void CUpdater::downloadedForTests(const QString &path)
 {
     m_downloadedPath = path;
-    setState(State::Downloaded, {});
+    setState(State::Downloaded, m_offer ? downloadedText() : Text());
 }
 
 void CUpdater::install()
@@ -460,6 +474,7 @@ void CUpdater::installTheCheckedFile()
         });
         return;
     }
+    forgetTheInstaller();
     setState(State::Installing,
              [this] { return tr("The program closes so that the setup of version %1 can install it…").arg(newVersion()); });
     emit quitRequested();
@@ -482,7 +497,7 @@ void CUpdater::installTheCheckedFile()
     work.call(QStringLiteral("SetHints"), QStringList{QStringLiteral("interactive=true")});
     m_packageKitDetails.clear();
     m_transaction = path;
-    m_installCancelled = false;
+    forgetTheInstaller();
     setState(State::Installing, [this] { return tr("Installing version %1.").arg(newVersion()); });
     // The installer reports the outcome with its Finished signal; a request
     // it refuses outright is answered with an error instead, which ends it
@@ -506,6 +521,8 @@ void CUpdater::watchPackageKit(const QString &transactionPath)
                                          SLOT(packageKitFinished(uint,uint)));
     QDBusConnection::systemBus().connect(kPackageKit, transactionPath, interface, QStringLiteral("ErrorCode"), this,
                                          SLOT(packageKitError(uint,QString)));
+    QDBusConnection::systemBus().connect(kPackageKit, transactionPath, QStringLiteral("org.freedesktop.DBus.Properties"),
+                                         QStringLiteral("PropertiesChanged"), this, SLOT(packageKitChanged(QString,QVariantMap)));
 }
 #endif
 
@@ -513,6 +530,14 @@ void CUpdater::packageKitError(uint code, const QString &details)
 {
     Q_UNUSED(code);
     m_packageKitDetails = details;
+}
+
+void CUpdater::packageKitChanged(const QString &interface, const QVariantMap &changed)
+{
+    // From the moment it writes the package it can't be stopped without leaving it half installed, and it says so here.
+    if (const auto allows = changed.constFind(QStringLiteral("AllowCancel"));
+        m_state == State::Installing && interface == kPackageKit + QStringLiteral(".Transaction") && allows != changed.cend())
+        setInstallerAllowsCancel(allows->toBool());
 }
 
 void CUpdater::packageKitFinished(uint exit, uint runtime)
@@ -550,23 +575,58 @@ void CUpdater::installed(bool succeeded, const QString &details)
              [this] { return tr("Version %1 has been installed.\nRestart to use the new version.").arg(newVersion()); });
 }
 
+void CUpdater::forgetTheInstaller()
+{
+    m_installerAllowsCancel = true;
+    m_cancelWasRefused = false;
+    m_installCancelled = false;
+}
+
+void CUpdater::setInstallerAllowsCancel(bool isAllowed)
+{
+    m_installerAllowsCancel = isAllowed;
+    emit canCancelInstallChanged();
+}
+
+void CUpdater::setCancelRefused()
+{
+    m_cancelWasRefused = true;
+    emit canCancelInstallChanged();
+}
+
 bool CUpdater::cancelInstall()
 {
+    const auto refused = [this] {
+        setCancelRefused();
+        return false;
+    };
 #ifndef Q_OS_WIN
     if (m_state != State::Installing || m_transaction.isEmpty())
-        return false;
+        return refused();
     // **Gone too far to be cancelled**: the system's installer refuses, and
-    // the click does nothing.
+    // Cancel can't be clicked again.
     QDBusInterface work(kPackageKit, m_transaction, kPackageKit + QStringLiteral(".Transaction"),
                         QDBusConnection::systemBus());
     const QDBusMessage answer = work.call(QStringLiteral("Cancel"));
     if (answer.type() == QDBusMessage::ErrorMessage)
-        return false;
+        return refused();
     m_installCancelled = true;
     return true;
 #else
-    return false;
+    return refused();
 #endif
+}
+
+void CUpdater::installingForTests()
+{
+    forgetTheInstaller();
+    m_transaction.clear();
+    setState(State::Installing, [this] { return tr("Installing version %1.").arg(newVersion()); });
+}
+
+void CUpdater::installerAllowsCancelForTests(bool isAllowed)
+{
+    setInstallerAllowsCancel(isAllowed);
 }
 
 void CUpdater::installCancelledForTests()

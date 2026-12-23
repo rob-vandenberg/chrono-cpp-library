@@ -665,9 +665,9 @@
     </message>
 </context>
 <context>
-    <name>CUpdateDialog</name>
+    <name>CUpdateSteps</name>
     <message>
-        <location filename="../src/chrono/updates/c_update_dialog.cpp" line="+208"/>
+        <location filename="../src/chrono/updates/c_update_steps.cpp" line="+384"/>
         <source>Skip This Update</source>
         <translation type="unfinished"></translation>
     </message>
@@ -677,83 +677,89 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-22"/>
         <source>Stop</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+4"/>
         <source>Install</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+11"/>
         <source>Restart</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-6"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+6"/>
         <source>Update complete</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-6"/>
         <source>Installing update</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-5"/>
         <source>Update downloaded</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+17"/>
         <source>Update available</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-263"/>
         <source>What is new in version %1 (on GitHub)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+2"/>
         <source>Saved in %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+256"/>
         <source>Later</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-11"/>
+        <location line="+18"/>
         <source>Close</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+93"/>
+        <location line="-23"/>
+        <source>Downloading update</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+67"/>
         <source>Download stopped</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+0"/>
         <source>The download has been stopped.
 The partially downloaded file has been removed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+10"/>
         <source>Installation cancelled</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+0"/>
         <source>The installation has been cancelled.
 The update has not been installed.</source>
         <translation type="unfinished"></translation>
@@ -762,7 +768,7 @@ The update has not been installed.</source>
 <context>
     <name>CUpdater</name>
     <message>
-        <location filename="../src/chrono/updates/c_updater.cpp" line="+183"/>
+        <location filename="../src/chrono/updates/c_updater.cpp" line="+184"/>
         <source>Version %1 is available. You have version %2.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -839,7 +845,7 @@ The update has not been installed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <source>The program closes so that the setup of version %1 can install it…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -850,11 +856,12 @@ The update has not been installed.</source>
     </message>
     <message>
         <location line="+12"/>
+        <location line="+123"/>
         <source>Installing version %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+58"/>
+        <location line="-55"/>
         <source>The update was not installed. Choose Install to try again.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -870,7 +877,7 @@ Restart to use the new version.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+84"/>
         <source>This copy was not installed from a package, so it cannot update itself. It is version %1.</source>
         <translation type="unfinished"></translation>
     </message>

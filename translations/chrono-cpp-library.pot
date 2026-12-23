@@ -657,158 +657,164 @@ msgid ""
 "isn't allowed."
 msgstr ""
 
-#: ../src/chrono/updates/c_update_dialog.cpp:208
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:384
+msgctxt "CUpdateSteps|"
 msgid "Skip This Update"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_dialog.cpp:209
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:385
+msgctxt "CUpdateSteps|"
 msgid "Update"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_dialog.cpp:210
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:363
+msgctxt "CUpdateSteps|"
 msgid "Stop"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_dialog.cpp:211
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:367
+msgctxt "CUpdateSteps|"
 msgid "Install"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_dialog.cpp:212
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:378
+msgctxt "CUpdateSteps|"
 msgid "Restart"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_dialog.cpp:213
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:372
+msgctxt "CUpdateSteps|"
 msgid "Cancel"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_dialog.cpp:237
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:378
+msgctxt "CUpdateSteps|"
 msgid "Update complete"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_dialog.cpp:238
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:372
+msgctxt "CUpdateSteps|"
 msgid "Installing update"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_dialog.cpp:239
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:367
+msgctxt "CUpdateSteps|"
 msgid "Update downloaded"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_dialog.cpp:240
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:384
+msgctxt "CUpdateSteps|"
 msgid "Update available"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_dialog.cpp:243
+#: ../src/chrono/updates/c_update_steps.cpp:121
 #, qt-format
-msgctxt "CUpdateDialog|"
+msgctxt "CUpdateSteps|"
 msgid "What is new in version %1 (on GitHub)"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_dialog.cpp:246
+#: ../src/chrono/updates/c_update_steps.cpp:123
 #, qt-format
-msgctxt "CUpdateDialog|"
+msgctxt "CUpdateSteps|"
 msgid "Saved in %1"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_dialog.cpp:262
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:379
+msgctxt "CUpdateSteps|"
 msgid "Later"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_dialog.cpp:262
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:368
+#: ../src/chrono/updates/c_update_steps.cpp:386
+msgctxt "CUpdateSteps|"
 msgid "Close"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_dialog.cpp:355
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:363
+msgctxt "CUpdateSteps|"
+msgid "Downloading update"
+msgstr ""
+
+#: ../src/chrono/updates/c_update_steps.cpp:430
+msgctxt "CUpdateSteps|"
 msgid "Download stopped"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_dialog.cpp:356
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:430
+msgctxt "CUpdateSteps|"
 msgid ""
 "The download has been stopped.\n"
 "The partially downloaded file has been removed."
 msgstr ""
 
-#: ../src/chrono/updates/c_update_dialog.cpp:368
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:440
+msgctxt "CUpdateSteps|"
 msgid "Installation cancelled"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_dialog.cpp:369
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:440
+msgctxt "CUpdateSteps|"
 msgid ""
 "The installation has been cancelled.\n"
 "The update has not been installed."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:183
+#: ../src/chrono/updates/c_updater.cpp:184
 #, qt-format
 msgctxt "CUpdater|"
 msgid "Version %1 is available. You have version %2."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:189
+#: ../src/chrono/updates/c_updater.cpp:190
 #, qt-format
 msgctxt "CUpdater|"
 msgid "Version %1 was downloaded and verified."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:209
-#: ../src/chrono/updates/c_updater.cpp:231
-#: ../src/chrono/updates/c_updater.cpp:245
+#: ../src/chrono/updates/c_updater.cpp:210
+#: ../src/chrono/updates/c_updater.cpp:232
+#: ../src/chrono/updates/c_updater.cpp:246
 msgctxt "CUpdater|"
 msgid "Looking for a newer version…"
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:260
+#: ../src/chrono/updates/c_updater.cpp:261
 #, qt-format
 msgctxt "CUpdater|"
 msgid "GitHub did not answer the question (error %1). Try again later."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:261
+#: ../src/chrono/updates/c_updater.cpp:262
 msgctxt "CUpdater|"
 msgid ""
 "GitHub could not be reached: the answer was not GitHub's. Try again later."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:262
+#: ../src/chrono/updates/c_updater.cpp:263
 msgctxt "CUpdater|"
 msgid ""
 "GitHub could not be reached. Is this computer connected to the internet?"
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:304
+#: ../src/chrono/updates/c_updater.cpp:305
 #, qt-format
 msgctxt "CUpdater|"
 msgid "You have the newest version, %1."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:344
+#: ../src/chrono/updates/c_updater.cpp:345
 #, qt-format
 msgctxt "CUpdater|"
 msgid "The update could not be saved in %1. Choose Update to try again."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:351
+#: ../src/chrono/updates/c_updater.cpp:352
 #, qt-format
 msgctxt "CUpdater|"
 msgid "Downloading version %1"
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:398
+#: ../src/chrono/updates/c_updater.cpp:399
 msgctxt "CUpdater|"
 msgid ""
 "The download did not complete: the update could not be written, so check the "
@@ -816,48 +822,48 @@ msgid ""
 "try again."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:400
+#: ../src/chrono/updates/c_updater.cpp:401
 msgctxt "CUpdater|"
 msgid ""
 "The download did not complete. Nothing was installed. Choose Update to try "
 "again."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:409
+#: ../src/chrono/updates/c_updater.cpp:410
 msgctxt "CUpdater|"
 msgid ""
 "The downloaded file does not match GitHub's fingerprint, so it was not kept "
 "and nothing was installed."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:418
+#: ../src/chrono/updates/c_updater.cpp:419
 msgctxt "CUpdater|"
 msgid ""
 "The update could not be saved. Nothing was installed. Choose Update to try "
 "again."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:447
+#: ../src/chrono/updates/c_updater.cpp:448
 msgctxt "CUpdater|"
 msgid ""
 "The update has changed since it was checked, so it was not installed. Choose "
 "Update to download it again."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:459
+#: ../src/chrono/updates/c_updater.cpp:460
 msgctxt "CUpdater|"
 msgid ""
 "The setup could not be started. It is still in its folder; choose Install to "
 "try again."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:464
+#: ../src/chrono/updates/c_updater.cpp:466
 #, qt-format
 msgctxt "CUpdater|"
 msgid "The program closes so that the setup of version %1 can install it…"
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:474
+#: ../src/chrono/updates/c_updater.cpp:476
 #, qt-format
 msgctxt "CUpdater|"
 msgid ""
@@ -865,24 +871,25 @@ msgid ""
 "try again."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:486
+#: ../src/chrono/updates/c_updater.cpp:488
+#: ../src/chrono/updates/c_updater.cpp:611
 #, qt-format
 msgctxt "CUpdater|"
 msgid "Installing version %1."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:544
+#: ../src/chrono/updates/c_updater.cpp:556
 msgctxt "CUpdater|"
 msgid "The update was not installed. Choose Install to try again."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:545
+#: ../src/chrono/updates/c_updater.cpp:557
 #, qt-format
 msgctxt "CUpdater|"
 msgid "The update was not installed: %1. Choose Install to try again."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:550
+#: ../src/chrono/updates/c_updater.cpp:562
 #, qt-format
 msgctxt "CUpdater|"
 msgid ""
@@ -890,7 +897,7 @@ msgid ""
 "Restart to use the new version."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:599
+#: ../src/chrono/updates/c_updater.cpp:646
 #, qt-format
 msgctxt "CUpdater|"
 msgid ""

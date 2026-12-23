@@ -645,97 +645,102 @@ msgctxt "CShortcutsWindow|"
 msgid "Skipped shortcuts: %1. This version of %2 doesn't know them, or their key isn't allowed."
 msgstr "スキップしたショートカット: %1。このバージョンの %2 はこれらを認識しないか、キーが許可されていません。"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:208
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:208
+msgctxt "CUpdateSteps|"
 msgid "Skip This Update"
 msgstr "このアップデートをスキップ"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:209
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:209
+msgctxt "CUpdateSteps|"
 msgid "Update"
 msgstr "アップデート"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:210
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:210
+msgctxt "CUpdateSteps|"
 msgid "Stop"
 msgstr "停止"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:211
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:211
+msgctxt "CUpdateSteps|"
 msgid "Install"
 msgstr "インストール"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:212
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:212
+msgctxt "CUpdateSteps|"
 msgid "Restart"
 msgstr "再起動"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:213
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:213
+msgctxt "CUpdateSteps|"
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:237
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:237
+msgctxt "CUpdateSteps|"
 msgid "Update complete"
 msgstr "アップデートが完了しました"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:238
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:363
+msgctxt "CUpdateSteps|"
+msgid "Downloading update"
+msgstr "アップデートをダウンロード中"
+
+#: ../src/chrono/updates/c_update_steps.cpp:238
+msgctxt "CUpdateSteps|"
 msgid "Installing update"
 msgstr "アップデートをインストール中"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:239
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:239
+msgctxt "CUpdateSteps|"
 msgid "Update downloaded"
 msgstr "更新をダウンロードしました"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:240
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:240
+msgctxt "CUpdateSteps|"
 msgid "Update available"
 msgstr "更新があります"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:243
+#: ../src/chrono/updates/c_update_steps.cpp:243
 #, qt-format
-msgctxt "CUpdateDialog|"
+msgctxt "CUpdateSteps|"
 msgid "What is new in version %1 (on GitHub)"
 msgstr "バージョン %1 の新機能 (GitHub)"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:246
+#: ../src/chrono/updates/c_update_steps.cpp:246
 #, qt-format
-msgctxt "CUpdateDialog|"
+msgctxt "CUpdateSteps|"
 msgid "Saved in %1"
 msgstr "%1 に保存しました"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:262
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:262
+msgctxt "CUpdateSteps|"
 msgid "Later"
 msgstr "後で"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:262
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:262
+msgctxt "CUpdateSteps|"
 msgid "Close"
 msgstr "閉じる"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:355
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:355
+msgctxt "CUpdateSteps|"
 msgid "Download stopped"
 msgstr "ダウンロードを停止しました"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:356
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:356
+msgctxt "CUpdateSteps|"
 msgid ""
 "The download has been stopped.\n"
 "The partially downloaded file has been removed."
 msgstr "ダウンロードを停止しました。\n途中までダウンロードしたファイルは削除されました。"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:368
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:368
+msgctxt "CUpdateSteps|"
 msgid "Installation cancelled"
 msgstr "インストールをキャンセルしました"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:369
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:369
+msgctxt "CUpdateSteps|"
 msgid ""
 "The installation has been cancelled.\n"
 "The update has not been installed."

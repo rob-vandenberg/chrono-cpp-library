@@ -34,9 +34,10 @@
 class QNetworkReply;
 
 // --- Version ------------------------------------------------------------
-// c_updater.h 1.1.0
+// c_updater.h 5.1.76
 
 // --- Version history ----------------------------------------------------
+// v5.1.76: canCancelInstall(): whether the system's installer can still be cancelled (D-071)
 // v1.1.0: Initial release in the library: the update of every Chrono program
 
 // **The update** (application-requirements.md, section 11): it knows how this copy was installed, looks on GitHub for
@@ -104,8 +105,10 @@ public:
     void stopDownload();
     // Installs the downloaded update through the system's software installer, which asks for the password.
     void install();
-    // Cancel while the system installs: false when it has gone too far.
+    // Cancel while the system installs: false when it has gone too far, and from then on it can't be cancelled.
     bool cancelInstall();
+    // Whether the system's installer lets this install be cancelled now; yes until it says otherwise.
+    bool canCancelInstall() const { return m_installerAllowsCancel && !m_cancelWasRefused; }
     // After the install: asks the program for the restart (restartRequested).
     void restart();
 
@@ -126,14 +129,20 @@ public:
     // The package records are asked, and answer with `kind`.
     void installKindAskedForTests() { m_kindKnown = false; }
     void installKindAnsweredForTests(InstallKind kind);
+    void downloadingForTests(double progress);
+    void downloadFailedForTests();
     void downloadedForTests(const QString &path);
     void installAnsweredForTests(bool succeeded, const QString &details);
     void installCancelledForTests();
+    // The system's installer runs, and says whether it can be cancelled.
+    void installingForTests();
+    void installerAllowsCancelForTests(bool isAllowed);
     // The hourly automatic check comes.
     void checkAutomaticallyForTests();
 signals:
     void stateChanged();
     void progressChanged();
+    void canCancelInstallChanged();
     // A newer version was found: by an automatic check, or by hand.
     void offered(bool byHand);
     // The Windows setup has started: the program should close.
@@ -160,6 +169,10 @@ private:
     // The package records have answered; a check asked for meanwhile runs now.
     void knowTheInstallKind();
     void installTheCheckedFile();
+    // An install begins: nothing is known of it yet.
+    void forgetTheInstaller();
+    void setCancelRefused();
+    void setInstallerAllowsCancel(bool isAllowed);
     void installed(bool succeeded, const QString &details);
     QString packageName() const;
     QString installFolder() const;
@@ -170,6 +183,7 @@ private:
 private slots:
     void packageKitFinished(uint exit, uint runtime);
     void packageKitError(uint code, const QString &details);
+    void packageKitChanged(const QString &interface, const QVariantMap &changed);
 
 private:
     Program m_program;
@@ -190,6 +204,8 @@ private:
     QTimer m_hourly;
     QString m_packageKitDetails;
     QString m_transaction;            // the system installer's work under way
+    bool m_installerAllowsCancel = true;
+    bool m_cancelWasRefused = false;  // a click on Cancel the installer refused
     bool m_installCancelled = false;  // Cancel was clicked while it installed
     bool m_brokenOff = false;         // the download was broken off by the program, not by Stop
     bool m_checkByHand = false;       // the check under way was asked for, or joined, by hand

@@ -22,12 +22,12 @@ QDialog
 │   ├── CDialogBox                     a box that tells or asks something
 │   └── CDialogWindow                  a window that can be resized and keeps its place
 │       └── CAboutBox
-├── CMessageBox                        of before CDialogBox
-└── CUpdateDialog
+└── CMessageBox                        of before CDialogBox
 
 QObject
 ├── CPreviewPanel                       a list's preview panel: open, close, outward, kept
 ├── CUpdater                           check, download, install, restart
+├── CUpdateSteps                       the update's dialog boxes, one for each step
 ├── CPopupPlacement
 ├── CKeyPairs
 ├── CSectionKeys

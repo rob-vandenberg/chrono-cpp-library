@@ -40,9 +40,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_dialog_box.cpp 5.1.75
+// c_dialog_box.cpp 5.1.76
 
 // --- Version history ----------------------------------------------------
+// v5.1.76: The room between the text and a part stays 6 beside an icon (D-071)
 // v5.1.75: New: the dialog box of every Chrono program, with the behaviour of CMessageBox (D-070)
 
 using chrono::BaseColour;
@@ -464,8 +465,11 @@ void CDialogBox::layOut()
     int row = 0;
     if (m_isTextVisible || m_part == nullptr)
         m_grid->addWidget(m_text, row++, textColumn);
-    if (m_part != nullptr)
-        m_grid->addWidget(m_part, row++, textColumn);
+    if (m_part != nullptr) {
+        // What the icon is higher than the two together goes below the part, not between them.
+        m_grid->setRowStretch(row, 1);
+        m_grid->addWidget(m_part, row++, textColumn, Qt::AlignTop);
+    }
     m_grid->addWidget(m_row, hasIcon ? std::max(row, 2) : row, 0, 1, m_grid->columnCount());
 }
 

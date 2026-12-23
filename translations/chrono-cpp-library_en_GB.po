@@ -657,85 +657,90 @@ msgctxt "CShortcutsWindow|"
 msgid "Skipped shortcuts: %1. This version of %2 doesn't know them, or their key isn't allowed."
 msgstr "Skipped shortcuts: %1. This version of %2 doesn't know them, or their key isn't allowed."
 
-#: ../src/chrono/updates/c_update_dialog.cpp:208
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:208
+msgctxt "CUpdateSteps|"
 msgid "Skip This Update"
 msgstr "Skip This Update"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:209
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:209
+msgctxt "CUpdateSteps|"
 msgid "Update"
 msgstr "Update"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:210
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:210
+msgctxt "CUpdateSteps|"
 msgid "Stop"
 msgstr "Stop"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:211
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:211
+msgctxt "CUpdateSteps|"
 msgid "Install"
 msgstr "Install"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:212
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:212
+msgctxt "CUpdateSteps|"
 msgid "Restart"
 msgstr "Restart"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:213
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:213
+msgctxt "CUpdateSteps|"
 msgid "Cancel"
 msgstr "Cancel"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:237
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:237
+msgctxt "CUpdateSteps|"
 msgid "Update complete"
 msgstr "Update complete"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:238
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:363
+msgctxt "CUpdateSteps|"
+msgid "Downloading update"
+msgstr "Downloading update"
+
+#: ../src/chrono/updates/c_update_steps.cpp:238
+msgctxt "CUpdateSteps|"
 msgid "Installing update"
 msgstr "Installing update"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:239
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:239
+msgctxt "CUpdateSteps|"
 msgid "Update downloaded"
 msgstr "Update downloaded"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:240
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:240
+msgctxt "CUpdateSteps|"
 msgid "Update available"
 msgstr "Update available"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:243
+#: ../src/chrono/updates/c_update_steps.cpp:243
 #, qt-format
-msgctxt "CUpdateDialog|"
+msgctxt "CUpdateSteps|"
 msgid "What is new in version %1 (on GitHub)"
 msgstr "What is new in version %1 (on GitHub)"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:246
+#: ../src/chrono/updates/c_update_steps.cpp:246
 #, qt-format
-msgctxt "CUpdateDialog|"
+msgctxt "CUpdateSteps|"
 msgid "Saved in %1"
 msgstr "Saved in %1"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:262
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:262
+msgctxt "CUpdateSteps|"
 msgid "Later"
 msgstr "Later"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:262
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:262
+msgctxt "CUpdateSteps|"
 msgid "Close"
 msgstr "Close"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:355
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:355
+msgctxt "CUpdateSteps|"
 msgid "Download stopped"
 msgstr "Download stopped"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:356
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:356
+msgctxt "CUpdateSteps|"
 msgid ""
 "The download has been stopped.\n"
 "The partially downloaded file has been removed."
@@ -743,13 +748,13 @@ msgstr ""
 "The download has been stopped.\n"
 "The partially downloaded file has been removed."
 
-#: ../src/chrono/updates/c_update_dialog.cpp:368
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:368
+msgctxt "CUpdateSteps|"
 msgid "Installation cancelled"
 msgstr "Installation cancelled"
 
-#: ../src/chrono/updates/c_update_dialog.cpp:369
-msgctxt "CUpdateDialog|"
+#: ../src/chrono/updates/c_update_steps.cpp:369
+msgctxt "CUpdateSteps|"
 msgid ""
 "The installation has been cancelled.\n"
 "The update has not been installed."

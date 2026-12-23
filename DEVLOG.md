@@ -146,3 +146,7 @@ Append-only: one entry per finished task.
 77. 2026-12-23, 5.1.75: CDialog, CDialogBox and CDialogWindow (D-070). The behaviour of CMessageBox was taken over; `test_dialog_box` compares the two part
     by part, at 100% and 150%. The room above the buttons is a margin of the row's widget: set on its layout, the box did not learn of the new height.
     `centreOnMainWindow` moved from fixed_dialog.cpp to main_window.cpp, unchanged.
+78. 2026-12-23, 5.1.76: `CUpdateSteps`, five boxes in place of the one window `CUpdateDialog` (D-071). In a throwaway container with Ubuntu 26.04 and PackageKit
+    1.3.4 (apt) AllowCancel became False when the installing itself began, and True again at its end. A Cancel in between was accepted all
+    the same, and left the package unpacked but not set up; Cancel is gray there now. The room of an icon that is higher than the text and the part beside it
+    went partly between those two; it goes below them now.

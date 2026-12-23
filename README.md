@@ -26,7 +26,7 @@ Regional Formats is the new name of what used to be called Localization: how dat
 | `src/chrono/popup_placement/` | Menus and lists open inside their window | [pop-up placement](docs/popup-placement.md) |
 | `src/chrono/regional_formats/` | Regional Formats: how dates, times, numbers and measurements are written | [regional formats](docs/regional-formats.md) |
 | `src/chrono/program_restart/` | Starting the program again | [restart](docs/restart.md) |
-| `src/chrono/updates/` | The update check, the update window and Check for updates | [updates](docs/updates.md) |
+| `src/chrono/updates/` | The update check, the update's dialog boxes and Check for updates | [updates](docs/updates.md) |
 | `translations/` | The library's texts in 13 languages, for Poedit | [translations](docs/translations.md) |
 | `src/chrono/preview_panel/` | The preview panel beside a list: its splitter bar and its handle bar in the window's margin | [preview panel](docs/preview-panel.md) |
 | `ui-theme-editor/` + `art/ui-themes/` | The UI Theme Editor, and the built-in dark and light UI themes as files | [UI Theme Editor](docs/ui-theme-editor.md) |
@@ -192,6 +192,15 @@ shortcuts pages: when a step is unclear, it shows how the parts fit together. Re
 currency and the long date. Its Language list has the 13 languages of the Chrono programs (da, de, en_GB, en_US, es,
 fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
 library's translation, and the names of days and months) and kept for the next start.
+
+## Moving to library 5.1.76 (a dialog box for each step of the update)
+
+`CUpdateDialog` is gone, with `chrono/updates/c_update_dialog.h`: [`CUpdateSteps`](docs/updates.md) takes its place (D-071). In a program:
+
+1. `#include "chrono/updates/c_update_steps.h"`, and `new CUpdateSteps(updater, mainWindow)` in place of `new CUpdateDialog(updater, mainWindow)`.
+2. `offerWhenFound()` and `serve(aboutBox)` are called as before. It is no window: the box on the screen is `box()`, which is null when there is none.
+3. A program that carries the library's texts in a catalog of its own renames the context `CUpdateDialog` to `CUpdateSteps`, and translates the new
+   text "Downloading update".
 
 ## Moving to library 5.1.75 (the dialog box and the dialog window)
 

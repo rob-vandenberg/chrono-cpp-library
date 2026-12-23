@@ -40,9 +40,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_dialog_box.cpp 5.1.75
+// test_dialog_box.cpp 5.1.76
 
 // --- Version history ----------------------------------------------------
+// v5.1.76: A low part beside an icon (D-071)
 // v5.1.75: Initial release: CDialogBox (D-070)
 
 using Type = CDialogBox::Type;
@@ -86,6 +87,7 @@ private slots:
     void itLooksAsAMessageBox();
     void itIsModalAsAMessageBox();
     void itHoldsAPartOfItsOwn();
+    void aLowPartStandsRightBelowTheTextBesideAnIcon();
     void aCopyHoldsTheWholeBox();
     void itHasAFixedSizeAndFollowsTheScaling();
     void itOpensCentredOnTheMainWindow();
@@ -297,6 +299,20 @@ void TestDialogBox::itHoldsAPartOfItsOwn()
     QTest::keyClick(field, Qt::Key_Return);
     QVERIFY(!box.isVisible());
     QCOMPARE(box.clickedButton(), Button(CDialogBox::Ok));
+}
+
+void TestDialogBox::aLowPartStandsRightBelowTheTextBesideAnIcon()
+{
+    CDialogBox box(QStringLiteral("Title"), QStringLiteral("A text"), Type::Information, {CDialogBox::Ok}, m_main.get());
+    auto *line = new QLabel(QStringLiteral("Another line"));
+    box.setPart(line);
+    box.show();
+    const QRect text = placeIn(box, labelOf(box, "qt_msgbox_label"));
+    const QRect icon = placeIn(box, labelOf(box, "qt_msgboxex_icon_label"));
+    QCOMPARE(placeIn(box, line).left(), text.left());
+    QCOMPARE(placeIn(box, line).top() - text.bottom() - 1, CDialog::betweenParts);
+    QVERIFY(placeIn(box, line).bottom() < icon.bottom());
+    QCOMPARE(placeIn(box, box.pushButton(CDialogBox::Ok)).top() - icon.bottom() - 1, CDialog::aboveButtons);
 }
 
 void TestDialogBox::aCopyHoldsTheWholeBox()

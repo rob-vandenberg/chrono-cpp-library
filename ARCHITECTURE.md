@@ -14,7 +14,7 @@ C++20 and Qt 6, built with CMake. One static library, `chrono-cpp-library`, with
 | `popup_placement/` | Menus and lists open inside their window |
 | `regional_formats/` | Dates, times, numbers and measurements |
 | `program_restart/` | Starting the program again |
-| `updates/` | The update check and the update window |
+| `updates/` | The update check and the update's dialog boxes |
 | `preview_panel/` | The preview panel beside a list |
 
 Beside it: `translations/` (the library's texts), `art/` (icons and the built-in UI themes), `fonts/` (Noto Sans),

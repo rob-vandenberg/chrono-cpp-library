@@ -72,3 +72,4 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 68. [D-068](decisions/D-068.md) The border of the license in the About box
 69. [D-069](decisions/D-069.md) The sections of the UI Theme Editor, and a divider in the list of a sections window
 70. [D-070](decisions/D-070.md) The dialog box and the dialog window
+71. [D-071](decisions/D-071.md) A dialog box for each step of the update

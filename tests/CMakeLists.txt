@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# tests/CMakeLists.txt 5.1.75
+# tests/CMakeLists.txt 5.1.76
 
 # --- Version history ----------------------------------------------------
+# v5.1.76: test_update_steps in place of test_update_dialog
 # v5.1.75: test_dialog_box and test_dialog_window
 # v4.0.68: test_preview_panel on a screen of 1920 x 1080
 # v4.0.64: test_icon_button once more without any font of the computer
@@ -34,7 +35,7 @@ chrono_cpp_test(test_regional_formats)
 chrono_cpp_test(test_translations)
 target_compile_definitions(test_translations PRIVATE CHRONO_CPP_LIBRARY_TRANSLATIONS_DIR="${PROJECT_SOURCE_DIR}/translations")
 chrono_cpp_test(test_update_check)
-chrono_cpp_test(test_update_dialog)
+chrono_cpp_test(test_update_steps)
 chrono_cpp_test(test_general_updates)
 chrono_cpp_test(test_message_box)
 chrono_cpp_test(test_dialog_box)
