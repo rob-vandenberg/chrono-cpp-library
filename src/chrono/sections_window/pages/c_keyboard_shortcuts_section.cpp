@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// CKeyboardShortcutsSection, the Keyboard shortcuts section of the Settings window of every Chrono program.
+// CKeyboardShortcutsSection, the Keyboard shortcuts section of the Preferences window of every Chrono program.
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // This program is free software: you can redistribute it and/or modify it
@@ -33,9 +33,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_keyboard_shortcuts_section.cpp 4.0.63
+// c_keyboard_shortcuts_section.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v4.0.63: Its icons follow the background they stand on (D-055)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.113: What has the key is named with its menu in the window that asks for a key too

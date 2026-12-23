@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// CSettingsPart, what the Settings window of every Chrono program saves, exports and imports as one.
+// CSettingsPart, what the Preferences window of every Chrono program saves, exports and imports as one.
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // This program is free software: you can redistribute it and/or modify it
@@ -22,15 +22,16 @@
 class QSettings;
 
 // --- Version ------------------------------------------------------------
-// c_settings_part.h 1.0.0
+// c_settings_part.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.97: A part can say that only older files have it, and which settings its note is about
 // v0.1.67: A part can say what an export leaves out
 // v0.1.66: Initial release
 
-// Settings that the Settings window saves, puts back, exports and imports as one: a page (CSettingsSection), or data of the program that
+// Settings that the Preferences window saves, puts back, exports and imports as one: a page (CSettingsSection), or data of the program that
 // has no page, such as its own files.
 class CSettingsPart
 {

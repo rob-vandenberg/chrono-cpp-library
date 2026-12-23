@@ -21,15 +21,17 @@
 
 #include <QSize>
 
+class QLabel;
 class QLayout;
 class QSettings;
 class QSpacerItem;
 class QVBoxLayout;
 
 // --- Version ------------------------------------------------------------
-// c_dialog_window.h 5.1.79
+// c_dialog_window.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: A line for messages in the room above the buttons (D-080)
 // v5.1.79: Two kinds: a window beside the main window, and a window with fields that blocks it; contents and buttons;
 //          no minimize button (D-073)
 // v5.1.75: New: every window built on QDialog (D-070)
@@ -59,6 +61,9 @@ public:
     // standard. A click on the escape button is reject(), on every other one accept(). The first of `buttons` is the
     // default button, and Cancel, or else the last one, the escape button; setDefaultButton and setEscapeButton choose others.
     void setContents(QLayout* contents, const Buttons& buttons);
+    // A line for messages, such as why OK can't be clicked, in the room above the buttons: that room stays 24 px, with and
+    // without a message, and only a message of more than one line makes it higher. Called after setContents.
+    void setMessageLine(QLabel* line);
     // The first size of the contents, at 100% and without the buttons; what is 0 or too small is as small as it can be.
     void setFirstSize(QSize contents);
     // As small as the contents ask for, once they changed; it happens by itself when a part tells its layout.
@@ -75,6 +80,7 @@ protected:
 
 private:
     void scaleContents();
+    int roomAboveButtons() const;
     int heightNeeded(int width) const;
     QSize openingSize() const;
     // The first of the contents that Tab reaches; null without one.
@@ -83,6 +89,8 @@ private:
     QWidget* m_contents = nullptr;
     QVBoxLayout* m_column = nullptr;
     QSpacerItem* m_gap = nullptr;
+    QLabel* m_message = nullptr;
+    QSpacerItem* m_underMessage = nullptr;
     QSize m_firstContents;
     int m_leastHeight = 0;
     double m_scale = 1.0;

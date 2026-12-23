@@ -1,11 +1,13 @@
 # Status of Chrono Cpp Library
 
-Version 7.0.84: no colour of the interface stands in the code any more: a program brings its own colours in UI theme files, and themes keep them. The colour
+Version 7.0.85: the window with the settings of a program is called Preferences, in every language. OK and Cancel have their icons also with words of a program's own,
+and a message in a window with fields stands in the space above its buttons.
+Before it, 7.0.84: no colour of the interface stands in the code any more: a program brings its own colours in UI theme files, and themes keep them. The colour
 picker of the UI Theme Editor remembers its custom colours.
 Before it, 7.0.83: the files have names and places that say what they are. A dialog that Qt opens by itself, such as the properties of a printer, has
 no minimize button under KDE on X11 either.
 Before it, 6.0.82: under KDE on X11 the dialog boxes and the windows on top really have no minimize button now. A dialog box is at least 420 pixels wide and
-shows its whole title. The window Settings has a class of its own.
+shows its whole title. The window Preferences has a class of its own.
 Before it, 5.1.81: the documents are up to date again; the code is that of 5.1.80.
 Before it, 5.1.80: a tab that another window refuses stays where it is on Wayland too, and the export of Settings asks
 with a dialog box of the library whether a file may be replaced.
@@ -17,10 +19,10 @@ Before it, 5.1.76: each step of an update has a dialog box of its own, with an i
 installer can't be stopped any more.
 Before it, 5.1.75: a dialog box and a dialog window that every program can use. The questions and messages of the library and
 of the UI Theme Editor are such boxes, and open in the middle of the main window. The About window of the editor remembers its place.
-Before it, 5.0.74: in the built-in dark theme the list of sections at the left of a Settings window has the darker background
+Before it, 5.0.74: in the built-in dark theme the list of sections at the left of a Preferences window has the darker background
 Subdued. The light theme and UI theme files keep their look.
 Before it, 5.0.73: the UI Theme Editor has a section of its own for links, icon buttons, fields and lists, in a new order. The list of
-a sections window can have a divider, a thin line between two sections; the sample Settings window shows one, with three pages below it.
+a sections window can have a divider, a thin line between two sections; the sample Preferences window shows one, with three pages below it.
 Before it, 5.0.72: new built-in dark and light themes, so every program gets a new look; UI theme files keep theirs. Text boxes of
 several lines have the border and the focus outline of the other fields.
 Before it, 4.0.71: the shade Prominent is gone, so there are seven; UI theme files from before keep their look. Text boxes of several
@@ -30,12 +32,12 @@ their text.
 Before it, 4.0.69: eight shades with new names: Shadow, Secluded, Subdued, Background, Neutral, Featured, Prominent and Highlight.
 UI theme files from before keep their look.
 Before it, 4.0.68: the sample main window of the UI Theme Editor keeps its width when its preview panel opens or closes.
-A Settings window closed on a page with an open preview panel no longer gets wider at each opening.
-Before it, 4.0.67: a new base colour, Success. The sample Settings window of the UI Theme Editor has a button for each
+A Preferences window closed on a page with an open preview panel no longer gets wider at each opening.
+Before it, 4.0.67: a new base colour, Success. The sample Preferences window of the UI Theme Editor has a button for each
 message colour, and keeps its width when its preview panel opens or closes.
 Before it, 4.0.66: the UI Theme Editor remembers the last dark and the last light theme, and opens them by itself: one at
 the start, the other at the first switch. A side without a theme shows the Open window.
-Before it, 4.0.65: the UI Theme Editor has a button About box beside Main window and Settings window, which opens
+Before it, 4.0.65: the UI Theme Editor has a button About box beside Main window and Preferences window, which opens
 the sample About box on its own, and the names of rows that are not ticked are easier to read.
 Before it, 4.0.64: the symbols of an Icon button come from Noto Sans, the font of the library, so they are the same on
 every computer; the sample main window of the UI Theme Editor has a Play button in place of the star.
@@ -49,12 +51,12 @@ Before it, 4.0.60: the start script of the UI Theme Editor only starts it, at on
 Before it, 4.0.59: the group boxes of the UI Theme Editor have their usual margins back, and its window opens 825 pixels wide.
 Before it, 4.0.58: in the UI Theme Editor "Sample text" stands before the colours of a row, and the window opens 800 pixels wide.
 Before it, 4.0.57: the rows of the UI Theme Editor stand on two lines, so that its window can be narrow.
-Before it, 4.0.56: the UI Theme Editor has the buttons Main window and Settings window above the
+Before it, 4.0.56: the UI Theme Editor has the buttons Main window and Preferences window above the
 section, for its two sample windows.
 Before it, 4.0.55: the UI Theme Editor has Help > About..., with F1, and the choice HSV or RGB stands above
 the file name in its windows to open and save.
 Before it, 4.0.54: the UI Theme Editor has a menu bar with Open, Save and Save as, and its windows
-remember their place, as the Import and Export windows of the Settings window do in every program.
+remember their place, as the Import and Export windows of the Preferences window do in every program.
 Before it, 4.0.53: the UI Theme Editor keeps the Hue, Sat and Val entered for a colour, also in the
 theme file, and has a switch between HSV and RGB. Programs use the RGB colours, as before.
 Before it, 4.0.52: in the UI Theme Editor a dropdown chooses which base colour each colour follows.
@@ -87,4 +89,4 @@ its colours. Before it, 3.1.35: six separate backgrounds (field, list row, sideb
 the menu bar, menus and the progress bar drawn flat; in the UI Theme Editor Reset Defaults, Undo and Redo, one
 "Clicked item" view, and Ctrl+A / Ctrl+Shift+A.
 
-Work in progress: the UI Theme Editor (roadmap step 3). Chrono Text 1.2.161 uses library 7.0.84.
+Work in progress: the UI Theme Editor (roadmap step 3). Chrono Text 1.2.162 uses library 7.0.85.

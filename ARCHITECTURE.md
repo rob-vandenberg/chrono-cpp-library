@@ -5,7 +5,7 @@ C++20 and Qt 6, built with CMake. One static library, `chrono-cpp-library`, with
 
 | Folder | What it is |
 |---|---|
-| `sections_window/` (+ `pages/`) | A window with sections and pages; the Settings window, General, Regional Formats and Keyboard shortcuts pages |
+| `sections_window/` (+ `pages/`) | A window with sections and pages; the Preferences window, General, Regional Formats and Keyboard shortcuts pages |
 | `dialog/` | CDialog, CDialogBox and CDialogWindow: every dialog box, and every window built on QDialog; CWindowBlocker, our own modal |
 | `drag_and_drop/` | The answer to a drop, for what goes from one instance of a program to another |
 | `message_box/` | CMessageBox, of before CDialogBox |
@@ -19,5 +19,5 @@ C++20 and Qt 6, built with CMake. One static library, `chrono-cpp-library`, with
 | `preview_panel/` | The preview panel beside a list |
 
 Beside it: `src/ui-themes/` (the built-in UI themes), `translations/` (the library's texts), `art/` (icons), `fonts/` (Noto Sans),
-`cmake/` (the translations in a program), `example/` (a small program with a Settings window), `ui-theme-editor/` (the UI Theme Editor program) and
+`cmake/` (the translations in a program), `example/` (a small program with a Preferences window), `ui-theme-editor/` (the UI Theme Editor program) and
 `tests/` (a test for every group and for the UI Theme Editor). Every class and what it is built on: `docs/class-hierarchy.md`.

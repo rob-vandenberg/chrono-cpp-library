@@ -30,9 +30,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// window_place.cpp 7.0.83
+// window_place.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v7.0.83: Files with clear names and places (D-076)
 // v5.1.75: openOnMainApplicationWindow(), for a CDialogWindow (D-070)
 // v4.0.68: leaveOut(): a width that comes and goes with a page is not kept (D-061)
@@ -134,7 +135,7 @@ void WindowPlace::leaveOut(QWidget* window, int width)
 void WindowPlace::keep()
 {
     // The size at 100%, so that it scales with the program; the place as it is. A maximized window keeps the size
-    // and place it had before, and that it was maximized (application-requirements.md, section 10.5 item 8).
+    // and place it had before, and that it was maximized (cpp-application-requirements.md, section 10.5 item 8).
     const double scale = programScale() / 100.0;
     const bool maximized = m_window->isMaximized();
     const QRect normal = maximized ? m_window->normalGeometry() : m_window->geometry();

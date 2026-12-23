@@ -24,6 +24,7 @@
 #include <QApplication>
 #include <QLineEdit>
 #include <QMainWindow>
+#include <QProxyStyle>
 #include <QPushButton>
 #include <QScreen>
 #include <QSettings>
@@ -35,9 +36,10 @@
 #include <cstdlib>
 
 // --- Version ------------------------------------------------------------
-// test_dialog_window.cpp 5.1.79
+// test_dialog_window.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: A line for messages; own words with the icon of a predefined button (D-080)
 // v5.1.79: The two kinds of windows (D-073)
 // v5.1.75: Initial release: CDialogWindow, and the About box on it (D-070)
 
@@ -61,6 +63,8 @@ private slots:
     void aWindowBesideTheMainWindow();
     void aWindowWithFieldsBlocks();
     void itsMessageWrapsAndTheHeightFollows();
+    void aMessageStandsInTheRoomAboveTheButtons();
+    void ownWordsKeepTheIconOfTheirButton();
     void itOpensCentredEveryTimeWhenItBlocks();
     void itOpensCentredAndThenWhereItWasLeft();
     void itKeepsItsPlaceForTheNextStart();
@@ -151,6 +155,63 @@ void TestDialogWindow::itsMessageWrapsAndTheHeightFollows()
     window.resize(first.width(), window.minimumHeight());
     message->setText(QStringLiteral("many words ").repeated(40));
     QTRY_VERIFY(isWhole() && window.height() > first.height());
+}
+
+void TestDialogWindow::aMessageStandsInTheRoomAboveTheButtons()
+{
+    QMainWindow main;
+    main.show();
+    CDialogWindow window(&main);
+    window.setBlocking(true);
+    auto *contents = new QVBoxLayout;
+    auto *field = new QLineEdit;
+    contents->addWidget(field);
+    window.setContents(contents, {CDialog::Ok, CDialog::Cancel});
+    window.setFirstSize(QSize(420, 0));
+    auto *message = new CWrappedLabel;
+    window.setMessageLine(message);
+    window.show();
+    const auto room = [&] {
+        const int under = field->mapTo(&window, QPoint(0, field->height())).y();
+        return window.pushButton(CDialog::Ok)->mapTo(&window, QPoint(0, 0)).y() - under;
+    };
+    QTRY_COMPARE(room(), CDialog::aboveButtons);
+    const QSize first = window.size();
+    // Nothing moves for a message of one line.
+    message->setText(QStringLiteral("There is already a file with this name."));
+    QTRY_COMPARE(message->height(), message->minimumHeight());
+    QVERIFY(message->height() >= message->fontMetrics().height());
+    QCOMPARE(room(), CDialog::aboveButtons);
+    QCOMPARE(window.size(), first);
+    // A longer one is shown whole.
+    message->setText(QStringLiteral("many words ").repeated(40));
+    QTRY_VERIFY(window.height() > first.height() && message->height() >= message->heightForWidth(message->width()));
+}
+
+void TestDialogWindow::ownWordsKeepTheIconOfTheirButton()
+{
+    // The platform decides whether buttons have icons; this one says yes.
+    class WithIcons : public QProxyStyle
+    {
+    public:
+        int styleHint(StyleHint hint, const QStyleOption *option, const QWidget *widget, QStyleHintReturn *more) const override
+        {
+            return hint == SH_DialogButtonBox_ButtonsHaveIcons ? 1 : QProxyStyle::styleHint(hint, option, widget, more);
+        }
+    };
+    CDialogWindow window;
+    WithIcons style;
+    window.setContents(new QVBoxLayout, {CDialog::Button(CDialog::Ok, QStringLiteral("Import")), QStringLiteral("Go"), CDialog::Button(CDialog::Cancel, QStringLiteral("Stop it"))});
+    for (const CDialog::Button &each : window.buttons())
+        window.pushButton(each)->setStyle(&style);
+    QEvent changed(QEvent::StyleChange);
+    QApplication::sendEvent(&window, &changed);
+    QCOMPARE(window.pushButton(CDialog::Ok)->text(), QStringLiteral("Import"));
+    QCOMPARE(window.pushButton(CDialog::Cancel)->text(), QStringLiteral("Stop it"));
+    QCOMPARE(window.escapeButton(), CDialog::Button(CDialog::Cancel));
+    QVERIFY(!window.pushButton(CDialog::Ok)->icon().isNull());
+    QVERIFY(!window.pushButton(CDialog::Cancel)->icon().isNull());
+    QVERIFY(window.pushButton(QStringLiteral("Go"))->icon().isNull());
 }
 
 void TestDialogWindow::itOpensCentredEveryTimeWhenItBlocks()

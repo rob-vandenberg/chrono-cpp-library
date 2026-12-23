@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// CRegionalFormatsSection, the Regional Formats section of the Settings window of every Chrono program.
+// CRegionalFormatsSection, the Regional Formats section of the Preferences window of every Chrono program.
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // This program is free software: you can redistribute it and/or modify it
@@ -33,9 +33,10 @@ class QLineEdit;
 class QSettings;
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats_section.h 2.2.8
+// c_regional_formats_section.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v2.2.8: The headings Short date and Long date over their parts
 // v2.1.4: Custom short date, the long date when a program asks for it, the legend of the letters
 // v2.0.3: An Import of an older file doesn't count its old keys as skipped
@@ -46,7 +47,7 @@ class QSettings;
 // v0.0.35: addChoices fills any row or column
 // v0.0.33: Initial release
 
-// The Regional Formats section (application-requirements.md, section 13): how the program writes dates, times, numbers
+// The Regional Formats section (cpp-application-requirements.md, section 13): how the program writes dates, times, numbers
 // and measurements. It shows only the groups the program uses, and keeps them in the program's settings.
 class CRegionalFormatsSection : public CSettingsSection
 {

@@ -5,7 +5,7 @@ the main application window, never on top of another program, and has no minimiz
 
 ## A window beside the main window
 
-The main window stays usable. [`CAboutBox`](about-box.md) and [`CSectionsWindow`](sections-window.md), so also Settings and Keyboard Shortcuts, are such windows.
+The main window stays usable. [`CAboutBox`](about-box.md) and [`CSectionsWindow`](sections-window.md), so also Preferences and Keyboard Shortcuts, are such windows.
 
 ```cpp
 class CReportWindow : public CDialogWindow { ... };
@@ -39,6 +39,8 @@ if (window.exec() == QDialog::Accepted)
    with the window.
 6. **A message** is a `CWrappedLabel` (`src/chrono/dialog/c_wrapped_label.h`): it always wraps, also in a word without spaces that is too long. The height
    of the window follows it at once, also while the user drags the window narrower.
+   `window.setMessageLine(label)`, after `setContents()`, puts it in the room above the buttons, which is 24 pixels at 100% with and without a message; only
+   a message of more lines makes the window higher (D-080).
 7. **The buttons** are those of [the dialog box](dialog-box.md), at the left and at the right. A click on the escape button is `reject()`, on every other
    one `accept()`; a window that must check first overrides `accept()`. Enter clicks the default button: the first at the right, or
    `setDefaultButton()`. Esc and the close button are `reject()`; the escape button is Cancel, else the last one, or `setEscapeButton()`.

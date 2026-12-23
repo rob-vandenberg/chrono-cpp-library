@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// The example program of the Chrono C++ library: a Settings window with three pages.
+// The example program of the Chrono C++ library: a Preferences window with three pages.
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // This program is free software: you can redistribute it and/or modify it
@@ -45,9 +45,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// main.cpp 6.0.82
+// main.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v6.0.82: The window Settings is a CPreferencesWindow (D-075)
 // v3.0.12: The dark check asks the colours of the window (coloursOf) instead of usesDarkColours
 // v2.2.9: The check tests that the window shows Dutch texts after choosing Nederlands
@@ -228,7 +229,7 @@ QStringList legendTexts(const CRegionalFormatsSection &formats)
     return texts;
 }
 
-// Shows the Settings window with its three pages until it is closed. A check opens it, checks it and closes it:
+// Shows the Preferences window with its three pages until it is closed. A check opens it, checks it and closes it:
 // it gives 0 when the window opened with its three pages in the saved dark theme, scaling and language, and shows and
 // keeps another language at once.
 int showSettingsWindow(QSettings &settings, bool isCheck)

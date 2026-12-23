@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// CPreferencesWindow, the window Settings of every Chrono program.
+// CPreferencesWindow, the window Preferences of every Chrono program.
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // This program is free software: you can redistribute it and/or modify it
@@ -20,19 +20,20 @@
 #include "chrono/sections_window/c_settings_window.h"
 
 // --- Version ------------------------------------------------------------
-// c_preferences_window.h 6.0.82
+// c_preferences_window.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v6.0.82: Initial release: what only the window Settings has, from CSettingsWindow (D-075)
 
-// The window Settings of a program (application-requirements.md, sections 2.2, 3 and 5): sections added by the program, General first. Import and
+// The window Preferences of a program (cpp-application-requirements.md, sections 2.2, 3 and 5): sections added by the program, General first. Import and
 // Export are for all of its settings in one file, which it writes and reads itself.
 class CPreferencesWindow : public CSettingsWindow
 {
     Q_OBJECT
 
 public:
-    // `programName` goes into the title, "<program> - Settings"; `settings` keeps the window's size and place.
+    // `programName` goes into the title, "<program> - Preferences"; `settings` keeps the window's size and place.
     // `smallestSize` is the smallest content at 100%; its width is never under 760.
     CPreferencesWindow(const QString &programName, QSettings *settings, QSize firstSize, QSize smallestSize, QWidget *parent = nullptr);
 

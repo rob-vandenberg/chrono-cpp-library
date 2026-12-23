@@ -1,6 +1,6 @@
-# The Settings window
+# The Preferences window
 
-`CPreferencesWindow` (`src/chrono/sections_window/c_preferences_window.h`) is the window Settings of a program. What it shares with
+`CPreferencesWindow` (`src/chrono/sections_window/c_preferences_window.h`) is the window Preferences of a program. What it shares with
 Keyboard Shortcuts (`CShortcutsWindow`) is in the class both stand on, `CSettingsWindow`
 (`src/chrono/sections_window/c_settings_window.h`, D-075): a sections window whose pages are
 `CSettingsSection`s, with Restore Defaults, Import..., Export..., OK, Apply and Cancel. Every control takes effect at once; the

@@ -23,9 +23,10 @@ class CShortcutProgram;
 struct CImportedSettings;
 
 // --- Version ------------------------------------------------------------
-// c_shortcuts_window.h 6.0.82
+// c_shortcuts_window.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v6.0.82: CSettingsWindow keeps the name of the program (D-075)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.3.132: A smallest size of its own
@@ -33,7 +34,7 @@ struct CImportedSettings;
 // v0.2.96: Initial release
 
 // The keyboard shortcuts in a window of their own, with their pages as its sections and no section above them. A program has either this window or
-// the section in its Settings window (CKeyboardShortcutsSection::addTo). It opens at the page that was open last.
+// the section in its Preferences window (CKeyboardShortcutsSection::addTo). It opens at the page that was open last.
 class CShortcutsWindow : public CSettingsWindow
 {
     Q_OBJECT

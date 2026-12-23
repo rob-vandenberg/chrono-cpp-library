@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// CSettingsSection, a page of the Settings window of every Chrono program.
+// CSettingsSection, a page of the Preferences window of every Chrono program.
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // This program is free software: you can redistribute it and/or modify it
@@ -29,9 +29,10 @@ class QLabel;
 class QVBoxLayout;
 
 // --- Version ------------------------------------------------------------
-// c_settings_section.h 1.0.0
+// c_settings_section.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.125: A whole group can be left out
 // v0.2.109: The title of the question before Restore Defaults
@@ -45,7 +46,7 @@ class QVBoxLayout;
 // v0.0.29: In no namespace; the scaling, colours, icons and window place come from CWindowLook
 // v0.0.28: Initial release
 
-// A page of the Settings window (application-requirements.md, sections 4 and 5): a column of groups, each a heading
+// A page of the Preferences window (cpp-application-requirements.md, sections 4 and 5): a column of groups, each a heading
 // over a rounded frame. Every control takes effect at once; the section keeps what was last saved so the window can
 // save, put back or restore the defaults.
 class CSettingsSection : public QWidget, public CSettingsPart

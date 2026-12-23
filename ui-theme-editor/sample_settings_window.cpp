@@ -51,9 +51,10 @@
 #include <QToolButton>
 
 // --- Version ------------------------------------------------------------
-// sample_settings_window.cpp 7.0.83
+// sample_settings_window.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v7.0.83: Files with clear names and places (D-076)
 // v5.0.73: A divider, and the pages General, Regional formats and Keyboard shortcuts (D-069)
 // v4.0.67: The five message colours as buttons with their names; the window keeps its width (D-059)
@@ -288,7 +289,7 @@ SamplePage* services(QSettings& settings)
 SampleSettingsWindow::SampleSettingsWindow(QSettings* settings, QWidget* parent)
     : CSectionsWindow(settings, QStringLiteral("sample-settings-window"), QSize(900, 600), QSize(640, 420), parent)
 {
-    setWindowTitle(QStringLiteral("Sample Settings window - UI Theme Editor"));
+    setWindowTitle(QStringLiteral("Sample Preferences window - UI Theme Editor"));
     addSection(QStringLiteral("Buttons and fields"), buttonsAndFields());
     addSection(QStringLiteral("Sliders and choices"), choices());
     addSection(QStringLiteral("Keys and colours"), keysAndColours());

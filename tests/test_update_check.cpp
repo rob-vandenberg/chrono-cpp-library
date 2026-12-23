@@ -26,9 +26,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_update_check.cpp 1.1.0
+// test_update_check.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v1.1.0: Initial release in the library: the tests of the update check
 #include <QTimeZone>
 
@@ -242,7 +243,7 @@ void TestUpdateCheck::an_automatic_check_is_due_as_the_setting_says()
     QVERIFY(isDue(HowOften::Weekly, now.addDays(-7), now));
     QVERIFY(!isDue(HowOften::Monthly, now.addDays(-20), now));
     QVERIFY(isDue(HowOften::Monthly, now.addMonths(-1), now));
-    // Quarterly: three calendar months (application-requirements.md 11.1).
+    // Quarterly: three calendar months (cpp-application-requirements.md 11.1).
     QVERIFY(!isDue(HowOften::Quarterly, now.addMonths(-2), now));
     QVERIFY(isDue(HowOften::Quarterly, now.addMonths(-3), now));
     // Answered "in the future": the clock was turned back, so it checks.
@@ -385,7 +386,7 @@ void TestUpdateCheck::a_refused_install_keeps_the_file_and_restart_closes_the_pr
     updater.checkNow();
     QCOMPARE(offered.count(), 1);
 
-    // Restart goes through the one restart (application-requirements.md 11.5).
+    // Restart goes through the one restart (cpp-application-requirements.md 11.5).
     updater.restart();
     QCOMPARE(restart.count(), 1);
 }
@@ -393,7 +394,7 @@ void TestUpdateCheck::a_refused_install_keeps_the_file_and_restart_closes_the_pr
 void TestUpdateCheck::a_cancelled_install_offers_the_install_again_without_a_problem()
 {
     // Cancel while it installs: its own box says so, so the update box has
-    // nothing more to say (application-requirements.md 11.4 step 3).
+    // nothing more to say (cpp-application-requirements.md 11.4 step 3).
     QSettings settings(m_folder.filePath(QStringLiteral("settings.ini")), QSettings::IniFormat);
     CUpdater updater(theProgram(), settings);
     updater.setInstallKindForTests(InstallKind::Deb);

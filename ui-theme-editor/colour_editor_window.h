@@ -44,9 +44,10 @@ class QUndoStack;
 class QToolButton;
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.h 5.1.77
+// colour_editor_window.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v5.1.77: File > Load built-in theme; a theme without a file gets no file name of its own (D-072)
 // v5.1.75: Its questions and warnings are a CDialogBox (D-070)
 // v4.0.67: Clicked item: the base colour an element shows (D-059)
@@ -126,7 +127,7 @@ public:
     bool hasUnsavedChanges() const;
     // Asks about the changes not saved, theme by theme; false when the user wants to go on as it was.
     bool settleUnsavedChanges();
-    // The editor's own Settings window, which the cogwheel in the upper right corner and Edit, Preferences open.
+    // The editor's own Preferences window, which the cogwheel in the upper right corner and Edit, Preferences open.
     void setEditorSettings(QWidget* window);
     QToolButton* editorSettingsButton() const;
     // The theme shown back to its file as last opened or saved, or to the built-in theme: one step of Undo; it then counts

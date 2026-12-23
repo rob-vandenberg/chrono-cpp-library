@@ -21,7 +21,7 @@ details of a device:
 4. **One switch**: several panels can share one checkable button (the sample main window's round (i) "Details" on
    its tab bar, with View > Show details). The button, the menu item and every handle bar open and close together,
    and two panels on one switch (two tabs) share one widening of the window.
-5. **A page of a Settings window**: with `followSection()`, arriving at the page with the panel open widens the
+5. **A page of a Preferences window**: with `followSection()`, arriving at the page with the panel open widens the
    window and leaving it narrows it again.
    With `keepWindowWidth()` the panel never changes the width or the place of its window: it takes its room from the list and
    gives it back (D-059). Both sample windows of the UI Theme Editor use it (D-060).

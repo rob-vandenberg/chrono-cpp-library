@@ -9,7 +9,7 @@ program. It opens three windows at once:
    a sortable header, group rows, a selected row and grey rows, scroll bars, the preview panel, and a status bar
    with text, alarm text, the progress bar and the resize grip. Four buttons open a warning, question, information
    and error message box.
-2. **A sample Settings window**, with groups, buttons (the "New" button with its dropdown arrow, a disabled button,
+2. **A sample Preferences window**, with groups, buttons (the "New" button with its dropdown arrow, a disabled button,
    the Icon button "⁝"), fields, number fields, dropdowns, sliders with the larger tick mark, round buttons, tick boxes,
    keyboard shortcut buttons in the key dialog's orange and red, colour buttons, a list with tick boxes and bold group
    rows beside its preview panel, below a divider the pages General, Regional formats and Keyboard shortcuts of a program (D-069), the Settings search, OK, Cancel and a disabled Apply, and disabled controls.
@@ -30,17 +30,17 @@ The colour editor has a menu bar (D-047). The keys work in its window only, and 
 |---|---|
 | File | Open... (Ctrl+O), Load built-in theme, Save (Ctrl+S), Save as... (Ctrl+Shift+S), Factory reset, Quit (Ctrl+Q) |
 | Edit | Undo (Ctrl+Z), Redo (Ctrl+Y), Tick all (Ctrl+A), Untick all (Ctrl+Shift+A), Reset defaults, Preferences |
-| View | Main window, Settings window |
+| View | Main window, Preferences window |
 | Help | About... (F1) |
 
 **View** brings back a sample window that was closed, or brings it to the front; so do the buttons **Main window** and
-**Settings window** above the section (D-049). The button **About box** beside them opens the sample About box, or brings it back,
+**Preferences window** above the section (D-049). The button **About box** beside them opens the sample About box, or brings it back,
 and leaves the sample main window as it is (D-057). **Preferences** and the cogwheel open the
 editor's settings. **Factory reset** is the one of those settings, with the same warning. Closing the colour editor closes
 the program; with changes not saved it first asks "Save the changes to the UI theme?" (OK, Discard, Cancel), and Cancel
 keeps it open. **About...** opens the About window of the editor, in the editor's own colours (D-048), where and as large as it was left (D-070).
 
-At the first start the colour editor opens at the left of the screen, the sample Settings window at the top right,
+At the first start the colour editor opens at the left of the screen, the sample Preferences window at the top right,
 and the sample main window in front of it, lower and further left. Each of the three windows keeps its size and place
 for the next start. The colour picker keeps its place, and the Open and Save windows each their place and size. On Wayland the editor runs through Xwayland: native Wayland lets no program place its own windows,
 so the first layout and the kept places would be lost. On X11 nothing changes; a platform chosen with
@@ -93,14 +93,14 @@ disabled fields, number boxes and tick boxes keep their own border.
 A click on the menu bar, on its empty part, in a menu or in the opened list of a dropdown shows one list of all their
 colours: Main menu, Menu dropdown and both disabled ones, Selection, the hover colour, the separator and the icons (D-053).
 
-The section **Keys and colours** of the sample Settings window has a button for each message colour: Information, Question,
+The section **Keys and colours** of the sample Preferences window has a button for each message colour: Information, Question,
 Success, Warning and Critical. A click on one shows its base colour at the top of the view, to be changed there, and below it the rows
 of the button (D-059). No role follows Success at first; any row can.
 
 Below its four sections of samples a divider, and then **General**, **Regional formats** and **Keyboard shortcuts**: the library's own pages, as programs
 have them. What you set there is kept nowhere and changes nothing in the editor or on the computer. A click on the divider shows Window separator (D-069).
 
-The sample Settings window keeps its width and place when its section Services, with the preview panel, is opened or left, and when the
+The sample Preferences window keeps its width and place when its section Services, with the preview panel, is opened or left, and when the
 panel is opened or closed. The sample main window does the same with its preview panel, on both tabs (D-060).
 
 ## Menus that stay open
@@ -187,7 +187,7 @@ The editor remembers, across starts, the last dark and the last light theme file
    saved, the saved file is the one that comes back (D-072).
 5. **Factory reset** forgets both files and the side. Exported settings do not hold them.
 
-The editor's settings window (the cogwheel) has a group **Colour editor** on its General page, with the tick box **Show code
+The editor's own Preferences window (the cogwheel) has a group **Colour editor** on its General page, with the tick box **Show code
 names**, ticked at first and kept with the editor's settings: the code names after each role's name. A long name wraps.
 Without them, resting the mouse on the name shows them in a tooltip, and a click on that tooltip copies them, exactly as
 shown, to the clipboard.
@@ -244,7 +244,7 @@ a border (D-054). The sample main window has five right of its tabs: Play and a 
 (i) and the menu "⁝". A click on one shows all nine colours; framed is what it shows then: hover, and for one that is
 switched on the border of active. A coloured symbol, as the padlock and the printer, and an icon as the (i) keep their own colours.
 The section **Settings group** has the row Group title, the colour of the titles of group boxes and of the headings in a
-Settings window (D-041).
+Preferences window (D-041).
 
 The section **Menus and tooltips** has, after Tooltip, **Main menu** (the menu bar: its text and background), **Main menu
 disabled**, **Menu dropdown** (every menu, right-click menu and opened dropdown list: text and background) and **Menu
@@ -382,7 +382,7 @@ QObject
 └── ClickToFind                        watches the clicks in the samples and shows their colours in the colour editor
 ```
 
-`editor_colours.cpp` gives the colours that only the editor has, from `ui-theme-editor/ui-themes/`; `colour_names.cpp` holds the names the colour editor shows, `role_layout.cpp` its sections, boxes and rows; `sample_program_pages.cpp` the pages General, Regional formats and Keyboard shortcuts of the sample Settings window; `sample_dialog.h` (`SampleDialog`)
+`editor_colours.cpp` gives the colours that only the editor has, from `ui-theme-editor/ui-themes/`; `colour_names.cpp` holds the names the colour editor shows, `role_layout.cpp` its sections, boxes and rows; `sample_program_pages.cpp` the pages General, Regional formats and Keyboard shortcuts of the sample Preferences window; `sample_dialog.h` (`SampleDialog`)
 makes a dialog of the library a sample, for the message boxes and `sample_about.cpp`; `element_roles.cpp` which colours each kind of
 element uses (an element that paints itself names its own with `giveColourRoles`); `last_themes.cpp` (`LastThemes`) the files and the side remembered; `window_layout.cpp` the first
 layout of the three windows; `qt_arguments.cpp` gives Qt `-nograb`; `qt_platform.cpp` chooses Xwayland on Wayland. `test_ui_theme_editor` checks that every role

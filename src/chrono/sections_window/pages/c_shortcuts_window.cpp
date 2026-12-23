@@ -27,9 +27,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_shortcuts_window.cpp 6.0.82
+// c_shortcuts_window.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The program's name in the title (D-079)
 // v6.0.82: CSettingsWindow keeps the name of the program (D-075)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.3.132: A smallest size of its own
@@ -76,7 +77,7 @@ void CShortcutsWindow::openLastPage()
 
 QString CShortcutsWindow::titleText() const
 {
-    return tr("Keyboard Shortcuts");
+    return tr("%1 - Keyboard Shortcuts").arg(programName());
 }
 
 QString CShortcutsWindow::closeQuestion() const

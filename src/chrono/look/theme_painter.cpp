@@ -43,9 +43,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// theme_painter.cpp 5.0.72
+// theme_painter.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v5.0.72: A text box of several lines has the border and the focus outline of a field (D-067)
 // v4.0.70: A number box and an editable dropdown are wholly in the field background, their text part included (D-063)
 // v3.1.49: A pressed and a disabled button each in a gradient of their own (D-042)
@@ -424,7 +425,7 @@ void paintSlider(const ColourTable& colours, const QStyle& style, const QStyleOp
 {
     using enum ColourRole;
     const bool isEnabled = enabled(slider);
-    // The groove, its filled part up to the handle, the tick marks and the handle (application-requirements.md,
+    // The groove, its filled part up to the handle, the tick marks and the handle (cpp-application-requirements.md,
     // section 9.3 item 3, and the palette's slider_groove, slider_fill, slider_handle and slider_tick).
     const QRect groove = style.subControlRect(QStyle::CC_Slider, &slider, QStyle::SC_SliderGroove, widget);
     const QRect handle = style.subControlRect(QStyle::CC_Slider, &slider, QStyle::SC_SliderHandle, widget);

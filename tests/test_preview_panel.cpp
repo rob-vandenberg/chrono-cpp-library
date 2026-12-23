@@ -43,9 +43,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// test_preview_panel.cpp 6.0.82
+// test_preview_panel.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v6.0.82: The window Settings is a CPreferencesWindow (D-075)
 // v4.0.68: A Settings window closed on the page of the panel (D-061)
 // v4.0.67: keepWindowWidth() (D-059)
@@ -114,7 +115,7 @@ struct Window {
     CPreviewPanel* preview = nullptr;
 };
 
-// A page of the library's Settings window, without settings.
+// A page of the library's Preferences window, without settings.
 class Page : public CSettingsSection
 {
 public:
@@ -519,7 +520,7 @@ void TestPreviewPanel::aSettingsWindowClosedOnThePanelsPageDoesNotGrow_data()
 
 void TestPreviewPanel::aSettingsWindowClosedOnThePanelsPageDoesNotGrow()
 {
-    // The library's own Settings window, which keeps its size and place: opened, closed on the page of the open panel, and made again.
+    // The library's own Preferences window, which keeps its size and place: opened, closed on the page of the open panel, and made again.
     QFETCH(bool, opensOnThePanelsPage);
     chrono::useLibraryLook();
     QSettings settings(settingsFile(), QSettings::IniFormat);

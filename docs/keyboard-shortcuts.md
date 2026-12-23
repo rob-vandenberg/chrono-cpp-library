@@ -10,7 +10,7 @@ commands with their keys, and lets the user add, change and remove keys. A progr
 3. Optional: `isReserved`, `isSameKey`, `mayShareKey` for keys that may not or may be shared, and `ownSubSection`,
    `editOwn`, `removeOwn` for commands the user makes.
 
-The pages go into a Settings window with `CKeyboardShortcutsSection::addTo(window, program)`, or into a window of their
+The pages go into a Preferences window with `CKeyboardShortcutsSection::addTo(window, program)`, or into a window of their
 own, `CShortcutsWindow` (`c_shortcuts_window.h`). `CKeyQuestion` asks for a key (`newKey`)
 and asks about a key that is already in use (`reassign`), each in a [`CDialogBox`](dialog-box.md) with a part of its own,
 `CKeyCatcher` and `CReassignWords`.

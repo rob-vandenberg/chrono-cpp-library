@@ -26,9 +26,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.h 3.1.32
+// scaled_style.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v3.1.32: generatedIconPixmap; polish
 // v3.0.12: Each style holds its own colour table (colours, setColours)
 // v2.2.11: heightAtFullSize, pixelMetricAtFullSize and listRoomAtFullSizeProperty: list rows divide the room the list's window states
@@ -50,7 +51,7 @@ namespace chrono {
 // asks the scale in use each time, so a change takes effect at once.
 // The property, a double, by which the window of a list states the list's room at 100%: the height its rows would
 // share if the program stood at 100%, for the window as large as it is now. The list's rows then divide the room the
-// list really has in that proportion (application-requirements.md, 10.5.7). A list without it keeps its rows at their
+// list really has in that proportion (cpp-application-requirements.md, 10.5.7). A list without it keeps its rows at their
 // height at 100% scaled.
 inline constexpr const char* listRoomAtFullSizeProperty = "roomAtFullSize";
 
@@ -114,7 +115,7 @@ private:
     // Where the style puts a part of a complex control, asked at 100% and scaled.
     QRect styledPart(ComplexControl control, const QStyleOptionComplex* option, SubControl part,
                      const QWidget* widget) const;
-    // The size of a row of a list or a tree (application-requirements.md, 10.5.7): its height is that at 100%, scaled.
+    // The size of a row of a list or a tree (cpp-application-requirements.md, 10.5.7): its height is that at 100%, scaled.
     QSize rowSize(const QStyleOption* option, const QSize& contents, const QWidget* widget) const;
     QSize scaledSizeFromContents(ContentsType type, const QStyleOption* option, const QSize& contents,
                                  const QWidget* widget) const;

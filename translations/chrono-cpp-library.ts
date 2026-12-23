@@ -22,7 +22,7 @@
 <context>
     <name>CGeneralSection</name>
     <message>
-        <location filename="../src/chrono/sections_window/pages/c_general_section.cpp" line="+221"/>
+        <location filename="../src/chrono/sections_window/pages/c_general_section.cpp" line="+222"/>
         <source>General</source>
         <translation type="unfinished"></translation>
     </message>
@@ -116,7 +116,7 @@
 <context>
     <name>CKeyCatcher</name>
     <message>
-        <location filename="../src/chrono/sections_window/pages/c_key_question.cpp" line="+65"/>
+        <location filename="../src/chrono/sections_window/pages/c_key_question.cpp" line="+66"/>
         <source>Press the new key</source>
         <translation type="unfinished"></translation>
     </message>
@@ -178,7 +178,7 @@
 <context>
     <name>CKeyboardShortcutsSection</name>
     <message>
-        <location filename="../src/chrono/sections_window/pages/c_keyboard_shortcuts_section.cpp" line="+436"/>
+        <location filename="../src/chrono/sections_window/pages/c_keyboard_shortcuts_section.cpp" line="+437"/>
         <source>Keyboard shortcuts</source>
         <translation type="unfinished"></translation>
     </message>
@@ -201,7 +201,7 @@
 <context>
     <name>CPreferencesWindow</name>
     <message>
-        <location filename="../src/chrono/sections_window/c_preferences_window.cpp" line="+60"/>
+        <location filename="../src/chrono/sections_window/c_preferences_window.cpp" line="+61"/>
         <source>This file has no settings of %1, or it is damaged. Nothing was changed.
 
 %2</source>
@@ -223,12 +223,12 @@
     </message>
     <message>
         <location line="+8"/>
-        <source>%1 - Settings</source>
+        <source>%1 - Preferences</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+5"/>
-        <source>Save the changes you made in Settings?</source>
+        <source>Save the changes you made in Preferences?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -271,7 +271,7 @@
 <context>
     <name>CPreviewHandleBar</name>
     <message>
-        <location filename="../src/chrono/preview_panel/c_preview_panel.cpp" line="+108"/>
+        <location filename="../src/chrono/preview_panel/c_preview_panel.cpp" line="+109"/>
         <location line="+68"/>
         <source>Details</source>
         <translation type="unfinished"></translation>
@@ -341,7 +341,7 @@
 <context>
     <name>CRegionalFormatsSection</name>
     <message>
-        <location filename="../src/chrono/sections_window/pages/c_regional_formats_section.cpp" line="+175"/>
+        <location filename="../src/chrono/sections_window/pages/c_regional_formats_section.cpp" line="+176"/>
         <source>Regional Formats</source>
         <translation type="unfinished"></translation>
     </message>
@@ -560,7 +560,7 @@
 <context>
     <name>CSettingsWindow</name>
     <message>
-        <location filename="../src/chrono/sections_window/c_settings_window.cpp" line="+80"/>
+        <location filename="../src/chrono/sections_window/c_settings_window.cpp" line="+81"/>
         <source>All files (*)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -616,8 +616,8 @@
 <context>
     <name>CShortcutsWindow</name>
     <message>
-        <location filename="../src/chrono/sections_window/pages/c_shortcuts_window.cpp" line="+79"/>
-        <source>Keyboard Shortcuts</source>
+        <location filename="../src/chrono/sections_window/pages/c_shortcuts_window.cpp" line="+80"/>
+        <source>%1 - Keyboard Shortcuts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -771,7 +771,7 @@ The update has not been installed.</source>
 <context>
     <name>CUpdater</name>
     <message>
-        <location filename="../src/chrono/updates/c_updater.cpp" line="+184"/>
+        <location filename="../src/chrono/updates/c_updater.cpp" line="+185"/>
         <source>Version %1 is available. You have version %2.</source>
         <translation type="unfinished"></translation>
     </message>

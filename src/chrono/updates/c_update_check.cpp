@@ -25,9 +25,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_update_check.cpp 1.1.0
+// c_update_check.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v1.1.0: Initial release in the library: the update check of every Chrono program
 
 namespace CUpdateCheck {
@@ -121,7 +122,7 @@ bool isDue(HowOften how, const QDateTime &lastAnswered, const QDateTime &now)
     case HowOften::Monthly:
         return lastAnswered.addMonths(1) <= now;
     case HowOften::Quarterly:
-        return lastAnswered.addMonths(3) <= now; // three calendar months (application-requirements.md, section 11.1)
+        return lastAnswered.addMonths(3) <= now; // three calendar months (cpp-application-requirements.md, section 11.1)
     case HowOften::Never:
         break;
     }

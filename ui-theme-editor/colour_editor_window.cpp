@@ -65,9 +65,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 7.0.83
+// colour_editor_window.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v7.0.83: Files with clear names and places (D-076)
 // v5.1.79: The color picker and the windows for files go by our own modal (D-073)
 // v5.1.77: File > Load built-in theme; a theme without a file gets no file name of its own (D-072)
@@ -412,14 +413,14 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
         top->addWidget(button);
     };
     windowButton(QStringLiteral("Main window"), QStringLiteral("showMainWindow"), [this] { bringBack(m_mainWindow); });
-    windowButton(QStringLiteral("Settings window"), QStringLiteral("showSettingsWindow"), [this] { bringBack(m_settingsWindow); });
+    windowButton(QStringLiteral("Preferences window"), QStringLiteral("showSettingsWindow"), [this] { bringBack(m_settingsWindow); });
     windowButton(QStringLiteral("About box"), QStringLiteral("showAboutBox"), [this] { showSampleAboutAlone(this); });
     top->addStretch();
     column->addLayout(top);
     // In the upper right corner, the cogwheel: the editor's own settings.
     m_editorSettingsButton = new CogwheelButton(this);
     m_editorSettingsButton->setObjectName(QStringLiteral("editorSettings"));
-    m_editorSettingsButton->setToolTip(QStringLiteral("Settings"));
+    m_editorSettingsButton->setToolTip(QStringLiteral("Preferences"));
     connect(m_editorSettingsButton, &QToolButton::clicked, this, [this] { bringBack(m_editorSettings); });
     makeMenus();
     m_menuBar->setCornerWidget(m_editorSettingsButton);
@@ -517,7 +518,7 @@ void ColourEditorWindow::makeMenus()
     // Each brings its sample window back: opened again when it was closed, to the front when it is open.
     QMenu* view = m_menuBar->addMenu(QStringLiteral("&View"));
     item(view, QStringLiteral("&Main window"), {}, [this] { bringBack(m_mainWindow); });
-    item(view, QStringLiteral("&Settings window"), {}, [this] { bringBack(m_settingsWindow); });
+    item(view, QStringLiteral("&Preferences window"), {}, [this] { bringBack(m_settingsWindow); });
     QMenu* help = m_menuBar->addMenu(QStringLiteral("&Help"));
     item(help, QStringLiteral("&About..."), {Qt::Key_F1}, [this] { showEditorAbout(this, m_settings); });
 }

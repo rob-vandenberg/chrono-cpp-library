@@ -47,9 +47,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 7.0.83
+// test_settings_window.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v7.0.83: Files with clear names and places (D-076)
 // v6.0.82: The window Settings is a CPreferencesWindow (D-075)
 // v5.1.79: The library's own modal (D-073)
@@ -193,7 +194,7 @@ void TestSettingsWindow::cleanup()
 
 void TestSettingsWindow::theTitleNamesTheProgramAndGeneralComesFirst()
 {
-    QCOMPARE(m_window->windowTitle(), QString("Program - Settings"));
+    QCOMPARE(m_window->windowTitle(), QString("Program - Preferences"));
     QCOMPARE(m_window->currentSection(), 0);
     QCOMPARE(m_window->sectionList()->item(0)->text(), QString("General"));
     // A dialog stays above the window it belongs to, also on X11; this one can be maximized, not minimized (D-073), and is not modal.
@@ -317,7 +318,7 @@ void TestSettingsWindow::cancelWithChangesAsksAndDiscardPutsBack()
     answerNextBox(this, "Discard", seen);
     m_window->cancelButton()->click();
     QCOMPARE(seen.title, QString("Unsaved changes"));
-    QCOMPARE(seen.text, QString("Save the changes you made in Settings?"));
+    QCOMPARE(seen.text, QString("Save the changes you made in Preferences?"));
     QVERIFY(seen.buttons.contains("Save"));
     QVERIFY(seen.buttons.contains("Cancel"));
     QVERIFY(!m_window->isVisible());

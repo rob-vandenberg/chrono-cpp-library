@@ -25,16 +25,17 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// c_update_check.h 1.1.0
+// c_update_check.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v1.1.0: Initial release in the library: the update check of every Chrono program
 
-// The parts of the update that need neither the network nor a window (application-requirements.md, section 11): how
+// The parts of the update that need neither the network nor a window (cpp-application-requirements.md, section 11): how
 // often it looks, versions, GitHub's list of releases, and which release is offered.
 namespace CUpdateCheck {
 
-// The choice of Settings > General > Check for updates (section 11.1).
+// The choice of Preferences > General > Check for updates (section 11.1).
 enum class HowOften { Daily, Weekly, Monthly, Quarterly, Never };
 
 // As written in the settings file: daily, weekly, monthly, quarterly, never.

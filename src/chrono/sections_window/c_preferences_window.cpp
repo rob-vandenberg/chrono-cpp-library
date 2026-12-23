@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// CPreferencesWindow, the window Settings of every Chrono program.
+// CPreferencesWindow, the window Preferences of every Chrono program.
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // This program is free software: you can redistribute it and/or modify it
@@ -23,9 +23,10 @@
 #include <QDate>
 
 // --- Version ------------------------------------------------------------
-// c_preferences_window.cpp 6.0.82
+// c_preferences_window.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v6.0.82: Initial release: what only the window Settings has, from CSettingsWindow (D-075)
 
 CPreferencesWindow::CPreferencesWindow(const QString &programName, QSettings *settings, QSize firstSize, QSize smallestSize, QWidget *parent)
@@ -71,12 +72,12 @@ CImportedSettings CPreferencesWindow::readOwnFile(const QString &path) const
 
 QString CPreferencesWindow::titleText() const
 {
-    return tr("%1 - Settings").arg(programName());
+    return tr("%1 - Preferences").arg(programName());
 }
 
 QString CPreferencesWindow::closeQuestion() const
 {
-    return tr("Save the changes you made in Settings?");
+    return tr("Save the changes you made in Preferences?");
 }
 
 CSettingsWindow::FileTexts CPreferencesWindow::fileTexts(int skipped) const

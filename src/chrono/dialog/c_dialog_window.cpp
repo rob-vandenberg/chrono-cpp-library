@@ -22,6 +22,7 @@
 #include "chrono/look/window_place.h"
 #include "chrono/sections_window/c_window_look.h"
 
+#include <QLabel>
 #include <QPointer>
 #include <QPushButton>
 #include <QResizeEvent>
@@ -33,9 +34,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_dialog_window.cpp 7.0.83
+// c_dialog_window.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: A line for messages in the room above the buttons (D-080)
 // v7.0.83: Files with clear names and places (D-076)
 // v5.1.79: Two kinds: a window beside the main window, and a window with fields that blocks it; contents and buttons;
 //          no minimize button (D-073)
@@ -94,6 +96,17 @@ void CDialogWindow::setContents(QLayout* contents, const Buttons& buttons)
     CWindowLook::whenScaled(this, [this] { scaleContents(); });
 }
 
+void CDialogWindow::setMessageLine(QLabel* line)
+{
+    m_message = line;
+    m_message->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    const int buttons = m_column->count() - 1;
+    m_column->insertWidget(buttons, m_message);
+    m_underMessage = new QSpacerItem(0, 0, QSizePolicy::Minimum, QSizePolicy::Fixed);
+    m_column->insertSpacerItem(buttons + 1, m_underMessage);
+    scaleContents();
+}
+
 void CDialogWindow::press(const Button& button)
 {
     const QPointer<CDialogWindow> guard(this);
@@ -126,7 +139,15 @@ void CDialogWindow::scaleContents()
 {
     const int margin = scaled(edge);
     m_column->setContentsMargins(margin, margin, margin, margin);
-    m_gap->changeSize(0, scaled(aboveButtons), QSizePolicy::Minimum, m_gap->sizePolicy().verticalPolicy());
+    int above = scaled(aboveButtons);
+    if (m_message != nullptr) {
+        // One line stands in the middle of the room.
+        const int under = std::max(0, (above - m_message->fontMetrics().height()) / 2);
+        m_message->setMinimumHeight(above - 2 * under);
+        m_underMessage->changeSize(0, under, QSizePolicy::Minimum, QSizePolicy::Fixed);
+        above = under;
+    }
+    m_gap->changeSize(0, above, QSizePolicy::Minimum, m_gap->sizePolicy().verticalPolicy());
     m_column->invalidate();
     // The window scales with its contents, up and down.
     const double scale = chrono::programScale() / 100.0;
@@ -143,11 +164,16 @@ int CDialogWindow::heightNeeded(int width) const
     return m_column->hasHeightForWidth() ? m_column->totalHeightForWidth(width) : m_column->totalMinimumSize().height();
 }
 
+int CDialogWindow::roomAboveButtons() const
+{
+    return m_message == nullptr ? scaled(aboveButtons) : m_gap->sizeHint().height() + m_message->minimumHeight() + m_underMessage->sizeHint().height();
+}
+
 QSize CDialogWindow::openingSize() const
 {
     const int margins = 2 * scaled(edge);
     const int width = std::max(scaled(m_firstContents.width()) + margins, m_column->totalMinimumSize().width());
-    const int below = margins + scaled(aboveButtons) + buttonRow()->sizeHint().height();
+    const int below = margins + roomAboveButtons() + buttonRow()->sizeHint().height();
     return {width, std::max(m_firstContents.height() > 0 ? scaled(m_firstContents.height()) + below : 0, heightNeeded(width))};
 }
 

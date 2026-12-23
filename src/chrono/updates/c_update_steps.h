@@ -23,9 +23,10 @@
 #include <QPointer>
 
 // --- Version ------------------------------------------------------------
-// c_update_steps.h 5.1.76
+// c_update_steps.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v5.1.76: CUpdateSteps, a dialog box for each step, in place of the one window CUpdateDialog (D-071)
 // v1.1.0: Initial release in the library: the update window of every Chrono program
 
@@ -33,7 +34,7 @@ class CAboutBox;
 class CUpdater;
 class QWidget;
 
-// **The update's boxes** (application-requirements.md, section 11.4). It is no box itself: it follows the update, and each
+// **The update's boxes** (cpp-application-requirements.md, section 11.4). It is no box itself: it follows the update, and each
 // step has a CDialogBox of its own: "Update available" (Skip This Update; Update, Close), "Downloading update" (Stop),
 // "Update downloaded" (Install, Close), "Installing update" (Cancel) and "Update complete" (Restart, Later). The box of
 // the next step takes the place of the one before it. A box that was closed doesn't come back by itself; the next offer

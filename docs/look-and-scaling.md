@@ -66,7 +66,7 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
    theme in use, or the library's own of that name.
    An icon for a place on a widget is `toolbarIconFor(widget, ColourRole::ToolbarBackground, name)`: it chooses its dark or light
    version by that background in the colours of the widget's own window, each time it is painted, so it needs no new icon after
-   a change (D-055). The standard icons of buttons and file windows, and those of the Settings window, are of that kind.
+   a change (D-055). The standard icons of buttons and file windows, and those of the Preferences window, are of that kind.
 9. **The one call** (`library_look.h`): `useLibraryLook()` hands all of this to the windows, the dialog boxes and the
    pop-up placement, and sets the program font.
 10. **Alt underlines** (`underlined_letters.h`): `UnderlinedLetters::follow()`, once, shows the underlined letters of
@@ -83,12 +83,12 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
        scale. At 105% rows of 18 become 18, 19, 19, ... Together they are the rows at 100% scaled, rounded down, so a
        list is never taller than exactly in proportion, and has no scroll bar at any scale where it has none at 100%.
        The place counts the rows above as high as this one, so this is exact for rows of one height, as in the
-       Settings window; where rows differ in height, each is still its height scaled, within one pixel.
+       Preferences window; where rows differ in height, each is still its height scaled, within one pixel.
     2. In a tree, and in a list whose rows all have one size, a row is its height at 100% scaled once,
        `scaledSize(h)`, like every other control. A row of a tree does not know its place from the top (Qt gives no
        such number, and counting the rows above every row costs the square of the rows), and a list of one row size
        asks only its first row. These live in the main window's panels, which scroll and do not scale their size.
-    3. `test_row_heights` opens the Settings window at all 31 scales and checks this; it also tells whether the
+    3. `test_row_heights` opens the Preferences window at all 31 scales and checks this; it also tells whether the
        letters of a row reach outside it as the style draws them.
     4. **The room rule** (decision 270). The other parts of a window round on their own (a search field 41 pixels
        high where 39 is exact, a gap of 9.6 that becomes 10, a list frame of 2 where 1.5 is exact), so rows that are
@@ -109,6 +109,6 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
        `largerTickProperty` (`CArrowSlider::setLargerTick`). A second drawing with a sum of its own drifted about 35
        pixels from the handle. `test_larger_tick` checks the place at all 31 scales.
 14. **A known trap for every program that copies the scaling code.** A row that takes the line height of the font it
-    is drawn in, rounded on its own, makes a list taller than in proportion: in a Settings window of 26 rows the list
+    is drawn in, rounded on its own, makes a list taller than in proportion: in a Preferences window of 26 rows the list
     was 29 pixels too tall at 105% (520 against 491.4), so a scroll bar appeared at every scale above 100% while the
     window itself scaled exactly. A short list hides it. The fix is item 13, in `ScaledStyle`, never a larger window.

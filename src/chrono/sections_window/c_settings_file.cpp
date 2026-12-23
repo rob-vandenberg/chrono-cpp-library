@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// CSettingsFile, the file of Export and Import of the Settings window of every Chrono program.
+// CSettingsFile, the file of Export and Import of the Preferences window of every Chrono program.
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // This program is free software: you can redistribute it and/or modify it
@@ -30,9 +30,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_settings_file.cpp 1.0.0
+// c_settings_file.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.97: The file tells the program, its version and the time under Application and Backup; files of older versions still count
 // v0.1.66: Initial release

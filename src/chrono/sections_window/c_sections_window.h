@@ -40,9 +40,10 @@ class QSettings;
 class QStackedWidget;
 
 // --- Version ------------------------------------------------------------
-// c_sections_window.h 5.1.79
+// c_sections_window.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v5.1.79: It stands on CDialogWindow: no minimize button (D-073)
 // v5.0.73: addDivider
 // v2.2.11: The window states the list's room at 100%, so its rows divide the list's real room
@@ -63,7 +64,7 @@ class QStackedWidget;
 
 // A window with a list of sections on the left, the page of the chosen section on the right, and a row of buttons
 // under them with three places: under the list, under the page on the left, and at the right
-// (application-requirements.md, sections 2.3, 2.6 and 3). It knows nothing of what its pages hold. It is resizable,
+// (cpp-application-requirements.md, sections 2.3, 2.6 and 3). It knows nothing of what its pages hold. It is resizable,
 // scales with the UI scaling, and remembers its size and place in `settings` under `placeKey`. It is a CDialogWindow beside
 // the main window, but no key of a dialog works in it: Esc and Enter do only what a window built on it says.
 class CSectionsWindow : public CDialogWindow

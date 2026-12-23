@@ -27,9 +27,10 @@ class QStyleOptionComplex;
 class QWidget;
 
 // --- Version ------------------------------------------------------------
-// theme_painter.h 4.0.70
+// theme_painter.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v4.0.70: An editable dropdown is painted as a whole (D-063)
 // v3.1.45: paintSelectedRow draws a flat row, without a border (D-034)
 // v3.1.35: The menu bar, the progress bar, the scroll corner, the size grip and the toolbar separator
@@ -47,7 +48,7 @@ namespace chrono {
 inline constexpr const char* largerTickProperty = "largerTick";
 
 // The parts Fusion would otherwise shade by itself from the palette, drawn by the program from the given colour table
-// (application-requirements.md, section 9.3 item 3): button fill and outline, field outlines, frames, column
+// (cpp-application-requirements.md, section 9.3 item 3): button fill and outline, field outlines, frames, column
 // headers, scroll bars, the slider groove, tick boxes and round buttons, menu separators, the menu bar, the progress bar,
 // the scroll corner, the size grip and the toolbar separator. Each is drawn at its
 // real size, its one-pixel lines through the middle of whole pixels, also when the painter is enlarged or reduced

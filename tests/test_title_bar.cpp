@@ -45,9 +45,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_title_bar.cpp 7.0.83
+// test_title_bar.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v7.0.83: A dialog that Qt opens from one of its own
 // v6.0.82: Initial release: the buttons of the title bars, asked from a real KWin (D-075)
 
@@ -249,22 +250,22 @@ void TestTitleBar::aWindowOnTopStaysWithItsMainWindow()
     CPreferencesWindow window("Program", nullptr, QSize(760, 500), QSize(760, 300), m_main.get());
     window.show();
     QTRY_VERIFY(window.isActiveWindow());
-    QTRY_COMPARE(window_manager::stack(), QStringList({"Main", "Program - Settings"}));
+    QTRY_COMPARE(window_manager::stack(), QStringList({"Main", "Program - Preferences"}));
     // In front of its own main window only, not of the window of another program.
     QProcess other;
     other.start(QCoreApplication::applicationFilePath(), {"another-program"});
     QTRY_VERIFY(window_manager::stack().contains("Another program"));
     window_manager::bringToFront(m_main.get());
-    QTRY_COMPARE(window_manager::stack(), QStringList({"Another program", "Main", "Program - Settings"}));
+    QTRY_COMPARE(window_manager::stack(), QStringList({"Another program", "Main", "Program - Preferences"}));
     QTRY_VERIFY(m_main->isActiveWindow());
     other.write("front\n");
-    QTRY_COMPARE(window_manager::stack(), QStringList({"Main", "Program - Settings", "Another program"}));
+    QTRY_COMPARE(window_manager::stack(), QStringList({"Main", "Program - Preferences", "Another program"}));
     // Minimized and back together with the main window.
     m_main->showMinimized();
     QTRY_COMPARE(window_manager::stack(), QStringList{"Another program"});
     m_main->showNormal();
     window_manager::bringToFront(m_main.get());
-    QTRY_COMPARE(window_manager::stack(), QStringList({"Another program", "Main", "Program - Settings"}));
+    QTRY_COMPARE(window_manager::stack(), QStringList({"Another program", "Main", "Program - Preferences"}));
     other.kill();
     other.waitForFinished();
 }

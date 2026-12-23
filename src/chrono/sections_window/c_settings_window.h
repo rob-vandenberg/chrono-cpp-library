@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// CSettingsWindow, what the windows Settings and Keyboard Shortcuts of every Chrono program share.
+// CSettingsWindow, what the windows Preferences and Keyboard Shortcuts of every Chrono program share.
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // This program is free software: you can redistribute it and/or modify it
@@ -33,9 +33,10 @@ class QFileDialog;
 class QPushButton;
 
 // --- Version ------------------------------------------------------------
-// c_settings_window.h 6.0.82
+// c_settings_window.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v6.0.82: What Settings and Keyboard Shortcuts share; what only Settings has is in CPreferencesWindow (D-075)
 // v4.0.54: The windows of Import and Export keep their place and size; exportSettingsOver (D-047)
 // v1.0.0: Moved into the Chrono C++ library
@@ -63,7 +64,7 @@ struct CSettingsFileDialogs {
     std::function<QString(QWidget *parent, const QString &proposed)> chooseExport;
 };
 
-// What a window with settings has (application-requirements.md, sections 2.2, 3 and 5): sections added by the program, and the buttons
+// What a window with settings has (cpp-application-requirements.md, sections 2.2, 3 and 5): sections added by the program, and the buttons
 // Restore Defaults, OK, Apply and Cancel with their rules. Every change takes effect at once; OK and Apply save, Cancel puts back what was not
 // saved, after asking when there is something. Import and Export, below the sections, are for all settings of the window in one file; an import
 // is a change like any other. A program makes one of its two kinds: CPreferencesWindow or CShortcutsWindow.

@@ -29,9 +29,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// editor_general.h 7.0.83
+// editor_general.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v7.0.83: Its hooks may be left out one by one
 // v4.0.57: No setting for "follows …" any more (D-050)
 // v4.0.54: The export before a factory reset, over the window that asks (D-047)
@@ -41,7 +42,7 @@
 
 class CSettingsWindow;
 
-// The General page of the editor's own Settings window. Language and UI scaling apply to the editor and its two
+// The General page of the editor's own Preferences window. Language and UI scaling apply to the editor and its two
 // sample windows; the theme only to the editor's own windows, as the samples show the UI theme being edited.
 class EditorGeneral : public CGeneralProgram
 {
@@ -100,7 +101,7 @@ private:
     int m_scale = 100;
 };
 
-// The editor's own Settings window, with the General page.
+// The editor's own Preferences window, with the General page.
 CSettingsWindow* makeEditorSettings(QSettings* settings, EditorGeneral& general, QWidget* parent = nullptr);
 // The Factory reset of its General page, with the same warning, over `owner`.
 void askFactoryReset(const CSettingsWindow& editorSettings, QWidget* owner);

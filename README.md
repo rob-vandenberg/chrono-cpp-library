@@ -1,6 +1,6 @@
 # The Chrono C++ library
 
-The code every Chrono program shares: the Settings window and its pages, the keyboard shortcuts, the dialog boxes and
+The code every Chrono program shares: the Preferences window and its pages, the keyboard shortcuts, the dialog boxes and
 dialog windows with their own modal, the answer to a drop, the About box, the look and the UI scaling, the placing of menus and dropdown lists, the
 regional formats, the preview panel, the restart and the update. C++20, Qt 6. The version is in `CMakeLists.txt`.
 
@@ -16,7 +16,7 @@ Regional Formats is the new name of what used to be called Localization: how dat
 | Folder | What it is | Page |
 |---|---|---|
 | `src/chrono/sections_window/` | A window with a list of sections and their pages | [sections window](docs/sections-window.md) |
-| `src/chrono/sections_window/` + `pages/` | The Settings window, General and Regional Formats pages | [settings window](docs/settings-window.md) |
+| `src/chrono/sections_window/` + `pages/` | The Preferences window, General and Regional Formats pages | [Preferences window](docs/preferences-window.md) |
 | `src/chrono/sections_window/pages/` | Keyboard shortcuts, with key pairs | [keyboard shortcuts](docs/keyboard-shortcuts.md) |
 | `src/chrono/dialog/` | CDialogBox, CDialogWindow and CWindowBlocker, our own modal | [dialog box](docs/dialog-box.md), [dialog window](docs/dialog-window.md), [window blocker](docs/window-blocker.md) |
 | `src/chrono/drag_and_drop/` | The answer to a drop, for what goes from one instance of a program to another | [drag and drop](docs/drag-and-drop.md) |
@@ -35,7 +35,7 @@ Regional Formats is the new name of what used to be called Localization: how dat
 Every class of the library and what it is built on: [class hierarchy](docs/class-hierarchy.md).
 
 `art/` holds the library's own icons, `fonts/` the Noto Sans fonts (SIL Open Font License, `fonts/OFL.txt`),
-`example/` a small program with a Settings window, `tests/` the tests: each group has its own.
+`example/` a small program with a Preferences window, `tests/` the tests: each group has its own.
 
 ## What each group replaces, and what the program gives it
 
@@ -44,7 +44,7 @@ programs, and what the user sees tells you where it is when the names differ.
 
 | Group | Your own copy: what to look for | What your program gives it |
 |---|---|---|
-| Settings window | A preferences or settings dialog with a list of sections on the left and pages on the right, OK, Apply, Cancel, Restore Defaults, Import and Export (`settings_window`, `preferences_dialog`, `SettingsDialog`, `settings_pages/`) | A `QSettings`, the window's title, its first and smallest size at 100%; each own page as a `CSettingsSection` |
+| Preferences window | A preferences or settings dialog with a list of sections on the left and pages on the right, OK, Apply, Cancel, Restore Defaults, Import and Export (`settings_window`, `preferences_dialog`, `SettingsDialog`, `settings_pages/`) | A `QSettings`, the window's title, its first and smallest size at 100%; each own page as a `CSettingsSection` |
 | General page | The page with language, theme, UI scaling and factory reset | A `CGeneralProgram`: its languages, theme, scaling, `save`, the factory reset text and action; `updater()` for Check for updates |
 | Regional Formats page | A Localization (or Regional Formats) page: short and long date, time, number, first day, measurement and temperature formats | The groups it shows (`CRegionalFormatsSection::Shown`), the `QSettings`, a `use` function |
 | Keyboard shortcuts | A shortcuts page or window with Add and Remove per command, a "key in use" question, key pairs (Ctrl+K, Ctrl+C) | A `CShortcutProgram`: its commands (id, group, name), their keys and default keys, `setKeys`, `saveKeys`; optional reserved keys |
@@ -140,11 +140,11 @@ The changelist for the switch has these items, in this order. Each one names the
    (`QStyleHints::colorSchemeChanged`). The example in `example/main.cpp` shows how.
    Last in `main()`, after `QApplication::exec()`, `CProgramRestart::run()` ([restart](docs/restart.md)).
 3. **Each own copy, group by group**, in this order, because the later groups build on the earlier ones: look and
-   scaling, dialog box, pop-up placement, restart, About box, regional formats, the Settings window with its General
+   scaling, dialog box, pop-up placement, restart, About box, regional formats, the Preferences window with its General
    page, keyboard shortcuts, updates. For each group: include the library's header (`#include
    "chrono/<folder>/<file>.h"`), make the program's calls the library's (the group's page in `docs/` shows them),
    give the group what the table above says, and delete the program's own files of that group. The program's own
-   Settings pages become `CSettingsSection`s ([settings window](docs/settings-window.md)); its commands become a
+   Settings pages become `CSettingsSection`s ([Preferences window](docs/preferences-window.md)); its commands become a
    `CShortcutProgram` ([keyboard shortcuts](docs/keyboard-shortcuts.md)).
 4. **The users' settings keep working.** A user who updates keeps every setting. The library writes only these keys
    in the `QSettings` the program hands in; everything else stays where the program keeps it:
@@ -190,11 +190,18 @@ The changelist for the switch has these items, in this order. Each one names the
 9. **Version.** A switch is a step of the program's roadmap: y goes up, and z keeps counting (from 2.3.41 to
    2.4.42), in the program's own `project()` line, with a history line in every file that changed.
 
-`example/main.cpp` is a complete program that uses the Settings window with the General, Regional Formats and Keyboard
+`example/main.cpp` is a complete program that uses the Preferences window with the General, Regional Formats and Keyboard
 shortcuts pages: when a step is unclear, it shows how the parts fit together. Regional Formats shows every group, the
 currency and the long date. Its Language list has the 13 languages of the Chrono programs (da, de, en_GB, en_US, es,
 fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
 library's translation, and the names of days and months) and kept for the next start.
+
+## Moving to library 7.0.85 (Preferences)
+
+1. The window with the settings has the title "<Program> - Preferences", the one with the shortcuts "<Program> - Keyboard Shortcuts" (D-079). The program names its
+   menu command "Preferences...", and says Preferences in every text that sends the user to that window. "Settings" stays for what is set.
+2. A button with words of the program's own keeps its icon with `CDialog::Button(CDialog::Ok, tr("Import"))`; a plain text has none.
+3. A label with messages in a `CDialogWindow` goes to `setMessageLine(label)`, after `setContents()`, and out of the program's own layout (D-080).
 
 ## Moving to library 7.0.84 (no colour in the code)
 
@@ -397,7 +404,7 @@ A program on library 3.0 builds on 3.1 unchanged; nothing on screen changes. Wha
 ## Windows
 
 The library is developed on Linux. Version 5.1.80 was built on Windows too, with Microsoft's compiler and Qt 6.10.2, and eight of its tests ran there:
-the blocking of windows, the dialog box, the dialog window, the sections and Settings windows, the About box, the steps of an update and the keyboard
+the blocking of windows, the dialog box, the dialog window, the sections and Preferences windows, the About box, the steps of an update and the keyboard
 shortcuts. In a command window of the Visual Studio build tools (after `vcvars64.bat`), in the folder of the library:
 
 ```
@@ -409,8 +416,8 @@ ctest --test-dir build-windows --output-on-failure -R "window_blocker|dialog_box
 
 No Chrono program has run on Windows with it yet. Its code has these Windows parts, which no user has tried:
 
-1. Look and scaling, dialog box, message box, About box, pop-up placement, regional formats, sections and Settings windows, keyboard
-   shortcuts: the same code as on Linux. On Windows the OK, Apply and Cancel buttons of the Settings window have no
+1. Look and scaling, dialog box, message box, About box, pop-up placement, regional formats, sections and Preferences windows, keyboard
+   shortcuts: the same code as on Linux. On Windows the OK, Apply and Cancel buttons of the Preferences window have no
    icons.
 2. Restart (`CProgramRestart`): the program is started again by a hidden PowerShell helper, which waits until the old
    process is gone (at most 30 seconds), and then starts it.

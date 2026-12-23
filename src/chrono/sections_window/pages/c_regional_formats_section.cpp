@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// CRegionalFormatsSection, the Regional Formats section of the Settings window of every Chrono program.
+// CRegionalFormatsSection, the Regional Formats section of the Preferences window of every Chrono program.
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // This program is free software: you can redistribute it and/or modify it
@@ -41,9 +41,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats_section.cpp 2.2.8
+// c_regional_formats_section.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v2.2.8: The legend's names in the program's language; the date stays together at the top, the legend against the
 //         right edge; the heading Short date always
 // v2.1.4: Custom short date, the long date when a program asks for it, the legend of the letters

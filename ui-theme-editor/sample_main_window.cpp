@@ -53,9 +53,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// sample_main_window.cpp 7.0.83
+// sample_main_window.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v7.0.83: Files with clear names and places (D-076)
 // v4.0.68: The window keeps its width and place when its preview panel opens or closes (D-060)
 // v4.0.64: A Play triangle in place of the star (D-056)
@@ -248,7 +249,7 @@ QWidget* SampleMainWindow::makeTabs(QSettings& settings)
     auto* corner = new QWidget;
     auto* buttons = new QHBoxLayout(corner);
     buttons->setContentsMargins(0, 0, 0, 0);
-    // Each kind of Icon button (D-054): a plain symbol, coloured ones, an icon, and a menu, as in the sample Settings window.
+    // Each kind of Icon button (D-054): a plain symbol, coloured ones, an icon, and a menu, as in the sample Preferences window.
     const auto add = [corner](const QString& name, const QString& toolTip) {
         auto* button = new CIconButton(corner);
         button->setObjectName(name);

@@ -538,13 +538,13 @@ msgstr "Speichern"
 #: ../src/chrono/sections_window/c_preferences_window.cpp:445
 #, qt-format
 msgctxt "CPreferencesWindow|"
-msgid "%1 - Settings"
-msgstr "%1 - Einstellungen"
+msgid "%1 - Preferences"
+msgstr "%1 - Voreinstellungen"
 
 #: ../src/chrono/sections_window/c_preferences_window.cpp:450
 msgctxt "CPreferencesWindow|"
-msgid "Save the changes you made in Settings?"
-msgstr "Die Änderungen in den Einstellungen speichern?"
+msgid "Save the changes you made in Preferences?"
+msgstr "Die Änderungen in den Voreinstellungen speichern?"
 
 #: ../src/chrono/sections_window/c_preferences_window.cpp:455
 msgctxt "CPreferencesWindow|"
@@ -595,8 +595,8 @@ msgstr "Exportieren..."
 
 #: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:79
 msgctxt "CShortcutsWindow|"
-msgid "Keyboard Shortcuts"
-msgstr "Tastenkombinationen"
+msgid "%1 - Keyboard Shortcuts"
+msgstr "%1 - Tastenkombinationen"
 
 #: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:84
 msgctxt "CShortcutsWindow|"

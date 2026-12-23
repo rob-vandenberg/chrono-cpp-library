@@ -37,8 +37,8 @@
 4.AD. Done: the symbols of an Icon button come from Noto Sans (4.0.64).
 4.AE. Done: the button About box, and the colour of the row names in the UI Theme Editor (4.0.65).
 4.AF. Done: the UI Theme Editor opens the last dark and the last light theme by itself (4.0.66).
-4.AG. Done: the base colour Success, a button for each message colour, and a sample Settings window that keeps its width (4.0.67).
-4.AH. Done: the sample main window keeps its width, and a Settings window with an open preview panel no longer grows (4.0.68).
+4.AG. Done: the base colour Success, a button for each message colour, and a sample Preferences window that keeps its width (4.0.67).
+4.AH. Done: the sample main window keeps its width, and a Preferences window with an open preview panel no longer grows (4.0.68).
 4.AI. Done: the eight shades, and older UI theme files that keep their look with them (4.0.69).
 4.AJ. Done: number boxes and editable dropdowns wholly in the field background (4.0.70).
 4.AK. Done: seven shades, without Prominent, and text boxes of several lines in the field background (4.0.71).
@@ -58,7 +58,8 @@
 4.AW. Later, in the menu File of the UI Theme Editor: "Load library theme", the new name of "Load built-in theme", and "Load application theme". The
      second one opens a window to choose a folder, is pointed to the root folder of an application, finds its UI theme there by what is in the files,
      wherever the application keeps it, and loads it.
-4.AX. Later: messages in the space above the buttons of a window, where a window has one.
+4.AX. Done: the window is called Preferences, messages in the space above the buttons of a window with fields, and icons with words of a program's own
+     (7.0.85).
 5. Waiting for the owner: column resizing in the sample lists, which the owner reports not working.
 6. Later: the Windows twin of the library, set up together with Chrono Text's. The library builds on Windows, and eight of its tests ran
    there with 5.1.80 (README.md, "Windows").

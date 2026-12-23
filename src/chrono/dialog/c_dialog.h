@@ -29,9 +29,10 @@ class QHBoxLayout;
 class QPushButton;
 
 // --- Version ------------------------------------------------------------
-// c_dialog.h 5.1.79
+// c_dialog.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: A predefined button with the program's own words keeps its icon (D-080)
 // v5.1.79: Our own modal (setBlocking); the row of buttons, for CDialogBox and CDialogWindow alike (D-073)
 // v5.1.75: New: what dialog boxes and windows share (D-070)
 
@@ -53,7 +54,7 @@ public:
 
     // A size at 100% as it is at the UI scaling in use.
     static int scaled(int pixelsAtFullSize);
-    // The main application window, also when Settings or another window opened this one. Null when there is none.
+    // The main application window, also when Preferences or another window opened this one. Null when there is none.
     QWidget* mainWindow() const;
 
     // Whether everything behind it waits while it is open. Set before it is shown; set later, it blocks from then on. exec()
@@ -88,18 +89,23 @@ public:
     };
     Q_ENUM(StandardButton)
 
-    // A predefined button, or one with words of the program's own.
+    // A predefined button, one with words of the program's own, or a predefined one with the program's own words: it has the
+    // icon and the meaning of the predefined one, and is found by it: pushButton(Cancel).
     class Button
     {
     public:
         Button() : m_standard(NoButton) {}  // none
         Button(StandardButton standard) : m_standard(standard) {}
         Button(const QString& words) : m_standard(NoButton), m_words(words) {}
+        Button(StandardButton standard, const QString& words) : m_standard(standard), m_words(words) {}
 
         StandardButton standard() const { return m_standard; }
         QString words() const { return m_words; }
         bool isNone() const { return m_standard == NoButton && m_words.isEmpty(); }
-        friend bool operator==(const Button& one, const Button& other) = default;
+        friend bool operator==(const Button& one, const Button& other)
+        {
+            return one.m_standard == other.m_standard && (one.m_standard != NoButton || one.m_words == other.m_words);
+        }
 
     private:
         StandardButton m_standard;
@@ -151,8 +157,8 @@ protected:
     QWidget* buttonRow() const { return m_row; }
     const QList<Shown>& shownButtons() const { return m_shown; }
     void setClickedButton(const Button& button) { m_clicked = button; }
-    // The words and the icon of a predefined button, in the language and the style in use.
-    static void dress(QPushButton* widget, StandardButton standard);
+    // The icon of a predefined button in the style in use, and its words in the language in use unless it has its own.
+    static void dress(QPushButton* widget, const Button& button);
     static QDialogButtonBox::ButtonRole roleOf(const Button& button);
     // A button was clicked: says so (buttonClicked). The class that has the row closes the dialog.
     virtual void press(const Button& button);

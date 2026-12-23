@@ -20,6 +20,7 @@ if (clicked == skip)
    button: `setEscapeButton()`, or else Cancel, the only button there is, or the only one that rejects. Without one, or while it is gray, the box stays
    open. A button's underlined letter works with Alt; in a box without a part
    of its own also alone.
+   A button with an icon of the library and words of the program: `CDialog::Button(CDialog::Ok, tr("Import"))` (D-080).
 5. **Ctrl+C** copies the title, the text and the buttons.
 6. **A part of the program's own** stands below the text: `setPart(widget)`. After a change of its size: `refit()`. When the part says the text itself,
    `setTextVisible(false)` hides the text, and Ctrl+C still copies it.

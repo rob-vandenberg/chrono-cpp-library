@@ -6,7 +6,7 @@ that is added, renamed or removed changes this page in the same version.
 ```
 QWidget
 ├── CPreviewHandleBar                  the preview panel's handle bar beside the list
-├── CSettingsSection  (+ CSettingsPart)  one page of a Settings window
+├── CSettingsSection  (+ CSettingsPart)  one page of a Preferences window
 │   ├── CGeneralSection                General (with Check for updates)
 │   ├── CRegionalFormatsSection        Regional Formats
 │   └── CKeyboardShortcutsSection      the shortcuts page
@@ -21,7 +21,7 @@ QDialog
 │       ├── CAboutBox
 │       └── CSectionsWindow            the window with sections on the left
 │           └── CSettingsWindow        what the two below share: OK / Cancel / Apply, unsaved changes, Import and Export
-│               ├── CPreferencesWindow Settings
+│               ├── CPreferencesWindow Preferences
 │               └── CShortcutsWindow   Keyboard Shortcuts
 └── CMessageBox                        of before CDialogBox
 

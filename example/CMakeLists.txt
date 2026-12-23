@@ -1,13 +1,14 @@
 # --- Version ------------------------------------------------------------
-# example/CMakeLists.txt 5.1.79
+# example/CMakeLists.txt 7.0.85
 
 # --- Version history ----------------------------------------------------
+# v7.0.85: The window is called Preferences (D-079)
 # v5.1.79: The warnings of Microsoft's compiler on Windows
 # v2.2.8: The library's translations carried; the check's line of success
 # v2.0.2: Regional Formats in place of Localization
 # v1.0.0: Initial release
 
-# The example program: a Settings window with the General, Regional Formats and Keyboard shortcuts pages.
+# The example program: a Preferences window with the General, Regional Formats and Keyboard shortcuts pages.
 add_executable(chrono-cpp-library-example main.cpp)
 target_compile_options(chrono-cpp-library-example PRIVATE "$<IF:$<CXX_COMPILER_ID:MSVC>,/W4,-Wall;-Wextra;-Wpedantic>")
 target_link_libraries(chrono-cpp-library-example PRIVATE chrono_cpp)

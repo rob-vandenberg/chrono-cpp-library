@@ -34,14 +34,15 @@
 class QNetworkReply;
 
 // --- Version ------------------------------------------------------------
-// c_updater.h 5.1.76
+// c_updater.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v5.1.76: canCancelInstall(): whether the system's installer can still be cancelled (D-071)
 // v1.1.0: Initial release in the library: the update of every Chrono program
 
-// **The update** (application-requirements.md, section 11): it knows how this copy was installed, looks on GitHub for
-// a newer release carrying that package (by itself as Settings > General says, or when asked), downloads it into the
+// **The update** (cpp-application-requirements.md, section 11): it knows how this copy was installed, looks on GitHub for
+// a newer release carrying that package (by itself as Preferences > General says, or when asked), downloads it into the
 // Downloads folder, checks it against GitHub's SHA-256 fingerprint, installs it through the system's software
 // installer, and asks for the restart. Nothing of it waits on the thread that draws the windows.
 class CUpdater : public QObject
@@ -71,7 +72,7 @@ public:
     const Program &program() const { return m_program; }
     State state() const { return m_state; }
 
-    // Settings > General > Check for updates; Daily when nothing was chosen.
+    // Preferences > General > Check for updates; Daily when nothing was chosen.
     HowOften howOften() const;
     void setHowOften(HowOften how);
 

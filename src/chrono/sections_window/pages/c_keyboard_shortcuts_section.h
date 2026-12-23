@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// CKeyboardShortcutsSection, the Keyboard shortcuts section of the Settings window of every Chrono program.
+// CKeyboardShortcutsSection, the Keyboard shortcuts section of the Preferences window of every Chrono program.
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // This program is free software: you can redistribute it and/or modify it
@@ -33,9 +33,10 @@ class CSettingsWindow;
 class QPushButton;
 
 // --- Version ------------------------------------------------------------
-// c_keyboard_shortcuts_section.h 1.0.0
+// c_keyboard_shortcuts_section.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.111: One question for a key that is in use; the name of an action in it
 // v0.2.110: An action can have one key only
@@ -115,7 +116,7 @@ public:
     virtual void load(const QSettings &) {}
 };
 
-// The Keyboard shortcuts section (application-requirements.md, section 19): every action with its keys, a button to
+// The Keyboard shortcuts section (cpp-application-requirements.md, section 19): every action with its keys, a button to
 // remove each key and a button to add one. No key ever becomes ambiguous. It shows one list, or one of the sub-sections
 // the program divides its actions over.
 class CKeyboardShortcutsSection : public CSettingsSection

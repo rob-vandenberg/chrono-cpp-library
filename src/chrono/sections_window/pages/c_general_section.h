@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// CGeneralSection, the General section of the Settings window of every Chrono program.
+// CGeneralSection, the General section of the Preferences window of every Chrono program.
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // This program is free software: you can redistribute it and/or modify it
@@ -32,9 +32,10 @@ class CScaleSlider;
 class CUpdater;
 
 // --- Version ------------------------------------------------------------
-// c_general_section.h 4.0.54
+// c_general_section.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v4.0.54: askFactoryReset over a window of the program (D-047)
 // v1.1.0: Check for updates: how often, Check Now and its answer, when the program has an updater
 // v1.0.0: Moved into the Chrono C++ library
@@ -82,7 +83,7 @@ public:
     };
     virtual void write(QSettings &) const {}
     virtual Values read(const QSettings &) const;
-    // Lets the user export before a reset, with a window of the program's own; false when it has none, and the Settings window exports.
+    // Lets the user export before a reset, with a window of the program's own; false when it has none, and the Preferences window exports.
     virtual bool exportFirst(QWidget *) { return false; }
     // The user chose Reset: deletes the settings and starts the program again.
     virtual void factoryReset() = 0;
@@ -90,7 +91,7 @@ public:
     virtual CUpdater *updater() const { return nullptr; }
 };
 
-// The General section (application-requirements.md, section 7): Language, Theme, UI scaling, Check for updates when the
+// The General section (cpp-application-requirements.md, section 7): Language, Theme, UI scaling, Check for updates when the
 // program has an updater and, always last, Factory reset. A program with General settings of its own derives from it, puts them in with insertGroup, and adds them to
 // hasChanges, save, revert and restoreDefaults.
 class CGeneralSection : public CSettingsSection

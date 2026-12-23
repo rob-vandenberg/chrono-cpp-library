@@ -28,9 +28,10 @@ class QScrollArea;
 class QSettings;
 
 // --- Version ------------------------------------------------------------
-// c_preview_panel.h 4.0.68
+// c_preview_panel.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v4.0.68: The room of a panel that follows its page is not in the size its window keeps (D-061)
 // v4.0.67: keepWindowWidth(): a panel that leaves its window as wide as it is (D-059)
 // v3.1.15: As Chrono IP Scanner's pane: a switch shared by several panels, the handle bar right of the list, the window
@@ -106,7 +107,7 @@ public:
     // How much wider the window stands because of an open panel, and whether a panel has widened it.
     static int extraWidth(const QWidget* window);
     static bool widensWindow(const QWidget* window);
-    // In a window of pages: the room comes and goes as the section is shown and hidden (a Settings window).
+    // In a window of pages: the room comes and goes as the section is shown and hidden (a Preferences window).
     void followSection();
     // The panel never changes the width or the place of its window: it takes its room from the list, and gives it back (D-059).
     void keepWindowWidth();

@@ -44,9 +44,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_updater.cpp 5.1.76
+// c_updater.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v5.1.76: canCancelInstall(): Cancel follows AllowCancel of PackageKit, and a refused click (D-071)
 // v1.1.0: Initial release in the library: the update of every Chrono program
 
@@ -87,7 +88,7 @@ CUpdater::CUpdater(const Program &program, QSettings &records, QObject *parent)
     findTheInstallKind();
     connect(&m_fingerprinting, &QFutureWatcher<QString>::finished, this, &CUpdater::installTheCheckedFile);
     m_hourly.setInterval(kHourMilliseconds);
-    // The requests to GitHub never go through a proxy (application-requirements.md, section 11.3 item 7).
+    // The requests to GitHub never go through a proxy (cpp-application-requirements.md, section 11.3 item 7).
     m_network.setProxy(QNetworkProxy::NoProxy);
     connect(&m_hourly, &QTimer::timeout, this, [this] { check(false); });
 }

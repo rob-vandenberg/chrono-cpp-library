@@ -1,6 +1,6 @@
 # Updates
 
-The update of every Chrono program (application-requirements.md, section 11), in `src/chrono/updates/`. A program
+The update of every Chrono program (cpp-application-requirements.md, section 11), in `src/chrono/updates/`. A program
 hands in its name, its GitHub repository and its version; nothing in the library names a program.
 
 1. `CUpdateCheck` (`c_update_check.h`) reads GitHub's list of releases and chooses the offer: the newest release above

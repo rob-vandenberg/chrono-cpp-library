@@ -122,9 +122,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 7.0.84
+// test_ui_theme_editor.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v7.0.84: The custom colours are kept (D-078)
 // v7.0.83: Files with clear names and places (D-076)
 // v5.1.79: The library's own modal (D-073)
@@ -209,7 +210,7 @@ namespace {
 // A colour no theme has; a role shows when giving it this colour changes what is on screen.
 const QColor probe(0xff, 0x00, 0xc8);
 
-// What the screens of the samples look like: the main window, every section of the Settings window, a menu, a
+// What the screens of the samples look like: the main window, every section of the Preferences window, a menu, a
 // tooltip, and a button, a scroll bar and the selected row of the list under the mouse.
 QList<QImage> screens(SampleMainWindow& mainWindow, SampleSettingsWindow& settingsWindow)
 {
@@ -691,7 +692,7 @@ void TestUiThemeEditor::aClickShowsTheColoursOfTheElement()
     QVERIFY(editor.showsClickedItem());
     QVERIFY(isFramed(editor.roleLabel(ColourRole::PreviewTab)));
     QVERIFY(isFramed(editor.roleLabel(ColourRole::PreviewTabArrow)));
-    // In the sample Settings window too: a tick box of the Sliders and choices section.
+    // In the sample Preferences window too: a tick box of the Sliders and choices section.
     settingsWindow.setCurrentSection(1);
     auto* tick = settingsWindow.page(1)->findChild<QCheckBox*>();
     QVERIFY(tick != nullptr && tick->isVisible());
@@ -701,7 +702,7 @@ void TestUiThemeEditor::aClickShowsTheColoursOfTheElement()
     QVERIFY(editor.showsClickedItem());
     QVERIFY(isFramed(editor.roleLabel(ticked ? ColourRole::TickOffBackground : ColourRole::TickOnMark)));
     QVERIFY(!isFramed(editor.roleLabel(ticked ? ColourRole::TickOnMark : ColourRole::TickOffBackground)));
-    // The 3-dot menu: in the Settings window's upper right corner, level with the search field; in the main window
+    // The 3-dot menu: in the Preferences window's upper right corner, level with the search field; in the main window
     // right of the (i). A click shows its colours and opens its menu.
     auto* settingsMore = settingsWindow.findChild<QToolButton*>(QStringLiteral("more"));
     QVERIFY(settingsMore != nullptr && settingsMore->isVisible());
@@ -1327,7 +1328,7 @@ void TestUiThemeEditor::theCogwheelOpensTheEditorsSettings()
     QVERIFY(!window->isVisible());
     QTest::mouseClick(cogwheel, Qt::LeftButton);
     QVERIFY(window->isVisible());
-    // The standard Settings window with the General page.
+    // The standard Preferences window with the General page.
     QVERIFY(qobject_cast<CGeneralSection*>(window->shownSection()) != nullptr);
     window->close();
 }
@@ -1456,7 +1457,7 @@ void TestUiThemeEditor::theHandleBarStandsRightOfTheListInBothWindows()
     const QRect split = placeIn(panel->splitter(), &mainWindow);
     QTRY_COMPARE(panel->handleBar()->geometry(), QRect(split.right() + 1, split.top(), 12, split.height()));
     QVERIFY(panel->handleBar()->geometry().right() < placeIn(mainWindow.tabs(), &mainWindow).right());
-    // The Settings window: at the right edge of the page's scroll area, inside what is in view.
+    // The Preferences window: at the right edge of the page's scroll area, inside what is in view.
     settingsWindow.setCurrentSection(3);
     CPreviewHandleBar* bar = settingsWindow.findChild<CPreviewHandleBar*>();
     QVERIFY(bar != nullptr);
@@ -1594,14 +1595,14 @@ void TestUiThemeEditor::theViewMenuBringsBackTheSampleWindows()
     QVERIFY(!mainWindow.isVisible() && !settingsWindow.isVisible());
     menuItem(editor, "Main window")->trigger();
     QVERIFY(mainWindow.isVisible());
-    menuItem(editor, "Settings window")->trigger();
+    menuItem(editor, "Preferences window")->trigger();
     QVERIFY(settingsWindow.isVisible());
     mainWindow.close();
     QVERIFY(!mainWindow.isVisible());
     menuItem(editor, "Main window")->trigger();
     QVERIFY(mainWindow.isVisible());
     // Open: to the front.
-    menuItem(editor, "Settings window")->trigger();
+    menuItem(editor, "Preferences window")->trigger();
     QTRY_VERIFY(settingsWindow.isActiveWindow());
     menuItem(editor, "Main window")->trigger();
     QTRY_VERIFY(mainWindow.isActiveWindow());
@@ -2907,7 +2908,7 @@ void TestUiThemeEditor::whatIsOpenInASampleWindowStaysOpenForTheEditor()
     QComboBox* field = samples.field();
     QTest::mouseClick(field, Qt::LeftButton);
     stays(field->view()->window());
-    // The button New of the sample Settings window.
+    // The button New of the sample Preferences window.
     QPushButton* make = nullptr;
     for (QPushButton* button : samples.settingsWindow.findChildren<QPushButton*>()) {
         if (button->menu() != nullptr)
@@ -5607,7 +5608,7 @@ void TestUiThemeEditor::theMenusHaveTheWordsAndKeysAgreed()
         {QStringLiteral("Edit"), {QStringLiteral("Undo|Ctrl+Z"), QStringLiteral("Redo|Ctrl+Y"), QStringLiteral("-"), QStringLiteral("Tick all|Ctrl+A"),
                                   QStringLiteral("Untick all|Ctrl+Shift+A"), QStringLiteral("-"), QStringLiteral("Reset defaults|"), QStringLiteral("-"),
                                   QStringLiteral("Preferences|")}},
-        {QStringLiteral("View"), {QStringLiteral("Main window|"), QStringLiteral("Settings window|")}},
+        {QStringLiteral("View"), {QStringLiteral("Main window|"), QStringLiteral("Preferences window|")}},
         {QStringLiteral("Help"), {QStringLiteral("About...|F1")}}};
     const QList<QAction*> menus = editor.menuBar()->actions();
     QCOMPARE(menus.size(), agreed.size());
@@ -5646,7 +5647,7 @@ void TestUiThemeEditor::theMenusHaveTheWordsAndKeysAgreed()
         if (one->isVisible() && !one->text().isEmpty())
             buttons.append(one->text());
     }
-    QCOMPARE(buttons, QStringList({QStringLiteral("Main window"), QStringLiteral("Settings window"), QStringLiteral("About box")}));
+    QCOMPARE(buttons, QStringList({QStringLiteral("Main window"), QStringLiteral("Preferences window"), QStringLiteral("About box")}));
 }
 
 void TestUiThemeEditor::aMenuItemThatCanDoNothingIsGrey()
@@ -6235,7 +6236,7 @@ void TestUiThemeEditor::theButtonsAboveTheSectionBringBackTheSampleWindows()
     auto* showSettings = editor.findChild<QPushButton*>(QStringLiteral("showSettingsWindow"));
     QVERIFY(showMain != nullptr && showSettings != nullptr);
     QCOMPARE(showMain->text(), QStringLiteral("Main window"));
-    QCOMPARE(showSettings->text(), QStringLiteral("Settings window"));
+    QCOMPARE(showSettings->text(), QStringLiteral("Preferences window"));
     const std::pair<QPushButton*, QWidget*> pairs[] = {{showMain, &mainWindow}, {showSettings, &settingsWindow}};
     for (const auto& [button, window] : pairs) {
         // Closed: opened, also a second time. Minimised: back on the screen.

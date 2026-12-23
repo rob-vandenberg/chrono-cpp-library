@@ -80,3 +80,5 @@ One short file per decision: `decisions/D-nnn.md`. Each says on its first line w
 76. [D-076](decisions/D-076.md) Names and places of files
 77. [D-077](decisions/D-077.md) No colour of the interface in the code
 78. [D-078](decisions/D-078.md) The custom colours of the colour picker are remembered
+79. [D-079](decisions/D-079.md) The window is called Preferences
+80. [D-080](decisions/D-080.md) A message above the buttons, and icons with a program's own words

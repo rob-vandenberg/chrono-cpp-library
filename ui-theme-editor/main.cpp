@@ -46,9 +46,10 @@
 
 
 // --- Version ------------------------------------------------------------
-// main.cpp 7.0.84
+// main.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v7.0.84: The custom colours of the colour picker are remembered (D-078)
 // v7.0.83: Files with clear names and places (D-076)
 // v5.1.75: The dialog boxes of the sample Settings window open on the sample main window (D-070)
@@ -63,7 +64,7 @@
 // v3.1.14: The first layout, every window keeps its place, click to find
 // v3.1.13: Initial release: the UI Theme Editor opens its three windows
 
-// The UI Theme Editor: a sample main window, a sample Settings window and the colour editor, all three at once. Every
+// The UI Theme Editor: a sample main window, a sample Preferences window and the colour editor, all three at once. Every
 // change in the colour editor shows at once in the two samples. `--light` starts on Light.
 int main(int argc, char* argv[])
 {
@@ -130,7 +131,7 @@ int main(int argc, char* argv[])
         const SampleMenus sampleMenus({&mainWindow, &settingsWindow});
         // A click on an element of a sample window shows its colours in the editor.
         ClickToFind clickToFind(&editor, {&mainWindow, &settingsWindow});
-        // The sample main window in front of the sample Settings window.
+        // The sample main window in front of the sample Preferences window.
         editor.show();
         settingsWindow.show();
         mainWindow.show();

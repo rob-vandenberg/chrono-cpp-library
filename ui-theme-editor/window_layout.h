@@ -24,9 +24,10 @@ class QSettings;
 class QWidget;
 
 // --- Version ------------------------------------------------------------
-// window_layout.h 4.0.59
+// window_layout.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v4.0.59: The colour editor 825 wide, for the usual margins of its group boxes (D-051)
 // v4.0.58: The colour editor 800 wide, for the column with "Sample text" (D-051)
 // v4.0.54: The colour editor 705 wide, as it opened with its row of buttons
@@ -39,7 +40,7 @@ inline constexpr QSize editorFirstSize{825, 785};
 // The colour editor keeps its size and place in `settings`, as the sample windows do.
 void keepEditorPlace(QWidget* editor, QSettings& settings);
 
-// Where the three windows open while none has a kept place: the colour editor at the left, the sample Settings window
+// Where the three windows open while none has a kept place: the colour editor at the left, the sample Preferences window
 // at the top right, the sample main window in front of it, lower and further left. On Wayland the desktop places
 // windows: there only the sizes apply.
 void placeAtFirstStart(QWidget* editor, QWidget* settingsWindow, QWidget* mainWindow);

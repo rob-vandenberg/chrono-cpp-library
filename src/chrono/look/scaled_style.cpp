@@ -54,9 +54,10 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 4.0.70
+// scaled_style.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v4.0.70: An editable dropdown is painted from the colour table (D-063)
 // v4.0.63: The standard icons follow the background they stand on, in the colours of their own window (D-055)
 // v3.1.49: The text of disabled buttons and dropdowns, and the title of a group box, in their own colours (D-041, D-042)
@@ -617,7 +618,7 @@ QSize ScaledStyle::rowSize(const QStyleOption* option, const QSize& contents, co
         && !list->isWrapping() && item->index.isValid();
     // When the list's window states the list's room at 100%, the rows divide the room the list really has in that
     // proportion: as many rows of 100% fit in it as fit in the room at 100%, a fraction too, at every scale and at
-    // every height of the window (application-requirements.md, 10.5.7). The other parts of the window, each rounded
+    // every height of the window (cpp-application-requirements.md, 10.5.7). The other parts of the window, each rounded
     // on its own, then never take a row's pixel.
     const double roomAtFullSize = list != nullptr ? list->property(listRoomAtFullSizeProperty).toDouble() : 0.0;
     if (isPlaced && roomAtFullSize > 0.0) {
@@ -943,7 +944,7 @@ int ScaledStyle::styleHint(StyleHint hint, const QStyleOption* option, const QWi
 void ScaledStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* option, QPainter* painter,
                                 const QWidget* widget) const
 {
-    // The parts Fusion would shade itself are drawn from the style's colour table (application-requirements.md,
+    // The parts Fusion would shade itself are drawn from the style's colour table (cpp-application-requirements.md,
     // section 9.3 item 3), at their real size.
     // The panel under a tree row's branches, in the state of its row: grey as the rest of a selected row that is not
     // the focused row.
@@ -1199,7 +1200,7 @@ QIcon ScaledStyle::standardIcon(StandardPixmap icon, const QStyleOption* option,
         return toolbarIcon(QStringLiteral("close"), ColourRole::ButtonTop);
     }
     // The message boxes and the file dialogs carry the program's own icons too, never the desktop's
-    // (application-requirements.md, section 9.4).
+    // (cpp-application-requirements.md, section 9.4).
     switch (icon) {
     case SP_MessageBoxInformation:
         return toolbarIcon(QStringLiteral("message-information"), ColourRole::WindowBackground);

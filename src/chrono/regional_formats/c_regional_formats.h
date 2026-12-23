@@ -26,9 +26,10 @@ class QSettings;
 class QTime;
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats.h 2.2.8
+// c_regional_formats.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v2.2.8: The names of days and months in the program's language (setProgramLanguage)
 // v2.1.4: A short date in a format of the user's own (Custom), and the long date
 // v2.0.3: oldKeysTakenOver: the old keys of an imported file that were taken over
@@ -37,7 +38,7 @@ class QTime;
 // v1.0.0: Moved into the Chrono C++ library
 // v0.0.33: Initial release
 
-// How dates, times, numbers, amounts of money, measurements and temperatures are written (application-requirements.md,
+// How dates, times, numbers, amounts of money, measurements and temperatures are written (cpp-application-requirements.md,
 // section 13). Each group of values follows the computer's own settings, or is the user's.
 class CRegionalFormats
 {

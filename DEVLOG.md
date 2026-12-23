@@ -176,3 +176,6 @@ Append-only: one entry per finished task.
     of the picker are kept (D-078). Every document read against the code: ARCHITECTURE.md, REQUIREMENTS.md, ROADMAP.md, DECISIONS.md, README.md (the CMake lines,
     what library 3 called other names), docs/class-hierarchy.md, look-and-scaling.md, preview-panel.md, ui-theme-editor.md, and who decided what in D-030, D-038, D-043, D-066,
     D-067 and D-070.
+87. 2026-12-23, 7.0.85: the window is called Preferences (D-079), in 12 languages; `CDialogWindow::setMessageLine()` puts a message in the 24 pixels above the buttons, and
+    `CDialog::Button(CDialog::Ok, words)` keeps the icon of a button with a program's own words (D-080). The label of the message may not have the vertical policy
+    Fixed: its size hint, for a width of its own choosing, is then the most it gets, and the last lines are cut off. docs/settings-window.md is docs/preferences-window.md.

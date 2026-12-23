@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// CScaleSlider, the slider of a scale with its value at its right, as in the Settings window of every Chrono program.
+// CScaleSlider, the slider of a scale with its value at its right, as in the Preferences window of every Chrono program.
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // This program is free software: you can redistribute it and/or modify it
@@ -25,9 +25,10 @@
 class QLabel;
 
 // --- Version ------------------------------------------------------------
-// c_scale_slider.h 2.2.11
+// c_scale_slider.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v2.2.11: The larger tick mark is drawn by the style's tick loop; paintEvent is gone
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.122: Initial release, from the slider of User-interface scaling, also for Text area scaling

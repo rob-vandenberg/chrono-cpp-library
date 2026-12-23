@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// CKeyQuestion, which asks for a new key in the Settings window of every Chrono program.
+// CKeyQuestion, which asks for a new key in the Preferences window of every Chrono program.
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // This program is free software: you can redistribute it and/or modify it
@@ -27,9 +27,10 @@
 #include <QPushButton>
 
 // --- Version ------------------------------------------------------------
-// c_key_question.cpp 5.1.75
+// c_key_question.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v5.1.75: Both questions are a CDialogBox (D-070)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.120: A key of the number pad has one name, as Ctrl+Num+ and Ctrl+Num1

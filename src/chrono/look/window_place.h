@@ -25,9 +25,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// window_place.h 5.1.75
+// window_place.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v5.1.75: openOnMainApplicationWindow(), for a CDialogWindow (D-070)
 // v4.0.68: leaveOut(): a width that comes and goes with a page is not kept (D-061)
 // v3.1.15: Sized when made, before its parts get their first size, so an open preview panel opens inside the kept size
@@ -43,7 +44,7 @@ class QWidget;
 
 namespace chrono {
 
-// A window keeps its size and position (application-requirements.md, section 2.3): it opens where it was left; the
+// A window keeps its size and position (cpp-application-requirements.md, section 2.3): it opens where it was left; the
 // first time at `first` and centred on the main window. `first` and `smallest` are at 100%, the title bar included,
 // and scale; an empty one is the window's own.
 class WindowPlace : public QObject

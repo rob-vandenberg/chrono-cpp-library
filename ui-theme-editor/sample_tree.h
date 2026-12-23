@@ -24,9 +24,10 @@
 #include <QTreeWidget>
 
 // --- Version ------------------------------------------------------------
-// sample_tree.h 3.1.45
+// sample_tree.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v3.1.45: The header toggle is on or off, in the alternate header colours while it is on (D-034)
 // v3.1.40: The tree of the sample main window is a fixed showcase (D-029)
 // v3.1.35: A group row's indent in the group row background
@@ -77,7 +78,7 @@ public:
     void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
 };
 
-// The tree of a sample window, filled with sample rows; with tick boxes for the Settings window.
+// The tree of a sample window, filled with sample rows; with tick boxes for the Preferences window.
 // Without tick boxes it is the fixed showcase of the sample main window (D-029): five selected rows, one of them always
 // the blue focused row, and nothing a click or a key changes; a click only shows colours.
 class SampleTree : public QTreeWidget

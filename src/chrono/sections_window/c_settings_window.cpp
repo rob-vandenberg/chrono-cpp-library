@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// CSettingsWindow, what the windows Settings and Keyboard Shortcuts of every Chrono program share.
+// CSettingsWindow, what the windows Preferences and Keyboard Shortcuts of every Chrono program share.
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // This program is free software: you can redistribute it and/or modify it
@@ -39,9 +39,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_settings_window.cpp 6.0.82
+// c_settings_window.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v6.0.82: What only the window Settings has is in CPreferencesWindow (D-075)
 // v5.1.80: Export asks with our own box whether a file may be replaced
 // v5.1.79: The windows for files go by our own modal (D-073)

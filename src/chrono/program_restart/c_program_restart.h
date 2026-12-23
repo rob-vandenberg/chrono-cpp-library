@@ -23,14 +23,15 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// c_program_restart.h 1.1.0
+// c_program_restart.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v1.1.0: The restart of an update starts the installed program file
 // v1.0.0: Moved into the Chrono C++ library
 // v0.0.29: Initial release
 
-// Starts the program again after it has ended (application-requirements.md, sections 11.5 and 12.2). A program asks
+// Starts the program again after it has ended (cpp-application-requirements.md, sections 11.5 and 12.2). A program asks
 // for it and closes its windows; its main() calls run() last, when the event loop has ended and its windows and its
 // settings are gone, so nothing writes a setting back.
 class CProgramRestart

@@ -41,9 +41,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_preview_panel.cpp 4.0.68
+// c_preview_panel.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v4.0.68: The room of a panel that follows its page is not in the size its window keeps (D-061)
 // v4.0.67: keepWindowWidth(): a panel that leaves its window as wide as it is (D-059)
 // v3.1.35: The panel in the preview background
@@ -543,7 +544,7 @@ bool CPreviewPanel::eventFilter(QObject* watched, QEvent* event)
             keepExtra();
         }, Qt::QueuedConnection);
     }
-    // A page of a Settings window: arriving on it with the panel open widens the window, leaving it narrows it again.
+    // A page of a Preferences window: arriving on it with the panel open widens the window, leaving it narrows it again.
     if (m_followsSection && watched == m_section && !event->spontaneous()) {
         if (event->type() == QEvent::Hide && !m_panel->isHidden()) {
             refreshExtra();

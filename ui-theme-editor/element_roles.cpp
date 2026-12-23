@@ -57,9 +57,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 5.1.75
+// element_roles.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v5.1.75: The sample message boxes are a CDialogBox (D-070)
 // v5.0.73: The divider in the sidebar of the sample Settings window (D-069)
 // v4.0.67: An element can show a base colour beside its roles (D-059)
@@ -499,7 +500,7 @@ ClickedElement kindElement(const QWidget* widget, const QPoint& globalPlace)
         name = QStringLiteral("Group title");
     } else if (widget->inherits("CSettingsSection")) {
         roles = {ColourRole::WindowBackground, ColourRole::GroupBorder, ColourRole::Text};
-        name = QStringLiteral("Settings page");
+        name = QStringLiteral("Preferences page");
     } else if (widget->isWindow()) {
         roles = {ColourRole::WindowBackground, ColourRole::Text};
         name = QStringLiteral("Window");

@@ -30,9 +30,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_dialog.cpp 7.0.83
+// c_dialog.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: A predefined button with the program's own words keeps its icon (D-080)
 // v7.0.83: Files with clear names and places (D-076)
 // v6.0.82: No minimize button under KWin on X11 either (D-075)
 // v5.1.79: Our own modal (setBlocking); the row of buttons, for CDialogBox and CDialogWindow alike (D-073)
@@ -144,7 +145,7 @@ void CDialog::changeEvent(QEvent* event)
     if (event->type() == QEvent::StyleChange || event->type() == QEvent::LanguageChange) {
         for (const Shown& each : std::as_const(m_shown)) {
             if (each.button.standard() != NoButton)
-                dress(each.widget, each.button.standard());
+                dress(each.widget, each.button);
         }
     }
     QDialog::changeEvent(event);
@@ -154,18 +155,20 @@ void CDialog::addButton(const Button& button)
 {
     auto* widget = new QPushButton(button.words(), m_row);
     if (button.standard() != NoButton)
-        dress(widget, button.standard());
+        dress(widget, button);
     connect(widget, &QPushButton::clicked, this, [this, button] { press(button); });
     m_inRow->addWidget(widget);
     m_shown.append({button, widget});
 }
 
-void CDialog::dress(QPushButton* widget, StandardButton standard)
+void CDialog::dress(QPushButton* widget, const Button& button)
 {
-    const QDialogButtonBox wordsOf{QDialogButtonBox::StandardButton(standard)};
-    if (!wordsOf.buttons().isEmpty())
-        widget->setText(wordsOf.buttons().constFirst()->text());
-    const QStyle::StandardPixmap picture = pictureOf(standard);
+    if (button.words().isEmpty()) {
+        const QDialogButtonBox wordsOf{QDialogButtonBox::StandardButton(button.standard())};
+        if (!wordsOf.buttons().isEmpty())
+            widget->setText(wordsOf.buttons().constFirst()->text());
+    }
+    const QStyle::StandardPixmap picture = pictureOf(button.standard());
     const bool hasIcon = picture != QStyle::SP_CustomBase
                          && widget->style()->styleHint(QStyle::SH_DialogButtonBox_ButtonsHaveIcons, nullptr, widget) != 0;
     widget->setIcon(hasIcon ? widget->style()->standardIcon(picture, nullptr, widget) : QIcon());

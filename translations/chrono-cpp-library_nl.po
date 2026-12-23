@@ -538,13 +538,13 @@ msgstr "Opslaan"
 #: ../src/chrono/sections_window/c_preferences_window.cpp:445
 #, qt-format
 msgctxt "CPreferencesWindow|"
-msgid "%1 - Settings"
-msgstr "%1 - Instellingen"
+msgid "%1 - Preferences"
+msgstr "%1 - Voorkeuren"
 
 #: ../src/chrono/sections_window/c_preferences_window.cpp:450
 msgctxt "CPreferencesWindow|"
-msgid "Save the changes you made in Settings?"
-msgstr "De wijzigingen die u in Instellingen hebt gemaakt opslaan?"
+msgid "Save the changes you made in Preferences?"
+msgstr "De wijzigingen die u in Voorkeuren hebt gemaakt opslaan?"
 
 #: ../src/chrono/sections_window/c_preferences_window.cpp:455
 msgctxt "CPreferencesWindow|"
@@ -595,8 +595,8 @@ msgstr "Exporteren..."
 
 #: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:79
 msgctxt "CShortcutsWindow|"
-msgid "Keyboard Shortcuts"
-msgstr "Sneltoetsen"
+msgid "%1 - Keyboard Shortcuts"
+msgstr "%1 - Sneltoetsen"
 
 #: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:84
 msgctxt "CShortcutsWindow|"

@@ -21,12 +21,13 @@
 class CSettingsSection;
 
 // --- Version ------------------------------------------------------------
-// sample_program_pages.h 5.0.73
+// sample_program_pages.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v5.0.73: Initial release (D-069)
 
-// The library's own pages of a Settings window, for the sample one: General, Regional Formats and Keyboard Shortcuts. What a person
+// The library's own pages of a Preferences window, for the sample one: General, Regional Formats and Keyboard Shortcuts. What a person
 // sets there lives only as long as the page; nothing is saved, and nothing changes in the editor or on the computer.
 CSettingsSection* sampleGeneral();
 CSettingsSection* sampleRegionalFormats();

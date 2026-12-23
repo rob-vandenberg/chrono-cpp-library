@@ -23,12 +23,13 @@
 class QSettings;
 
 // --- Version ------------------------------------------------------------
-// sample_settings_window.h 3.1.13
+// sample_settings_window.h 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v3.1.13: Initial release: the sample Settings window of the UI Theme Editor
 
-// A Settings window with every element a Chrono program's Settings window has, in the colours being edited.
+// A Preferences window with every element a Chrono program's Preferences window has, in the colours being edited.
 class SampleSettingsWindow : public CSectionsWindow
 {
 public:

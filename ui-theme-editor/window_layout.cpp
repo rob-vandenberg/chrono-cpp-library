@@ -29,9 +29,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// window_layout.cpp 3.1.35
+// window_layout.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v3.1.35: The sample main window beside the editor as wide as it opens
 // v3.1.14: Initial release: the first layout of the three windows
 
@@ -40,9 +41,9 @@ using chrono::scaledSize;
 namespace {
 
 // At 100%, as in the owner's picture of the first layout.
-constexpr int settingsFirstWidth = 900;   // the sample Settings window's first width, its frame included
+constexpr int settingsFirstWidth = 900;   // the sample Preferences window's first width, its frame included
 constexpr int mainBesideEditor = 39;      // between the colour editor's right edge and the sample main window
-constexpr int mainBelowSettings = 142;    // between the top of the sample Settings window and the sample main window
+constexpr int mainBelowSettings = 142;    // between the top of the sample Preferences window and the sample main window
 
 } // namespace
 

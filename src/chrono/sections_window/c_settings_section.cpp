@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// CSettingsSection, a page of the Settings window of every Chrono program.
+// CSettingsSection, a page of the Preferences window of every Chrono program.
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // This program is free software: you can redistribute it and/or modify it
@@ -32,9 +32,10 @@
 #include <initializer_list>
 
 // --- Version ------------------------------------------------------------
-// c_settings_section.cpp 3.1.49
+// c_settings_section.cpp 7.0.85
 
 // --- Version history ----------------------------------------------------
+// v7.0.85: The window is called Preferences (D-079)
 // v3.1.49: The heading of a group in Group title (D-041)
 // v3.1.35: A group's frame filled with the group background
 // v3.0.12: The frame colour is asked for a widget, in the colours of its window
