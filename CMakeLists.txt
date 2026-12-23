@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 7.0.88 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 7.0.89 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 7.0.88
+# CMakeLists.txt 7.0.89
 
 # --- Version history ----------------------------------------------------
+# v7.0.89: Only the version
 # v7.0.88: Only the version
 # v7.0.87: Only the version
 # v7.0.86: Cancel has its icon while an update is installed

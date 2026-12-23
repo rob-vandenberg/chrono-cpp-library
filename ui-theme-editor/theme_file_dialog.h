@@ -22,9 +22,10 @@
 #include <QFileDialog>
 
 // --- Version ------------------------------------------------------------
-// theme_file_dialog.h 4.0.55
+// theme_file_dialog.h 7.0.89
 
 // --- Version history ----------------------------------------------------
+// v7.0.89: The theme of an application (D-082)
 // v4.0.55: The line stands above the file name (D-046)
 // v4.0.54: The Open window, formerly Load (D-047)
 // v4.0.53: Initial release: the Load and Save windows with the choice HSV or RGB (D-046)
@@ -52,4 +53,16 @@ private:
 
     QRadioButton* m_hsv;
     QLabel* m_savedAs;
+};
+
+// The editor's window to choose the root folder of an application (D-082).
+class ApplicationFolderDialog : public QFileDialog
+{
+    Q_OBJECT
+
+public:
+    explicit ApplicationFolderDialog(QWidget* parent);
+
+    // The folder chosen once the window is accepted.
+    QString folder() const;
 };

@@ -55,9 +55,7 @@
 4.AU. Done: names and places of files that say what they are (7.0.83).
 4.AV. Done: no colour of the interface in the code, colours of applications in UI theme files, and a colour picker that remembers its custom
      colours (7.0.84).
-4.AW. Later, in the menu File of the UI Theme Editor: "Load library theme", the new name of "Load built-in theme", and "Load application theme". The
-     second one opens a window to choose a folder, is pointed to the root folder of an application, finds its UI theme there by what is in the files,
-     wherever the application keeps it, and loads it.
+4.AW. Done: "Load library theme", the new name of "Load built-in theme", and "Load application theme..." in the menu File of the UI Theme Editor (7.0.89).
 4.AX. Done: the window is called Preferences, messages in the space above the buttons of a window with fields, and icons with words of a program's own
      (7.0.85).
 5. Waiting for the owner: column resizing in the sample lists, which the owner reports not working.

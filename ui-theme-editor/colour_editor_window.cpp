@@ -18,6 +18,7 @@
 
 #include "colour_editor_window.h"
 
+#include "application_theme.h"
 #include "colour_names.h"
 #include "colour_patch.h"
 #include "colour_picker.h"
@@ -65,9 +66,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 7.0.85
+// colour_editor_window.cpp 7.0.89
 
 // --- Version history ----------------------------------------------------
+// v7.0.89: The theme of an application (D-082)
 // v7.0.85: The window is called Preferences (D-079)
 // v7.0.83: Files with clear names and places (D-076)
 // v5.1.79: The color picker and the windows for files go by our own modal (D-073)
@@ -122,6 +124,7 @@ using chrono::scaledSize;
 namespace {
 
 const QString folderKey = QStringLiteral("ui-theme-files/last-used-folder");
+const QString applicationsFolderKey = QStringLiteral("ui-theme-files/last-applications-folder");
 
 constexpr int baseGroup = 0;
 constexpr int undoSteps = 10;
@@ -193,7 +196,10 @@ protected:
         const ColourTable& colours = coloursOf(this);
         QPainter painter(this);
         // The editor's own colours: Text for a row with its own colours, Text muted for one that follows (D-057).
-        painter.setPen(m_follows ? colours.base(BaseColour::TextMuted) : colours.colour(ColourRole::Text));
+        // Text disabled for one that can't be changed now (D-082).
+        painter.setPen(!isEnabled() ? colours.colour(ColourRole::TextDisabled)
+                       : m_follows  ? colours.base(BaseColour::TextMuted)
+                                    : colours.colour(ColourRole::Text));
         painter.drawText(contentsRect(), flags, text());
         const QColor frame = property("frame").value<QColor>();
         if (!frame.isValid())
@@ -393,6 +399,7 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     auto* top = new QHBoxLayout;
     // Above the list of groups, the choice of UI theme; the buttons start where the section starts.
     auto* themeChoice = new QWidget(this);
+    m_themeChoice = themeChoice;
     auto* themeRow = new QHBoxLayout(themeChoice);
     themeRow->setContentsMargins(0, 0, 0, 0);
     themeRow->addWidget(new QLabel(QStringLiteral("Theme:"), themeChoice));
@@ -429,14 +436,7 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     m_groups->addItem(QStringLiteral("Base colours"));
     for (const RoleGroup& group : roleGroups())
         m_groups->addItem(group.name);
-    // As wide as its longest name when bold, as a clicked item makes it.
-    QFont boldName = m_groups->font();
-    boldName.setBold(true);
-    int longest = 0;
-    for (int i = 0; i < m_groups->count(); ++i)
-        longest = std::max(longest, QFontMetrics(boldName).horizontalAdvance(m_groups->item(i)->text()));
-    m_groups->setFixedWidth(std::max(scaledSize(190), longest + 2 * m_groups->frameWidth() + scaledSize(12)));
-    themeChoice->setFixedWidth(m_groups->width());
+    fitGroups();
     middle->addWidget(m_groups);
     auto* scroll = new QScrollArea(this);
     m_scroll = scroll;
@@ -477,6 +477,18 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     updateMenus();
 }
 
+void ColourEditorWindow::fitGroups()
+{
+    // Bold, as a clicked item makes it.
+    QFont boldName = m_groups->font();
+    boldName.setBold(true);
+    int longest = 0;
+    for (int i = 0; i < m_groups->count(); ++i)
+        longest = std::max(longest, QFontMetrics(boldName).horizontalAdvance(m_groups->item(i)->text()));
+    m_groups->setFixedWidth(std::max(scaledSize(190), longest + 2 * m_groups->frameWidth() + scaledSize(12)));
+    m_themeChoice->setFixedWidth(m_groups->width());
+}
+
 void ColourEditorWindow::makeMenus()
 {
     // The words, their order and the lines are the owner's (D-047). The keys work in the editor window only.
@@ -489,9 +501,20 @@ void ColourEditorWindow::makeMenus()
     };
     QMenu* file = m_menuBar->addMenu(QStringLiteral("&File"));
     item(file, QStringLiteral("&Open..."), {Qt::CTRL | Qt::Key_O}, [this] { askOpen(); });
-    item(file, QStringLiteral("&Load built-in theme"), {}, [this] { askLoadBuiltIn(); });
-    item(file, QStringLiteral("&Save"), {Qt::CTRL | Qt::Key_S}, [this] { saveNow(); });
-    item(file, QStringLiteral("Save &as..."), {Qt::CTRL | Qt::SHIFT | Qt::Key_S}, [this] { askSaveAs(); });
+    item(file, QStringLiteral("&Load library theme"), {}, [this] { askLoadBuiltIn(); });
+    item(file, QStringLiteral("Load a&pplication theme..."), {}, [this] { askLoadApplication(); });
+    item(file, QStringLiteral("&Save"), {Qt::CTRL | Qt::Key_S}, [this] {
+        if (!editsApplication()) {
+            saveNow();
+            return;
+        }
+        // Both its files, each when it has changes.
+        for (const bool dark : {true, false}) {
+            if (unsaved(dark) && !writeApplication(dark))
+                return;
+        }
+    });
+    m_saveAs = item(file, QStringLiteral("Save &as..."), {Qt::CTRL | Qt::SHIFT | Qt::Key_S}, [this] { askSaveAs(); });
     file->addSeparator();
     item(file, QStringLiteral("&Factory reset"), {}, [this] {
         if (m_askFactoryReset)
@@ -548,6 +571,7 @@ void ColourEditorWindow::keepPlacesIn(QSettings* settings)
 {
     m_settings = settings;
     m_lastFolder = settings->value(folderKey).toString();
+    m_applicationsFolder = settings->value(applicationsFolderKey).toString();
 }
 
 void ColourEditorWindow::rememberThemesIn(QSettings* settings)
@@ -638,9 +662,17 @@ void ColourEditorWindow::updateMenus()
     m_undo->setEnabled(history()->canUndo());
     m_redo->setEnabled(history()->canRedo());
     m_reset->setEnabled(unsaved(m_isDark));
-    const bool hasTickBoxes = m_combined || m_groups->currentRow() != baseGroup;
-    m_tickAll->setEnabled(hasTickBoxes);
-    m_untickAll->setEnabled(hasTickBoxes);
+    m_tickAll->setEnabled(canTick());
+    m_untickAll->setEnabled(canTick());
+    // The theme of an application is saved to its own two files.
+    m_saveAs->setEnabled(!editsApplication());
+}
+
+bool ColourEditorWindow::canTick() const
+{
+    if (editsApplication())
+        return m_groups->currentRow() > roleGroups().size();
+    return m_combined || m_groups->currentRow() != baseGroup;
 }
 
 void ColourEditorWindow::record()
@@ -670,7 +702,7 @@ void ColourEditorWindow::setTable(bool dark, const EditedTheme& table)
 
 void ColourEditorWindow::tickAll(bool ticked)
 {
-    if (!m_combined && m_groups->currentRow() == baseGroup)
+    if (!canTick())
         return;
     m_batching = true;
     for (QCheckBox* own : m_page->findChildren<QCheckBox*>(QStringLiteral("ownColours")))
@@ -959,6 +991,8 @@ void ColourEditorWindow::showGroup(int group)
 {
     updateMenus();
     clearRows();
+    // The library's colours are shown and can't be changed while an application's theme is open.
+    m_page->setEnabled(!editsApplication() || group > roleGroups().size());
     if (group < 0) {
         if (m_combined) {
             showClickedItem();
@@ -991,6 +1025,8 @@ void ColourEditorWindow::showGroup(int group)
             m_rows->activate();
             m_scroll->ensureWidgetVisible(m_baseLabels.value(*m_foundBase));
         }
+    } else if (group > roleGroups().size()) {
+        showApplication(m_applications.at(group - 1 - static_cast<int>(roleGroups().size())));
     } else {
         const RoleGroup& section = roleGroups().at(group - 1);
         const QList<ColourRole> roles = section.roles();
@@ -1236,6 +1272,95 @@ void ColourEditorWindow::addRoleRow(QGridLayout* grid, int row, const RoleRow& r
     }
 }
 
+void ColourEditorWindow::showApplication(const QString& application)
+{
+    auto* box = new QGroupBox(applicationInWords(application), m_page);
+    auto* grid = new QGridLayout(box);
+    int row = 0;
+    for (const QString& colour : coloursOfApplication(edited(), application)) {
+        addApplicationRow(grid, row, application, colour);
+        row += 2;
+    }
+    prepareColumns(grid);
+    m_rows->addWidget(box, 0, 0);
+    alignColumns({grid});
+    box->show();
+}
+
+void ColourEditorWindow::addApplicationRow(QGridLayout* grid, int row, const QString& application, const QString& colour)
+{
+    // As a row of the library's colours: the tick box and the name, and below them the dropdown or the colour patch.
+    QWidget* box = grid->parentWidget();
+    const QString words = applicationColourInWords(colour);
+    auto* line = new QWidget(box);
+    line->setObjectName(QLatin1String(rowLineName));
+    auto* inLine = new QHBoxLayout(line);
+    inLine->setContentsMargins(0, scaledSize(aboveRow), 0, 0);
+    inLine->setSpacing(scaledSize(columnGap));
+    grid->addWidget(line, row, 0, 1, spareColumn + 1);
+    auto* own = new QCheckBox(line);
+    own->setObjectName(QStringLiteral("ownColours"));
+    own->setChecked(!edited().applicationColours().value(application + QLatin1Char('/') + colour).followed);
+    inLine->addWidget(own, 0, Qt::AlignTop);
+    grid->setColumnMinimumWidth(0, own->sizeHint().width() + scaledSize(columnGap));
+    auto* name = new RowName(m_showCodeNames ? QStringLiteral("%1 (%2)").arg(words, colour) : words, line);
+    name->setWordWrap(true);
+    name->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    if (!m_showCodeNames)
+        giveCodeNameTip(name, colour);
+    inLine->addWidget(name, 1);
+    own->setFixedHeight(name->fontMetrics().height());
+    auto* place = new QWidget(box);
+    place->setObjectName(QStringLiteral("colourPlace"));
+    place->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    auto* inPlace = new QGridLayout(place);
+    inPlace->setContentsMargins(0, 0, 0, 0);
+    auto* picker = new FollowPicker(edited(), edited().applicationFollowed(application, colour), place);
+    auto* swatch = new Swatch(place);
+    swatch->fillPlace();
+    swatch->setToolTip(QStringLiteral("Choose the colour"));
+    for (QWidget* choice : {static_cast<QWidget*>(picker), static_cast<QWidget*>(swatch)}) {
+        // The hidden one keeps its room, so nothing moves with a tick.
+        QSizePolicy policy = choice->sizePolicy();
+        policy.setRetainSizeWhenHidden(true);
+        choice->setSizePolicy(policy);
+        inPlace->addWidget(choice, 0, 0);
+    }
+    grid->addWidget(place, row + 1, foregroundColumn);
+    const auto refresh = [this, application, colour, own, name, picker, swatch] {
+        swatch->setColour(edited().applicationHsv(application, colour).colour());
+        picker->setVisible(!own->isChecked());
+        swatch->setVisible(own->isChecked());
+        name->setFollows(!own->isChecked());
+    };
+    refresh();
+    connect(own, &QCheckBox::toggled, this, [this, application, colour, picker, refresh](bool ticked) {
+        // Ticked, the row starts on what it shows.
+        if (ticked)
+            edited().setApplicationColour(application, colour, edited().applicationHsv(application, colour));
+        else
+            edited().setApplicationFollowed(application, colour, picker->chosen());
+        refresh();
+        changedByHand();
+    });
+    connect(picker, &QComboBox::activated, this, [this, application, colour, picker, refresh] {
+        edited().setApplicationFollowed(application, colour, picker->chosen());
+        refresh();
+        changedByHand();
+    });
+    connect(swatch, &QPushButton::clicked, this, [this, application, colour, words, refresh] {
+        const auto show = [this, application, colour, refresh](const HsvColour& chosen) {
+            edited().setApplicationColour(application, colour, chosen);
+            refresh();
+        };
+        const std::optional<HsvColour> chosen = chooseColour(edited().applicationHsv(application, colour), words, show);
+        if (!chosen)
+            return;
+        show(*chosen);
+        changedByHand();
+    });
+}
+
 namespace {
 
 // A UI theme is saved as JSON (D-043): a name without .json gets it, in place of the ending of an older or XML file, so
@@ -1292,7 +1417,7 @@ bool ColourEditorWindow::load(const QString& path, QString* problem, ColourSpace
     return true;
 }
 
-void ColourEditorWindow::startWith(const EditedTheme& theme, const QString& file)
+void ColourEditorWindow::setSide(const EditedTheme& theme, const QString& file)
 {
     const bool dark = theme.isDark();
     (dark ? m_darkSettled : m_lightSettled) = true;
@@ -1301,8 +1426,15 @@ void ColourEditorWindow::startWith(const EditedTheme& theme, const QString& file
     (dark ? m_lastDark : m_lastLight) = theme;
     (dark ? m_defaultDark : m_defaultLight) = theme;
     (dark ? m_darkFile : m_lightFile) = file;
-    updateTitle();
     (dark ? m_darkHistory : m_lightHistory)->clear();
+}
+
+void ColourEditorWindow::startWith(const EditedTheme& theme, const QString& file)
+{
+    const bool dark = theme.isDark();
+    leaveApplication(dark);
+    setSide(theme, file);
+    updateTitle();
     const bool switches = dark != m_isDark;
     (dark ? m_darkChoice : m_lightChoice)->setChecked(true);
     if (!switches) {
@@ -1314,8 +1446,112 @@ void ColourEditorWindow::startWith(const EditedTheme& theme, const QString& file
 void ColourEditorWindow::askLoadBuiltIn()
 {
     // The file that was open stays the one remembered for the next start, until this theme is saved.
-    if (settle(m_isDark))
-        startWith(builtInTheme(m_isDark), QString());
+    const bool dark = m_isDark;
+    if (settleBeforeLoading(dark, editsApplication()))
+        startWith(builtInTheme(dark), QString());
+}
+
+bool ColourEditorWindow::settleBeforeLoading(bool dark, bool both)
+{
+    const bool shown = m_isDark;
+    if (both ? settleUnsavedChanges() : settle(dark))
+        return true;
+    (shown ? m_darkChoice : m_lightChoice)->setChecked(true);
+    return false;
+}
+
+void ColourEditorWindow::askLoadApplication()
+{
+    const QString title = QStringLiteral("Load application theme");
+    const auto tell = [this, &title](const QString& text) {
+        CDialogBox::ask(title, text, CDialogBox::Type::Warning, {CDialogBox::Ok}, this);
+    };
+    QString folder;
+    {
+        ApplicationFolderDialog dialog(this);
+        dialog.setDirectory(!m_applicationsFolder.isEmpty() && QFileInfo(m_applicationsFolder).isDir() ? m_applicationsFolder : QDir::homePath());
+        keepPlace(&dialog, QStringLiteral("application-folder-window"));
+        if (CWindowBlocker::ask(&dialog) != QDialog::Accepted)
+            return;
+        folder = QDir::cleanPath(dialog.folder());
+    }
+    const QString darkFile = applicationThemeFile(folder, true);
+    const QString lightFile = applicationThemeFile(folder, false);
+    if (!QFileInfo(darkFile).isFile() || !QFileInfo(lightFile).isFile()) {
+        tell(QStringLiteral("The theme files were not found in %1. This application may not have been converted yet.")
+                 .arg(QDir::toNativeSeparators(applicationThemeFolder(folder))));
+        return;
+    }
+    // Next time the window starts beside this application.
+    m_applicationsFolder = QFileInfo(folder).absolutePath();
+    if (m_settings != nullptr)
+        m_settings->setValue(applicationsFolderKey, m_applicationsFolder);
+    // A damaged file is told before any question about changes. After the question both are read again: the changes may just have been
+    // saved to these very files.
+    for (const bool isAsked : {false, true}) {
+        QString problem;
+        const std::optional<EditedTheme> dark = loadApplicationTheme(darkFile, true, &problem);
+        const std::optional<EditedTheme> light = dark ? loadApplicationTheme(lightFile, false, &problem) : std::nullopt;
+        if (!light) {
+            tell(problem);
+            return;
+        }
+        if (isAsked)
+            startApplication(folder, *dark, *light);
+        else if (!settleBeforeLoading(m_isDark, true))
+            return;
+    }
+}
+
+void ColourEditorWindow::startApplication(const QString& folder, const EditedTheme& dark, const EditedTheme& light)
+{
+    leaveApplication(m_isDark);
+    setSide(dark, applicationThemeFile(folder, true));
+    setSide(light, applicationThemeFile(folder, false));
+    m_applications = applicationsIn(dark) + applicationsIn(light);
+    m_applications.sort();
+    m_applications.removeDuplicates();
+    // Files that give no colour of its own: the section has the name of the folder, and no rows.
+    if (m_applications.isEmpty())
+        m_applications.append(QFileInfo(folder).fileName());
+    for (const QString& application : std::as_const(m_applications))
+        m_groups->addItem(applicationInWords(application));
+    fitGroups();
+    updateTitle();
+    m_combined = false;
+    m_groups->setCurrentRow(static_cast<int>(roleGroups().size()) + 1);
+    changed();
+}
+
+void ColourEditorWindow::leaveApplication(bool newIsDark)
+{
+    if (!editsApplication())
+        return;
+    m_applications.clear();
+    {
+        const QSignalBlocker quiet(m_groups);
+        if (m_groups->currentRow() > roleGroups().size())
+            m_groups->setCurrentRow(baseGroup);
+        while (m_groups->count() > roleGroups().size() + 1)
+            delete m_groups->takeItem(m_groups->count() - 1);
+    }
+    fitGroups();
+    setSide(builtInTheme(!newIsDark), QString());
+    (newIsDark ? m_lightSettled : m_darkSettled) = false;
+}
+
+bool ColourEditorWindow::writeApplication(bool dark)
+{
+    QString problem;
+    const EditedTheme& theme = dark ? m_dark : m_light;
+    if (!saveApplicationColours(dark ? m_darkFile : m_lightFile, theme, &problem)) {
+        CDialogBox::ask(QStringLiteral("Save the UI theme"), problem, CDialogBox::Type::Warning, {CDialogBox::Ok}, this);
+        return false;
+    }
+    (dark ? m_defaultDark : m_defaultLight) = theme;
+    (dark ? m_darkHistory : m_lightHistory)->setClean();
+    updateMenus();
+    return true;
 }
 
 bool ColourEditorWindow::save(const QString& path, QString* problem, ColourSpace savedIn)
@@ -1359,11 +1595,8 @@ ColourEditorWindow::OpenEnd ColourEditorWindow::askOpen()
     // The theme it takes the place of may have changes not saved; Cancel leaves everything as it was.
     QString problem;
     const std::optional<EditedTheme> found = themeIn(path, table, &problem);
-    const bool shown = m_isDark;
-    if (found && !settle(found->isDark())) {
-        (shown ? m_darkChoice : m_lightChoice)->setChecked(true);
+    if (found && !settleBeforeLoading(found->isDark(), editsApplication()))
         return OpenEnd::Cancelled;
-    }
     // Read again: the changes may just have been saved to this very file.
     if (found && load(path, &problem, table))
         return OpenEnd::Opened;
@@ -1373,6 +1606,8 @@ ColourEditorWindow::OpenEnd ColourEditorWindow::askOpen()
 
 bool ColourEditorWindow::saveNow()
 {
+    if (editsApplication())
+        return writeApplication(m_isDark);
     // An .ini or .xml is never written over, so it has no file to save to yet.
     const QString file = openedFile();
     return !file.isEmpty() && jsonPath(file) == file ? write(file, m_space) : askSaveAs();

@@ -44,9 +44,10 @@ class QUndoStack;
 class QToolButton;
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.h 7.0.85
+// colour_editor_window.h 7.0.89
 
 // --- Version history ----------------------------------------------------
+// v7.0.89: The theme of an application (D-082)
 // v7.0.85: The window is called Preferences (D-079)
 // v5.1.77: File > Load built-in theme; a theme without a file gets no file name of its own (D-072)
 // v5.1.75: Its questions and warnings are a CDialogBox (D-070)
@@ -141,6 +142,15 @@ protected:
 private:
     EditedTheme& edited();
     void showGroup(int group);
+    // The section of an application's own colours (D-082).
+    void showApplication(const QString& application);
+    void addApplicationRow(QGridLayout* grid, int row, const QString& application, const QString& colour);
+    // The list on the left as wide as its longest name when bold.
+    void fitGroups();
+    // While the theme of an application is open, only its own colours can be changed.
+    bool editsApplication() const { return !m_applications.isEmpty(); }
+    // Whether the rows shown have tick boxes that can be used.
+    bool canTick() const;
     void addBaseRow(QGridLayout* grid, int row, chrono::BaseColour base);
     // The names of the patch columns the rows use, on one line above them.
     void addColumnNames(QGridLayout* grid, int row, const QList<RoleRow>& rows);
@@ -172,10 +182,22 @@ private:
     std::optional<EditedTheme> themeIn(const QString& path, ColourSpace table, QString* problem) const;
     enum class OpenEnd { Opened, Cancelled, Failed };
     OpenEnd askOpen();
-    // File > Load built-in theme: the built-in theme of the side shown, which belongs to no file (D-072).
+    // File > Load application theme: the two UI theme files of an application, by its root folder (D-082).
+    void askLoadApplication();
+    void startApplication(const QString& folder, const EditedTheme& dark, const EditedTheme& light);
+    // Another theme takes the place of the application's: its section goes, and the side that the new theme isn't for is as if it was
+    // never shown.
+    void leaveApplication(bool newIsDark);
+    // Writes the application's colours of one side back to its file.
+    bool writeApplication(bool dark);
+    // Asks about the changes that would be lost: of one side, or of both. False on Cancel, with the side shown as it was.
+    bool settleBeforeLoading(bool dark, bool both);
+    // File > Load library theme: the built-in theme of the side shown, which belongs to no file (D-072).
     void askLoadBuiltIn();
     // The side of `theme` starts afresh with it, as it is in `file` (empty: none), and is shown.
     void startWith(const EditedTheme& theme, const QString& file);
+    // The same without showing it.
+    void setSide(const EditedTheme& theme, const QString& file);
     // Loads the remembered file of the side shown, without a question; false when there is none, or with the reason.
     bool loadLast(QString* problem);
     // These are true when the UI theme was saved. Save writes at once to the opened .json, and is Save as without one.
@@ -196,6 +218,9 @@ private:
     QRadioButton* m_darkChoice;
     QRadioButton* m_lightChoice;
     QListWidget* m_groups;
+    QWidget* m_themeChoice = nullptr;
+    // The names in its files of the application whose theme is open; empty when none is.
+    QStringList m_applications;
     QWidget* m_page = nullptr;
     QGridLayout* m_rows = nullptr;
     QScrollArea* m_scroll = nullptr;
@@ -219,6 +244,7 @@ private:
     QAction* m_tickAll = nullptr;
     QAction* m_untickAll = nullptr;
     QAction* m_reset = nullptr;
+    QAction* m_saveAs = nullptr;
     std::function<void()> m_askFactoryReset;
     QSettings* m_settings = nullptr;
     // Without it every side starts with its built-in theme. A side is settled once it was loaded, or its built-in theme chosen.
@@ -228,6 +254,8 @@ private:
     // Why the remembered file of the side shown was not loaded.
     QString m_lastProblem;
     QString m_lastFolder;
+    // Where the window for the folder of an application starts.
+    QString m_applicationsFolder;
     QPointer<QWidget> m_mainWindow;
     QPointer<QWidget> m_settingsWindow;
     QToolButton* m_editorSettingsButton = nullptr;

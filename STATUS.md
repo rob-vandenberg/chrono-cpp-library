@@ -1,6 +1,7 @@
 # Status of Chrono Cpp Library
 
-Version 7.0.88: on the page Regional Formats one "Follow the system" holds for the short and the long date.
+Version 7.0.89: the UI Theme Editor opens the colours of an application with File > Load application theme..., and saves them to its two files.
+Before it, 7.0.88: on the page Regional Formats one "Follow the system" holds for the short and the long date.
 Before it, 7.0.87: remarks say why the last fixed colours in the code are there.
 Before it, 7.0.85: the window with the settings of a program is called Preferences, in every language. OK and Cancel have their icons also with words of a program's own,
 and a message in a window with fields stands in the space above its buttons.

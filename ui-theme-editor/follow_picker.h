@@ -22,9 +22,10 @@
 #include <QComboBox>
 
 // --- Version ------------------------------------------------------------
-// follow_picker.h 4.0.67
+// follow_picker.h 7.0.89
 
 // --- Version history ----------------------------------------------------
+// v7.0.89: The theme of an application (D-082)
 // v4.0.67: The patches can be shown again (D-059)
 // v4.0.57: Only a comment: the word "follows" is gone (D-050)
 // v4.0.52: Initial release: the dropdown with the base colour a colour follows (D-045)
@@ -38,6 +39,8 @@ class FollowPicker : public QComboBox
 public:
     // The colours and the link shown are those of `table` for `role`; for a gradient, `role` is its top.
     FollowPicker(const chrono::ColourTable& table, chrono::ColourRole role, QWidget* parent);
+    // The same for a colour that follows `followed`; a colour of an application is no role (D-082).
+    FollowPicker(const chrono::ColourTable& table, chrono::BaseColour followed, QWidget* parent);
 
     // The base colour chosen; for a gradient, its top.
     chrono::BaseColour chosen() const;

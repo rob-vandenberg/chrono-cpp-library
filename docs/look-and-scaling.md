@@ -20,8 +20,8 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
       A role with a gradient follows a gradient and nothing else does (D-045). `baseOf(role)` is the standard link, for a role a UI theme file gives none.
       `setBase` changes a base colour and every role that follows it; `setColour(role, colour)` changes that role alone, and an
       invalid colour makes it follow its base colour again.
-   4. **An application's own colours** (D-077) come from two UI theme files of its own, `ui-theme-dark.json` and `ui-theme-light.json`, never from the
-      code. In its `main()`, before the first window: `chrono::useApplicationColours(darkPath, lightPath)`. It reads them with
+   4. **An application's own colours** (D-077) come from two UI theme files of its own, always `src/ui-themes/ui-theme-dark.json` and
+      `src/ui-themes/ui-theme-light.json` below its root folder (D-082), never from the code. In its `main()`, before the first window: `chrono::useApplicationColours(darkPath, lightPath)`. It reads them with
       `coloursOf(widget).colour("chrono-text", "toolbar_red")`. In the files each is a colour, or the name of the base colour that it follows:
 
       ```json

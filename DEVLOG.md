@@ -183,3 +183,5 @@ Append-only: one entry per finished task.
 89. 2026-12-23, 7.0.87: only remarks: why three fixed colours stay in the code (nobody sees them, or no theme can give them). D-079 says which windows have the program's name.
 90. 2026-12-24, 7.0.88: one "Follow the system" for the short and the long date (D-081). `CRegionalFormats` itself keeps the two together, so a program without the page
     does it too; settings and files of before are joined while they are read. The keys in the settings are the same.
+91. 2026-12-24, 7.0.89: "Load application theme..." in the UI Theme Editor, and "Load library theme" (D-082). `application_theme.cpp` finds where the values of an
+    application's colours stand in the text of a file and replaces only the changed ones: written again as a whole, Qt would put the names of the file in another order.

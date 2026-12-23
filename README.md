@@ -196,6 +196,12 @@ currency and the long date. Its Language list has the 13 languages of the Chrono
 fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
 library's translation, and the names of days and months) and kept for the next start.
 
+## Moving to library 7.0.89 (the place of an application's UI theme files)
+
+1. An application with colours of its own keeps its two UI theme files in one fixed place below its root folder: `src/ui-themes/ui-theme-dark.json` and
+   `src/ui-themes/ui-theme-light.json`. The UI Theme Editor opens them with File > Load application theme..., and searches nowhere else (D-082).
+   How the application uses them: `chrono::useApplicationColours()` ([how](docs/look-and-scaling.md)).
+
 ## Moving to library 7.0.88 (one tick box for both dates)
 
 1. On the page Regional Formats one "Follow the system" holds for the short and the long date (D-081). `followSystem(Group::LongDate)` is null, and

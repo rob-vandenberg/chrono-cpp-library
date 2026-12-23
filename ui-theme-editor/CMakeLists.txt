@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# ui-theme-editor/CMakeLists.txt 7.0.84
+# ui-theme-editor/CMakeLists.txt 7.0.89
 
 # --- Version history ----------------------------------------------------
+# v7.0.89: The theme of an application (D-082)
 # v7.0.84: No colour of the interface in the code (D-077)
 # v7.0.83: The test moved to tests
 # v5.1.79: The warnings of Microsoft's compiler on Windows
@@ -24,6 +25,7 @@
 
 # The parts are a library of their own, so the test checks the very windows the program shows.
 add_library(chrono_ui_theme_editor_parts STATIC
+    application_theme.cpp
     click_to_find.cpp
     colour_editor_window.cpp
     colour_names.cpp

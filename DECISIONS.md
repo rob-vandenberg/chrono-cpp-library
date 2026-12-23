@@ -83,3 +83,4 @@ One short file per decision: `decisions/D-nnn.md`. Each says on its first line w
 79. [D-079](decisions/D-079.md) The window is called Preferences
 80. [D-080](decisions/D-080.md) A message above the buttons, and icons with a program's own words
 81. [D-081](decisions/D-081.md) One "Follow the system" for the short and the long date
+82. [D-082](decisions/D-082.md) The theme of an application in the UI Theme Editor

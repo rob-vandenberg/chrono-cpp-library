@@ -31,9 +31,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// follow_picker.cpp 4.0.67
+// follow_picker.cpp 7.0.89
 
 // --- Version history ----------------------------------------------------
+// v7.0.89: The theme of an application (D-082)
 // v4.0.67: The patches can be shown again (D-059)
 // v4.0.57: It keeps the width its layout gives it (D-050)
 // v4.0.52: Initial release: the dropdown with the base colour a colour follows (D-045)
@@ -68,6 +69,11 @@ QIcon patchOf(const QWidget* widget, const QColor& top, const QColor& bottom)
 } // namespace
 
 FollowPicker::FollowPicker(const ColourTable& table, ColourRole role, QWidget* parent)
+    : FollowPicker(table, table.followed(role), parent)
+{
+}
+
+FollowPicker::FollowPicker(const ColourTable& table, BaseColour followed, QWidget* parent)
     : QComboBox(parent)
 {
     setObjectName(QStringLiteral("followPicker"));
@@ -78,7 +84,7 @@ FollowPicker::FollowPicker(const ColourTable& table, ColourRole role, QWidget* p
     // Not Qt::WheelFocus: the wheel is the page's.
     setFocusPolicy(Qt::StrongFocus);
     auto* rows = new QStandardItemModel(this);
-    const bool isGradient = pairedBase(chrono::baseOf(role)).has_value();
+    const bool isGradient = pairedBase(followed).has_value();
     for (const BaseGroup& group : baseGroups()) {
         // A group is all gradients or has none.
         if (pairedBase(group.bases.constFirst()).has_value() != isGradient)
@@ -101,7 +107,7 @@ FollowPicker::FollowPicker(const ColourTable& table, ColourRole role, QWidget* p
     setModel(rows);
     // The whole list at once, as far as the screen has room.
     setMaxVisibleItems(std::max(rows->rowCount(), 1));
-    setCurrentIndex(findData(static_cast<int>(table.followed(role))));
+    setCurrentIndex(findData(static_cast<int>(followed)));
 }
 
 BaseColour FollowPicker::chosen() const

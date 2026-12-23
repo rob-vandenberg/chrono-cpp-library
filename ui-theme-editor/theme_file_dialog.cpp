@@ -32,9 +32,10 @@
 #include <QRadioButton>
 
 // --- Version ------------------------------------------------------------
-// theme_file_dialog.cpp 4.0.63
+// theme_file_dialog.cpp 7.0.89
 
 // --- Version history ----------------------------------------------------
+// v7.0.89: The theme of an application (D-082)
 // v4.0.63: The icons of the list follow the colours of the editor (D-055)
 // v4.0.55: The line stands above the file name, and is called Color space in both windows (D-046)
 // v4.0.54: The Open window, formerly Load (D-047)
@@ -183,6 +184,22 @@ ColourSpace ThemeFileDialog::space() const
 }
 
 QString ThemeFileDialog::path() const
+{
+    return selectedFiles().value(0);
+}
+
+ApplicationFolderDialog::ApplicationFolderDialog(QWidget* parent)
+    : QFileDialog(parent)
+{
+    // Like the other windows for files of the editor, not the desktop's own.
+    setOption(QFileDialog::DontUseNativeDialog);
+    setIconProvider(new FileIcons(this));
+    setFileMode(QFileDialog::Directory);
+    setOption(QFileDialog::ShowDirsOnly);
+    setWindowTitle(QStringLiteral("Load application theme"));
+}
+
+QString ApplicationFolderDialog::folder() const
 {
     return selectedFiles().value(0);
 }
