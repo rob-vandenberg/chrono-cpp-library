@@ -22,9 +22,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 7.0.84
+// colour_table.cpp 7.0.87
 
 // --- Version history ----------------------------------------------------
+// v7.0.87: A comment says why this colour stands in the code
 // v7.0.84: No colour of the interface in the code (D-077)
 // v7.0.83: The built-in themes in src/ui-themes
 // v4.0.71: Seven shades, without Prominent (D-064); a palette for text boxes of several lines (D-065)
@@ -406,7 +407,7 @@ ColourTable::ColourTable(bool dark)
     : m_dark(dark)
     , m_followed(roleBases)
 {
-    m_bases.fill(QColor(Qt::black));
+    m_bases.fill(QColor(Qt::black));  // until the theme is read, which gives every one its colour
 }
 
 ColourTable ColourTable::dark()

@@ -180,3 +180,4 @@ Append-only: one entry per finished task.
     `CDialog::Button(CDialog::Ok, words)` keeps the icon of a button with a program's own words (D-080). The label of the message may not have the vertical policy
     Fixed: its size hint, for a width of its own choosing, is then the most it gets, and the last lines are cut off. docs/settings-window.md is docs/preferences-window.md.
 88. 2026-12-23, 7.0.86: Cancel has its icon in the box of an update that is being installed too.
+89. 2026-12-23, 7.0.87: only remarks: why three fixed colours stay in the code (nobody sees them, or no theme can give them). D-079 says which windows have the program's name.

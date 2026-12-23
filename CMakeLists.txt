@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 7.0.86 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 7.0.87 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 7.0.86
+# CMakeLists.txt 7.0.87
 
 # --- Version history ----------------------------------------------------
+# v7.0.87: Only the version
 # v7.0.86: Cancel has its icon while an update is installed
 # v7.0.85: The window Preferences; messages above the buttons (D-079, D-080)
 # v7.0.84: The colours of applications from their own UI theme files (D-077)

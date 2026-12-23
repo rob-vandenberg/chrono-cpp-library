@@ -23,9 +23,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// custom_colours.cpp 7.0.84
+// custom_colours.cpp 7.0.87
 
 // --- Version history ----------------------------------------------------
+// v7.0.87: A comment says why this colour stands in the code
 // v7.0.84: The custom colours are remembered (D-078)
 // v3.1.41: Initial release: the colour picker's custom colours, alpha included (D-030)
 
@@ -44,7 +45,7 @@ std::array<QColor, cells>& colours()
 {
     static std::array<QColor, cells> all = [] {
         std::array<QColor, cells> white;
-        white.fill(QColor(Qt::white));
+        white.fill(QColor(Qt::white));  // a cell without a colour is white, as in every colour picker
         return white;
     }();
     return all;

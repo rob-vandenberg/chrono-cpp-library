@@ -29,9 +29,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_icon_button.cpp 4.0.64
+// c_icon_button.cpp 7.0.87
 
 // --- Version history ----------------------------------------------------
+// v7.0.87: A comment says why this colour stands in the code
 // v4.0.64: A plain symbol comes from the Noto Sans of the library, its centre of gravity in the middle (D-056)
 // v4.0.62: Initial release: the UI Theme Editor's round button with nine colours, showing an icon or a symbol (D-054)
 
@@ -96,7 +97,7 @@ bool isColoured(const QString& symbol, const QFont& font)
 {
     QImage image(3 * measuredAt, 3 * measuredAt, QImage::Format_ARGB32);
     image.fill(Qt::transparent);
-    const QColor pen(Qt::magenta);
+    const QColor pen(Qt::magenta);  // only to measure with, in a picture that nobody sees
     {
         QPainter painter(&image);
         painter.setFont(font);
