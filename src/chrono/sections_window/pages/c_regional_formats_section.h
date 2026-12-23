@@ -33,9 +33,10 @@ class QLineEdit;
 class QSettings;
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats_section.h 7.0.88
+// c_regional_formats_section.h 7.0.90
 
 // --- Version history ----------------------------------------------------
+// v7.0.90: The fields of both dates start at one place; the frame keeps its height
 // v7.0.88: One Follow the system for the short and the long date (D-081)
 // v7.0.85: The window is called Preferences (D-079)
 // v2.2.8: The headings Short date and Long date over their parts
@@ -106,13 +107,17 @@ private:
         QVBoxLayout *frame = nullptr;
         QCheckBox *follow = nullptr;
         QWidget *controls = nullptr;
+        // What is greyed while the group follows the computer, when that isn't all of `controls`.
+        QList<QWidget *> fields = {};
         QLabel *example = nullptr;
     };
 
-    void addDate(QVBoxLayout *inside);
-    void addLongDate(QVBoxLayout *column);
+    // Both dates stand in one grid, so that all their fields start at the same place.
+    void addDate(QVBoxLayout *inside, Parts &parts);
+    void addLongDate(QGridLayout *grid, int row, const Parts &date);
     QWidget *addLegend();
-    static QLabel *addPartHeading(QVBoxLayout *column);
+    static QLabel *addPartHeading(QGridLayout *grid, int row);
+    static QLabel *newExample();
     void showDateParts();
     void addNumbers(QVBoxLayout *inside);
     QButtonGroup *addChoices(QBoxLayout *inside, const QList<int> &ids);

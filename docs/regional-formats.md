@@ -25,7 +25,8 @@ The page shows the long date only when the program asks for it (`Shown.hasLongDa
 "Follow the system", which holds for both dates; `followSystem(Group::LongDate)` is null. Below it stand the heading Short date with its fields and
 example, and after a little more room the heading Long date with its format and example. Ticked, all fields are gray and show the computer's values.
 Without the long date the first part is the same. While there is a date format to type (Custom, or the long date),
-a legend right of the Date group shows the letters with what they give. The examples use the fixed date
+a legend right of the Date group shows the letters with what they give. The frame has room for the legend also when it is hidden, so it always has one height,
+and all fields of both dates start at the same place, in every language and at every scale. The examples use the fixed date
 25 April 2026, never today's date.
 
 The Regional Formats page, `CRegionalFormatsSection`

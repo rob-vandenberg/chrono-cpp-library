@@ -122,9 +122,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 7.0.89
+// test_ui_theme_editor.cpp 7.0.90
 
 // --- Version history ----------------------------------------------------
+// v7.0.90: The line below the sections says only what is true there (D-082)
 // v7.0.89: The theme of an application (D-082)
 // v7.0.85: The window is called Preferences (D-079)
 // v7.0.84: The custom colours are kept (D-078)
@@ -6900,8 +6901,21 @@ void TestUiThemeEditor::anApplicationsThemeIsLoadedChangedAndSaved()
     QCOMPARE(applicationColour(editor, "toolbar_red"), QColor(0xc0, 0x20, 0x20));
     QCOMPARE(editor.windowTitle(), QStringLiteral("ui-theme-light.json - Colours - UI Theme Editor"));
     sideOf(editor, true)->click();
+    // The line below the sections says only what is true there, and its room stays.
+    const auto hint = [&editor] {
+        for (const QLabel* label : editor.findChildren<QLabel*>()) {
+            if (label->isVisible() && label->text().startsWith(QStringLiteral("Click a colour to choose it.")))
+                return label->text();
+        }
+        return QString();
+    };
+    QCOMPARE(hint(), QStringLiteral("Click a colour to choose it."));
+    const QSize room = list->size();
     // The library's colours are there, and can't be changed.
     list->setCurrentRow(1);
+    QCoreApplication::processEvents();
+    QCOMPARE(hint(), QString());
+    QCOMPARE(list->size(), room);
     QVERIFY(!rows().isEmpty() && !rows().constFirst()->isEnabled() && !menuItem(editor, "Tick all")->isEnabled());
     list->setCurrentRow(0);
     for (const QPushButton* patch : editor.findChildren<QPushButton*>())
@@ -7017,6 +7031,10 @@ void TestUiThemeEditor::anotherThemeEndsTheApplicationsTheme()
         QVERIFY(editor.colours().isDark() && editor.colours().applicationColours().isEmpty() && !editor.hasUnsavedChanges());
         QCOMPARE(accentOf(editor), opens ? darkAccent : ColourTable::dark().base(BaseColour::Accent));
         QVERIFY(menuItem(editor, "Save as...")->isEnabled());
+        int hints = 0;
+        for (const QLabel* label : editor.findChildren<QLabel*>())
+            hints += label->isVisible() && label->text() == QStringLiteral("Click a colour to choose it. Every change shows at once in the sample windows.");
+        QCOMPARE(hints, 1);
         editor.findChild<QListWidget*>()->setCurrentRow(1);
         QVERIFY(editor.findChildren<QCheckBox*>(QStringLiteral("ownColours")).constFirst()->isEnabled());
         sideOf(editor, false)->click();

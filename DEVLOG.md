@@ -185,3 +185,5 @@ Append-only: one entry per finished task.
     does it too; settings and files of before are joined while they are read. The keys in the settings are the same.
 91. 2026-12-24, 7.0.89: "Load application theme..." in the UI Theme Editor, and "Load library theme" (D-082). `application_theme.cpp` finds where the values of an
     application's colours stand in the text of a file and replaces only the changed ones: written again as a whole, Qt would put the names of the file in another order.
+92. 2026-12-24, 7.0.90: both dates of Regional Formats stand in one grid, so their fields start at the same place; two grids each had labels of their own width.
+    The legend keeps its room while it is hidden, so the frame keeps its height. The line below the sections of the UI Theme Editor says only what is true there (D-082).

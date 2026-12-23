@@ -186,7 +186,8 @@ src/ui-themes/ui-theme-light.json
 2. The list on the left gets a section with the name of the application, such as "Chrono Text", with a row for each of its colours. A row works as every
    other one: ticked it has a colour of its own, unticked it follows a base colour. A colour that is unticked for the first time follows the base colour that
    looks most like it.
-3. The library's own colours are shown too, those of the library's theme, but gray: they can't be changed here.
+3. The library's own colours are shown too, those of the library's theme, but gray: they can't be changed here. The line below the sections is away then.
+   In the section of the application it doesn't speak of the sample windows, because they don't show its colours.
 4. **Save** writes both files, and of each only the values that changed; all other text in them stays as it is. **Save as...** is gray.
 5. **Load library theme** and **Open...** end it: the section goes. The side that isn't loaded then is as it was at the start of the editor: its last file comes
    back at the first switch to it.

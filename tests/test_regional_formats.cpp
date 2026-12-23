@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "chrono/look/library_look.h"
+#include "chrono/look/program_scale.h"
 #include "chrono/regional_formats/c_regional_formats.h"
 #include "chrono/sections_window/c_settings_file.h"
 #include "chrono/sections_window/pages/c_regional_formats_section.h"
@@ -37,9 +38,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_regional_formats.cpp 7.0.88
+// test_regional_formats.cpp 7.0.90
 
 // --- Version history ----------------------------------------------------
+// v7.0.90: The fields of both dates start at one place; the frame keeps its height
 // v7.0.88: One Follow the system for the short and the long date (D-081)
 // v2.2.8: The names in the program's language on a computer in another language, in Dutch, German and Japanese,
 //         and again at once when the language changes; the date stays together at the top
@@ -83,6 +85,7 @@ private slots:
     void theLongDateInAFormatOfTheUsersOwn();
     void aDateWithItsOwnFormatOfBeforeIsKept();
     void theDatesStandInTheirOrder();
+    void theFieldsOfTheDatesStartAtOnePlaceAndTheFrameKeepsItsHeight();
     void theNamesAreInTheProgramsLanguage();
     void theNamesInDutchGermanAndJapanese();
     void aChangeOfLanguageIsShownAtOnce();
@@ -635,6 +638,56 @@ void TestRegionalFormats::theDatesStandInTheirOrder()
     // More room above the long date than between a heading and its fields.
     const QLabel *before = m_section->example(Group::Date);
     QVERIFY(top(longDate) - top(before) - before->height() > top(m_section->dateOrder()) - top(shortDate) - shortDate->height());
+}
+
+void TestRegionalFormats::theFieldsOfTheDatesStartAtOnePlaceAndTheFrameKeepsItsHeight()
+{
+    const auto back = qScopeGuard([] { chrono::setProgramScale(100); });
+    open({Group::Date, Group::Time}, true, true);
+    m_section->resize(800, 1200);
+    m_section->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_section.get()));
+    const auto place = [this](const QWidget *part) { return part->mapTo(m_section.get(), QPoint()); };
+    const auto choose = [this](int order) {
+        m_section->dateOrder()->setCurrentIndex(order);
+        emit m_section->dateOrder()->activated(order);
+    };
+    const auto settled = [this] {
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+        QCoreApplication::processEvents();
+    };
+    QLabel *format = nullptr;
+    for (QLabel *label : m_section->findChildren<QLabel *>()) {
+        if (label->text() == QLatin1String("Format"))
+            format = label;
+    }
+    QVERIFY(format != nullptr);
+    for (const int scale : {100, 150}) {
+        chrono::setProgramScale(scale);
+        // A long word for Format, as another language may have.
+        for (const QString word : {"Format", "A much longer word"}) {
+            format->setText(word);
+            settled();
+            const int left = place(m_section->dateOrder()).x();
+            const int below = place(m_section->followSystem(Group::Time)).y();
+            QCOMPARE(place(m_section->longDateFormat()).x(), left);
+            m_section->followSystem(Group::Date)->click();  // no longer following
+            settled();
+            QVERIFY(m_section->legend()->isVisible());
+            QCOMPARE(place(m_section->dateSeparator()).x(), left);
+            QCOMPARE(place(m_section->followSystem(Group::Time)).y(), below);
+            choose(3);  // Custom
+            settled();
+            QCOMPARE(place(m_section->dateOrder()).x(), left);
+            QCOMPARE(place(m_section->dateFormat()).x(), left);
+            QCOMPARE(place(m_section->longDateFormat()).x(), left);
+            QCOMPARE(place(m_section->followSystem(Group::Time)).y(), below);
+            m_section->followSystem(Group::Date)->click();
+            settled();
+            QVERIFY(!m_section->legend()->isVisible());
+            QCOMPARE(place(m_section->followSystem(Group::Time)).y(), below);
+        }
+    }
 }
 
 void TestRegionalFormats::theNamesAreInTheProgramsLanguage()

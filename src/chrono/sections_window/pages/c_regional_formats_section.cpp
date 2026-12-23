@@ -34,7 +34,7 @@
 #include <QRadioButton>
 #include <QSettings>
 #include <QSignalBlocker>
-#include <QSpacerItem>
+#include <QSizePolicy>
 #include <QTime>
 #include <QVBoxLayout>
 
@@ -42,9 +42,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats_section.cpp 7.0.88
+// c_regional_formats_section.cpp 7.0.90
 
 // --- Version history ----------------------------------------------------
+// v7.0.90: The fields of both dates start at one place; the frame keeps its height
 // v7.0.88: One Follow the system for the short and the long date (D-081)
 // v7.0.85: The window is called Preferences (D-079)
 // v2.2.8: The legend's names in the program's language; the date stays together at the top, the legend against the
@@ -120,8 +121,6 @@ CRegionalFormatsSection::CRegionalFormatsSection(const Shown &shown, QSettings &
                 emit changed();
             });
         }
-        if (group == Kind::Date)
-            m_shortDateHeading = addPartHeading(parts.frame);
         // Greyed as one while the group follows the computer.
         parts.controls = new QWidget;
         auto *inside = new QVBoxLayout(parts.controls);
@@ -130,7 +129,7 @@ CRegionalFormatsSection::CRegionalFormatsSection(const Shown &shown, QSettings &
         parts.frame->addWidget(parts.controls);
         switch (group) {
         case Kind::Date:
-            addDate(inside);
+            addDate(inside, parts);
             break;
         case Kind::Time:
             m_clock = addChoices(inside, {twelveHours, twentyFourHours});
@@ -161,15 +160,11 @@ CRegionalFormatsSection::CRegionalFormatsSection(const Shown &shown, QSettings &
         case Kind::LongDate:
             break;  // a part of Date (addLongDate)
         }
-        if (group != Kind::FirstDay) {
-            parts.example = new QLabel;
-            parts.example->setTextFormat(Qt::PlainText);
-            CPageSearch::leaveOut(parts.example);
+        if (group != Kind::FirstDay && group != Kind::Date) {
+            parts.example = newExample();
             parts.frame->addWidget(parts.example);
         }
         m_parts.insert(static_cast<int>(group), parts);
-        if (group == Kind::Date && m_shown.hasLongDate)
-            addLongDate(parts.frame);
     }
     showTexts();
     showValues();
@@ -341,20 +336,27 @@ void CRegionalFormatsSection::changeEvent(QEvent *event)
     }
 }
 
-void CRegionalFormatsSection::addDate(QVBoxLayout *inside)
+void CRegionalFormatsSection::addDate(QVBoxLayout *inside, Parts &parts)
 {
     auto *grid = new QGridLayout;
     inside->addLayout(grid);
     CWindowLook::whenScaled(this, [grid] { grid->setSpacing(CWindowLook::scaledSize(betweenControls)); });
     grid->setColumnStretch(2, 1);
-    m_dateLabels = {addLabel(grid, 0), addLabel(grid, 1), addLabel(grid, 2)};
+    m_shortDateHeading = addPartHeading(grid, 0);
+    // With Custom the format takes the place of the separator. The label that is hidden keeps its room, so the fields never move.
+    m_dateLabels = {addLabel(grid, 1), addLabel(grid, 2), addLabel(grid, 2)};
+    for (QLabel *label : {m_dateLabels[1], m_dateLabels[2]}) {
+        QSizePolicy policy = label->sizePolicy();
+        policy.setRetainSizeWhenHidden(true);
+        label->setSizePolicy(policy);
+    }
     m_dateOrder = new QComboBox;
     m_dateOrder->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     m_dateOrder->addItem(QString(), static_cast<int>(CRegionalFormats::DateOrder::DayMonthYear));
     m_dateOrder->addItem(QString(), static_cast<int>(CRegionalFormats::DateOrder::MonthDayYear));
     m_dateOrder->addItem(QString(), static_cast<int>(CRegionalFormats::DateOrder::YearMonthDay));
     m_dateOrder->addItem(QString(), static_cast<int>(CRegionalFormats::DateOrder::Custom));
-    grid->addWidget(m_dateOrder, 0, 1, Qt::AlignLeft);
+    grid->addWidget(m_dateOrder, 1, 1, Qt::AlignLeft);
     connect(m_dateOrder, &QComboBox::activated, this, [this](int index) {
         const auto order = static_cast<CRegionalFormats::DateOrder>(m_dateOrder->itemData(index).toInt());
         change([order](CRegionalFormats::Values &values) {
@@ -365,51 +367,56 @@ void CRegionalFormatsSection::addDate(QVBoxLayout *inside)
         });
         m_dateFormat->setText(m_regionalFormats.values().dateFormat);
     });
-    m_dateSeparator = addField(grid, 1, separatorWidth, &CRegionalFormats::Values::dateSeparator, false);
-    // With Custom the format takes the place of the separator.
+    m_dateSeparator = addField(grid, 2, separatorWidth, &CRegionalFormats::Values::dateSeparator, false);
     m_dateFormat = addField(grid, 2, formatWidth, &CRegionalFormats::Values::dateFormat, false);
+    parts.fields = {m_dateLabels[0], m_dateLabels[1], m_dateLabels[2], m_dateOrder, m_dateSeparator, m_dateFormat};
+    parts.example = newExample();
+    grid->addWidget(parts.example, 3, 0, 1, 3);
+    if (m_shown.hasLongDate)
+        addLongDate(grid, 4, parts);
 }
 
-void CRegionalFormatsSection::addLongDate(QVBoxLayout *column)
+void CRegionalFormatsSection::addLongDate(QGridLayout *grid, int row, const Parts &date)
 {
     Parts parts;
-    parts.frame = column;
+    parts.frame = date.frame;
+    parts.controls = date.controls;
     // A little more room above the second heading than between the lines.
-    auto *gap = new QSpacerItem(0, 0);
-    column->addItem(gap);
-    CWindowLook::whenScaled(this, [column, gap] {
-        gap->changeSize(0, CWindowLook::scaledSize(aboveLongDate));
-        column->invalidate();
-    });
-    m_longDateHeading = addPartHeading(column);
-    parts.controls = new QWidget;
-    auto *grid = new QGridLayout(parts.controls);
-    grid->setContentsMargins(0, 0, 0, 0);
-    CWindowLook::whenScaled(parts.controls, [grid] { grid->setSpacing(CWindowLook::scaledSize(betweenControls)); });
-    grid->setColumnStretch(2, 1);
-    m_longDateLabel = addLabel(grid, 0);
-    m_longDateFormat = addField(grid, 0, formatWidth, &CRegionalFormats::Values::longDateFormat, false);
-    column->addWidget(parts.controls);
-    parts.example = new QLabel;
-    parts.example->setTextFormat(Qt::PlainText);
-    CPageSearch::leaveOut(parts.example);
-    column->addWidget(parts.example);
+    CWindowLook::whenScaled(this, [grid, row] { grid->setRowMinimumHeight(row, CWindowLook::scaledSize(aboveLongDate)); });
+    m_longDateHeading = addPartHeading(grid, row + 1);
+    m_longDateLabel = addLabel(grid, row + 2);
+    m_longDateFormat = addField(grid, row + 2, formatWidth, &CRegionalFormats::Values::longDateFormat, false);
+    parts.fields = {m_longDateLabel, m_longDateFormat};
+    parts.example = newExample();
+    grid->addWidget(parts.example, row + 3, 0, 1, 3);
     m_parts.insert(static_cast<int>(Kind::LongDate), parts);
 }
 
-QLabel *CRegionalFormatsSection::addPartHeading(QVBoxLayout *column)
+QLabel *CRegionalFormatsSection::newExample()
+{
+    auto *example = new QLabel;
+    example->setTextFormat(Qt::PlainText);
+    CPageSearch::leaveOut(example);
+    return example;
+}
+
+QLabel *CRegionalFormatsSection::addPartHeading(QGridLayout *grid, int row)
 {
     auto *heading = new QLabel;
     QFont bold = heading->font();
     bold.setBold(true);
     heading->setFont(bold);
-    column->addWidget(heading);
+    grid->addWidget(heading, row, 0, 1, 3);
     return heading;
 }
 
 QWidget *CRegionalFormatsSection::addLegend()
 {
     m_legend = new QWidget;
+    // Hidden it keeps its room, so the frame has one height and nothing below it jumps.
+    QSizePolicy policy = m_legend->sizePolicy();
+    policy.setRetainSizeWhenHidden(true);
+    m_legend->setSizePolicy(policy);
     auto *grid = new QGridLayout(m_legend);
     grid->setContentsMargins(0, 0, 0, 0);
     CWindowLook::whenScaled(m_legend, [grid] { grid->setHorizontalSpacing(CWindowLook::scaledSize(betweenChoices)); });
@@ -535,7 +542,10 @@ void CRegionalFormatsSection::showValues()
         const bool follows = m_regionalFormats.followsSystem(static_cast<Kind>(part.key()));
         if (part->follow != nullptr)
             part->follow->setChecked(follows);
-        part->controls->setEnabled(!follows);
+        if (part->fields.isEmpty())
+            part->controls->setEnabled(!follows);
+        for (QWidget *field : part->fields)
+            field->setEnabled(!follows);
     }
     const auto check = [](const QButtonGroup *group, int id) {
         if (group != nullptr)

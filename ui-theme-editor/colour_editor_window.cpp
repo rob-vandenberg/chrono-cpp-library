@@ -66,9 +66,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 7.0.89
+// colour_editor_window.cpp 7.0.90
 
 // --- Version history ----------------------------------------------------
+// v7.0.90: The line below the sections says only what is true there (D-082)
 // v7.0.89: The theme of an application (D-082)
 // v7.0.85: The window is called Preferences (D-079)
 // v7.0.83: Files with clear names and places (D-076)
@@ -447,10 +448,18 @@ ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     scroll->setWidget(m_page);
     middle->addWidget(scroll, 1);
     column->addLayout(middle, 1);
-    auto* hint = new QLabel(QStringLiteral("Click a colour to choose it. Every change shows at once in the sample windows."),
-                            this);
-    hint->setWordWrap(true);
-    column->addWidget(hint);
+    auto* hints = new QGridLayout;
+    m_hint = new QLabel(QStringLiteral("Click a colour to choose it. Every change shows at once in the sample windows."), this);
+    // The sample windows don't show the colours of an application (D-082).
+    m_applicationHint = new QLabel(QStringLiteral("Click a colour to choose it."), this);
+    for (QLabel* hint : {m_hint, m_applicationHint}) {
+        hint->setWordWrap(true);
+        QSizePolicy policy = hint->sizePolicy();
+        policy.setRetainSizeWhenHidden(true);
+        hint->setSizePolicy(policy);
+        hints->addWidget(hint, 0, 0);
+    }
+    column->addLayout(hints);
     // A click in the list leaves the view of a clicked item.
     connect(m_groups, &QListWidget::currentRowChanged, this, [this](int row) {
         if (row >= 0)
@@ -992,7 +1001,10 @@ void ColourEditorWindow::showGroup(int group)
     updateMenus();
     clearRows();
     // The library's colours are shown and can't be changed while an application's theme is open.
-    m_page->setEnabled(!editsApplication() || group > roleGroups().size());
+    const bool isApplication = group > roleGroups().size();
+    m_page->setEnabled(!editsApplication() || isApplication);
+    m_hint->setVisible(!editsApplication());
+    m_applicationHint->setVisible(isApplication);
     if (group < 0) {
         if (m_combined) {
             showClickedItem();

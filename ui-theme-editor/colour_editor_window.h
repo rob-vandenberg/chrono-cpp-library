@@ -44,9 +44,10 @@ class QUndoStack;
 class QToolButton;
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.h 7.0.89
+// colour_editor_window.h 7.0.90
 
 // --- Version history ----------------------------------------------------
+// v7.0.90: The line below the sections says only what is true there (D-082)
 // v7.0.89: The theme of an application (D-082)
 // v7.0.85: The window is called Preferences (D-079)
 // v5.1.77: File > Load built-in theme; a theme without a file gets no file name of its own (D-072)
@@ -219,6 +220,9 @@ private:
     QRadioButton* m_lightChoice;
     QListWidget* m_groups;
     QWidget* m_themeChoice = nullptr;
+    // The line below the sections, and the shorter one of an application's section. Without either the room stays, so nothing moves.
+    QLabel* m_hint = nullptr;
+    QLabel* m_applicationHint = nullptr;
     // The names in its files of the application whose theme is open; empty when none is.
     QStringList m_applications;
     QWidget* m_page = nullptr;

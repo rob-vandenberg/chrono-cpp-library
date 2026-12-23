@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 7.0.89 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 7.0.90 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 7.0.89
+# CMakeLists.txt 7.0.90
 
 # --- Version history ----------------------------------------------------
+# v7.0.90: Only the version
 # v7.0.89: Only the version
 # v7.0.88: Only the version
 # v7.0.87: Only the version
