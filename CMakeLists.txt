@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 5.0.72 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 5.0.73 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 5.0.72
+# CMakeLists.txt 5.0.73
 
 # --- Version history ----------------------------------------------------
+# v5.0.73: The UI Theme Editor: a section for each kind of part; a divider in the list of a sections window; three more sample settings pages
 # v5.0.72: New built-in UI themes; older UI theme files keep their look; text boxes of several lines have the border of fields
 # v4.0.71: Seven shades, without Prominent; text boxes of several lines have the background of fields
 # v4.0.70: A number box and an editable dropdown are wholly in the field background, their text part included
@@ -125,6 +126,7 @@ add_library(chrono_cpp STATIC
     src/chrono/sections_window/c_key_pairs.cpp
     src/chrono/sections_window/c_page_search.cpp
     src/chrono/sections_window/c_row_ends.cpp
+    src/chrono/sections_window/c_section_divider.cpp
     src/chrono/sections_window/c_scale_slider.cpp
     src/chrono/sections_window/c_search_field.cpp
     src/chrono/preview_panel/c_preview_panel.cpp

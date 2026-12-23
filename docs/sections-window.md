@@ -11,6 +11,17 @@ int general = window.addSection(tr("General"), page);
 window.addSection(tr("Colours"), otherPage, general);  // a sub-section
 ```
 
+`addDivider()` puts a thin line in the list below the sections added so far, in the colour of `WindowSeparator` (D-069):
+
+```cpp
+window.addSection(tr("Services"), servicesPage);
+window.addDivider();
+window.addSection(tr("Keyboard"), keyboardPage);
+```
+
+A divider is no section: section numbers don't count it, and the mouse and the keys pass over it. It shows only while the
+list has a section above it and one below it, so a search can hide it.
+
 Every size is given at 100%; the window scales it. The search finds a page by its name and by the words on it
 (`CPageSearch`). `setKeys()` (`CSectionKeys`) gives the keyboard keys that go to the search field and move between sections (F3 and
 Ctrl+F, Page Up, Page Down); `CKeyPairs` (see

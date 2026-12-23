@@ -23,6 +23,7 @@
 #include "chrono/icon_button/c_icon_button.h"
 #include "chrono/message_box/c_message_box.h"
 #include "chrono/preview_panel/c_preview_panel.h"
+#include "chrono/sections_window/c_section_divider.h"
 
 #include <QAbstractButton>
 #include <QAction>
@@ -56,9 +57,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 4.0.67
+// element_roles.cpp 5.0.73
 
 // --- Version history ----------------------------------------------------
+// v5.0.73: The divider in the sidebar of the sample Settings window (D-069)
 // v4.0.67: An element can show a base colour beside its roles (D-059)
 // v4.0.62: A click on an Icon button shows its nine colours (D-054)
 // v4.0.61: A click on the menu bar, a menu or an opened dropdown list shows all their colours (D-053)
@@ -190,6 +192,11 @@ Roles itemViewRoles(const QAbstractItemView* view, const QPoint& place, QString*
         return menuColours;
     }
     const bool sidebar = view->objectName() == QLatin1String("sections");
+    if (CSectionDivider::isOn(index)) {
+        *name = QStringLiteral("Sidebar divider");
+        *part = {ColourRole::WindowSeparator};
+        return {ColourRole::WindowSeparator, ColourRole::SidebarBackground};
+    }
     // The sidebar of a window of sections has a background of its own; every other list its rows' background.
     const ColourRole background = sidebar ? ColourRole::SidebarBackground : ColourRole::ListRowBackground;
     Roles roles{background, ColourRole::ListText, ColourRole::ListBorder};

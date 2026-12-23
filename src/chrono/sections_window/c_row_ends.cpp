@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "chrono/sections_window/c_row_ends.h"
+#include "chrono/sections_window/c_section_divider.h"
 
 #include "chrono/sections_window/c_window_look.h"
 
@@ -30,9 +31,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_row_ends.cpp 1.0.0
+// c_row_ends.cpp 5.0.73
 
 // --- Version history ----------------------------------------------------
+// v5.0.73: A divider between the sections has no ends
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.110: Initial release
 
@@ -63,6 +65,8 @@ void CRowEnds::addButtons()
     for (int row = 0; row < m_list->count(); ++row) {
         QListWidgetItem *item = m_list->item(row);
         const int section = item->data(Qt::UserRole).toInt();
+        if (section == CSectionDivider::noSection)
+            continue;
         const CRowEnd end = m_make(section);
         if (end.buttons.isEmpty())
             continue;
@@ -95,7 +99,10 @@ void CRowEnds::refresh()
 {
     for (int row = 0; row < m_list->count(); ++row) {
         QListWidgetItem *item = m_list->item(row);
-        const CRowEnd end = m_make(item->data(Qt::UserRole).toInt());
+        const int section = item->data(Qt::UserRole).toInt();
+        if (section == CSectionDivider::noSection)
+            continue;
+        const CRowEnd end = m_make(section);
         item->setData(textRole, end.text);
         item->setData(isGrayRole, end.isGray);
         item->setData(hasButtonsRole, !end.buttons.isEmpty());
@@ -162,6 +169,10 @@ CRowEnds::Places CRowEnds::places(const QStyleOptionViewItem &option, const QMod
 
 void CRowEnds::paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const
 {
+    if (CSectionDivider::isOn(index)) {
+        CSectionDivider::paint(painter, option.rect, m_list);
+        return;
+    }
     QStyleOptionViewItem name = option;
     initStyleOption(&name, index);
     const Places found = places(name, index);
@@ -180,6 +191,8 @@ void CRowEnds::paint(QPainter *painter, const QStyleOptionViewItem &option, cons
 
 QSize CRowEnds::sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const
 {
+    if (CSectionDivider::isOn(index))
+        return {0, CSectionDivider::height()};
     const QSize size = QStyledItemDelegate::sizeHint(option, index);
     // Never wider than the list: the name ends in dots.
     return {0, std::max(size.height(), rowHeight(index.data(hasButtonsRole).toBool()))};

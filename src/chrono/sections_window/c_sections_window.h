@@ -39,9 +39,10 @@ class QSettings;
 class QStackedWidget;
 
 // --- Version ------------------------------------------------------------
-// c_sections_window.h 2.2.11
+// c_sections_window.h 5.0.73
 
 // --- Version history ----------------------------------------------------
+// v5.0.73: addDivider
 // v2.2.11: The window states the list's room at 100%, so its rows divide the list's real room
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.110: A text and buttons at the right of the rows of the list; a sentence above the buttons
@@ -72,6 +73,9 @@ public:
 
     // Adds a section with its page, under `parentSection` when that is a section, and gives its number.
     int addSection(const QString &name, QWidget *page, int parentSection = -1);
+    // Puts a thin line in the list below the sections added so far, in the colour of a window separator. It is no section: it has no number, and
+    // the mouse and the keys pass over it. It shows only while the list has a section above it and one below it.
+    void addDivider();
     // Changes the name a section shows (a language switch); the section keeps its number.
     void setSectionName(int section, const QString &name);
     // Takes a section away with its page and its sub-sections; those after it get lower numbers. The next one in the list opens when the open one goes.
@@ -195,6 +199,8 @@ private:
     void showMessage();
     // The width of the scroll bar of the list, when all sections together are higher than it.
     int scrollBarWidth() const;
+    // The section of a row; CSectionDivider::noSection for a divider.
+    int sectionOf(int row) const;
     int rowOf(int section) const;
     // What Tab can go to in `part`, line by line as on the screen; the field with the focus is always in it.
     QList<QWidget *> tabStops(const QWidget *part) const;
@@ -218,6 +224,7 @@ private:
     std::vector<bool> m_found;  // for each section, whether it matches the search itself
     bool m_isSearchQueued = false;
     std::vector<Section> m_sections;
+    std::vector<int> m_dividers;  // each by the section it stands above
     int m_current = -1;
     CRowEnds *m_ends = nullptr;
     bool m_areButtonsQueued = false;

@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 5.0.72 is pushed: new built-in dark and light themes, so every program gets a new look; UI theme files keep theirs. Text boxes of
+Version 5.0.73 is pushed: the UI Theme Editor has a section of its own for links, icon buttons, fields and lists, in a new order. The list of
+a sections window can have a divider, a thin line between two sections; the sample Settings window shows one, with three pages below it.
+Before it, 5.0.72: new built-in dark and light themes, so every program gets a new look; UI theme files keep theirs. Text boxes of
 several lines have the border and the focus outline of the other fields.
 Before it, 4.0.71: the shade Prominent is gone, so there are seven; UI theme files from before keep their look. Text boxes of several
 lines have the background of the other fields.

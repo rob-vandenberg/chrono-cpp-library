@@ -70,3 +70,4 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 66. [D-066](decisions/D-066.md) New built-in themes, and how older files are read
 67. [D-067](decisions/D-067.md) A text box of several lines has the border of fields
 68. [D-068](decisions/D-068.md) The border of the license in the About box
+69. [D-069](decisions/D-069.md) The sections of the UI Theme Editor, and a divider in the list of a sections window

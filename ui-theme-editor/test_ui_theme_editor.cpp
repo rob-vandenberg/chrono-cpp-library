@@ -58,6 +58,9 @@
 #include "chrono/preview_panel/c_preview_panel.h"
 #include "chrono/sections_window/c_search_field.h"
 #include "chrono/sections_window/c_settings_window.h"
+#include "chrono/sections_window/pages/c_general_section.h"
+#include "chrono/sections_window/pages/c_keyboard_shortcuts_section.h"
+#include "chrono/sections_window/pages/c_regional_formats_section.h"
 
 #include <QApplication>
 #include <QPlainTextEdit>
@@ -65,6 +68,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <QButtonGroup>
 #include <QCheckBox>
 #include <QGroupBox>
 #include <QClipboard>
@@ -117,9 +121,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 5.0.72
+// test_ui_theme_editor.cpp 5.0.73
 
 // --- Version history ----------------------------------------------------
+// v5.0.73: The new sections; the divider and the pages of a program in the sample Settings window
 // v5.0.72: The numbers of a built-in theme are those of its file; named links are those of 4.0.71 (D-066)
 // v4.0.71: The seven shades, and files with Prominent (D-064)
 // v4.0.70: The number boxes of the sample Settings window are in the field background (D-063)
@@ -345,6 +350,8 @@ private slots:
     void theDetailsButtonTheMenuAndTheHandleBarAreOneSwitch();
     void theHandleBarStandsRightOfTheListInBothWindows();
     void theSampleSettingsWindowKeepsItsWidth();
+    void theSampleSettingsWindowHasThePagesOfAProgram();
+    void aClickOnTheDividerShowsTheWindowSeparator();
     void theSampleMainWindowKeepsItsWidth_data();
     void theSampleMainWindowKeepsItsWidth();
     void theColourButtonsShowTheMessageColours();
@@ -677,7 +684,7 @@ void TestUiThemeEditor::aClickShowsTheColoursOfTheElement()
     QVERIFY(isFramed(editor.roleLabel(ColourRole::PreviewTabArrow)));
     // In the sample Settings window too: a tick box of the Sliders and choices section.
     settingsWindow.setCurrentSection(1);
-    auto* tick = settingsWindow.findChild<QCheckBox*>();
+    auto* tick = settingsWindow.page(1)->findChild<QCheckBox*>();
     QVERIFY(tick != nullptr && tick->isVisible());
     const bool ticked = tick->isChecked();
     QTest::mouseClick(tick, Qt::LeftButton, {}, QPoint(tick->height() / 2, tick->height() / 2));
@@ -1002,7 +1009,7 @@ void TestUiThemeEditor::aTextAndItsBackgroundShareOneRow()
     editor.show();
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
     // The group "Selection and focus": the selection's text and background on the row "Selection".
-    editor.findChild<QListWidget*>()->setCurrentRow(4);
+    editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::SelectionText));
     QCoreApplication::processEvents();
     QWidget* row = editor.roleLabel(ColourRole::SelectionText);
     QVERIFY(row != nullptr);
@@ -1025,7 +1032,7 @@ void TestUiThemeEditor::aTextShowsAPreviewOnItsBackground()
     editor.show();
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
     // The group "Text": the first row, "Normal", on the window's background.
-    editor.findChild<QListWidget*>()->setCurrentRow(3);
+    editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::Text));
     QCoreApplication::processEvents();
     QWidget* row = editor.roleLabel(ColourRole::Text);
     QVERIFY(row != nullptr);
@@ -1037,7 +1044,7 @@ void TestUiThemeEditor::aTextShowsAPreviewOnItsBackground()
     pickColour(patchesBeside(editor, row).at(0), QColor(0xaa, 0x10, 0x10));
     QCOMPARE(preview->property("textColour").value<QColor>(), QColor(0xaa, 0x10, 0x10));
     // The scroll bar is no text: its rows have no preview.
-    editor.findChild<QListWidget*>()->setCurrentRow(9);
+    editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::ScrollbarHandle));
     QCoreApplication::processEvents();
     QVERIFY(editor.findChildren<QWidget*>(QStringLiteral("textPreview")).isEmpty());
 }
@@ -1079,8 +1086,8 @@ void TestUiThemeEditor::aCaptionShowsTheRolesCodeNames()
     ColourEditorWindow editor(true);
     editor.show();
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
-    // The group "Tooltip and menu".
-    editor.findChild<QListWidget*>()->setCurrentRow(8);
+    // The group "Menus and tooltips".
+    editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::TooltipText));
     QCoreApplication::processEvents();
     QCOMPARE(qobject_cast<QLabel*>(editor.roleLabel(ColourRole::TooltipText))->text(),
              QStringLiteral("Tooltip (TooltipText, TooltipBackground)"));
@@ -1504,6 +1511,69 @@ void TestUiThemeEditor::theSampleSettingsWindowKeepsItsWidth()
         QTest::qWait(30);
         QCOMPARE(settingsWindow.geometry(), place);
     }
+}
+
+void TestUiThemeEditor::theSampleSettingsWindowHasThePagesOfAProgram()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("program-pages.ini")), QSettings::IniFormat);
+    SampleSettingsWindow settingsWindow(&settings);
+    settingsWindow.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&settingsWindow));
+    const QListWidget* list = settingsWindow.sectionList();
+    QStringList names;
+    for (int row = 0; row < list->count(); ++row)
+        names << list->item(row)->text();
+    QCOMPARE(names, (QStringList{QStringLiteral("Buttons and fields"), QStringLiteral("Sliders and choices"), QStringLiteral("Keys and colours"), QStringLiteral("Services"),
+                                 QString(), QStringLiteral("General"), QStringLiteral("Regional formats"), QStringLiteral("Keyboard shortcuts")}));
+    QCOMPARE(settingsWindow.sectionCount(), 7);
+    // What is set on the pages changes them alone: the program and the settings stay as they are.
+    settings.sync();
+    const QStringList kept = settings.allKeys();
+    const QLocale locale;
+    settingsWindow.setCurrentSection(4);
+    auto* general = qobject_cast<CGeneralSection*>(settingsWindow.page(4));
+    QVERIFY(general != nullptr);
+    general->scaleSlider()->setValue(30);
+    QCOMPARE(general->scaleText()->text(), QStringLiteral("150%"));
+    general->themeButtons()->button(static_cast<int>(CGeneralProgram::Theme::Light))->click();
+    QCOMPARE(chrono::programScale(), 100);
+    settingsWindow.setCurrentSection(5);
+    auto* formats = qobject_cast<CRegionalFormatsSection*>(settingsWindow.page(5));
+    QVERIFY(formats != nullptr);
+    formats->temperature()->button(static_cast<int>(CRegionalFormats::TemperatureUnit::Kelvin))->click();
+    QVERIFY(formats->example(CRegionalFormats::Group::Temperature)->text().contains(QLatin1Char('K')));
+    settingsWindow.setCurrentSection(6);
+    auto* shortcuts = qobject_cast<CKeyboardShortcutsSection*>(settingsWindow.page(6));
+    QVERIFY(shortcuts != nullptr);
+    shortcuts->removeButton(QStringLiteral("open"), 0)->click();
+    QVERIFY(shortcuts->shownKeys(QStringLiteral("open")).isEmpty());
+    for (CSettingsSection* page : {static_cast<CSettingsSection*>(general), static_cast<CSettingsSection*>(formats), static_cast<CSettingsSection*>(shortcuts)})
+        page->save();
+    settings.sync();
+    QCOMPARE(settings.allKeys(), kept);
+    QCOMPARE(QLocale(), locale);
+    // A second window starts as the first did.
+    SampleSettingsWindow other(&settings);
+    QCOMPARE(qobject_cast<CGeneralSection*>(other.page(4))->scaleText()->text(), QStringLiteral("100%"));
+    QCOMPARE(qobject_cast<CKeyboardShortcutsSection*>(other.page(6))->shownKeys(QStringLiteral("open")).size(), 1);
+}
+
+void TestUiThemeEditor::aClickOnTheDividerShowsTheWindowSeparator()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("divider.ini")), QSettings::IniFormat);
+    SampleMainWindow mainWindow(settings);
+    SampleSettingsWindow settingsWindow(&settings);
+    ColourEditorWindow editor(true);
+    ClickToFind clickToFind(&editor, {&mainWindow, &settingsWindow});
+    editor.show();
+    settingsWindow.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&settingsWindow));
+    QListWidget* list = settingsWindow.sectionList();
+    QTest::mouseClick(list->viewport(), Qt::LeftButton, {}, list->visualItemRect(list->item(4)).center());
+    QCOMPARE(settingsWindow.currentSection(), 0);
+    QVERIFY(editor.showsClickedItem());
+    QVERIFY(isFramed(editor.roleLabel(ColourRole::WindowSeparator)));
+    QVERIFY(!isFramed(editor.roleLabel(ColourRole::SidebarBackground)));
 }
 
 void TestUiThemeEditor::theViewMenuBringsBackTheSampleWindows()
@@ -1932,8 +2002,8 @@ void TestUiThemeEditor::aSelectedRowIsGreyAndTheFocusedRowBlue()
     QCOMPARE(image.pixelColor(row.left() / 2, row.center().y()), colours.colour(ColourRole::SelectedFill));
     QCOMPARE(image.pixelColor(0, row.center().y()), colours.colour(ColourRole::SelectedFill));
     QCOMPARE(image.pixelColor(row.left(), row.center().y()), colours.colour(ColourRole::SelectedFill));
-    // The editor points to Selected for it, a row of "Field and list".
-    QVERIFY(roleGroups().at(groupOf(ColourRole::SelectedFill) - 1).name == QStringLiteral("Field and list"));
+    // The editor points to Selected for it, a row of "Lists".
+    QVERIFY(roleGroups().at(groupOf(ColourRole::SelectedFill) - 1).name == QStringLiteral("Lists"));
     // Selected and Hover have one colour each, the fill.
     QCOMPARE(rowOf(ColourRole::SelectedFill).roles(), QList<ColourRole>{ColourRole::SelectedFill});
     QCOMPARE(rowOf(ColourRole::HoverFill).roles(), QList<ColourRole>{ColourRole::HoverFill});
@@ -2346,7 +2416,8 @@ void TestUiThemeEditor::theListHeaderHasThreeRows()
             shown.append(patch->toolTip());
         QCOMPARE(shown, tips);
     }
-    QCOMPARE(editor.findChildren<QCheckBox*>(QStringLiteral("ownColours")).size(), 3);
+    // One for each row of the section: the six of List above them.
+    QCOMPARE(editor.findChildren<QCheckBox*>(QStringLiteral("ownColours")).size(), 9);
     // One tick box for the whole row: ticked, every colour of it is its own, as it was shown; not ticked, none is.
     QCheckBox* tick = tickBoxOf(patchesBeside(editor, editor.roleLabel(ColourRole::HeaderText)).at(0));
     QVERIFY(tick != nullptr && !tick->isChecked());
@@ -3472,7 +3543,7 @@ void TestUiThemeEditor::theGroupBackgroundSaysItFollowsTheWindowBackground()
     // The new rows and the renamed ones, each with its code name.
     QCOMPARE(roleName(ColourRole::FieldBackground), QStringLiteral("Field background"));
     QCOMPARE(roleName(ColourRole::FieldAlternateRow), QStringLiteral("List row alternate"));
-    QCOMPARE(groupOf(ColourRole::ListRowBackground), groupOf(ColourRole::FieldBackground));
+    QCOMPARE(groupOf(ColourRole::ListRowBackground), groupOf(ColourRole::FieldBackground) + 1);
     QCOMPARE(groupOf(ColourRole::SidebarBackground), groupOf(ColourRole::WindowBackground));
     QCOMPARE(groupOf(ColourRole::PreviewBackground), groupOf(ColourRole::WindowBackground));
     QCOMPARE(groupOf(ColourRole::MenuBarBackground), groupOf(ColourRole::MenuBackground));
@@ -3663,27 +3734,28 @@ QList<AgreedBox> agreedLayout()
         one("Window", "Preview panel", "Foreground Background", "Preview panel|Preview tab"),
         one("Settings group", "Settings group", "Foreground Background Border", "Group title|Group"),
         one("Text", "Text", "Foreground", "Normal text|Secondary text|Disabled text|Alarm text|Warning text"),
-        one("Text", "Links", "Foreground", "Link|Link visited"),
+        one("Links", "Links", "Foreground", "Link|Link visited"),
         one("Selection and focus", "Selection", "Foreground Background", "Selection"),
         one("Selection and focus", "Focus and hover outline", "Border", "Focus and hover outline"),
-        one("Button", "Button", "Foreground Background Border", "Button|Button pressed|Button disabled"),
-        one("Button", "Icon button", "Foreground Background Border", "Icon button|Icon button active|Icon button hover"),
-        one("Field and list", "Field", "Foreground Background Border", "Field|Field placeholder"),
-        one("Field and list", "List", "Foreground Background Border",
+        one("Buttons", "Button", "Foreground Background Border", "Button|Button pressed|Button disabled"),
+        one("Buttons", "Glyphs", "Foreground", "Glyphs"),
+        one("Icon buttons", "Icon button", "Foreground Background Border", "Icon button|Icon button active|Icon button hover"),
+        one("Fields", "Field", "Foreground Background Border", "Field|Field placeholder"),
+        one("Lists", "List", "Foreground Background Border",
             "List row|List row alternate|List row selected|List row hover|List group row|List border"),
-        one("List header", "List header", "Foreground Background Border", "Header|Header alternate|Header border"),
-        one("Tooltip and menu", "Tooltip", "Foreground Background", "Tooltip"),
-        one("Tooltip and menu", "Menu", "Foreground Background",
+        one("Lists", "List header", "Foreground Background Border", "Header|Header alternate|Header border"),
+        one("Menus and tooltips", "Tooltip", "Foreground Background", "Tooltip"),
+        one("Menus and tooltips", "Menu", "Foreground Background",
             "Main menu|Main menu disabled|-Menu dropdown|Menu dropdown disabled"),
-        one("Scroll bar", "Scroll bar", "Background", "Scroll bar|Scroll bar handle|Scroll bar handle hover"),
-        one("Slider", "Slider", "Foreground Background Border",
-            "Slider|Slider handle|Slider tick marks|Slider tick marks alternate|-Slider disabled|Slider handle disabled|"
-            "Slider tick marks disabled|Slider tick marks alternate disabled"),
-        one("Radio buttons and checkboxes", "Radio buttons", "Foreground Background Border",
+        one("Scroll bars", "Scroll bar", "Background", "Scroll bar|Scroll bar handle|Scroll bar handle hover"),
+        one("Sliders", "Slider", "Foreground Background Border",
+            "Slider|Slider handle|Slider tick marks|Slider tick marks alternate"),
+        one("Sliders", "Slider disabled", "Foreground Background Border",
+            "Slider disabled|Slider handle disabled|Slider tick marks disabled|Slider tick marks alternate disabled"),
+        one("Radio buttons, checkboxes", "Radio buttons", "Foreground Background Border",
             "Not selected|Selected|-Not selected disabled|Selected disabled"),
-        one("Radio buttons and checkboxes", "Checkboxes", "Foreground Background Border",
+        one("Radio buttons, checkboxes", "Checkboxes", "Foreground Background Border",
             "Not ticked|Ticked|-Not ticked disabled|Ticked disabled"),
-        one("Icons and glyphs", "Icons and glyphs", "Foreground", "Icons and glyphs"),
         one("Keys", "Keys", "Foreground", "Key that can be taken|Key in use"),
         one("Frames", "Frames", "Border", "Frame light side|Frame dark side"),
     };
@@ -3715,6 +3787,7 @@ void TestUiThemeEditor::everySectionHasItsBoxesAndRows()
             QVERIFY2(QFontMetrics(bold).horizontalAdvance(groups->item(i)->text()) <= groups->viewport()->width() - 6,
                      qPrintable(groups->item(i)->text()));
         }
+        QVERIFY(!groups->horizontalScrollBar()->isVisible());
         for (int section = 0; section < sections.size(); ++section) {
             QCOMPARE(groups->item(section + 1)->text(), sections.at(section));
             groups->setCurrentRow(section + 1);
@@ -3800,7 +3873,8 @@ void TestUiThemeEditor::noNameHoldsPunctuation()
     };
     // Only the base colours have the word Gradient.
     for (const RoleGroup& group : roleGroups()) {
-        QStringList names{group.name};
+        // The one comma is the owner's own wish (D-069).
+        QStringList names{group.name == QStringLiteral("Radio buttons, checkboxes") ? QString(group.name).remove(u',') : group.name};
         for (const RoleBox& box : group.boxes) {
             names.append(box.name);
             for (const RoleRow& row : box.rows)
@@ -4504,8 +4578,8 @@ void TestUiThemeEditor::theCodeNamesCanBeHidden()
     ColourEditorWindow editor(true);
     editor.show();
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
-    // The group "Tooltip and menu".
-    editor.findChild<QListWidget*>()->setCurrentRow(8);
+    // The group "Menus and tooltips".
+    editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::TooltipText));
     QCoreApplication::processEvents();
     editor.showCodeNames(false);
     QCOMPARE(qobject_cast<QLabel*>(editor.roleLabel(ColourRole::TooltipText))->text(), QStringLiteral("Tooltip"));
@@ -4513,7 +4587,7 @@ void TestUiThemeEditor::theCodeNamesCanBeHidden()
     editor.showRoles({ColourRole::TooltipText});
     QCoreApplication::processEvents();
     QVERIFY(!qobject_cast<QLabel*>(editor.roleLabel(ColourRole::TooltipText))->text().contains(QLatin1Char('(')));
-    editor.findChild<QListWidget*>()->setCurrentRow(8);
+    editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::TooltipText));
     QCoreApplication::processEvents();
     editor.showCodeNames(true);
     QCOMPARE(qobject_cast<QLabel*>(editor.roleLabel(ColourRole::TooltipText))->text(),
@@ -4573,7 +4647,7 @@ void TestUiThemeEditor::aClickOnTheCodeNameTooltipCopiesTheCodeNames()
     ColourEditorWindow editor(true);
     editor.show();
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
-    editor.findChild<QListWidget*>()->setCurrentRow(8);
+    editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::TooltipText));
     QCoreApplication::processEvents();
     editor.showCodeNames(false);
     QWidget* name = editor.roleLabel(ColourRole::TooltipText);
@@ -4602,20 +4676,23 @@ void TestUiThemeEditor::theTextOfFieldsAndOfListsAreTwoRows()
         editor.show();
         QVERIFY(QTest::qWaitForWindowExposed(&editor));
         QListWidget* groups = editor.findChild<QListWidget*>();
-        groups->setCurrentRow(groups->row(groups->findItems(QStringLiteral("Field and list"), Qt::MatchExactly).at(0)));
+        // Each in the section of its element: Fields, and Lists.
+        QVERIFY(groupOf(ColourRole::FieldText) < groupOf(ColourRole::ListText));
+        groups->setCurrentRow(groupOf(ColourRole::FieldText));
         QCoreApplication::processEvents();
         auto* fields = qobject_cast<QLabel*>(editor.roleLabel(ColourRole::FieldText));
-        auto* lists = qobject_cast<QLabel*>(editor.roleLabel(ColourRole::ListText));
         QCOMPARE(fields->text(), QStringLiteral("Field (FieldText, FieldBackground, FieldBorder)"));
-        QCOMPARE(lists->text(), QStringLiteral("List row (ListText, ListRowBackground)"));
-        // Each in the box of its element: Field, then List.
-        QVERIFY(placeOf(editor, fields).y() < placeOf(editor, lists).y());
         // Field is ticked for its background alone (D-044); both texts follow Text.
         QVERIFY(tickBoxOf(patchesBeside(editor, fields).at(0))->isChecked());
         QVERIFY(!editor.colours().ownColour(ColourRole::FieldText).isValid());
+        QVERIFY(!pickersBeside(fields).at(0)->isVisible());
+        groups->setCurrentRow(groupOf(ColourRole::ListText));
+        QCoreApplication::processEvents();
+        auto* lists = qobject_cast<QLabel*>(editor.roleLabel(ColourRole::ListText));
+        QCOMPARE(lists->text(), QStringLiteral("List row (ListText, ListRowBackground)"));
         QVERIFY(!tickBoxOf(patchesBeside(editor, lists).at(0))->isChecked());
         QCOMPARE(pickersBeside(lists).at(0)->currentText(), QStringLiteral("Text"));
-        QVERIFY(pickersBeside(lists).at(0)->isVisible() && !pickersBeside(fields).at(0)->isVisible());
+        QVERIFY(pickersBeside(lists).at(0)->isVisible());
     }
 }
 
@@ -4646,10 +4723,10 @@ void TestUiThemeEditor::aClickOnAFieldOrAListShowsItsOwnText()
 
 void TestUiThemeEditor::noSectionScrollsSidewaysAtTheFirstWidth()
 {
-    // With a folder in CHRONO_TEST_PICTURES the test also leaves pictures of seven views there.
+    // With a folder in CHRONO_TEST_PICTURES the test also leaves pictures of eight views there.
     const QString pictures = qEnvironmentVariable("CHRONO_TEST_PICTURES");
-    const QStringList shown{QStringLiteral("Selection and focus"), QStringLiteral("Field and list"), QStringLiteral("Button"),
-                            QStringLiteral("List header"), QStringLiteral("Radio buttons and checkboxes"), QStringLiteral("Text"), QStringLiteral("Clicked field")};
+    const QStringList shown{QStringLiteral("Selection and focus"), QStringLiteral("Buttons"), QStringLiteral("Fields"),
+                            QStringLiteral("Lists"), QStringLiteral("Sliders"), QStringLiteral("Radio buttons, checkboxes"), QStringLiteral("Text"), QStringLiteral("Clicked field")};
     QLineEdit field;
     field.show();
     QVERIFY(QTest::qWaitForWindowExposed(&field));
@@ -4667,6 +4744,7 @@ void TestUiThemeEditor::noSectionScrollsSidewaysAtTheFirstWidth()
                 QVERIFY(QTest::qWaitForWindowExposed(&editor));
                 QCOMPARE(editor.width(), first.width());
                 auto* groups = editor.findChild<QListWidget*>();
+                QVERIFY(!groups->horizontalScrollBar()->isVisible());
                 auto* scroll = editor.findChild<QScrollArea*>();
                 // Every section, and last the view of a clicked field.
                 for (int group = 0; group <= groups->count(); ++group) {

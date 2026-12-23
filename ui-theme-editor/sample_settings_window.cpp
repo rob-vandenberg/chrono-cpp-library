@@ -22,6 +22,7 @@
 #include "element_roles.h"
 #include "more_button.h"
 #include "preview_panel.h"
+#include "sample_program_pages.h"
 #include "sample_menus.h"
 #include "sample_tree.h"
 
@@ -50,9 +51,10 @@
 #include <QToolButton>
 
 // --- Version ------------------------------------------------------------
-// sample_settings_window.cpp 4.0.67
+// sample_settings_window.cpp 5.0.73
 
 // --- Version history ----------------------------------------------------
+// v5.0.73: A divider, and the pages General, Regional formats and Keyboard shortcuts (D-069)
 // v4.0.67: The five message colours as buttons with their names; the window keeps its width (D-059)
 // v4.0.63: The icon of New follows the background it stands on (D-055)
 // v4.0.61: The items that do nothing leave their menu open (D-053)
@@ -290,6 +292,10 @@ SampleSettingsWindow::SampleSettingsWindow(QSettings* settings, QWidget* parent)
     addSection(QStringLiteral("Sliders and choices"), choices());
     addSection(QStringLiteral("Keys and colours"), keysAndColours());
     addSection(QStringLiteral("Services"), services(*settings));
+    addDivider();
+    addSection(QStringLiteral("General"), sampleGeneral());
+    addSection(QStringLiteral("Regional formats"), sampleRegionalFormats());
+    addSection(QStringLiteral("Keyboard shortcuts"), sampleKeyboardShortcuts());
     enableSearch();
     // In the upper right corner, level with the search field: the 3-dot menu.
     QToolButton* more = makeMoreButton(this);

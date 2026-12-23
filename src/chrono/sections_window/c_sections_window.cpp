@@ -18,6 +18,7 @@
 #include "chrono/sections_window/c_sections_window.h"
 
 #include "chrono/sections_window/c_search_field.h"
+#include "chrono/sections_window/c_section_divider.h"
 #include "chrono/sections_window/c_window_look.h"
 #include "chrono/look/role_background.h"
 #include "chrono/look/scaled_style.h"
@@ -44,9 +45,10 @@
 #include <numeric>
 
 // --- Version ------------------------------------------------------------
-// c_sections_window.cpp 3.1.35
+// c_sections_window.cpp 5.0.73
 
 // --- Version history ----------------------------------------------------
+// v5.0.73: addDivider: a thin line between two sections in the list
 // v3.1.35: The sidebar in the sidebar background
 // v2.2.11: The window states the list's room at 100% (decision 270), its gaps at 100% from one place
 // v1.0.0: Moved into the Chrono C++ library
@@ -85,11 +87,28 @@ enum Row { SearchRow, SearchGap, SectionsRow, ButtonsGap, ButtonsRow };
 
 constexpr int subSectionRole = CRowEnds::isIndentedRole;
 
-// Draws a sub-section's row indented under its section.
+// Draws a sub-section's row indented under its section, and the dividers.
 class IndentedRows : public QStyledItemDelegate
 {
 public:
-    using QStyledItemDelegate::QStyledItemDelegate;
+    explicit IndentedRows(QListWidget *list)
+        : QStyledItemDelegate(list)
+        , m_list(list)
+    {
+    }
+
+    void paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    {
+        if (CSectionDivider::isOn(index))
+            CSectionDivider::paint(painter, option.rect, m_list);
+        else
+            QStyledItemDelegate::paint(painter, option, index);
+    }
+
+    QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    {
+        return CSectionDivider::isOn(index) ? QSize(0, CSectionDivider::height()) : QStyledItemDelegate::sizeHint(option, index);
+    }
 
 protected:
     void initStyleOption(QStyleOptionViewItem *option, const QModelIndex &index) const override
@@ -98,6 +117,9 @@ protected:
         if (index.data(subSectionRole).toBool())
             option->rect.setLeft(option->rect.left() + CWindowLook::scaledSize(indent));
     }
+
+private:
+    QListWidget *m_list;
 };
 
 // The scrolling page of a section. It leaves PgUp and PgDn to the window, which may use them for the sections.
@@ -216,7 +238,7 @@ CSectionsWindow::CSectionsWindow(QSettings *settings, const QString &placeKey, Q
         if (row < 0)
             return;
         takeKeyboard();  // before the page with the cursor goes away (step)
-        setCurrentSection(m_list->item(row)->data(Qt::UserRole).toInt());
+        setCurrentSection(sectionOf(row));
     });
     if (settings != nullptr)
         CWindowLook::keepPlace(this, *settings, placeKey, firstSize, QSize());
@@ -239,6 +261,12 @@ int CSectionsWindow::addSection(const QString &name, QWidget *page, int parentSe
     if (m_current < 0)
         setCurrentSection(sectionCount() - 1);
     return sectionCount() - 1;
+}
+
+void CSectionsWindow::addDivider()
+{
+    m_dividers.push_back(sectionCount());
+    showList();
 }
 
 void CSectionsWindow::setSectionName(int section, const QString &name)
@@ -267,8 +295,11 @@ void CSectionsWindow::removeSection(int section)
         showFound();
     if (m_current >= 0)
         return;
-    if (m_list->count() > 0)
-        setCurrentSection(m_list->item(std::min(row, m_list->count() - 1))->data(Qt::UserRole).toInt());
+    if (m_list->count() > 0) {
+        // A divider always has a section below it.
+        const int next = std::min(row, m_list->count() - 1);
+        setCurrentSection(sectionOf(sectionOf(next) == CSectionDivider::noSection ? next + 1 : next));
+    }
     else if (m_sections.empty())
         emit currentSectionChanged(-1);
 }
@@ -289,6 +320,8 @@ void CSectionsWindow::removeOne(int section)
         if (each.parent > section)
             --each.parent;
     }
+    for (int &below : m_dividers)
+        below -= below > section ? 1 : 0;
     if (m_current == section)
         m_current = -1;
     else if (m_current > section)
@@ -335,12 +368,13 @@ bool CSectionsWindow::showNextSection(int step)
     const auto hasSubSections = [this](int section) {
         return std::any_of(m_sections.begin(), m_sections.end(), [section](const Section &other) { return other.parent == section; });
     };
+    const auto isPassed = [this, &hasSubSections](int row) { return sectionOf(row) == CSectionDivider::noSection || hasSubSections(sectionOf(row)); };
     int row = m_list->currentRow() + step;
-    while (row >= 0 && row < m_list->count() && hasSubSections(m_list->item(row)->data(Qt::UserRole).toInt()))
+    while (row >= 0 && row < m_list->count() && isPassed(row))
         row += step;
     if (row < 0 || row >= m_list->count())
         return false;
-    setCurrentSection(m_list->item(row)->data(Qt::UserRole).toInt());
+    setCurrentSection(sectionOf(row));
     return true;
 }
 
@@ -678,7 +712,7 @@ void CSectionsWindow::search()
     if (!searched().isEmpty())
         openFirstFound();
     else if (m_current < 0 && m_list->count() > 0)
-        setCurrentSection(m_list->item(0)->data(Qt::UserRole).toInt());  // the open one was taken away during the search
+        setCurrentSection(sectionOf(0));  // the open one was taken away during the search
     showMarks(true);
 }
 
@@ -725,9 +759,11 @@ void CSectionsWindow::openFirstFound()
     if (m_list->count() == 0)
         return;
     // One with exactly the words goes first, so F1 is found before F11.
-    int first = m_list->item(0)->data(Qt::UserRole).toInt();
+    int first = sectionOf(0);
     for (int row = 0; row < m_list->count(); ++row) {
-        const int section = m_list->item(row)->data(Qt::UserRole).toInt();
+        const int section = sectionOf(row);
+        if (section == CSectionDivider::noSection)
+            continue;
         const Section &each = m_sections[static_cast<std::size_t>(section)];
         if (each.name.compare(searched(), Qt::CaseInsensitive) == 0 || (!m_finds && CPageSearch::matchesWhole(each.page, searched()))) {
             first = section;
@@ -824,9 +860,20 @@ void CSectionsWindow::showList()
     std::iota(order.begin(), order.end(), 0);
     if (m_finds && !searched().isEmpty())
         std::stable_partition(order.begin(), order.end(), [this](int section) { return hasNameWith(section, searched()); });
-    for (const int section : order) {
-        if (m_sections[static_cast<std::size_t>(section)].parent >= 0 || !isShown(section))
-            continue;
+    order.erase(std::remove_if(order.begin(), order.end(), [this](int section) { return m_sections[static_cast<std::size_t>(section)].parent >= 0 || !isShown(section); }),
+                order.end());
+    for (auto place = order.begin(); place != order.end(); ++place) {
+        const int section = *place;
+        // One line, however many dividers stand here, and only where every section above it was added before it and every one below it later.
+        const bool isDivided = place != order.begin() && std::any_of(m_dividers.begin(), m_dividers.end(), [&order, place](int below) {
+            return std::all_of(order.begin(), place, [below](int each) { return each < below; }) && std::all_of(place, order.end(), [below](int each) { return each >= below; });
+        });
+        if (isDivided) {
+            auto *divider = new QListWidgetItem(m_list);
+            divider->setFlags(Qt::NoItemFlags);
+            divider->setData(Qt::UserRole, CSectionDivider::noSection);
+            divider->setData(CSectionDivider::isDividerRole, true);
+        }
         auto *item = new QListWidgetItem(m_sections[static_cast<std::size_t>(section)].name, m_list);
         item->setData(Qt::UserRole, section);
         for (int sub = 0; sub < sectionCount(); ++sub) {
@@ -962,16 +1009,23 @@ int CSectionsWindow::scrollBarWidth() const
     if (m_list->count() > 0)
         m_rowHeight = m_list->sizeHintForRow(0);
     const QMargins room = m_list->contentsMargins();
-    const int height = m_list->height() - room.top() - room.bottom();
+    const int height = m_list->height() - room.top() - room.bottom() - static_cast<int>(m_dividers.size()) * CSectionDivider::height();
     if (m_ends != nullptr)
         return m_ends->height() > height ? m_list->verticalScrollBar()->sizeHint().width() : 0;
     return sectionCount() * m_rowHeight > height ? m_list->verticalScrollBar()->sizeHint().width() : 0;
 }
 
+int CSectionsWindow::sectionOf(int row) const
+{
+    return m_list->item(row)->data(Qt::UserRole).toInt();
+}
+
 int CSectionsWindow::rowOf(int section) const
 {
+    if (section < 0)
+        return -1;
     for (int row = 0; row < m_list->count(); ++row) {
-        if (m_list->item(row)->data(Qt::UserRole).toInt() == section)
+        if (sectionOf(row) == section)
             return row;
     }
     return -1;

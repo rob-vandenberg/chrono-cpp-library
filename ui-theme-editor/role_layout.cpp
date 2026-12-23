@@ -18,9 +18,10 @@
 #include "role_layout.h"
 
 // --- Version ------------------------------------------------------------
-// role_layout.cpp 4.0.62
+// role_layout.cpp 5.0.73
 
 // --- Version history ----------------------------------------------------
+// v5.0.73: Sections of their own for Links, Icon buttons, Fields and Lists; Glyphs with the buttons; the disabled sliders in a box of their own (D-069)
 // v4.0.62: The Icon button in place of the round button (D-054)
 // v3.1.49: New: the sections, boxes and rows of the colour editor (D-039); from colour_names.cpp
 
@@ -87,6 +88,9 @@ const QList<RoleGroup>& roleGroups()
                   {QStringLiteral("Alarm text"), {ColourRole::TextAlarm}, {}},
                   {QStringLiteral("Warning text"), {ColourRole::MessageDanger}, {}},
               }},
+         }},
+        {QStringLiteral("Links"),
+         {
              {QStringLiteral("Links"),
               {
                   {QStringLiteral("Link"), {ColourRole::TextLink}, {}},
@@ -104,7 +108,7 @@ const QList<RoleGroup>& roleGroups()
                   {QStringLiteral("Focus and hover outline"), {}, {}, {ColourRole::FocusRing}},
               }},
          }},
-        {QStringLiteral("Button"),
+        {QStringLiteral("Buttons"),
          {
              {QStringLiteral("Button"),
               {
@@ -112,6 +116,13 @@ const QList<RoleGroup>& roleGroups()
                   {QStringLiteral("Button pressed"), {}, {ColourRole::ButtonPressed, ColourRole::ButtonPressedBottom}},
                   {QStringLiteral("Button disabled"), {ColourRole::ButtonTextDisabled}, {ColourRole::ButtonDisabledTop, ColourRole::ButtonDisabledBottom}, {ColourRole::DisabledBorder}},
               }},
+             {QStringLiteral("Glyphs"),
+              {
+                  {QStringLiteral("Glyphs"), {ColourRole::Icon}, {}},
+              }},
+         }},
+        {QStringLiteral("Icon buttons"),
+         {
              {QStringLiteral("Icon button"),
               {
                   {QStringLiteral("Icon button"), {ColourRole::IconButtonIcon}, {ColourRole::IconButtonBackground}, {ColourRole::IconButtonBorder}},
@@ -119,13 +130,16 @@ const QList<RoleGroup>& roleGroups()
                   {QStringLiteral("Icon button hover"), {ColourRole::IconButtonHoverIcon}, {ColourRole::IconButtonHoverBackground}, {ColourRole::IconButtonHoverBorder}},
               }},
          }},
-        {QStringLiteral("Field and list"),
+        {QStringLiteral("Fields"),
          {
              {QStringLiteral("Field"),
               {
                   {QStringLiteral("Field"), {ColourRole::FieldText}, {ColourRole::FieldBackground}, {ColourRole::FieldBorder}},
                   {QStringLiteral("Field placeholder"), {ColourRole::TextPlaceholder}, {}},
               }},
+         }},
+        {QStringLiteral("Lists"),
+         {
              {QStringLiteral("List"),
               {
                   {QStringLiteral("List row"), {ColourRole::ListText}, {ColourRole::ListRowBackground}},
@@ -135,9 +149,6 @@ const QList<RoleGroup>& roleGroups()
                   {QStringLiteral("List group row"), {}, {ColourRole::GroupRowBackground}},
                   {QStringLiteral("List border"), {}, {}, {ColourRole::ListBorder}},
               }},
-         }},
-        {QStringLiteral("List header"),
-         {
              {QStringLiteral("List header"),
               {
                   {QStringLiteral("Header"), {ColourRole::HeaderText}, {ColourRole::HeaderTop, ColourRole::HeaderBottom}},
@@ -145,7 +156,7 @@ const QList<RoleGroup>& roleGroups()
                   {QStringLiteral("Header border"), {}, {}, {ColourRole::HeaderBorder}},
               }},
          }},
-        {QStringLiteral("Tooltip and menu"),
+        {QStringLiteral("Menus and tooltips"),
          {
              {QStringLiteral("Tooltip"),
               {
@@ -159,7 +170,7 @@ const QList<RoleGroup>& roleGroups()
                   {QStringLiteral("Menu dropdown disabled"), {ColourRole::MenuTextDisabled}, {}},
               }},
          }},
-        {QStringLiteral("Scroll bar"),
+        {QStringLiteral("Scroll bars"),
          {
              {QStringLiteral("Scroll bar"),
               {
@@ -168,7 +179,7 @@ const QList<RoleGroup>& roleGroups()
                   {QStringLiteral("Scroll bar handle hover"), {}, {ColourRole::ScrollbarHandleHover}},
               }},
          }},
-        {QStringLiteral("Slider"),
+        {QStringLiteral("Sliders"),
          {
              {QStringLiteral("Slider"),
               {
@@ -176,13 +187,16 @@ const QList<RoleGroup>& roleGroups()
                   {QStringLiteral("Slider handle"), {ColourRole::SliderHandle}, {}, {ColourRole::SliderHandleBorder}},
                   {QStringLiteral("Slider tick marks"), {ColourRole::SliderTick}, {}},
                   {QStringLiteral("Slider tick marks alternate"), {ColourRole::SliderTickAlternate}, {}},
-                  {QStringLiteral("Slider disabled"), {ColourRole::SliderFillDisabled}, {ColourRole::SliderGrooveDisabled}, {}, true},
+              }},
+             {QStringLiteral("Slider disabled"),
+              {
+                  {QStringLiteral("Slider disabled"), {ColourRole::SliderFillDisabled}, {ColourRole::SliderGrooveDisabled}},
                   {QStringLiteral("Slider handle disabled"), {ColourRole::SliderHandleDisabled}, {}, {ColourRole::SliderHandleBorderDisabled}},
                   {QStringLiteral("Slider tick marks disabled"), {ColourRole::SliderTickDisabled}, {}},
                   {QStringLiteral("Slider tick marks alternate disabled"), {ColourRole::SliderTickAlternateDisabled}, {}},
               }},
          }},
-        {QStringLiteral("Radio buttons and checkboxes"),
+        {QStringLiteral("Radio buttons, checkboxes"),
          {
              {QStringLiteral("Radio buttons"),
               {
@@ -197,13 +211,6 @@ const QList<RoleGroup>& roleGroups()
                   {QStringLiteral("Ticked"), {ColourRole::TickOnMark}, {ColourRole::TickOnBackground}, {ColourRole::TickOnBorder}},
                   {QStringLiteral("Not ticked disabled"), {}, {ColourRole::TickOffDisabledBackground}, {ColourRole::TickOffDisabledBorder}, true},
                   {QStringLiteral("Ticked disabled"), {ColourRole::TickOnDisabledMark}, {ColourRole::TickOnDisabledBackground}, {ColourRole::TickOnDisabledBorder}},
-              }},
-         }},
-        {QStringLiteral("Icons and glyphs"),
-         {
-             {QStringLiteral("Icons and glyphs"),
-              {
-                  {QStringLiteral("Icons and glyphs"), {ColourRole::Icon}, {}},
               }},
          }},
         {QStringLiteral("Keys"),

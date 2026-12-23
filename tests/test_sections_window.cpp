@@ -19,6 +19,7 @@
 #include "chrono/sections_window/c_key_pairs.h"
 #include "chrono/sections_window/c_search_field.h"
 #include "chrono/sections_window/c_sections_window.h"
+#include "chrono/look/program_scale.h"
 #include "chrono/look/window_colours.h"
 
 #include <QApplication>
@@ -32,9 +33,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_sections_window.cpp 3.1.35
+// test_sections_window.cpp 5.0.73
 
 // --- Version history ----------------------------------------------------
+// v5.0.73: The divider
 // v3.1.35: The sidebar in its own background
 // v1.1.1: Initial release: the search and the keys of the sections window, in a window of its own
 
@@ -65,6 +67,9 @@ private slots:
     void theSearchKeyGoesToTheField();
     void aPairOfKeysRunsItsCommand();
     void theSidebarIsInItsOwnBackground();
+    void aDividerIsNoSection();
+    void aDividerNeedsASectionAboveAndBelow();
+    void aDividerFollowsTheScaling();
 
 private:
     QStringList shownNames() const;
@@ -194,6 +199,105 @@ void TestSectionsWindow::theSidebarIsInItsOwnBackground()
     const chrono::ColourTable &colours = chrono::coloursOf(list);
     QCOMPARE(shown, colours.colour(chrono::ColourRole::SidebarBackground));
     QVERIFY(colours.colour(chrono::ColourRole::SidebarBackground) != colours.colour(chrono::ColourRole::ListRowBackground));
+}
+
+void TestSectionsWindow::aDividerIsNoSection()
+{
+    QCOMPARE(m_window->sectionList()->count(), 3);
+    m_window->addDivider();
+    QCOMPARE(m_window->sectionList()->count(), 3);  // nothing below it yet
+    const int last = m_window->addSection(QStringLiteral("Keyboard"), pageWith(QStringLiteral("Keys of the program")));
+    QCOMPARE(last, 3);
+    QCOMPARE(m_window->sectionCount(), 4);
+    m_window->show();
+    m_window->activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(m_window.get()));
+    QListWidget *list = m_window->sectionList();
+    QCOMPARE(shownNames(), (QStringList{QStringLiteral("General"), QStringLiteral("Colours"), QStringLiteral("Margins"), QString(), QStringLiteral("Keyboard")}));
+    // The list gives up the room for a scroll bar once the window has its height, and its page follows.
+    for (int round = 0; round < 5; ++round) {
+        QCoreApplication::sendPostedEvents();
+        QCoreApplication::processEvents();
+    }
+    // A thin line in the colour of a window separator, on the sidebar's own background.
+    const QRect place = list->visualItemRect(list->item(3));
+    QVERIFY(place.height() < list->visualItemRect(list->item(0)).height());
+    const chrono::ColourTable &colours = chrono::coloursOf(list);
+    const auto picture = [list, place] { return list->viewport()->grab(place).toImage(); };
+    const QImage image = picture();
+    int lines = 0;
+    for (int y = 0; y < image.height(); ++y)
+        lines += image.pixelColor(image.width() / 2, y) == colours.colour(chrono::ColourRole::WindowSeparator) ? 1 : 0;
+    QCOMPARE(lines, 1);
+    QCOMPARE(image.pixelColor(image.width() / 2, 0), colours.colour(chrono::ColourRole::SidebarBackground));
+    // The mouse: no hover and no selection.
+    m_window->setCurrentSection(0);
+    QTest::mouseMove(list->viewport(), place.center());
+    QCoreApplication::processEvents();
+    QCOMPARE(picture(), image);
+    QTest::mouseClick(list->viewport(), Qt::LeftButton, {}, place.center());
+    QCOMPARE(m_window->currentSection(), 0);
+    QCOMPARE(list->currentRow(), 0);
+    QVERIFY(list->item(0)->isSelected());
+    // The keys pass over it, both ways, and those of the list itself too.
+    m_window->setCurrentSection(2);
+    QVERIFY(m_window->showNextSection(1));
+    QCOMPARE(m_window->currentSection(), last);
+    QVERIFY(m_window->showNextSection(-1));
+    QCOMPARE(m_window->currentSection(), 2);
+    list->setFocus();
+    QTest::keyClick(list, Qt::Key_Down);
+    QCOMPARE(m_window->currentSection(), last);
+    QTest::keyClick(list, Qt::Key_Up);
+    QCOMPARE(m_window->currentSection(), 2);
+    // The section above it goes: the one below it opens.
+    m_window->setCurrentSection(0);
+    m_window->removeSection(1);
+    QCOMPARE(shownNames(), (QStringList{QStringLiteral("General"), QString(), QStringLiteral("Keyboard")}));
+    m_window->addSection(QStringLiteral("Mouse"), pageWith(QStringLiteral("Clicks")));
+    m_window->removeSection(0);
+    QCOMPARE(shownNames(), (QStringList{QStringLiteral("Keyboard"), QStringLiteral("Mouse")}));
+    QCOMPARE(m_window->currentSection(), 0);
+}
+
+void TestSectionsWindow::aDividerNeedsASectionAboveAndBelow()
+{
+    m_window->enableSearch();
+    m_window->addDivider();
+    m_window->addDivider();  // two at one place are one line
+    m_window->addSection(QStringLiteral("Keyboard"), pageWith(QStringLiteral("Language of the keys")));
+    m_window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
+    QCOMPARE(shownNames().count(QString()), 1);
+    QTest::keyClicks(m_window->searchField(), QStringLiteral("language"));
+    QTRY_COMPARE(shownNames(), (QStringList{QStringLiteral("General"), QString(), QStringLiteral("Keyboard")}));
+    QTest::keyClick(m_window->searchField(), Qt::Key_Down);
+    QCOMPARE(m_window->currentSection(), 3);
+    m_window->searchField()->setText(QStringLiteral("keys"));
+    QTRY_COMPARE(shownNames(), QStringList{QStringLiteral("Keyboard")});
+    m_window->searchField()->setText(QStringLiteral("folding"));
+    QTRY_COMPARE(shownNames(), (QStringList{QStringLiteral("Colours"), QStringLiteral("Margins")}));
+    m_window->searchField()->setText(QStringLiteral("xyzzy"));
+    QTRY_VERIFY(m_window->nothingFound()->isVisible());
+    QVERIFY(shownNames().isEmpty());
+    m_window->searchField()->clear();
+    QTRY_COMPARE(shownNames().size(), 5);
+}
+
+void TestSectionsWindow::aDividerFollowsTheScaling()
+{
+    m_window->addDivider();
+    m_window->addSection(QStringLiteral("Keyboard"), pageWith(QStringLiteral("Keys")));
+    m_window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
+    const auto restore = qScopeGuard([] { chrono::setProgramScale(100); });
+    const auto height = [this] { return m_window->sectionList()->visualItemRect(m_window->sectionList()->item(3)).height(); };
+    const int full = height();
+    QVERIFY(full > 0);
+    for (const int percent : {50, 150, 200}) {
+        chrono::setProgramScale(percent);
+        QTRY_COMPARE(height(), qRound(full * percent / 100.0));
+    }
 }
 
 QTEST_MAIN(TestSectionsWindow)

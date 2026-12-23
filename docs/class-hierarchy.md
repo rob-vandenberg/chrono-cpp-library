@@ -55,6 +55,7 @@ Stand-alone (no base class)
 └── CShortcutProgram                   what a program tells Keyboard Shortcuts
 
 Functions only (no class)
+├── CSectionDivider                    the thin line between two sections in a sections window
 ├── CUpdateCheck                       when to check, versions, package names
 ├── CSettingsFile                      Export and Import of the settings file
 └── chrono:: look functions            exact fonts, theme painting, per-window colours, UI theme files,

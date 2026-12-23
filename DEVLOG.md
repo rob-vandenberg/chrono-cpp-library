@@ -138,3 +138,6 @@ Append-only: one entry per finished task.
 74. 2026-12-23, 5.0.72: the owner's two themes are the built-in themes (D-066). Every file is read onto the themes of 4.0.71, kept in
     `art/ui-themes/before-5.0.72`. Tests that name colours use those (`tests/themes_of_4071.h`). Text boxes of several lines had the group
     border and no focus outline (D-067), seen in a failing test first; the license in the About box had a fixed border colour (D-068).
+75. 2026-12-23, 5.0.73: the new sections of the UI Theme Editor, `CSectionsWindow::addDivider()` and three pages of a program in the sample Settings
+    window (D-069). A divider is kept as the number of the section it stands above, and is a row of the list with a number that is no section. The
+    sample pages are the library's own General, Regional Formats and Keyboard Shortcuts, on data in memory.

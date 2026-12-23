@@ -12,7 +12,7 @@ program. It opens three windows at once:
 2. **A sample Settings window**, with groups, buttons (the "New" button with its dropdown arrow, a disabled button,
    the Icon button "⁝"), fields, number fields, dropdowns, sliders with the larger tick mark, round buttons, tick boxes,
    keyboard shortcut buttons in the key dialog's orange and red, colour buttons, a list with tick boxes and bold group
-   rows beside its preview panel, the Settings search, OK, Cancel and a disabled Apply, and disabled controls.
+   rows beside its preview panel, below a divider the pages General, Regional formats and Keyboard shortcuts of a program (D-069), the Settings search, OK, Cancel and a disabled Apply, and disabled controls.
 3. **The colour editor**: the colour groups on the left, their colours on the right. Every change shows at once in
    the two sample windows. The colour editor itself keeps readable colours, whatever is being edited.
 
@@ -96,6 +96,9 @@ colours: Main menu, Menu dropdown and both disabled ones, Selection, the hover c
 The section **Keys and colours** of the sample Settings window has a button for each message colour: Information, Question,
 Success, Warning and Critical. A click on one shows its base colour at the top of the view, to be changed there, and below it the rows
 of the button (D-059). No role follows Success at first; any row can.
+
+Below its four sections of samples a divider, and then **General**, **Regional formats** and **Keyboard shortcuts**: the library's own pages, as programs
+have them. What you set there is kept nowhere and changes nothing in the editor or on the computer. A click on the divider shows Window separator (D-069).
 
 The sample Settings window keeps its width and place when its section Services, with the preview panel, is opened or left, and when the
 panel is opened or closed. The sample main window does the same with its preview panel, on both tabs (D-060).
@@ -203,28 +206,32 @@ Below them is the switch **Color space**: HSV or RGB (D-046). See the next secti
 
 ## The rows of the sections
 
+The sections, in the order of the list on the left, after Base colours: Window; Settings group; Text; Links; Selection and focus; Buttons;
+Icon buttons; Fields; Lists; Menus and tooltips; Scroll bars; Sliders; Radio buttons, checkboxes; Keys; Frames (D-069).
+
 The name of a ticked row, which has its own colours, is in the editor's own colour Text; that of an unticked row, which follows its
 base colours, in Text muted (D-057).
 
-The text of fields and the text of lists are separate roles in the section Field and list: on the row **Field** (FieldText:
-fields, number boxes and text boxes) and on the row **List row** (ListText: lists, trees and tables). Both follow Text
+The text of fields and the text of lists are separate roles: in the section **Fields** on the row **Field** (FieldText:
+fields, number boxes and text boxes), and in the section **Lists** on the row **List row** (ListText: lists, trees and tables). Both follow Text
 until one is ticked; an older UI theme file whose "text in fields and lists" had a colour of its own gives that colour
 to both (D-033).
 
-The section **List header** has three rows: **Header** (its text and the two colours of the gradient behind it),
+The section **Lists** has a box **List** and a box **List header**, which has three rows: **Header** (its text and the two colours of the gradient behind it),
 **Header alternate** (the same for a part of a header that is switched on, such as the expand and collapse button of the
 sample lists after a click) and **Header border**. Each has one tick box for the whole row. Unticked, both follow Text and the
 gradient of the base colours (D-034).
 
-The section **Radio buttons and checkboxes** has a box for each, with a row for each state: Not selected, Selected, Not selected disabled and
+The section **Radio buttons, checkboxes** has a box for each, with a row for each state: Not selected, Selected, Not selected disabled and
 Selected disabled for radio buttons, and Not ticked, Ticked, Not ticked disabled and Ticked disabled for tick boxes. Foreground is the dot or the tick, Background the inside.
 A partly ticked box has the colours of Ticked. Unticked, the borders follow the base colour **Line strong** (D-035).
 
-The section **Slider** has a row for each part: Slider (Foreground is the filled part, Background the groove), Slider
+The section **Sliders** has a box **Slider** with a row for each part: Slider (Foreground is the filled part, Background the groove), Slider
 handle (with its border), Slider tick marks and Slider tick marks alternate, the one larger mark a slider can have. The
-same four follow for a disabled slider; unticked, each follows the same base colour as its enabled row (D-036, D-045).
+box **Slider disabled** has the same four for a disabled slider; unticked, each follows the same base colour as its enabled row (D-036, D-045).
 
-The section **Button** has the rows Button, Button pressed and Button disabled (D-042), and a box for the Icon button, a small round button with an icon or a
+The section **Buttons** has the rows Button, Button pressed and Button disabled (D-042), and a box **Glyphs** with one row: the colour
+of the icons and symbols that have none of their own (the role Icon). The section **Icon buttons** is for the Icon button, a small round button with an icon or a
 symbol: Icon button, Icon button active (pressed or switched on) and Icon button hover, each with an icon, a background and
 a border (D-054). The sample main window has five right of its tabs: Play and a padlock, switched by a click, a printer, the
 (i) and the menu "⁝". A click on one shows all nine colours; framed is what it shows then: hover, and for one that is
@@ -232,7 +239,7 @@ switched on the border of active. A coloured symbol, as the padlock and the prin
 The section **Settings group** has the row Group title, the colour of the titles of group boxes and of the headings in a
 Settings window (D-041).
 
-The section **Tooltip and menu** has, after Tooltip, **Main menu** (the menu bar: its text and background), **Main menu
+The section **Menus and tooltips** has, after Tooltip, **Main menu** (the menu bar: its text and background), **Main menu
 disabled**, **Menu dropdown** (every menu, right-click menu and opened dropdown list: text and background) and **Menu
 dropdown disabled**. The disabled rows are only a text, shown on the background of their bar or menu (D-037).
 
@@ -356,7 +363,7 @@ QObject
 └── ClickToFind                        watches the clicks in the samples and shows their colours in the colour editor
 ```
 
-`colour_names.cpp` holds the names the colour editor shows, `role_layout.cpp` its sections, boxes and rows; `sample_dialog.h`
+`colour_names.cpp` holds the names the colour editor shows, `role_layout.cpp` its sections, boxes and rows; `sample_program_pages.cpp` the pages General, Regional formats and Keyboard shortcuts of the sample Settings window; `sample_dialog.h`
 makes a dialog of the library a sample, for the message boxes and `sample_about.cpp`; `element_roles.cpp` which colours each kind of
 element uses (an element that paints itself names its own with `giveColourRoles`); `last_themes.cpp` the files and the side remembered; `window_layout.cpp` the first
 layout of the three windows; `qt_arguments.cpp` gives Qt `-nograb`; `qt_platform.cpp` chooses Xwayland on Wayland. `test_ui_theme_editor` checks that every role
