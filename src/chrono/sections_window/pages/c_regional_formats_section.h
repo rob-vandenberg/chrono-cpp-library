@@ -33,9 +33,10 @@ class QLineEdit;
 class QSettings;
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats_section.h 7.0.85
+// c_regional_formats_section.h 7.0.88
 
 // --- Version history ----------------------------------------------------
+// v7.0.88: One Follow the system for the short and the long date (D-081)
 // v7.0.85: The window is called Preferences (D-079)
 // v2.2.8: The headings Short date and Long date over their parts
 // v2.1.4: Custom short date, the long date when a program asks for it, the legend of the letters
@@ -78,13 +79,14 @@ public:
     const CRegionalFormats &regionalFormats() const;
 
     // The controls; null for a group the program does not use, and those of the currency when it isn't shown.
-    QCheckBox *followSystem(CRegionalFormats::Group group) const;  // null too when the computer does not supply it
+    // Null too when the computer does not supply it, and for the long date: the box of Date holds for both dates.
+    QCheckBox *followSystem(CRegionalFormats::Group group) const;
     QLabel *example(CRegionalFormats::Group group) const;
     QComboBox *dateOrder() const;
     QLineEdit *dateSeparator() const;
     QLineEdit *dateFormat() const;      // the short date with Custom
     QLineEdit *longDateFormat() const;  // null when the long date isn't shown
-    // The letters of a date format with what they give; shown while a date has a format of the user's own.
+    // The letters of a date format with what they give; shown while there is a date format to type.
     QWidget *legend() const;
     QButtonGroup *clock() const;             // 12 and 24
     QLineEdit *thousandsSeparator() const;

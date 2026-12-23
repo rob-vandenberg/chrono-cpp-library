@@ -1,6 +1,7 @@
 # Status of Chrono Cpp Library
 
-Version 7.0.87: remarks say why the last fixed colours in the code are there.
+Version 7.0.88: on the page Regional Formats one "Follow the system" holds for the short and the long date.
+Before it, 7.0.87: remarks say why the last fixed colours in the code are there.
 Before it, 7.0.85: the window with the settings of a program is called Preferences, in every language. OK and Cancel have their icons also with words of a program's own,
 and a message in a window with fields stands in the space above its buttons.
 Before it, 7.0.84: no colour of the interface stands in the code any more: a program brings its own colours in UI theme files, and themes keep them. The colour

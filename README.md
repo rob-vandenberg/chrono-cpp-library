@@ -196,6 +196,11 @@ currency and the long date. Its Language list has the 13 languages of the Chrono
 fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
 library's translation, and the names of days and months) and kept for the next start.
 
+## Moving to library 7.0.88 (one tick box for both dates)
+
+1. On the page Regional Formats one "Follow the system" holds for the short and the long date (D-081). `followSystem(Group::LongDate)` is null, and
+   `CRegionalFormats::setFollowsSystem()` with Date or LongDate holds for both. Nobody loses a format of his own.
+
 ## Moving to library 7.0.85 (Preferences)
 
 1. The window with the settings has the title "<Program> - Preferences", the one with the shortcuts "<Program> - Keyboard Shortcuts" (D-079). The program names its

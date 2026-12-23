@@ -34,6 +34,7 @@
 #include <QRadioButton>
 #include <QSettings>
 #include <QSignalBlocker>
+#include <QSpacerItem>
 #include <QTime>
 #include <QVBoxLayout>
 
@@ -41,9 +42,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats_section.cpp 7.0.85
+// c_regional_formats_section.cpp 7.0.88
 
 // --- Version history ----------------------------------------------------
+// v7.0.88: One Follow the system for the short and the long date (D-081)
 // v7.0.85: The window is called Preferences (D-079)
 // v2.2.8: The legend's names in the program's language; the date stays together at the top, the legend against the
 //         right edge; the heading Short date always
@@ -63,6 +65,7 @@ using Kind = CRegionalFormats::Group;
 
 constexpr int betweenChoices = 18;  // between two round buttons in one row
 constexpr int betweenControls = 6;
+constexpr int aboveLongDate = 6;
 constexpr int separatorWidth = 48;
 constexpr int currencyWidth = 72;
 constexpr int formatWidth = 160;
@@ -106,7 +109,6 @@ CRegionalFormatsSection::CRegionalFormatsSection(const Shown &shown, QSettings &
             beside->addSpacing(CWindowLook::scaledSize(betweenChoices));
             beside->addStretch();  // the legend stands against the right edge of the group
             beside->addWidget(addLegend(), 0, Qt::AlignTop);
-            m_shortDateHeading = addPartHeading(parts.frame);
         }
         if (CRegionalFormats::isSupplied(group)) {
             parts.follow = new QCheckBox;
@@ -118,6 +120,8 @@ CRegionalFormatsSection::CRegionalFormatsSection(const Shown &shown, QSettings &
                 emit changed();
             });
         }
+        if (group == Kind::Date)
+            m_shortDateHeading = addPartHeading(parts.frame);
         // Greyed as one while the group follows the computer.
         parts.controls = new QWidget;
         auto *inside = new QVBoxLayout(parts.controls);
@@ -203,8 +207,6 @@ void CRegionalFormatsSection::restoreDefaults()
         if (!m_shown.groups.contains(group) && !m_regionalFormats.followsSystem(group))
             defaults.setFollowsSystem(group, false);
     }
-    if (m_longDateFormat == nullptr && !m_regionalFormats.followsSystem(Kind::LongDate))
-        defaults.setFollowsSystem(Kind::LongDate, false);
     defaults.setValues(values);
     put(defaults);
 }
@@ -372,15 +374,14 @@ void CRegionalFormatsSection::addLongDate(QVBoxLayout *column)
 {
     Parts parts;
     parts.frame = column;
-    m_longDateHeading = addPartHeading(column);
-    parts.follow = new QCheckBox;
-    addChoice(column, parts.follow);
-    connect(parts.follow, &QCheckBox::clicked, this, [this](bool follows) {
-        CRegionalFormats formats = m_regionalFormats;
-        formats.setFollowsSystem(Kind::LongDate, follows);
-        put(formats);
-        emit changed();
+    // A little more room above the second heading than between the lines.
+    auto *gap = new QSpacerItem(0, 0);
+    column->addItem(gap);
+    CWindowLook::whenScaled(this, [column, gap] {
+        gap->changeSize(0, CWindowLook::scaledSize(aboveLongDate));
+        column->invalidate();
     });
+    m_longDateHeading = addPartHeading(column);
     parts.controls = new QWidget;
     auto *grid = new QGridLayout(parts.controls);
     grid->setContentsMargins(0, 0, 0, 0);
@@ -444,8 +445,8 @@ void CRegionalFormatsSection::showDateParts()
     m_dateSeparator->setVisible(!isCustom);
     m_dateLabels[2]->setVisible(isCustom);
     m_dateFormat->setVisible(isCustom);
-    const bool hasOwnLongDate = m_longDateFormat != nullptr && !m_regionalFormats.followsSystem(Kind::LongDate);
-    m_legend->setVisible(isCustom || hasOwnLongDate);
+    // While the dates follow the computer no format can be typed.
+    m_legend->setVisible(!m_regionalFormats.followsSystem(Kind::Date) && (isCustom || m_longDateFormat != nullptr));
 }
 
 void CRegionalFormatsSection::addNumbers(QVBoxLayout *inside)

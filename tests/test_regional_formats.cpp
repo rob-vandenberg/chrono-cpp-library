@@ -33,12 +33,14 @@
 #include <QScopeGuard>
 #include <QtTest>
 
+#include <algorithm>
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_regional_formats.cpp 2.2.8
+// test_regional_formats.cpp 7.0.88
 
 // --- Version history ----------------------------------------------------
+// v7.0.88: One Follow the system for the short and the long date (D-081)
 // v2.2.8: The names in the program's language on a computer in another language, in Dutch, German and Japanese,
 //         and again at once when the language changes; the date stays together at the top
 // v2.1.4: The custom short date, the long date, the letters m and M, the legend and the examples
@@ -79,6 +81,8 @@ private slots:
     void aShortDateInAFormatOfTheUsersOwn();
     void theLongDateShowsOnlyWhenAskedFor();
     void theLongDateInAFormatOfTheUsersOwn();
+    void aDateWithItsOwnFormatOfBeforeIsKept();
+    void theDatesStandInTheirOrder();
     void theNamesAreInTheProgramsLanguage();
     void theNamesInDutchGermanAndJapanese();
     void aChangeOfLanguageIsShownAtOnce();
@@ -532,7 +536,9 @@ void TestRegionalFormats::theLongDateShowsOnlyWhenAskedFor()
 {
     QVERIFY(m_section->longDateFormat() == nullptr && m_section->followSystem(Group::LongDate) == nullptr);
     open({Group::Date}, true, true);
-    QVERIFY(m_section->longDateFormat() != nullptr && m_section->followSystem(Group::LongDate)->isChecked());
+    // One box for both dates.
+    QVERIFY(m_section->longDateFormat() != nullptr && m_section->followSystem(Group::LongDate) == nullptr);
+    QVERIFY(m_section->followSystem(Group::Date)->isChecked());
     QVERIFY(!m_section->longDateFormat()->isEnabled() && !m_section->legend()->isVisibleTo(m_section.get()));
     // Following, it is the computer's long date.
     const QString computers = QLocale().toString(QDate(2026, 4, 25), QLocale::system().dateFormat(QLocale::LongFormat));
@@ -543,9 +549,9 @@ void TestRegionalFormats::theLongDateInAFormatOfTheUsersOwn()
 {
     const EnglishNames english;
     open({Group::Date}, true, true);
-    m_section->followSystem(Group::LongDate)->click();
+    m_section->followSystem(Group::Date)->click();
     QVERIFY(m_section->longDateFormat()->isEnabled() && m_section->legend()->isVisibleTo(m_section.get()));
-    QVERIFY(m_section->followSystem(Group::Date)->isChecked());  // the short date still follows
+    QVERIFY(m_section->dateOrder()->isEnabled() && m_section->dateSeparator()->isEnabled());  // the short date too
     type(m_section->longDateFormat(), "dddd d mmmm yyyy");
     QCOMPARE(example(Group::LongDate), QString("Example: Saturday 25 April 2026"));
     QCOMPARE(m_used->longDate(QDate(2026, 1, 5)), QString("Monday 5 January 2026"));
@@ -559,12 +565,76 @@ void TestRegionalFormats::theLongDateInAFormatOfTheUsersOwn()
     m_section->save();
     QCOMPARE(m_settings->value("regional-formats/long-date-follows-system").toBool(), false);
     QCOMPARE(m_settings->value("regional-formats/long-date-format").toString(), QString("dddd d mmmm yyyy"));
-    QVERIFY(!m_settings->contains("regional-formats/date-format"));  // the short date follows: nothing of it is kept
+    QCOMPARE(m_settings->value("regional-formats/date-follows-system").toBool(), false);
+    QVERIFY(!m_settings->contains("regional-formats/date-format"));  // only with Custom
     open({Group::Date}, true, true);
     QCOMPARE(m_section->longDateFormat()->text(), QString("dddd d mmmm yyyy"));
     // Following again, the computer's.
-    m_section->followSystem(Group::LongDate)->click();
+    m_section->followSystem(Group::Date)->click();
     QVERIFY(!m_section->legend()->isVisibleTo(m_section.get()));
+    QVERIFY(!m_section->longDateFormat()->isEnabled() && !m_section->dateOrder()->isEnabled());
+    QCOMPARE(m_section->longDateFormat()->text(), CRegionalFormats().values().longDateFormat);
+}
+
+void TestRegionalFormats::aDateWithItsOwnFormatOfBeforeIsKept()
+{
+    const CRegionalFormats::Values computers = CRegionalFormats().values();
+    // Only the long date had a format of its own: the short one keeps the computer's values.
+    m_settings->setValue("regional-formats/long-date-follows-system", false);
+    m_settings->setValue("regional-formats/long-date-format", "d mmmm yyyy");
+    open({Group::Date}, true, true);
+    QVERIFY(!m_section->followSystem(Group::Date)->isChecked() && !m_section->hasChanges());
+    QCOMPARE(m_section->longDateFormat()->text(), QString("d mmmm yyyy"));
+    QCOMPARE(m_section->regionalFormats().values().dateOrder, computers.dateOrder);
+    QCOMPARE(m_section->dateSeparator()->text(), computers.dateSeparator);
+    // Only the short date had one.
+    m_settings->clear();
+    m_settings->setValue("regional-formats/date-follows-system", false);
+    m_settings->setValue("regional-formats/date-order", "YMD");
+    m_settings->setValue("regional-formats/date-separator", "~");
+    open({Group::Date}, true, true);
+    QVERIFY(!m_section->followSystem(Group::Date)->isChecked());
+    QCOMPARE(example(Group::Date), QString("Example: 2026~04~25"));
+    QCOMPARE(m_section->longDateFormat()->text(), computers.longDateFormat);
+    QVERIFY(m_section->longDateFormat()->isEnabled());
+    // An Import of such a file gives the same.
+    const QSettings older(m_settings->fileName(), QSettings::IniFormat);
+    m_settings->sync();
+    QSettings empty(m_folder->filePath("empty.conf"), QSettings::IniFormat);
+    CRegionalFormatsSection section({{Group::Date}, true, true}, empty, [](const CRegionalFormats &) {});
+    QVERIFY(section.followSystem(Group::Date)->isChecked());
+    section.load(older);
+    QVERIFY(!section.followSystem(Group::Date)->isChecked());
+    QCOMPARE(section.example(Group::Date)->text(), QString("Example: 2026~04~25"));
+    QCOMPARE(section.longDateFormat()->text(), computers.longDateFormat);
+    // The defaults: both follow.
+    section.restoreDefaults();
+    QVERIFY(section.followSystem(Group::Date)->isChecked() && !section.longDateFormat()->isEnabled());
+}
+
+void TestRegionalFormats::theDatesStandInTheirOrder()
+{
+    open({Group::Date}, true, true);
+    m_section->followSystem(Group::Date)->click();
+    m_section->resize(800, 900);
+    m_section->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_section.get()));
+    const auto top = [this](const QWidget *part) { return part->mapTo(m_section.get(), QPoint()).y(); };
+    const auto heading = [this](const QString &text) {
+        for (const QLabel *label : m_section->findChildren<QLabel *>()) {
+            if (label->text() == text && label->font().bold())
+                return label;
+        }
+        return static_cast<const QLabel *>(nullptr);
+    };
+    const QLabel *shortDate = heading("Short date"), *longDate = heading("Long date");
+    QVERIFY(shortDate != nullptr && longDate != nullptr);
+    const QList<int> tops{top(m_section->followSystem(Group::Date)), top(shortDate), top(m_section->dateOrder()), top(m_section->dateSeparator()),
+                          top(m_section->example(Group::Date)), top(longDate), top(m_section->longDateFormat()), top(m_section->example(Group::LongDate))};
+    QVERIFY(std::is_sorted(tops.cbegin(), tops.cend()));
+    // More room above the long date than between a heading and its fields.
+    const QLabel *before = m_section->example(Group::Date);
+    QVERIFY(top(longDate) - top(before) - before->height() > top(m_section->dateOrder()) - top(shortDate) - shortDate->height());
 }
 
 void TestRegionalFormats::theNamesAreInTheProgramsLanguage()
@@ -578,7 +648,7 @@ void TestRegionalFormats::theNamesAreInTheProgramsLanguage()
     QLocale::setDefault(QLocale(QLocale::Dutch, QLocale::Netherlands));
     CRegionalFormats::setProgramLanguage(QStringLiteral("en_US"));
     open({Group::Date}, true, true);
-    m_section->followSystem(Group::LongDate)->click();
+    m_section->followSystem(Group::Date)->click();
     type(m_section->longDateFormat(), "dddd d mmmm yyyy");
     QCOMPARE(example(Group::LongDate), QString("Example: Saturday 25 April 2026"));
     QCOMPARE(m_used->longDate(QDate(2026, 1, 5)), QString("Monday 5 January 2026"));
@@ -612,7 +682,7 @@ void TestRegionalFormats::aChangeOfLanguageIsShownAtOnce()
     const auto back = qScopeGuard([] { CRegionalFormats::setProgramLanguage(QString()); });
     CRegionalFormats::setProgramLanguage(QStringLiteral("en_US"));
     open({Group::Date}, true, true);
-    m_section->followSystem(Group::LongDate)->click();
+    m_section->followSystem(Group::Date)->click();
     type(m_section->longDateFormat(), "dddd d mmmm yyyy");
     QCOMPARE(example(Group::LongDate), QString("Example: Saturday 25 April 2026"));
     // What a program does when the user chooses German: the names first, then the texts shown again.
@@ -637,11 +707,11 @@ void TestRegionalFormats::theDateStaysTogetherBesideTheLegend()
     m_section->show();
     QVERIFY(QTest::qWaitForWindowExposed(m_section.get()));
     QVERIFY(m_section->legend()->isVisible());
-    // The Order comes right under Follow the system, though the legend beside them is taller.
+    // The heading and the Order come right under Follow the system, though the legend beside them is taller.
     const QWidget *follow = m_section->followSystem(Group::Date);
     const int followBottom = follow->mapTo(m_section.get(), QPoint(0, follow->height())).y();
     const int orderTop = m_section->dateOrder()->mapTo(m_section.get(), QPoint(0, 0)).y();
-    QVERIFY2(orderTop - followBottom < follow->height(), qPrintable(QString::number(orderTop - followBottom)));
+    QVERIFY2(orderTop - followBottom < 2 * follow->height(), qPrintable(QString::number(orderTop - followBottom)));
     QVERIFY(m_section->legend()->height() > orderTop - follow->mapTo(m_section.get(), QPoint(0, 0)).y());
 }
 

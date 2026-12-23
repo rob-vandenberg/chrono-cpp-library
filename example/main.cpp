@@ -45,9 +45,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// main.cpp 7.0.85
+// main.cpp 7.0.88
 
 // --- Version history ----------------------------------------------------
+// v7.0.88: One Follow the system for the short and the long date (D-081)
 // v7.0.85: The window is called Preferences (D-079)
 // v6.0.82: The window Settings is a CPreferencesWindow (D-075)
 // v3.0.12: The dark check asks the colours of the window (coloursOf) instead of usesDarkColours
@@ -255,7 +256,7 @@ int showSettingsWindow(QSettings &settings, bool isCheck)
     QTimer::singleShot(0, &window, [&] {
         const bool isDark = chrono::coloursOf(&window).isDark() && QApplication::palette().color(QPalette::Window).lightness() < 128;
         const bool isScaled = chrono::programScale() == checkScale;
-        const bool hasLongDate = formats->longDateFormat() != nullptr && formats->currency() != nullptr;
+        const bool hasLongDate = formats->longDateFormat() != nullptr && formats->followSystem(CRegionalFormats::Group::LongDate) == nullptr && formats->currency() != nullptr;
         // Started in the saved German; Dutch, chosen on the General page, is shown at once and kept with Apply.
         const bool isGerman = general.language() == checkLanguage && legendTexts(*formats).contains(QStringLiteral("Montag"));
         QComboBox *languages = generalPage->languageList();

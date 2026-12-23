@@ -82,3 +82,4 @@ One short file per decision: `decisions/D-nnn.md`. Each says on its first line w
 78. [D-078](decisions/D-078.md) The custom colours of the colour picker are remembered
 79. [D-079](decisions/D-079.md) The window is called Preferences
 80. [D-080](decisions/D-080.md) A message above the buttons, and icons with a program's own words
+81. [D-081](decisions/D-081.md) One "Follow the system" for the short and the long date

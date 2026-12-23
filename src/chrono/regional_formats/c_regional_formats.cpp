@@ -27,9 +27,10 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats.cpp 2.2.8
+// c_regional_formats.cpp 7.0.88
 
 // --- Version history ----------------------------------------------------
+// v7.0.88: One Follow the system for the short and the long date (D-081)
 // v2.2.8: The names of days and months in the program's language (setProgramLanguage)
 // v2.1.4: A short date in a format of the user's own (Custom), and the long date
 // v2.0.3: oldKeysTakenOver: the old keys of an imported file that were taken over
@@ -184,12 +185,21 @@ bool CRegionalFormats::followsSystem(Group group) const
 
 void CRegionalFormats::setFollowsSystem(Group group, bool follows, const QLocale &computer)
 {
-    if (!follows || !isSupplied(group)) {
-        m_following.remove(static_cast<int>(group));
-        return;
+    for (const Group each : together(group)) {
+        if (!follows || !isSupplied(each)) {
+            m_following.remove(static_cast<int>(each));
+            continue;
+        }
+        m_following.insert(static_cast<int>(each));
+        copy(each, valuesOf(computer), m_values);
     }
-    m_following.insert(static_cast<int>(group));
-    copy(group, valuesOf(computer), m_values);
+}
+
+QList<CRegionalFormats::Group> CRegionalFormats::together(Group group)
+{
+    if (group == Group::Date || group == Group::LongDate)
+        return {Group::Date, Group::LongDate};
+    return {group};
 }
 
 void CRegionalFormats::setValues(const Values &values)
@@ -253,8 +263,10 @@ void CRegionalFormats::read(const QSettings &settings)
     };
     const auto yesNo = [&settings, &key](const char *name, bool &into) { into = settings.value(key(name), into).toBool(); };
     for (const Group each : allGroups) {
+        // Before 7.0.88 each of the two dates followed by itself: when one had a format of its own, neither follows now,
+        // and the other keeps the computer's values.
         if (isSupplied(each) && !settings.value(key(followKey(each)), true).toBool())
-            m_following.remove(static_cast<int>(each));
+            setFollowsSystem(each, false);
     }
     Values own = m_values;
     const QString order = settings.value(key("date-order")).toString();

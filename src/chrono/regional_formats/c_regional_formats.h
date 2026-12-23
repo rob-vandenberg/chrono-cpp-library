@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <QList>
 #include <QLocale>
 #include <QSet>
 #include <QString>
@@ -26,9 +27,10 @@ class QSettings;
 class QTime;
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats.h 7.0.85
+// c_regional_formats.h 7.0.88
 
 // --- Version history ----------------------------------------------------
+// v7.0.88: One Follow the system for the short and the long date (D-081)
 // v7.0.85: The window is called Preferences (D-079)
 // v2.2.8: The names of days and months in the program's language (setProgramLanguage)
 // v2.1.4: A short date in a format of the user's own (Custom), and the long date
@@ -44,7 +46,7 @@ class CRegionalFormats
 {
 public:
     // In the order of the Regional Formats page. LongDate is a part of Date, which a program shows when it asks for it
-    // (CRegionalFormatsSection::Shown::hasLongDate); it follows the computer, or has a format of the user's own.
+    // (CRegionalFormatsSection::Shown::hasLongDate). The two dates follow the computer together, or neither does (D-081).
     enum class Group { Date, Time, Numbers, FirstDay, Measurement, Temperature, LongDate };
     // Custom: the short date in the format of the user's own (Values::dateFormat).
     enum class DateOrder { DayMonthYear, MonthDayYear, YearMonthDay, Custom };
@@ -78,7 +80,8 @@ public:
 
     const Values &values() const { return m_values; }
     bool followsSystem(Group group) const;
-    // Following, the group takes the computer's values; no longer following, it keeps the values it has.
+    // Following, the group takes the computer's values; no longer following, it keeps the values it has. Date and LongDate
+    // go together, whichever of the two is given.
     void setFollowsSystem(Group group, bool follows, const QLocale &computer = QLocale::system());
     // The user's own values, for the groups that do not follow the computer; the others keep the computer's.
     void setValues(const Values &values);
@@ -125,6 +128,8 @@ public:
     bool operator==(const CRegionalFormats &) const = default;
 
 private:
+    // The group itself, and for one of the two dates the other one too.
+    static QList<Group> together(Group group);
     static void copy(Group group, const Values &from, Values &to);
     static QString written(const QDate &date, const QString &format);
     QString measure(double amount) const;

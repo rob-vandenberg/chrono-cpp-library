@@ -181,3 +181,5 @@ Append-only: one entry per finished task.
     Fixed: its size hint, for a width of its own choosing, is then the most it gets, and the last lines are cut off. docs/settings-window.md is docs/preferences-window.md.
 88. 2026-12-23, 7.0.86: Cancel has its icon in the box of an update that is being installed too.
 89. 2026-12-23, 7.0.87: only remarks: why three fixed colours stay in the code (nobody sees them, or no theme can give them). D-079 says which windows have the program's name.
+90. 2026-12-24, 7.0.88: one "Follow the system" for the short and the long date (D-081). `CRegionalFormats` itself keeps the two together, so a program without the page
+    does it too; settings and files of before are joined while they are read. The keys in the settings are the same.
