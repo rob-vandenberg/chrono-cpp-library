@@ -47,6 +47,9 @@ QToolButton          └── CIconButton         a small round button with an 
 QSplitter            └── CPreviewSplitter    the bar between a list and its preview panel
 QEvent               └── CKeyPairEvent
 
+QFileDialog (Qt)
+└── CSaveFileDialog                    Qt's window for saving, with our own question about a file that exists
+
 Stand-alone (no base class)
 ├── CRegionalFormats
 ├── CProgramRestart

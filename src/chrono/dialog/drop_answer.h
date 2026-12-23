@@ -28,9 +28,10 @@ class QLocalSocket;
 class QMimeData;
 
 // --- Version ------------------------------------------------------------
-// drop_answer.h 5.1.79
+// drop_answer.h 5.1.80
 
 // --- Version history ----------------------------------------------------
+// v5.1.80: A refusal reaches the sender on Wayland too
 // v5.1.79: New: a drop is refused in one general way, and the sending program is told (D-074)
 
 // How a program answers a drag from another program of ours, such as a tab that goes to another instance. The drag itself
@@ -63,8 +64,8 @@ class CDropSender : public QObject
 public:
     enum class Result {
         Taken,    // a window took it, and said so
-        Refused,  // a window said no, or never said yes: nothing went
-        Nobody,   // the desktop or another program
+        Refused,  // a window of ours said no, or never said yes: nothing went
+        Nobody,   // the desktop or a window of another program, whatever that did with it
     };
 
     CDropSender();
@@ -72,9 +73,11 @@ public:
     // drag has its data.
     void attach(QDrag* drag);
     // `possible` and this one go to QDrag::exec(): a refusal comes back as this action, so it is never one of the drag's own.
+    // On Wayland, which has no link, it comes back as a copy or a move: only result() tells what happened.
     static constexpr Qt::DropAction refusal = Qt::LinkAction;
-    // After QDrag::exec(), with what that reported. Waits for the receiver's word, a few seconds at most.
-    Result result(Qt::DropAction reported);
+    // After QDrag::exec(). What exec() reported doesn't count: another program can report every action too. Waits for the
+    // receiver's word, a few seconds at most.
+    Result result();
 
 private:
     void listen();

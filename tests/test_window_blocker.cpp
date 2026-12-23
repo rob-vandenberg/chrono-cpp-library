@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "chrono/dialog/c_dialog_box.h"
+#include "chrono/dialog/c_save_file_dialog.h"
 #include "chrono/dialog/c_window_blocker.h"
 #include "chrono/dialog/drop_answer.h"
 #include "chrono/look/library_look.h"
@@ -26,6 +27,7 @@
 #include <QDrag>
 #include <QDragEnterEvent>
 #include <QDropEvent>
+#include <QFile>
 #include <QFileDialog>
 #include <QLineEdit>
 #include <QMainWindow>
@@ -40,9 +42,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_window_blocker.cpp 5.1.79
+// test_window_blocker.cpp 5.1.80
 
 // --- Version history ----------------------------------------------------
+// v5.1.80: A refusal on a system without the link action, a receiver that never answers, and CSaveFileDialog
 // v5.1.79: Initial release: our own modal and the refusal of a drop (D-073, D-074)
 
 using Type = CDialogBox::Type;
@@ -71,6 +74,7 @@ private slots:
     void aDropIsAnswered();
     void aBlockedWindowRefusesADrop();
     void aDialogTakesTextButNoTab();
+    void aFileIsOnlyReplacedAfterTheQuestion();
 
 private:
     std::unique_ptr<QMainWindow> m_main;
@@ -200,20 +204,18 @@ void TestWindowBlocker::aDeletedDialogBlocksNoLonger()
 void TestWindowBlocker::aDropIsAnswered_data()
 {
     QTest::addColumn<QString>("what");
-    QTest::addColumn<int>("reported");
     QTest::addColumn<int>("result");
-    QTest::newRow("taken") << QStringLiteral("take") << int(Qt::MoveAction) << int(Result::Taken);
-    QTest::newRow("refused") << QStringLiteral("refuse") << int(CDropSender::refusal) << int(Result::Refused);
-    // Some systems report a refusal as nothing at all: the word of the receiver counts.
-    QTest::newRow("refused, reported as nothing") << QStringLiteral("refuse") << int(Qt::IgnoreAction) << int(Result::Refused);
-    QTest::newRow("nobody") << QString() << int(Qt::IgnoreAction) << int(Result::Nobody);
-    QTest::newRow("only passed over") << QStringLiteral("pass") << int(Qt::IgnoreAction) << int(Result::Nobody);
+    QTest::newRow("taken") << QStringLiteral("take") << int(Result::Taken);
+    QTest::newRow("refused") << QStringLiteral("refuse") << int(Result::Refused);
+    QTest::newRow("refused on Wayland") << QStringLiteral("refuse without link") << int(Result::Refused);
+    QTest::newRow("over a window that says nothing") << QStringLiteral("over") << int(Result::Refused);
+    QTest::newRow("nobody") << QString() << int(Result::Nobody);
+    QTest::newRow("only passed over") << QStringLiteral("pass") << int(Result::Nobody);
 }
 
 void TestWindowBlocker::aDropIsAnswered()
 {
     QFETCH(QString, what);
-    QFETCH(int, reported);
     QFETCH(int, result);
     QDrag drag(m_main.get());
     auto *data = new QMimeData;
@@ -227,17 +229,20 @@ void TestWindowBlocker::aDropIsAnswered()
         chrono::drop_answer::noticed(data);
     if (what == QStringLiteral("pass"))
         chrono::drop_answer::left();
-    QDropEvent drop(QPointF(5, 5), Qt::CopyAction | Qt::MoveAction | CDropSender::refusal, data, Qt::LeftButton, Qt::NoModifier);
+    const bool hasLink = what != QStringLiteral("refuse without link");
+    const Qt::DropActions possible = Qt::CopyAction | Qt::MoveAction | (hasLink ? CDropSender::refusal : Qt::IgnoreAction);
+    QDropEvent drop(QPointF(5, 5), possible, data, Qt::LeftButton, Qt::NoModifier);
     if (what == QStringLiteral("take")) {
         drop.setDropAction(Qt::MoveAction);
         drop.accept();
         chrono::drop_answer::take(&drop, [&isKept] { isKept = true; });
         QVERIFY(!isKept);  // not before the sender knows
-    } else if (what == QStringLiteral("refuse")) {
+    } else if (what.startsWith(QStringLiteral("refuse"))) {
         chrono::drop_answer::refuse(&drop);
-        QCOMPARE(drop.dropAction(), CDropSender::refusal);
+        QVERIFY(drop.isAccepted());  // or it would never be delivered
+        QCOMPARE(drop.dropAction(), hasLink ? CDropSender::refusal : Qt::CopyAction);
     }
-    QCOMPARE(int(sender.result(Qt::DropAction(reported))), result);
+    QCOMPARE(int(sender.result()), result);
     QTRY_COMPARE(isKept, what == QStringLiteral("take"));
 }
 
@@ -266,7 +271,7 @@ void TestWindowBlocker::aBlockedWindowRefusesADrop()
     QCOMPARE(tab.dropAction(), CDropSender::refusal);
     QCOMPARE(refused.count(), 1);
     QVERIFY(m_text->toPlainText().isEmpty());
-    QCOMPARE(sender.result(Qt::IgnoreAction), Result::Refused);
+    QCOMPARE(sender.result(), Result::Refused);
 }
 
 void TestWindowBlocker::aDialogTakesTextButNoTab()
@@ -293,6 +298,48 @@ void TestWindowBlocker::aDialogTakesTextButNoTab()
     data->setText(QStringLiteral("some text"));
     drop();
     QCOMPARE(field->text(), QStringLiteral("some text"));
+}
+
+void TestWindowBlocker::aFileIsOnlyReplacedAfterTheQuestion()
+{
+    const QTemporaryDir folder;
+    QFile old(folder.filePath(QStringLiteral("old.txt")));
+    QVERIFY(old.open(QIODevice::WriteOnly));
+    old.close();
+    CSaveFileDialog dialog(m_main.get(), QStringLiteral("Save"));
+    dialog.setDirectory(folder.path());
+    dialog.setDefaultSuffix(QStringLiteral("txt"));
+    CWindowBlocker::show(&dialog);
+    auto *name = dialog.findChild<QLineEdit *>(QStringLiteral("fileNameEdit"));
+    // The name without its extension, which the window adds.
+    name->setText(QStringLiteral("old"));
+    QStringList asked;
+    const auto answer = [&](CDialogBox::StandardButton button) {
+        QTimer::singleShot(0, &dialog, [&asked, button] {
+            auto *box = qobject_cast<CDialogBox *>(CWindowBlocker::current());
+            QVERIFY(box != nullptr);
+            QVERIFY(QApplication::activeModalWidget() == nullptr);
+            asked += box->text();
+            box->pushButton(button)->click();
+        });
+        QTest::keyClick(name, Qt::Key_Return);
+    };
+    answer(CDialogBox::No);
+    QVERIFY(dialog.isVisible());
+    QVERIFY(name->text().startsWith(QStringLiteral("old")));  // Qt may have completed it
+    QVERIFY(asked.value(0).contains(QStringLiteral("old.txt")));
+    answer(CDialogBox::Yes);
+    QCOMPARE(asked.size(), 2);
+    QCOMPARE(dialog.result(), int(QDialog::Accepted));
+    // A new name asks nothing.
+    CSaveFileDialog another(m_main.get(), QStringLiteral("Save"));
+    another.setDirectory(folder.path());
+    CWindowBlocker::show(&another);
+    name = another.findChild<QLineEdit *>(QStringLiteral("fileNameEdit"));
+    name->setText(QStringLiteral("new.txt"));
+    QTest::keyClick(name, Qt::Key_Return);
+    QCOMPARE(another.result(), int(QDialog::Accepted));
+    QVERIFY(!another.isVisible());
 }
 
 QTEST_MAIN(TestWindowBlocker)

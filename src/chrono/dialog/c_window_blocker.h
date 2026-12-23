@@ -28,9 +28,10 @@ class QMimeData;
 class QWidget;
 
 // --- Version ------------------------------------------------------------
-// c_window_blocker.h 5.1.79
+// c_window_blocker.h 5.1.80
 
 // --- Version history ----------------------------------------------------
+// v5.1.80: The print window of Windows is not for ask()
 // v5.1.79: New: our own modal, in place of Qt's (D-073)
 
 // Our own modal, without Qt's: while a window that blocks is open, the other windows of the program get no keyboard and
@@ -51,6 +52,7 @@ public:
     // Shows `window` and blocks everything behind it until it hides, closes or is deleted. Returns at once.
     static void show(QWidget* window);
     // The same, and waits until it has closed. Its result, as QDialog::exec(), which would make it modal for Qt.
+    // Not for QPrintDialog on Windows: that window doesn't open this way, and goes through its own exec().
     static int ask(QDialog* dialog);
     // From now on `window` blocks, whether it is on the screen already or is about to be shown.
     static void begin(QWidget* window);

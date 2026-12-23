@@ -31,9 +31,10 @@
 #include <QUuid>
 
 // --- Version ------------------------------------------------------------
-// drop_answer.cpp 5.1.79
+// drop_answer.cpp 5.1.80
 
 // --- Version history ----------------------------------------------------
+// v5.1.80: A refusal reaches the sender on Wayland too, which passes on no link action; only a window of ours refuses
 // v5.1.79: New: a drop is refused in one general way, and the sending program is told (D-074)
 
 namespace {
@@ -78,6 +79,17 @@ QPixmap forbiddenSign()
     return sign;
 }
 
+// The action that a refusal goes back as: the drop is only delivered with one that the system passes on. Wayland knows no
+// link; there the sender hears from the receiver itself that it was a refusal.
+Qt::DropAction refusalAmong(Qt::DropActions possible)
+{
+    for (const Qt::DropAction each : {CDropSender::refusal, Qt::CopyAction, Qt::MoveAction}) {
+        if (possible.testFlag(each))
+            return each;
+    }
+    return Qt::IgnoreAction;
+}
+
 } // namespace
 
 // --- The receiver ---------------------------------------------------------
@@ -108,13 +120,14 @@ void chrono::drop_answer::left()
 
 void chrono::drop_answer::refuse(QDropEvent* event)
 {
-    if (!isCarried(event->mimeData()) || !event->possibleActions().testFlag(CDropSender::refusal)) {
+    const Qt::DropAction action = isCarried(event->mimeData()) ? refusalAmong(event->possibleActions()) : Qt::IgnoreAction;
+    if (action == Qt::IgnoreAction) {
         event->setDropAction(Qt::IgnoreAction);
         event->ignore();
         return;
     }
     // Refused by Ignore, the drop would never be delivered, and the sender would hear nothing.
-    event->setDropAction(CDropSender::refusal);
+    event->setDropAction(action);
     event->accept();
     if (event->type() == QEvent::Drop)
         say("refused");
@@ -171,11 +184,11 @@ void CDropSender::listen()
     }
 }
 
-CDropSender::Result CDropSender::result(Qt::DropAction reported)
+CDropSender::Result CDropSender::result()
 {
     QElapsedTimer waited;
     waited.start();
-    while (!m_isTaken && !m_isRefused && waited.elapsed() < (reported != Qt::IgnoreAction || !m_over.isEmpty() ? longestWait : grace)) {
+    while (!m_isTaken && !m_isRefused && waited.elapsed() < (m_over.isEmpty() ? grace : longestWait)) {
         QEventLoop loop;
         QTimer::singleShot(20, &loop, &QEventLoop::quit);
         loop.exec();
@@ -186,5 +199,7 @@ CDropSender::Result CDropSender::result(Qt::DropAction reported)
         each->disconnect(this);
     if (m_isTaken)
         return Result::Taken;
-    return m_isRefused || reported != Qt::IgnoreAction ? Result::Refused : Result::Nobody;
+    // Only a window of ours refuses, and it says so or was the last that the drag was over. What the drag itself reported tells
+    // nothing: another program can report every action too.
+    return m_isRefused || !m_over.isEmpty() ? Result::Refused : Result::Nobody;
 }

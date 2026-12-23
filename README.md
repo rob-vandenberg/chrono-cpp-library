@@ -193,7 +193,7 @@ currency and the long date. Its Language list has the 13 languages of the Chrono
 fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
 library's translation, and the names of days and months) and kept for the next start.
 
-## Moving to library 5.1.79 (our own modal)
+## Moving to library 5.1.80 (our own modal)
 
 No window of the library is modal for Qt any more, `CMessageBox` excepted: [our own modal](docs/own-modal.md) takes its place (D-073).
 
@@ -205,7 +205,9 @@ No window of the library is modal for Qt any more, `CMessageBox` excepted: [our 
    it what they did.
 5. `CDialogWindow::setStaysOnTop` is gone: every one stands on top of its own program.
 6. A program that drags something of its own between instances uses `CDropSender` and `chrono::drop_answer` (D-074).
-7. A label for a message is a `CWrappedLabel` where a long word may stand in it.
+7. A window that saves a file is a `CSaveFileDialog`: it asks with a `CDialogBox` whether a file may be replaced, where Qt would ask with a box that is
+   modal for Qt.
+8. A label for a message is a `CWrappedLabel` where a long word may stand in it.
 
 ## Moving to library 5.1.76 (a dialog box for each step of the update)
 
@@ -372,7 +374,7 @@ A program on library 3.0 builds on 3.1 unchanged; nothing on screen changes. Wha
 
 ## Windows
 
-The library is developed on Linux. Version 5.1.79 was built on Windows too, with Microsoft's compiler and Qt 6.10.2, and eight of its tests ran there:
+The library is developed on Linux. Version 5.1.80 was built on Windows too, with Microsoft's compiler and Qt 6.10.2, and eight of its tests ran there:
 the blocking of windows, the dialog box, the dialog window, the sections and Settings windows, the About box, the steps of an update and the keyboard
 shortcuts. In a command window of the Visual Studio build tools (after `vcvars64.bat`), in the folder of the library:
 

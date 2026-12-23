@@ -26,8 +26,12 @@ if (CWindowBlocker::ask(&files) == QDialog::Accepted)  // in place of files.exec
    for Qt too, such as a [`CMessageBox`](message-box.md).
 7. **A program that closes a window by itself** while another may stand in front of it calls `CWindowBlocker::close(window)`: Qt tells the program's own
    `close()` as the user's, which is refused for a blocked window. `closeFrom(window)` closes what was opened from it. Quitting the program needs nothing.
-8. A question that Qt's own file window asks, such as whether to overwrite, stays modal for Qt. The dialog of the desktop itself (a native one) is
+8. A window that saves a file is a `CSaveFileDialog`: Qt's own question whether to overwrite is modal for Qt, this one's is a `CDialogBox`. Qt's print
+   window still asks by itself. The dialog of the desktop itself (a native one) is
    another program's window, and gets no keyboard this way: use Qt's.
+9. Not for `QPrintDialog` on Windows: open it with its own `exec()` there. Tried with real input on Windows on 23 December 2026: Qt's windows for files,
+   folders and colors work with our own blocking, but the print window never appeared. The cause isn't proven; a guess is that Windows' own print window can
+   only run through `exec()`. On Linux it goes through `ask()` like the others.
 
 ## A drop, and what became of it
 
@@ -39,13 +43,16 @@ The program that drags:
 ```cpp
 CDropSender sender;
 sender.attach(drag);  // the drag has its data already
-const Qt::DropAction reported = drag->exec(Qt::MoveAction | Qt::CopyAction | CDropSender::refusal, Qt::MoveAction);
-switch (sender.result(reported)) {
+drag->exec(Qt::MoveAction | Qt::CopyAction | CDropSender::refusal, Qt::MoveAction);
+switch (sender.result()) {
 case CDropSender::Result::Taken: ...    // only now it leaves
 case CDropSender::Result::Refused: ...  // it stays
-case CDropSender::Result::Nobody: ...   // the desktop or another program
+case CDropSender::Result::Nobody: ...   // the desktop, or a window of another program, whatever that did with it
 }
 ```
+
+What `exec()` reports says nothing: Wayland passes on no link action, so there a refusal comes back as a copy, and a program of someone else can report
+a copy as well. Only a window of our own programs refuses, and says so over the connection. Everything else is nobody.
 
 The window that receives, whatever its reason to say no:
 
@@ -65,3 +72,10 @@ void dropEvent(QDropEvent* event)
 ```
 
 A window that is blocked needs none of this: `CWindowBlocker` refuses for it. A drag without a `CDropSender` gets the ordinary refusal.
+
+## Tested before every push
+
+Tests that send events to a window can't show what a system passes on between two programs: 5.1.79 passed them, and lost every refusal on Wayland. So a change
+in `drop_answer` or in `CWindowBlocker` is pushed only after a drag with a real mouse between two running programs, on X11 and on Wayland, on closed test
+screens: onto a window that takes it; onto one that refuses it, blocked and by itself; onto the desktop; and onto a window of another program that ignores it,
+that takes text, that copies everything and that moves everything. The last five are all "nobody".

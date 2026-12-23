@@ -156,3 +156,8 @@ Append-only: one entry per finished task.
     window, so its sender could not tell a refusal from the desktop; tried first in a test program of its own on X11, Wayland and Windows. Qt tells a program's
     own `close()` as the user's, so `closeFrom()` comes before it. `QLabel` makes itself as wide as its longest word: `CWrappedLabel`. In a `QDialog` every
     button takes Enter and is drawn larger for it; a sections window switches that off for its buttons, and takes none of QDialog's keys.
+82. 2026-12-23, 5.1.80: a refused drop reaches the sender on Wayland too. 5.1.79 sent the refusal back as Qt's link action, which Qt's Wayland part doesn't pass
+    on, so the drop was never delivered and looked like one on the desktop; now it goes back as an action the system does pass on, and the word over the local
+    connection says what it was. A window of ours that the drag was over and that says nothing counts as a refusal. What the
+    drag itself reports counts for nothing: a program of someone else can report every action, and is nobody. Checked with the test program of its own on X11 and
+    Wayland, with this library's code in it. `CSaveFileDialog` is new: our own question whether a file may be replaced, also for the export of Settings.

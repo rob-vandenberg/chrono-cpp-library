@@ -22,6 +22,7 @@
 #include "chrono/sections_window/c_window_look.h"
 
 #include "chrono/dialog/c_dialog_box.h"
+#include "chrono/dialog/c_save_file_dialog.h"
 #include "chrono/dialog/c_window_blocker.h"
 #include "chrono/sections_window/c_settings_section.h"
 
@@ -39,9 +40,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_settings_window.cpp 5.1.79
+// c_settings_window.cpp 5.1.80
 
 // --- Version history ----------------------------------------------------
+// v5.1.80: Export asks with our own box whether a file may be replaced
 // v5.1.79: The windows for files go by our own modal (D-073)
 // v5.1.75: Its questions and messages are a CDialogBox (D-070)
 // v4.0.54: The windows of Import and Export keep their place and size; exportSettingsOver (D-047)
@@ -114,9 +116,8 @@ CSettingsWindow::CSettingsWindow(const QString &programName, QSettings *settings
     };
     m_dialogs.chooseExport = [this](QWidget *owner, const QString &proposed) {
         const FileTexts texts = fileTexts();
-        QFileDialog dialog(owner, texts.exportTitle, QString(), withAllFiles(texts.exportFilter));
-        dialog.setOption(QFileDialog::DontUseNativeDialog);
-        dialog.setAcceptMode(QFileDialog::AcceptSave);
+        CSaveFileDialog dialog(owner, texts.exportTitle);
+        dialog.setNameFilter(withAllFiles(texts.exportFilter));
         dialog.setDefaultSuffix(extension.mid(1));
         dialog.selectFile(proposed);
         keepFilePlace(dialog, m_settings, QStringLiteral("settings-window/export-place"));
