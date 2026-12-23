@@ -1,11 +1,11 @@
 # The dialog window
 
 `CDialogWindow` (`src/chrono/dialog/c_dialog_window.h`): a window of a program built on `QDialog` that can be resized (D-070, D-073). It stands on top of
-the main application window, never on top of another program, and has no minimize button. There are two kinds.
+the main application window, never on top of another program, and has no minimize button, as far as [the desktop](#the-buttons-of-the-title-bar) allows. There are two kinds.
 
 ## A window beside the main window
 
-The main window stays usable. [`CAboutBox`](about-box.md) and [`CSectionsWindow`](sections-window.md), so also a Settings window, are such windows.
+The main window stays usable. [`CAboutBox`](about-box.md) and [`CSectionsWindow`](sections-window.md), so also Settings and Keyboard Shortcuts, are such windows.
 
 ```cpp
 class CReportWindow : public CDialogWindow { ... };
@@ -44,3 +44,18 @@ if (window.exec() == QDialog::Accepted)
    `setDefaultButton()`. Esc and the close button are `reject()`; the escape button is Cancel, else the last one, or `setEscapeButton()`.
 8. The keyboard starts in the first field, or where the program put it.
 9. `setContents()` and `setFirstSize()` work for a window beside the main window too, with or without `keepPlace()`.
+
+## The buttons of the title bar
+
+A dialog box and a window with fields ask the desktop for a close button only, a window beside the main window for maximize and close. The desktop
+decides. KWin, of KDE, ignores what a window asks for (found with KWin 6.6.4, D-075):
+
+1. It gives a minimize button to every window of the usual types. Under KWin on X11 every `CDialog`, and every dialog of Qt's own that `CWindowBlocker::ask()` shows, such as a file window, therefore has the window type "utility"
+   (`Qt::WA_X11NetWmWindowTypeUtility`), which has none; `chrono::leaveOutMinimizeButton()` in `src/chrono/dialog/title_bar_buttons.h` is the one place that
+   chooses it. Such a window isn't in Alt+Tab; the main window is. It gets the keyboard when it opens because
+   `CDialog` asks for it. While the main window is hidden or minimized, KWin gives the button all the same.
+2. On Wayland a program can't take the minimize button away.
+3. It gives a maximize button to every window that can be resized, also to a window with fields.
+
+`tests/test_title_bar` asks a real KWin, on a closed screen of its own, what it gave, on X11 and on Wayland: a flag of Qt proves nothing.
+`tests/under_kwin.sh x11|wayland <program>` runs any program there.

@@ -23,7 +23,7 @@
 #include "chrono/look/window_place.h"
 #include "chrono/preview_panel/c_preview_panel.h"
 #include "chrono/sections_window/c_settings_section.h"
-#include "chrono/sections_window/c_settings_window.h"
+#include "chrono/sections_window/c_preferences_window.h"
 
 #include <QApplication>
 #include <QHBoxLayout>
@@ -43,9 +43,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// test_preview_panel.cpp 4.0.68
+// test_preview_panel.cpp 6.0.82
 
 // --- Version history ----------------------------------------------------
+// v6.0.82: The window Settings is a CPreferencesWindow (D-075)
 // v4.0.68: A Settings window closed on the page of the panel (D-061)
 // v4.0.67: keepWindowWidth() (D-059)
 // v3.1.35: The panel in the preview background
@@ -525,7 +526,7 @@ void TestPreviewPanel::aSettingsWindowClosedOnThePanelsPageDoesNotGrow()
     QList<int> opened, withPanel;
     int withoutPanel = 0;
     for (int time = 0; time < 4; ++time) {
-        CSettingsWindow window(QStringLiteral("Chrono Test"), &settings, QSize(900, 500), QSize(200, 150));
+        CPreferencesWindow window(QStringLiteral("Chrono Test"), &settings, QSize(900, 500), QSize(200, 150));
         auto* page = new Page(QStringLiteral("Services"));
         CPreviewPanel* preview = addSection(page, page->addGroup(QStringLiteral("Services")), settings, true);
         preview->followSection();

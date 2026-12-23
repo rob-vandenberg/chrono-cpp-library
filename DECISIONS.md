@@ -76,3 +76,4 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 72. [D-072](decisions/D-072.md) Load built-in theme in the UI Theme Editor
 73. [D-073](decisions/D-073.md) Our own modal, and two kinds of dialog windows
 74. [D-074](decisions/D-074.md) One refusal for every drop, and the sender is told
+75. [D-075](decisions/D-075.md) The class of Settings, the width of a dialog box, and the buttons of the title bar

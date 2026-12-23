@@ -22,7 +22,7 @@
 
 #include "chrono/look/program_scale.h"
 #include "chrono/look/theme.h"
-#include "chrono/sections_window/c_settings_window.h"
+#include "chrono/sections_window/c_preferences_window.h"
 
 #include <QApplication>
 #include <QEvent>
@@ -33,9 +33,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// editor_general.cpp 4.0.57
+// editor_general.cpp 6.0.82
 
 // --- Version history ----------------------------------------------------
+// v6.0.82: The window Settings is a CPreferencesWindow (D-075)
 // v4.0.57: No setting for "follows …" any more; a kept one is left alone (D-050)
 // v4.0.54: The export before a factory reset, over the window that asks (D-047)
 // v4.0.53: The color space, HSV or RGB (D-046)
@@ -187,7 +188,7 @@ void askFactoryReset(const CSettingsWindow& editorSettings, QWidget* owner)
 
 CSettingsWindow* makeEditorSettings(QSettings* settings, EditorGeneral& general, QWidget* parent)
 {
-    auto* window = new CSettingsWindow(QStringLiteral("UI Theme Editor"), settings, QSize(760, 520), QSize(760, 420), parent);
+    auto* window = new CPreferencesWindow(QStringLiteral("UI Theme Editor"), settings, QSize(760, 520), QSize(760, 420), parent);
     window->addSection(new EditorGeneralSection(general));
     return window;
 }

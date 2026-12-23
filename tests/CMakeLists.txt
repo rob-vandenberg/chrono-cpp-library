@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# tests/CMakeLists.txt 5.1.79
+# tests/CMakeLists.txt 6.0.82
 
 # --- Version history ----------------------------------------------------
+# v6.0.82: test_title_bar, under a real KWin on X11 and Wayland
 # v5.1.79: The warnings of Microsoft's compiler on Windows; test_window_blocker
 # v5.1.76: test_update_steps in place of test_update_dialog
 # v5.1.75: test_dialog_box and test_dialog_window
@@ -66,3 +67,14 @@ chrono_cpp_test(test_preview_panel)
 # The same screen: a window that grows must have the room to.
 set_tests_properties(test_preview_panel PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/test_row_heights.json")
+
+# The title bars under a real KWin on a closed screen of its own, on X11 and on Wayland; skipped where KWin isn't installed.
+if(TARGET Qt6::DBus AND UNIX AND NOT APPLE)
+    add_executable(test_title_bar test_title_bar.cpp window_manager.cpp window_manager.h)
+    target_compile_options(test_title_bar PRIVATE -Wall -Wextra -Wpedantic)
+    target_link_libraries(test_title_bar PRIVATE chrono_cpp Qt6::Test Qt6::DBus)
+    foreach(kind x11 wayland)
+        add_test(NAME test_title_bar_${kind} COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/under_kwin.sh ${kind} $<TARGET_FILE:test_title_bar>)
+        set_tests_properties(test_title_bar_${kind} PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+    endforeach()
+endif()

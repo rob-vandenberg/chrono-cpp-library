@@ -27,9 +27,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_shortcuts_window.cpp 1.0.0
+// c_shortcuts_window.cpp 6.0.82
 
 // --- Version history ----------------------------------------------------
+// v6.0.82: CSettingsWindow keeps the name of the program (D-075)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.3.132: A smallest size of its own
 // v0.2.104: Import is no longer only from a file
@@ -47,7 +48,6 @@ CShortcutsWindow::CShortcutsWindow(const QString &programName, QSettings *settin
                                    QWidget *parent)
     : CSettingsWindow(programName, settings, QStringLiteral("shortcuts-window/place"), firstSize, smallestSize,
                       file.parts && file.read ? Files::ImportAndExport : Files::None, parent)
-    , m_programName(programName)
     , m_file(std::move(file))
 {
     if (m_file.read)
@@ -90,10 +90,10 @@ CSettingsWindow::FileTexts CShortcutsWindow::fileTexts(int skipped) const
             .exportTitle = tr("Export Keyboard Shortcuts"),
             .importTip = tr("Import keyboard shortcuts"),
             .exportTip = tr("Export all keyboard shortcuts to a file"),
-            .fileName = tr("%1 shortcuts %2", "the name of a file: program and date").arg(m_programName, QDate::currentDate().toString(Qt::ISODate)),
+            .fileName = tr("%1 shortcuts %2", "the name of a file: program and date").arg(programName(), QDate::currentDate().toString(Qt::ISODate)),
             .importFilter = tr("Keyboard shortcuts (*.json *.xml)"),
             .exportFilter = tr("Keyboard shortcuts (*.json)"),
-            .skipped = tr("Skipped shortcuts: %1. This version of %2 doesn't know them, or their key isn't allowed.").arg(skipped).arg(m_programName)};
+            .skipped = tr("Skipped shortcuts: %1. This version of %2 doesn't know them, or their key isn't allowed.").arg(skipped).arg(programName())};
 }
 
 int CShortcutsWindow::smallestPageHeight() const

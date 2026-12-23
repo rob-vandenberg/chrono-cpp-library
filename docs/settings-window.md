@@ -1,12 +1,14 @@
 # The Settings window
 
-`CSettingsWindow` (`src/chrono/sections_window/c_settings_window.h`) is a sections window whose pages are
+`CPreferencesWindow` (`src/chrono/sections_window/c_preferences_window.h`) is the window Settings of a program. What it shares with
+Keyboard Shortcuts (`CShortcutsWindow`) is in the class both stand on, `CSettingsWindow`
+(`src/chrono/sections_window/c_settings_window.h`, D-075): a sections window whose pages are
 `CSettingsSection`s, with Restore Defaults, Import..., Export..., OK, Apply and Cancel. Every control takes effect at once; the
 window saves, puts back or restores the defaults of every page. A page keeps what was last saved; closing with changes
 asks whether to save them.
 
 ```cpp
-CSettingsWindow window("My Program", &settings, QSize(760, 600), QSize(760, 600));
+CPreferencesWindow window("My Program", &settings, QSize(760, 600), QSize(760, 600));
 window.addSection(new CGeneralSection(general));          // CGeneralProgram: languages, theme, scaling, factory reset
 window.addSection(new CRegionalFormatsSection({.groups = {CRegionalFormats::Group::Date}}, settings, use));
 CKeyboardShortcutsSection::addTo(window, shortcuts);      // CShortcutProgram: the program's commands

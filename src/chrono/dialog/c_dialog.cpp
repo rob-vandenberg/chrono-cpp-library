@@ -18,6 +18,7 @@
 #include "chrono/dialog/c_dialog.h"
 
 #include "chrono/dialog/c_window_blocker.h"
+#include "chrono/dialog/title_bar_buttons.h"
 #include "chrono/look/main_window.h"
 #include "chrono/look/program_scale.h"
 
@@ -29,9 +30,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_dialog.cpp 5.1.79
+// c_dialog.cpp 6.0.82
 
 // --- Version history ----------------------------------------------------
+// v6.0.82: No minimize button under KWin on X11 either (D-075)
 // v5.1.79: Our own modal (setBlocking); the row of buttons, for CDialogBox and CDialogWindow alike (D-073)
 // v5.1.75: New: what dialog boxes and windows share (D-070)
 
@@ -69,6 +71,7 @@ QStyle::StandardPixmap pictureOf(CDialog::StandardButton button)
 CDialog::CDialog(QWidget* parent)
     : QDialog(parent)
 {
+    chrono::leaveOutMinimizeButton(this);
 }
 
 int CDialog::scaled(int pixelsAtFullSize)
@@ -107,7 +110,11 @@ void CDialog::setVisible(bool isVisible)
     // Before it is on the screen, so that nothing behind it gets a key in between.
     if (isVisible && m_isBlocking)
         CWindowBlocker::begin(this);
+    const bool opens = isVisible && !this->isVisible();
     QDialog::setVisible(isVisible);
+    // KWin gives a window of the type "utility" the keyboard only when it asks for it.
+    if (opens && testAttribute(Qt::WA_X11NetWmWindowTypeUtility) && !testAttribute(Qt::WA_ShowWithoutActivating))
+        activateWindow();
 }
 
 // --- Buttons --------------------------------------------------------------

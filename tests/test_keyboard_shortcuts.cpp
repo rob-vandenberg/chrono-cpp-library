@@ -18,7 +18,7 @@
 #include "chrono/dialog/c_window_blocker.h"
 #include "chrono/dialog/c_dialog_box.h"
 #include "chrono/look/library_look.h"
-#include "chrono/sections_window/c_settings_window.h"
+#include "chrono/sections_window/c_preferences_window.h"
 #include "chrono/sections_window/pages/c_keyboard_shortcuts_section.h"
 
 #include <QApplication>
@@ -33,9 +33,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_keyboard_shortcuts.cpp 5.1.79
+// test_keyboard_shortcuts.cpp 6.0.82
 
 // --- Version history ----------------------------------------------------
+// v6.0.82: The window Settings is a CPreferencesWindow (D-075)
 // v5.1.79: The library's own modal (D-073)
 // v5.1.75: The box in which the new key is pressed (D-070)
 // v1.1.1: Initial release: the Keyboard shortcuts page of the library, with three commands of a made-up program
@@ -246,7 +247,7 @@ void TestKeyboardShortcuts::addToPutsThePageInASettingsWindow()
 {
     QTemporaryDir folder;
     QSettings settings(folder.filePath(QStringLiteral("settings.ini")), QSettings::IniFormat);
-    CSettingsWindow window(QStringLiteral("Example"), &settings, QSize(760, 600), QSize(760, 600));
+    CPreferencesWindow window(QStringLiteral("Example"), &settings, QSize(760, 600), QSize(760, 600));
     CKeyboardShortcutsSection::addTo(window, m_program);
     QCOMPARE(window.sectionCount(), 1);
     QVERIFY(qobject_cast<CKeyboardShortcutsSection *>(window.page(0)) != nullptr);

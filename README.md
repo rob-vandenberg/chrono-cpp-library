@@ -162,7 +162,7 @@ The changelist for the switch has these items, in this order. Each one names the
       itself (`CGeneralProgram`, `CShortcutProgram`, `CSettingsSection::save`), so their keys and files stay as they
       are. Export and Import write and read one settings file of every page (`CSettingsFile`).
 5. **Translations.** The library's texts are in `tr()` of their own classes (`CDialogBox`, `CAboutBox`,
-   `CSettingsWindow`, ...), and the library ships them translated in 13 languages (US English in the code, and da, de,
+   `CPreferencesWindow`, ...), and the library ships them translated in 13 languages (US English in the code, and da, de,
    en_GB, es, fr, it, nl, nb, pt_PT, fi, sv and ja in `translations/chrono-cpp-library_<language>.po`), as Qt ships
    `qtbase_<language>` for its own dialogs ([translations](docs/translations.md)). The program carries the library's
    catalog, loads it beside its own with a `QTranslator` at the start and at every change of language, and drops the
@@ -194,6 +194,14 @@ shortcuts pages: when a step is unclear, it shows how the parts fit together. Re
 currency and the long date. Its Language list has the 13 languages of the Chrono programs (da, de, en_GB, en_US, es,
 fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
 library's translation, and the names of days and months) and kept for the next start.
+
+## Moving to library 6.0.82 (the window Settings)
+
+1. The window Settings is a `CPreferencesWindow` (`chrono/sections_window/c_preferences_window.h`): it is made as `CSettingsWindow` was.
+   `CSettingsWindow` is what Settings and Keyboard Shortcuts share, and can't be made by itself. A function that takes either keeps `CSettingsWindow&`.
+2. Every dialog box is at least 420 pixels wide at 100%, and shows its whole title.
+3. Under KWin on X11 dialog boxes and dialog windows have the window type "utility", so they have no minimize button and aren't in Alt+Tab
+   ([why](docs/dialog-window.md#the-buttons-of-the-title-bar)).
 
 ## Moving to library 5.1.80 (our own modal)
 

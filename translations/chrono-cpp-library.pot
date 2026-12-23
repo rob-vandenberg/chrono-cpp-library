@@ -196,6 +196,83 @@ msgctxt "CKeyboardShortcutsSection|"
 msgid "no key"
 msgstr ""
 
+#: ../src/chrono/sections_window/c_preferences_window.cpp:60
+#, qt-format
+msgctxt "CPreferencesWindow|"
+msgid ""
+"This file has no settings of %1, or it is damaged. Nothing was changed.\n"
+"\n"
+"%2"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_preferences_window.cpp:63
+#, qt-format
+msgctxt "CPreferencesWindow|"
+msgid ""
+"The file can't be read. Nothing was changed.\n"
+"\n"
+"%1"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_preferences_window.cpp:66
+#, qt-format
+msgctxt "CPreferencesWindow|"
+msgid ""
+"This file has the settings of %1, not those of %2. Nothing was changed.\n"
+"\n"
+"%3"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_preferences_window.cpp:74
+#, qt-format
+msgctxt "CPreferencesWindow|"
+msgid "%1 - Settings"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_preferences_window.cpp:79
+msgctxt "CPreferencesWindow|"
+msgid "Save the changes you made in Settings?"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_preferences_window.cpp:84
+msgctxt "CPreferencesWindow|"
+msgid "Settings (*.json)"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_preferences_window.cpp:85
+msgctxt "CPreferencesWindow|"
+msgid "Import Settings"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_preferences_window.cpp:86
+msgctxt "CPreferencesWindow|"
+msgid "Export Settings"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_preferences_window.cpp:87
+msgctxt "CPreferencesWindow|"
+msgid "Import all settings from a file"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_preferences_window.cpp:88
+msgctxt "CPreferencesWindow|"
+msgid "Export all settings to a file"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_preferences_window.cpp:89
+#, qt-format
+msgctxt "CPreferencesWindow|the name of a file: program and date"
+msgid "%1 settings %2"
+msgstr ""
+
+#: ../src/chrono/sections_window/c_preferences_window.cpp:92
+#, qt-format
+msgctxt "CPreferencesWindow|"
+msgid ""
+"Skipped settings: %1. This version of %2 doesn't know them, or their value "
+"isn't allowed."
+msgstr ""
+
 #: ../src/chrono/preview_panel/c_preview_panel.cpp:108
 #: ../src/chrono/preview_panel/c_preview_panel.cpp:176
 msgctxt "CPreviewHandleBar|"
@@ -451,7 +528,7 @@ msgctxt "CSearchField|"
 msgid "Search..."
 msgstr ""
 
-#: ../src/chrono/sections_window/c_sections_window.cpp:782
+#: ../src/chrono/sections_window/c_sections_window.cpp:808
 msgctxt "CSectionsWindow|"
 msgid "Nothing found"
 msgstr ""
@@ -471,28 +548,28 @@ msgctxt "CSettingsButtons|"
 msgid "Cancel"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:76
+#: ../src/chrono/sections_window/c_settings_window.cpp:80
 msgctxt "CSettingsWindow|"
 msgid "All files (*)"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:233
+#: ../src/chrono/sections_window/c_settings_window.cpp:229
 msgctxt "CSettingsWindow|"
 msgid "Restore defaults"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:233
+#: ../src/chrono/sections_window/c_settings_window.cpp:229
 msgctxt "CSettingsWindow|"
 msgid "Restore the default values on this page?"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:231
-#: ../src/chrono/sections_window/c_settings_window.cpp:484
+#: ../src/chrono/sections_window/c_settings_window.cpp:227
+#: ../src/chrono/sections_window/c_settings_window.cpp:418
 msgctxt "CSettingsWindow|"
 msgid "Restore Defaults"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:291
+#: ../src/chrono/sections_window/c_settings_window.cpp:287
 #, qt-format
 msgctxt "CSettingsWindow|"
 msgid ""
@@ -501,104 +578,27 @@ msgid ""
 "%1"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:346
-#, qt-format
-msgctxt "CSettingsWindow|"
-msgid ""
-"This file has no settings of %1, or it is damaged. Nothing was changed.\n"
-"\n"
-"%2"
-msgstr ""
-
-#: ../src/chrono/sections_window/c_settings_window.cpp:349
-#, qt-format
-msgctxt "CSettingsWindow|"
-msgid ""
-"The file can't be read. Nothing was changed.\n"
-"\n"
-"%1"
-msgstr ""
-
-#: ../src/chrono/sections_window/c_settings_window.cpp:352
-#, qt-format
-msgctxt "CSettingsWindow|"
-msgid ""
-"This file has the settings of %1, not those of %2. Nothing was changed.\n"
-"\n"
-"%3"
-msgstr ""
-
-#: ../src/chrono/sections_window/c_settings_window.cpp:418
+#: ../src/chrono/sections_window/c_settings_window.cpp:380
 msgctxt "CSettingsWindow|"
 msgid "Unsaved changes"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:416
+#: ../src/chrono/sections_window/c_settings_window.cpp:378
 msgctxt "CSettingsWindow|"
 msgid "Discard"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:417
+#: ../src/chrono/sections_window/c_settings_window.cpp:379
 msgctxt "CSettingsWindow|"
 msgid "Save"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:455
-#, qt-format
-msgctxt "CSettingsWindow|"
-msgid "%1 - Settings"
-msgstr ""
-
-#: ../src/chrono/sections_window/c_settings_window.cpp:460
-msgctxt "CSettingsWindow|"
-msgid "Save the changes you made in Settings?"
-msgstr ""
-
-#: ../src/chrono/sections_window/c_settings_window.cpp:465
-msgctxt "CSettingsWindow|"
-msgid "Settings (*.json)"
-msgstr ""
-
-#: ../src/chrono/sections_window/c_settings_window.cpp:466
-msgctxt "CSettingsWindow|"
-msgid "Import Settings"
-msgstr ""
-
-#: ../src/chrono/sections_window/c_settings_window.cpp:467
-msgctxt "CSettingsWindow|"
-msgid "Export Settings"
-msgstr ""
-
-#: ../src/chrono/sections_window/c_settings_window.cpp:468
-msgctxt "CSettingsWindow|"
-msgid "Import all settings from a file"
-msgstr ""
-
-#: ../src/chrono/sections_window/c_settings_window.cpp:469
-msgctxt "CSettingsWindow|"
-msgid "Export all settings to a file"
-msgstr ""
-
-#: ../src/chrono/sections_window/c_settings_window.cpp:470
-#, qt-format
-msgctxt "CSettingsWindow|the name of a file: program and date"
-msgid "%1 settings %2"
-msgstr ""
-
-#: ../src/chrono/sections_window/c_settings_window.cpp:473
-#, qt-format
-msgctxt "CSettingsWindow|"
-msgid ""
-"Skipped settings: %1. This version of %2 doesn't know them, or their value "
-"isn't allowed."
-msgstr ""
-
-#: ../src/chrono/sections_window/c_settings_window.cpp:485
+#: ../src/chrono/sections_window/c_settings_window.cpp:419
 msgctxt "CSettingsWindow|"
 msgid "Import..."
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:486
+#: ../src/chrono/sections_window/c_settings_window.cpp:420
 msgctxt "CSettingsWindow|"
 msgid "Export..."
 msgstr ""
@@ -657,102 +657,102 @@ msgid ""
 "isn't allowed."
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:384
+#: ../src/chrono/updates/c_update_steps.cpp:386
 msgctxt "CUpdateSteps|"
 msgid "Skip This Update"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:385
+#: ../src/chrono/updates/c_update_steps.cpp:387
 msgctxt "CUpdateSteps|"
 msgid "Update"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:363
+#: ../src/chrono/updates/c_update_steps.cpp:365
 msgctxt "CUpdateSteps|"
 msgid "Stop"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:367
+#: ../src/chrono/updates/c_update_steps.cpp:369
 msgctxt "CUpdateSteps|"
 msgid "Install"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:378
+#: ../src/chrono/updates/c_update_steps.cpp:380
 msgctxt "CUpdateSteps|"
 msgid "Restart"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:372
+#: ../src/chrono/updates/c_update_steps.cpp:374
 msgctxt "CUpdateSteps|"
 msgid "Cancel"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:378
+#: ../src/chrono/updates/c_update_steps.cpp:380
 msgctxt "CUpdateSteps|"
 msgid "Update complete"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:372
+#: ../src/chrono/updates/c_update_steps.cpp:374
 msgctxt "CUpdateSteps|"
 msgid "Installing update"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:367
+#: ../src/chrono/updates/c_update_steps.cpp:369
 msgctxt "CUpdateSteps|"
 msgid "Update downloaded"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:384
+#: ../src/chrono/updates/c_update_steps.cpp:386
 msgctxt "CUpdateSteps|"
 msgid "Update available"
-msgstr ""
-
-#: ../src/chrono/updates/c_update_steps.cpp:121
-#, qt-format
-msgctxt "CUpdateSteps|"
-msgid "What is new in version %1 (on GitHub)"
 msgstr ""
 
 #: ../src/chrono/updates/c_update_steps.cpp:123
 #, qt-format
 msgctxt "CUpdateSteps|"
+msgid "What is new in version %1 (on GitHub)"
+msgstr ""
+
+#: ../src/chrono/updates/c_update_steps.cpp:125
+#, qt-format
+msgctxt "CUpdateSteps|"
 msgid "Saved in %1"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:379
+#: ../src/chrono/updates/c_update_steps.cpp:381
 msgctxt "CUpdateSteps|"
 msgid "Later"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:368
-#: ../src/chrono/updates/c_update_steps.cpp:386
+#: ../src/chrono/updates/c_update_steps.cpp:370
+#: ../src/chrono/updates/c_update_steps.cpp:388
 msgctxt "CUpdateSteps|"
 msgid "Close"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:363
+#: ../src/chrono/updates/c_update_steps.cpp:365
 msgctxt "CUpdateSteps|"
 msgid "Downloading update"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:430
+#: ../src/chrono/updates/c_update_steps.cpp:429
 msgctxt "CUpdateSteps|"
 msgid "Download stopped"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:430
+#: ../src/chrono/updates/c_update_steps.cpp:429
 msgctxt "CUpdateSteps|"
 msgid ""
 "The download has been stopped.\n"
 "The partially downloaded file has been removed."
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:440
+#: ../src/chrono/updates/c_update_steps.cpp:439
 msgctxt "CUpdateSteps|"
 msgid "Installation cancelled"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:440
+#: ../src/chrono/updates/c_update_steps.cpp:439
 msgctxt "CUpdateSteps|"
 msgid ""
 "The installation has been cancelled.\n"
@@ -809,6 +809,7 @@ msgid "The update could not be saved in %1. Choose Update to try again."
 msgstr ""
 
 #: ../src/chrono/updates/c_updater.cpp:352
+#: ../src/chrono/updates/c_updater.cpp:429
 #, qt-format
 msgctxt "CUpdater|"
 msgid "Downloading version %1"
@@ -823,6 +824,7 @@ msgid ""
 msgstr ""
 
 #: ../src/chrono/updates/c_updater.cpp:401
+#: ../src/chrono/updates/c_updater.cpp:437
 msgctxt "CUpdater|"
 msgid ""
 "The download did not complete. Nothing was installed. Choose Update to try "
@@ -843,27 +845,27 @@ msgid ""
 "again."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:448
+#: ../src/chrono/updates/c_updater.cpp:461
 msgctxt "CUpdater|"
 msgid ""
 "The update has changed since it was checked, so it was not installed. Choose "
 "Update to download it again."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:460
+#: ../src/chrono/updates/c_updater.cpp:473
 msgctxt "CUpdater|"
 msgid ""
 "The setup could not be started. It is still in its folder; choose Install to "
 "try again."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:466
+#: ../src/chrono/updates/c_updater.cpp:479
 #, qt-format
 msgctxt "CUpdater|"
 msgid "The program closes so that the setup of version %1 can install it…"
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:476
+#: ../src/chrono/updates/c_updater.cpp:489
 #, qt-format
 msgctxt "CUpdater|"
 msgid ""
@@ -871,25 +873,25 @@ msgid ""
 "try again."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:488
-#: ../src/chrono/updates/c_updater.cpp:611
+#: ../src/chrono/updates/c_updater.cpp:501
+#: ../src/chrono/updates/c_updater.cpp:624
 #, qt-format
 msgctxt "CUpdater|"
 msgid "Installing version %1."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:556
+#: ../src/chrono/updates/c_updater.cpp:569
 msgctxt "CUpdater|"
 msgid "The update was not installed. Choose Install to try again."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:557
+#: ../src/chrono/updates/c_updater.cpp:570
 #, qt-format
 msgctxt "CUpdater|"
 msgid "The update was not installed: %1. Choose Install to try again."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:562
+#: ../src/chrono/updates/c_updater.cpp:575
 #, qt-format
 msgctxt "CUpdater|"
 msgid ""
@@ -897,7 +899,7 @@ msgid ""
 "Restart to use the new version."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:646
+#: ../src/chrono/updates/c_updater.cpp:659
 #, qt-format
 msgctxt "CUpdater|"
 msgid ""

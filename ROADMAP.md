@@ -50,6 +50,7 @@
 4.AQ. Done: File > Load built-in theme in the UI Theme Editor (5.1.77).
 4.AR. Done: a letter alone clicks no button in a dialog box with fields (5.1.78).
 4.AS. Done: our own modal, windows with fields, and a refusal of a drop that the sender is told (5.1.79, 5.1.80).
+4.AT. Done: CPreferencesWindow, the width and the titles of the dialog boxes, no minimize button under KWin on X11 (6.0.82).
 5. Waiting for the owner: column resizing in the sample lists, which the owner reports not working.
 6. Later: the Windows twin of the library, set up together with Chrono Text's. The library builds on Windows, and eight of its tests ran
    there with 5.1.80 (README.md, "Windows").

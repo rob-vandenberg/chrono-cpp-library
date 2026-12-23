@@ -164,3 +164,8 @@ Append-only: one entry per finished task.
 83. 2026-12-23, 5.1.81: documents only. Every document read against the code: README.md (the version, the tag of the CMake lines, the dialog boxes and dialog windows in
     the table of what each group replaces), REQUIREMENTS.md, ROADMAP.md (5.0.73 to 5.1.80), STATUS.md, AGENTS.md (the modules of Qt),
     docs/look-and-scaling.md (109 roles) and docs/ui-theme-editor.md (the classes of the editor).
+84. 2026-12-23, 6.0.82: the minimize button of 5.1.79 was still there under KDE. The windows asked for none (`_MOTIF_WM_HINTS`), but KWin ignores that and gives
+    one to every window of the usual types, `CustomizeWindowHint` or not, Qt's own message boxes included. The test of 5.1.79 looked at Qt's flags, which
+    say nothing about it. Now `CDialog` has the type "utility" under KWin on X11, and `test_title_bar` asks a real KWin. A dialog of Qt's own that `CWindowBlocker::ask()` shows gets it too. That test also found that KWin
+    gives such a window the keyboard only when it asks. The title of a box was measured in the program's font, not in that of the title bar. `CPreferencesWindow`
+    is what only Settings has of `CSettingsWindow`.

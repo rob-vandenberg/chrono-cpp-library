@@ -21,7 +21,7 @@
 #include "chrono/look/scaled_style.h"
 #include "chrono/look/theme.h"
 #include "chrono/look/window_colours.h"
-#include "chrono/sections_window/c_settings_window.h"
+#include "chrono/sections_window/c_preferences_window.h"
 #include "chrono/sections_window/pages/c_general_section.h"
 #include "chrono/sections_window/pages/c_keyboard_shortcuts_section.h"
 #include "chrono/sections_window/pages/c_regional_formats_section.h"
@@ -45,9 +45,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// main.cpp 3.0.12
+// main.cpp 6.0.82
 
 // --- Version history ----------------------------------------------------
+// v6.0.82: The window Settings is a CPreferencesWindow (D-075)
 // v3.0.12: The dark check asks the colours of the window (coloursOf) instead of usesDarkColours
 // v2.2.9: The check tests that the window shows Dutch texts after choosing Nederlands
 // v2.2.8: Regional Formats shows every group, the currency and the long date; the legend against the right edge;
@@ -234,7 +235,7 @@ int showSettingsWindow(QSettings &settings, bool isCheck)
 {
     ExampleGeneral general(settings);
     ExampleShortcuts shortcuts;
-    CSettingsWindow window(QStringLiteral("Example"), &settings, QSize(760, 600), QSize(760, 600));
+    CPreferencesWindow window(QStringLiteral("Example"), &settings, QSize(760, 600), QSize(760, 600));
     auto *generalPage = new CGeneralSection(general);
     window.addSection(generalPage);
     // Every group and every option of the library, so each can be tried here.

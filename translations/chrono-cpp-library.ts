@@ -199,6 +199,76 @@
     </message>
 </context>
 <context>
+    <name>CPreferencesWindow</name>
+    <message>
+        <location filename="../src/chrono/sections_window/c_preferences_window.cpp" line="+60"/>
+        <source>This file has no settings of %1, or it is damaged. Nothing was changed.
+
+%2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>The file can&apos;t be read. Nothing was changed.
+
+%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>This file has the settings of %1, not those of %2. Nothing was changed.
+
+%3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>%1 - Settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Save the changes you made in Settings?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Settings (*.json)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Import Settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Export Settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Import all settings from a file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Export all settings to a file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 settings %2</source>
+        <comment>the name of a file: program and date</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Skipped settings: %1. This version of %2 doesn&apos;t know them, or their value isn&apos;t allowed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>CPreviewHandleBar</name>
     <message>
         <location filename="../src/chrono/preview_panel/c_preview_panel.cpp" line="+108"/>
@@ -464,7 +534,7 @@
 <context>
     <name>CSectionsWindow</name>
     <message>
-        <location filename="../src/chrono/sections_window/c_sections_window.cpp" line="+782"/>
+        <location filename="../src/chrono/sections_window/c_sections_window.cpp" line="+808"/>
         <source>Nothing found</source>
         <translation type="unfinished"></translation>
     </message>
@@ -490,12 +560,12 @@
 <context>
     <name>CSettingsWindow</name>
     <message>
-        <location filename="../src/chrono/sections_window/c_settings_window.cpp" line="+76"/>
+        <location filename="../src/chrono/sections_window/c_settings_window.cpp" line="+80"/>
         <source>All files (*)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+157"/>
+        <location line="+149"/>
         <source>Restore defaults</source>
         <translation type="unfinished"></translation>
     </message>
@@ -506,40 +576,19 @@
     </message>
     <message>
         <location line="-2"/>
-        <location line="+253"/>
+        <location line="+191"/>
         <source>Restore Defaults</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-193"/>
+        <location line="-131"/>
         <source>The file can&apos;t be written.
 
 %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+55"/>
-        <source>This file has no settings of %1, or it is damaged. Nothing was changed.
-
-%2</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>The file can&apos;t be read. Nothing was changed.
-
-%1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>This file has the settings of %1, not those of %2. Nothing was changed.
-
-%3</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+66"/>
+        <location line="+93"/>
         <source>Unsaved changes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -554,53 +603,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+38"/>
-        <source>%1 - Settings</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Save the changes you made in Settings?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Settings (*.json)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Import Settings</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Export Settings</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Import all settings from a file</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Export all settings to a file</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>%1 settings %2</source>
-        <comment>the name of a file: program and date</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Skipped settings: %1. This version of %2 doesn&apos;t know them, or their value isn&apos;t allowed.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+12"/>
+        <location line="+40"/>
         <source>Import...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -667,7 +670,7 @@
 <context>
     <name>CUpdateSteps</name>
     <message>
-        <location filename="../src/chrono/updates/c_update_steps.cpp" line="+384"/>
+        <location filename="../src/chrono/updates/c_update_steps.cpp" line="+386"/>
         <source>Skip This Update</source>
         <translation type="unfinished"></translation>
     </message>
@@ -743,7 +746,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+67"/>
+        <location line="+64"/>
         <source>Download stopped</source>
         <translation type="unfinished"></translation>
     </message>
@@ -811,21 +814,23 @@ The update has not been installed.</source>
     </message>
     <message>
         <location line="+7"/>
+        <location line="+77"/>
         <source>Downloading version %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="-30"/>
         <source>The download did not complete: the update could not be written, so check the free space in your Downloads folder. Nothing was installed. Choose Update to try again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
+        <location line="+36"/>
         <source>The download did not complete. Nothing was installed. Choose Update to try again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="-27"/>
         <source>The downloaded file does not match GitHub&apos;s fingerprint, so it was not kept and nothing was installed.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -835,7 +840,7 @@ The update has not been installed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+42"/>
         <source>The update has changed since it was checked, so it was not installed. Choose Update to download it again.</source>
         <translation type="unfinished"></translation>
     </message>

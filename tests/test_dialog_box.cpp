@@ -26,6 +26,8 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QFontDatabase>
+#include <QFontMetrics>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMainWindow>
@@ -42,9 +44,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_dialog_box.cpp 5.1.79
+// test_dialog_box.cpp 6.0.82
 
 // --- Version history ----------------------------------------------------
+// v6.0.82: The least width of a dialog box (D-075)
 // v5.1.79: Modal without Qt, and a long word (D-073)
 // v5.1.78: A button's letter works without Alt only in a box without a part of its own
 // v5.1.76: A low part beside an icon (D-071)
@@ -87,6 +90,7 @@ private slots:
     void enterEscAndTheCloseButton();
     void aGrayEscapeButtonKeepsTheBoxOpen();
     void eachTypeHasItsIconInItsColour();
+    void itIsAtLeastAsWideAsSaid();
     void itLooksAsAMessageBox_data();
     void itLooksAsAMessageBox();
     void itIsModalWithoutQt();
@@ -229,6 +233,22 @@ void TestDialogBox::itLooksAsAMessageBox_data()
     rows("no icon", CMessageBox::NoIcon, Type::Generic);
 }
 
+void TestDialogBox::itIsAtLeastAsWideAsSaid()
+{
+    const auto atFullSize = qScopeGuard([] { chrono::setProgramScale(100); });
+    const QFontMetrics titleFont(QFontDatabase::systemFont(QFontDatabase::TitleFont));
+    for (const int scale : {50, 100, 150}) {
+        chrono::setProgramScale(scale);
+        CDialogBox box(QStringLiteral("Title"), QStringLiteral("Short."), Type::Information, {CDialogBox::Ok}, m_main.get());
+        box.show();
+        const int inTitleBar = titleFont.horizontalAdvance(box.windowTitle()) + 8 * titleFont.height();
+        QCOMPARE(box.width(), std::max(CDialogBox::scaled(420), inTitleBar));
+        // The buttons stay at the right edge, and the icon and the text at the left.
+        QCOMPARE(box.pushButton(CDialogBox::Ok)->mapTo(&box, QPoint(box.pushButton(CDialogBox::Ok)->width(), 0)).x(), box.width() - CDialogBox::scaled(12));
+        QCOMPARE(placeIn(box, labelOf(box, "qt_msgbox_label")).x(), CDialogBox::scaled(12) + CDialogBox::scaled(48) + CDialogBox::scaled(18));
+    }
+}
+
 void TestDialogBox::itLooksAsAMessageBox()
 {
     QFETCH(int, icon);
@@ -246,11 +266,14 @@ void TestDialogBox::itLooksAsAMessageBox()
         old.show();
         CDialogBox box(title, text, Type(type), {{CDialogBox::Discard}, {CDialogBox::Ok, CDialogBox::Cancel}}, m_main.get());
         box.show();
-        QCOMPARE(box.size(), old.size());
-        QCOMPARE(placeIn(box, labelOf(box, "qt_msgbox_label")), placeIn(old, labelOf(old, "qt_msgbox_label")));
+        // A dialog box has a least width; where that makes it wider, the buttons at the right go along.
+        const int wider = box.width() - old.width();
+        QVERIFY(wider >= 0);
+        QCOMPARE(box.height(), old.height());
+        QCOMPARE(placeIn(box, labelOf(box, "qt_msgbox_label")).topLeft(), placeIn(old, labelOf(old, "qt_msgbox_label")).topLeft());
         QCOMPARE(placeIn(box, box.pushButton(CDialogBox::Discard)), placeIn(old, oldDiscard));
-        QCOMPARE(placeIn(box, box.pushButton(CDialogBox::Ok)), placeIn(old, oldOk));
-        QCOMPARE(placeIn(box, box.pushButton(CDialogBox::Cancel)), placeIn(old, oldCancel));
+        QCOMPARE(placeIn(box, box.pushButton(CDialogBox::Ok)), placeIn(old, oldOk).translated(wider, 0));
+        QCOMPARE(placeIn(box, box.pushButton(CDialogBox::Cancel)), placeIn(old, oldCancel).translated(wider, 0));
         QCOMPARE(box.pushButton(CDialogBox::Ok)->icon().isNull(), oldOk->icon().isNull());
         QCOMPARE(box.pushButton(CDialogBox::Discard)->icon().isNull(), oldDiscard->icon().isNull());
         if (icon != CMessageBox::NoIcon) {

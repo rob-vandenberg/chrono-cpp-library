@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 5.1.81 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 6.0.82 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 5.1.81
+# CMakeLists.txt 6.0.82
 
 # --- Version history ----------------------------------------------------
+# v6.0.82: CPreferencesWindow, the width and the titles of the dialog boxes, the buttons of the title bars; test_title_bar
 # v5.1.81: The documents brought up to date; no code changed
 # v5.1.80: src/chrono/dialog: c_save_file_dialog
 # v5.1.79: The warnings of Microsoft's compiler on Windows; src/chrono/dialog: c_window_blocker, c_wrapped_label and drop_answer
@@ -113,6 +114,7 @@ add_library(chrono_cpp STATIC
     src/chrono/dialog/c_save_file_dialog.cpp
     src/chrono/dialog/c_window_blocker.cpp
     src/chrono/dialog/c_wrapped_label.cpp
+    src/chrono/dialog/title_bar_buttons.cpp
     src/chrono/dialog/drop_answer.cpp
     src/chrono/look/exact_font.cpp
     src/chrono/look/indented_menu_style.cpp
@@ -150,6 +152,7 @@ add_library(chrono_cpp STATIC
     src/chrono/sections_window/c_settings_buttons.cpp
     src/chrono/sections_window/c_settings_file.cpp
     src/chrono/sections_window/c_settings_section.cpp
+    src/chrono/sections_window/c_preferences_window.cpp
     src/chrono/sections_window/c_settings_window.cpp
     src/chrono/sections_window/c_window_look.cpp
     src/chrono/sections_window/pages/c_general_section.cpp

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// CSettingsWindow, the Settings window of every Chrono program.
+// CSettingsWindow, what the windows Settings and Keyboard Shortcuts of every Chrono program share.
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // This program is free software: you can redistribute it and/or modify it
@@ -33,9 +33,10 @@ class QFileDialog;
 class QPushButton;
 
 // --- Version ------------------------------------------------------------
-// c_settings_window.h 4.0.54
+// c_settings_window.h 6.0.82
 
 // --- Version history ----------------------------------------------------
+// v6.0.82: What Settings and Keyboard Shortcuts share; what only Settings has is in CPreferencesWindow (D-075)
 // v4.0.54: The windows of Import and Export keep their place and size; exportSettingsOver (D-047)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.3.132: The window of a part of the settings has a smallest size of its own
@@ -62,20 +63,15 @@ struct CSettingsFileDialogs {
     std::function<QString(QWidget *parent, const QString &proposed)> chooseExport;
 };
 
-// The Settings window (application-requirements.md, sections 2.2, 3 and 5): sections added by the program, General
-// first, and the buttons Restore Defaults, OK, Apply and Cancel with their rules. Every change takes effect at once;
-// OK and Apply save, Cancel puts back what was not saved, after asking when there is something. Import and Export, below the sections,
-// are for all settings of the window in one file; an import is a change like any other.
+// What a window with settings has (application-requirements.md, sections 2.2, 3 and 5): sections added by the program, and the buttons
+// Restore Defaults, OK, Apply and Cancel with their rules. Every change takes effect at once; OK and Apply save, Cancel puts back what was not
+// saved, after asking when there is something. Import and Export, below the sections, are for all settings of the window in one file; an import
+// is a change like any other. A program makes one of its two kinds: CPreferencesWindow or CShortcutsWindow.
 class CSettingsWindow : public CSectionsWindow
 {
     Q_OBJECT
 
 public:
-    // `programName` goes into the title, "<program> - Settings"; `settings` keeps the window's size and place.
-    // Its keys (CSectionsWindow::setKeys) are those of CSectionKeys::Keys until the program hands in others.
-    // `smallestSize` is the smallest content at 100%; its width is never under 760.
-    CSettingsWindow(const QString &programName, QSettings *settings, QSize firstSize, QSize smallestSize, QWidget *parent = nullptr);
-
     int addSection(CSettingsSection *section, int parentSection = -1);
     // The section that shows now; null while a search finds nothing.
     CSettingsSection *shownSection() const { return section(currentSection()); }
@@ -95,13 +91,13 @@ public:
     QPushButton *importButton() const { return m_import; }
     QPushButton *exportButton() const { return m_export; }
     void setFileDialogs(CSettingsFileDialogs dialogs) { m_dialogs = std::move(dialogs); }
-    // Takes out of a file what is for this window. Without one, the window reads the files that it writes itself.
+    // Takes out of a file what is for this window.
     using FileReader = std::function<CImportedSettings(const QString &path)>;
     void setFileReader(FileReader reader) { m_reader = std::move(reader); }
     // Adds something to the window that asks for the file to import, each time before it opens.
     void setImportDialogSetup(std::function<void(QFileDialog &dialog)> setup) { m_setUpImport = std::move(setup); }
     // The values in use, saved or not, as the parts of a file.
-    virtual QJsonObject fileParts() const;
+    virtual QJsonObject fileParts() const = 0;
     // The name that Export proposes, with its extension.
     QString proposedFileName() const;
     // Puts these in use as Import does, without saving them; returns what the user has to know.
@@ -125,14 +121,16 @@ public:
     void closeWithoutAsking();
 
 protected:
-    // For a window with a part of the settings of the program: its place has a key of its own, and Import and Export stay away when the files
-    // of the Settings window hold its settings, or nothing writes and reads its own. It calls showTexts() once it is made.
+    // `programName` goes into the texts and the files; `settings` keeps the window's size and place under `placeKey`.
+    // Its keys (CSectionsWindow::setKeys) are those of CSectionKeys::Keys until the program hands in others.
+    // `smallestSize` is the smallest content at 100%; its width is never under 760. With Files::None, Import and Export stay away.
+    // The kind of window calls showTexts() once it is made.
     enum class Files { ImportAndExport, None };
     CSettingsWindow(const QString &programName, QSettings *settings, const QString &placeKey, QSize firstSize, QSize smallestSize, Files files,
                     QWidget *parent);
     // In the language in use.
-    virtual QString titleText() const;
-    virtual QString closeQuestion() const;
+    virtual QString titleText() const = 0;
+    virtual QString closeQuestion() const = 0;
     struct FileTexts {
         QString importTitle;
         QString exportTitle;
@@ -143,16 +141,19 @@ protected:
         QString exportFilter;
         QString skipped;       // the sentence about what the program doesn't know
     };
-    virtual FileTexts fileTexts(int skipped = 0) const;
+    virtual FileTexts fileTexts(int skipped = 0) const = 0;
     // That every page keeps in the smallest window, in pixels on the screen.
-    virtual int smallestPageHeight() const;
+    virtual int smallestPageHeight() const = 0;
     void showTexts();
     QSettings *settings() const { return m_settings; }
+    QString programName() const { return m_programName; }
+    // Every page, and every part without one.
+    std::vector<CSettingsPart *> all() const;
 
     void closeEvent(QCloseEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
     void changeEvent(QEvent *event) override;
-    // The smallest size, never lower than the first section, General, needs without a scroll bar.
+    // The smallest size, never lower than smallestPageHeight() asks for.
     QSize smallestContent() const override;
 
 private:
@@ -165,11 +166,8 @@ private:
     void exportSettings();
     // Writes everything that Export writes.
     void write(QSettings &settings) const;
-    CImportedSettings readOwnFile(const QString &path) const;
     void tell(QWidget *owner, const QString &title, const QString &text);
     void note(QWidget *owner, const QString &title, const QStringList &notes);
-    // Every page, and every part without one.
-    std::vector<CSettingsPart *> all() const;
 
     QString m_programName;
     QSettings *m_settings;

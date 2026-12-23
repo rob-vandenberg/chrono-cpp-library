@@ -20,7 +20,7 @@
 #include "chrono/look/program_scale.h"
 #include "chrono/look/scaled_style.h"
 #include "chrono/sections_window/c_settings_section.h"
-#include "chrono/sections_window/c_settings_window.h"
+#include "chrono/sections_window/c_preferences_window.h"
 
 #include <QApplication>
 #include <QLabel>
@@ -39,9 +39,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_row_heights.cpp 2.2.11
+// test_row_heights.cpp 6.0.82
 
 // --- Version history ----------------------------------------------------
+// v6.0.82: The window Settings is a CPreferencesWindow (D-075)
 // v2.2.11: The rows divide the list's room in the proportion of its room at 100%, also with the window dragged taller
 // v2.2.10: Initial release: the rows of the Settings list scale exactly with the window at all 31 scales
 
@@ -100,7 +101,7 @@ void TestRowHeights::initTestCase()
     QApplication::setStyle(new chrono::ScaledStyle(QStyleFactory::create("Fusion")));  // as the program does
     m_settings = std::make_unique<QSettings>(m_folder.filePath("settings.ini"), QSettings::IniFormat);
     // Small enough at 100% that it is not bounded by the screen at 200%.
-    m_window = std::make_unique<CSettingsWindow>("Program", m_settings.get(), QSize(700, 460), QSize(600, 0));
+    m_window = std::make_unique<CPreferencesWindow>("Program", m_settings.get(), QSize(700, 460), QSize(600, 0));
     for (int section = 0; section < rows; ++section)
         m_window->addSection(new PlainSection(QStringLiteral("Section with a long name %1").arg(section + 1)));
     m_window->show();

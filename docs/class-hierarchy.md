@@ -20,7 +20,8 @@ QDialog
 │   └── CDialogWindow                  a window that can be resized, beside the main window or blocking it
 │       ├── CAboutBox
 │       └── CSectionsWindow            the window with sections on the left
-│           └── CSettingsWindow        with OK / Cancel / Apply
+│           └── CSettingsWindow        what the two below share: OK / Cancel / Apply, unsaved changes, Import and Export
+│               ├── CPreferencesWindow Settings
 │               └── CShortcutsWindow   Keyboard Shortcuts
 └── CMessageBox                        of before CDialogBox
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// CSettingsWindow, the Settings window of every Chrono program.
+// CSettingsWindow, what the windows Settings and Keyboard Shortcuts of every Chrono program share.
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // This program is free software: you can redistribute it and/or modify it
@@ -28,7 +28,6 @@
 
 #include <QBoxLayout>
 #include <QCloseEvent>
-#include <QDate>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QKeyEvent>
@@ -40,9 +39,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_settings_window.cpp 5.1.80
+// c_settings_window.cpp 6.0.82
 
 // --- Version history ----------------------------------------------------
+// v6.0.82: What only the window Settings has is in CPreferencesWindow (D-075)
 // v5.1.80: Export asks with our own box whether a file may be replaced
 // v5.1.79: The windows for files go by our own modal (D-073)
 // v5.1.75: Its questions and messages are a CDialogBox (D-070)
@@ -89,11 +89,6 @@ void keepFilePlace(QFileDialog &dialog, QSettings *settings, const QString &key)
 
 } // namespace
 
-CSettingsWindow::CSettingsWindow(const QString &programName, QSettings *settings, QSize firstSize, QSize smallestSize, QWidget *parent)
-    : CSettingsWindow(programName, settings, QStringLiteral("settings-window/place"), firstSize, smallestSize, Files::ImportAndExport, parent)
-{
-}
-
 CSettingsWindow::CSettingsWindow(const QString &programName, QSettings *settings, const QString &placeKey, QSize firstSize, QSize smallestSize,
                                  Files files, QWidget *parent)
     : CSectionsWindow(settings, placeKey, firstSize, smallestSize.expandedTo(QSize(smallestContentWidth, 0)), parent)
@@ -123,7 +118,6 @@ CSettingsWindow::CSettingsWindow(const QString &programName, QSettings *settings
         keepFilePlace(dialog, m_settings, QStringLiteral("settings-window/export-place"));
         return CWindowBlocker::ask(&dialog) == QDialog::Accepted ? dialog.selectedFiles().value(0) : QString();
     };
-    m_reader = [this](const QString &path) { return readOwnFile(path); };
     // Enter never presses a button here; Restore Defaults is never the default.
     m_restoreDefaults->setAutoDefault(false);
     m_restoreDefaults->setDefault(false);
@@ -149,7 +143,6 @@ CSettingsWindow::CSettingsWindow(const QString &programName, QSettings *settings
     setKeys({});
     // Nothing to restore while a search finds nothing.
     connect(this, &CSectionsWindow::currentSectionChanged, this, &CSettingsWindow::showRestoreDefaults);
-    showTexts();
     showApply();
 }
 
@@ -302,16 +295,6 @@ void CSettingsWindow::exportSettingsOver(QWidget *owner)
     note(owner, title, notes);
 }
 
-QJsonObject CSettingsWindow::fileParts() const
-{
-    CPassingSettings shown;
-    for (const CSettingsPart *part : all()) {
-        if (part->isExported())
-            part->write(shown.settings());
-    }
-    return {{CSettingsFile::settingsPart, CSettingsFile::part(shown.settings())}};
-}
-
 QString CSettingsWindow::proposedFileName() const
 {
     return fileTexts().fileName + extension;
@@ -332,30 +315,6 @@ void CSettingsWindow::importSettings()
     if (given.isCancelled || (m_mayImport && !m_mayImport()))
         return;
     note(this, title, use(given));
-}
-
-CImportedSettings CSettingsWindow::readOwnFile(const QString &path) const
-{
-    const CSettingsFile::Content file = CSettingsFile::read(path, m_programName);
-    CImportedSettings imported;
-    switch (file.problem) {
-    case CSettingsFile::Problem::None:
-        if (file.parts.value(CSettingsFile::settingsPart).isObject()) {
-            imported.values = CSettingsFile::values(file.parts.value(CSettingsFile::settingsPart).toObject(), imported.skipped);
-            break;
-        }
-        [[fallthrough]];
-    case CSettingsFile::Problem::NoSettings:
-        imported.refusal = tr("This file has no settings of %1, or it is damaged. Nothing was changed.\n\n%2").arg(m_programName, path);
-        break;
-    case CSettingsFile::Problem::Unreadable:
-        imported.refusal = tr("The file can't be read. Nothing was changed.\n\n%1").arg(path);
-        break;
-    case CSettingsFile::Problem::OtherProgram:
-        imported.refusal = tr("This file has the settings of %1, not those of %2. Nothing was changed.\n\n%3").arg(file.program, m_programName, path);
-        break;
-    }
-    return imported;
 }
 
 CImportedSettings CSettingsWindow::inUse() const
@@ -451,34 +410,6 @@ void CSettingsWindow::changeEvent(QEvent *event)
     CSectionsWindow::changeEvent(event);
     if (event->type() == QEvent::LanguageChange)
         showTexts();
-}
-
-QString CSettingsWindow::titleText() const
-{
-    return tr("%1 - Settings").arg(m_programName);
-}
-
-QString CSettingsWindow::closeQuestion() const
-{
-    return tr("Save the changes you made in Settings?");
-}
-
-CSettingsWindow::FileTexts CSettingsWindow::fileTexts(int skipped) const
-{
-    const QString filter = tr("Settings (*.json)");
-    return {.importTitle = tr("Import Settings"),
-            .exportTitle = tr("Export Settings"),
-            .importTip = tr("Import all settings from a file"),
-            .exportTip = tr("Export all settings to a file"),
-            .fileName = tr("%1 settings %2", "the name of a file: program and date").arg(m_programName, QDate::currentDate().toString(Qt::ISODate)),
-            .importFilter = filter,
-            .exportFilter = filter,
-            .skipped = tr("Skipped settings: %1. This version of %2 doesn't know them, or their value isn't allowed.").arg(skipped).arg(m_programName)};
-}
-
-int CSettingsWindow::smallestPageHeight() const
-{
-    return m_sections.front()->sizeHint().height();
 }
 
 void CSettingsWindow::showTexts()

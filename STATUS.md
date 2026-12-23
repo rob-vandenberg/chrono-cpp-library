@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 5.1.81: the documents are up to date again; the code is that of 5.1.80.
+Version 6.0.82: under KDE on X11 the dialog boxes and the windows on top really have no minimize button now. A dialog box is at least 420 pixels wide and
+shows its whole title. The window Settings has a class of its own.
+Before it, 5.1.81: the documents are up to date again; the code is that of 5.1.80.
 Before it, 5.1.80: a tab that another window refuses stays where it is on Wayland too, and the export of Settings asks
 with a dialog box of the library whether a file may be replaced.
 Before it, 5.1.79: a dialog refuses what is dropped on the window behind it, and the program it came from is told. Windows with fields can be

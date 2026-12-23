@@ -23,9 +23,10 @@ class CShortcutProgram;
 struct CImportedSettings;
 
 // --- Version ------------------------------------------------------------
-// c_shortcuts_window.h 1.0.0
+// c_shortcuts_window.h 6.0.82
 
 // --- Version history ----------------------------------------------------
+// v6.0.82: CSettingsWindow keeps the name of the program (D-075)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.3.132: A smallest size of its own
 // v0.2.97: It has Import and Export when the program writes and reads its file
@@ -58,7 +59,6 @@ protected:
 private:
     void openLastPage();
 
-    QString m_programName;
     File m_file;
     QString m_lastPage;
 };

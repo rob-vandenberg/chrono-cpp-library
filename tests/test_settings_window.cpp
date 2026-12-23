@@ -23,7 +23,7 @@
 #include "chrono/look/scaled_style.h"
 #include "chrono/sections_window/c_settings_section.h"
 #include "chrono/sections_window/c_search_field.h"
-#include "chrono/sections_window/c_settings_window.h"
+#include "chrono/sections_window/c_preferences_window.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -47,9 +47,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 5.1.79
+// test_settings_window.cpp 6.0.82
 
 // --- Version history ----------------------------------------------------
+// v6.0.82: The window Settings is a CPreferencesWindow (D-075)
 // v5.1.79: The library's own modal (D-073)
 // v5.1.75: The boxes are a CDialogBox, in the middle of the main window (D-070)
 // v4.0.54: The file windows remember their place and size (D-047)
@@ -173,7 +174,7 @@ void TestSettingsWindow::init()
     m_settings = std::make_unique<QSettings>(m_folder->filePath("settings.conf"), QSettings::IniFormat);
     m_general = false;
     m_other = false;
-    m_window = std::make_unique<CSettingsWindow>("Program", m_settings.get(), QSize(800, 500), QSize(760, 0));
+    m_window = std::make_unique<CPreferencesWindow>("Program", m_settings.get(), QSize(800, 500), QSize(760, 0));
     m_generalPage = new TickSection("General", m_general);
     m_otherPage = new TickSection("Other", m_other);
     m_window->addSection(m_generalPage);
@@ -437,7 +438,7 @@ void TestSettingsWindow::theSizeIsRemembered()
     m_window->resize(780, 640);  // fits the offscreen screen, which bounds a remembered size
     const QSize shown = m_window->size();
     m_window->close();
-    m_window = std::make_unique<CSettingsWindow>("Program", m_settings.get(), QSize(800, 500), QSize(760, 0));
+    m_window = std::make_unique<CPreferencesWindow>("Program", m_settings.get(), QSize(800, 500), QSize(760, 0));
     bool unused = false;
     m_window->addSection(new TickSection("General", unused));
     m_window->show();
@@ -478,7 +479,7 @@ void TestSettingsWindow::theFileWindowsRememberTheirPlaceAndSize()
     QCOMPARE(opened(m_window->exportButton()), exportPlace);
     // After a restart of the program, and with something of the program's own in the window.
     m_window->close();
-    m_window = std::make_unique<CSettingsWindow>("Program", m_settings.get(), QSize(800, 500), QSize(760, 0));
+    m_window = std::make_unique<CPreferencesWindow>("Program", m_settings.get(), QSize(800, 500), QSize(760, 0));
     m_window->setImportDialogSetup([](QFileDialog &dialog) { dialog.layout()->addWidget(new QLabel("Own line")); });
     bool unused = false;
     m_window->addSection(new TickSection("General", unused));
@@ -487,7 +488,7 @@ void TestSettingsWindow::theFileWindowsRememberTheirPlaceAndSize()
     QCOMPARE(opened(m_window->importButton()), importPlace);
     QCOMPARE(opened(m_window->exportButton()), exportPlace);
     // Without settings nothing is kept, and the windows open.
-    CSettingsWindow without("Program", nullptr, QSize(800, 500), QSize(760, 0));
+    CPreferencesWindow without("Program", nullptr, QSize(800, 500), QSize(760, 0));
     bool alsoUnused = false;
     without.addSection(new TickSection("General", alsoUnused));
     without.show();

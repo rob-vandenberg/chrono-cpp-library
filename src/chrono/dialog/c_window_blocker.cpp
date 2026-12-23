@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "chrono/dialog/c_window_blocker.h"
+#include "chrono/dialog/title_bar_buttons.h"
 
 #include "chrono/dialog/drop_answer.h"
 
@@ -34,9 +35,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_window_blocker.cpp 5.1.79
+// c_window_blocker.cpp 6.0.82
 
 // --- Version history ----------------------------------------------------
+// v6.0.82: A dialog of Qt's own has no minimize button under KWin on X11 either (D-075)
 // v5.1.79: New: our own modal, in place of Qt's (D-073)
 
 namespace {
@@ -87,6 +89,7 @@ int CWindowBlocker::ask(QDialog* dialog)
     const bool deletesItself = dialog->testAttribute(Qt::WA_DeleteOnClose);
     dialog->setAttribute(Qt::WA_DeleteOnClose, false);
     dialog->setResult(QDialog::Rejected);
+    chrono::leaveOutMinimizeButton(dialog);
     QEventLoop wait;
     instance().add(dialog);
     const auto open = instance().find(dialog);

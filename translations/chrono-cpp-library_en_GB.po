@@ -496,9 +496,9 @@ msgstr ""
 "\n"
 "%1"
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:333
+#: ../src/chrono/sections_window/c_preferences_window.cpp:333
 #, qt-format
-msgctxt "CSettingsWindow|"
+msgctxt "CPreferencesWindow|"
 msgid ""
 "This file has no settings of %1, or it is damaged. Nothing was changed.\n"
 "\n"
@@ -508,9 +508,9 @@ msgstr ""
 "\n"
 "%2"
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:336
+#: ../src/chrono/sections_window/c_preferences_window.cpp:336
 #, qt-format
-msgctxt "CSettingsWindow|"
+msgctxt "CPreferencesWindow|"
 msgid ""
 "The file can't be read. Nothing was changed.\n"
 "\n"
@@ -520,9 +520,9 @@ msgstr ""
 "\n"
 "%1"
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:339
+#: ../src/chrono/sections_window/c_preferences_window.cpp:339
 #, qt-format
-msgctxt "CSettingsWindow|"
+msgctxt "CPreferencesWindow|"
 msgid ""
 "This file has the settings of %1, not those of %2. Nothing was changed.\n"
 "\n"
@@ -547,51 +547,51 @@ msgctxt "CSettingsWindow|"
 msgid "Save"
 msgstr "Save"
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:445
+#: ../src/chrono/sections_window/c_preferences_window.cpp:445
 #, qt-format
-msgctxt "CSettingsWindow|"
+msgctxt "CPreferencesWindow|"
 msgid "%1 - Settings"
 msgstr "%1 - Settings"
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:450
-msgctxt "CSettingsWindow|"
+#: ../src/chrono/sections_window/c_preferences_window.cpp:450
+msgctxt "CPreferencesWindow|"
 msgid "Save the changes you made in Settings?"
 msgstr "Save the changes you made in Settings?"
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:455
-msgctxt "CSettingsWindow|"
+#: ../src/chrono/sections_window/c_preferences_window.cpp:455
+msgctxt "CPreferencesWindow|"
 msgid "Settings (*.json)"
 msgstr "Settings (*.json)"
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:456
-msgctxt "CSettingsWindow|"
+#: ../src/chrono/sections_window/c_preferences_window.cpp:456
+msgctxt "CPreferencesWindow|"
 msgid "Import Settings"
 msgstr "Import Settings"
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:457
-msgctxt "CSettingsWindow|"
+#: ../src/chrono/sections_window/c_preferences_window.cpp:457
+msgctxt "CPreferencesWindow|"
 msgid "Export Settings"
 msgstr "Export Settings"
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:458
-msgctxt "CSettingsWindow|"
+#: ../src/chrono/sections_window/c_preferences_window.cpp:458
+msgctxt "CPreferencesWindow|"
 msgid "Import all settings from a file"
 msgstr "Import all settings from a file"
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:459
-msgctxt "CSettingsWindow|"
+#: ../src/chrono/sections_window/c_preferences_window.cpp:459
+msgctxt "CPreferencesWindow|"
 msgid "Export all settings to a file"
 msgstr "Export all settings to a file"
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:460
+#: ../src/chrono/sections_window/c_preferences_window.cpp:460
 #, qt-format
-msgctxt "CSettingsWindow|the name of a file: program and date"
+msgctxt "CPreferencesWindow|the name of a file: program and date"
 msgid "%1 settings %2"
 msgstr "%1 settings %2"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:463
 #, qt-format
-msgctxt "CSettingsWindow|"
+msgctxt "CPreferencesWindow|"
 msgid "Skipped settings: %1. This version of %2 doesn't know them, or their value isn't allowed."
 msgstr "Skipped settings: %1. This version of %2 doesn't know them, or their value isn't allowed."
 

@@ -27,6 +27,7 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QCloseEvent>
+#include <QFontDatabase>
 #include <QFontMetrics>
 #include <QGridLayout>
 #include <QKeyEvent>
@@ -40,9 +41,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_dialog_box.cpp 5.1.79
+// c_dialog_box.cpp 6.0.82
 
 // --- Version history ----------------------------------------------------
+// v6.0.82: At least 420 pixels wide, and the whole title in the font of the title bar (D-075)
 // v5.1.79: Modal without Qt (CWindowBlocker); the buttons moved to CDialog; a long word wraps too (D-073)
 // v5.1.78: A button's letter works without Alt only in a box without a part of its own
 // v5.1.76: The room between the text and a part stays 6 beside an icon (D-071)
@@ -55,9 +57,18 @@ namespace {
 // Pixels at 100%, as in CMessageBox.
 constexpr int withoutIcon = 24;   // left of the text of a box without an icon, inside the edge
 constexpr int iconSize = 48;
-constexpr int beyondTitle = 50;   // a box is at least as wide as its title and this much
+constexpr int leastWidth = 420;   // of the whole box
+// The program's icon and three buttons with the room around them, in heights of the title's font: a title bar grows with that font.
+constexpr int beyondTitle = 8;
 constexpr int usualTextWidth = 500;
 constexpr double largestPartOfScreen = 0.9;
+
+// What the title needs in the title bar, in the font of the desktop: useLibraryLook() gives the program a font of its own.
+int titleBarWidth(const QString& title)
+{
+    const QFontMetrics font(QFontDatabase::systemFont(QFontDatabase::TitleFont));
+    return font.horizontalAdvance(title) + beyondTitle * font.height();
+}
 
 } // namespace
 
@@ -363,7 +374,7 @@ void CDialogBox::fit()
     buttonRow()->setContentsMargins(0, 0, 0, 0);
 
     // As CMessageBox: the text on one line while the box stays within the text width, else wrapped and the box that wide;
-    // never wider than 90% of the screen, and at least as wide as the title.
+    // never wider than 90% of the screen, and at least as wide as the title and the least width.
     const QScreen* shownOn = screen();
     const int screenWidth = shownOn != nullptr ? shownOn->availableGeometry().width() : scaled(m_textWidth);
     const int largest = std::max(1, int(screenWidth * largestPartOfScreen));
@@ -374,8 +385,7 @@ void CDialogBox::fit()
         m_text->setWordWrap(true);
         width = std::min(std::max(softLimit, layoutMinimumWidth()), largest);
     }
-    const QFontMetrics titleFont(QApplication::font("QMdiSubWindowTitleBar"));
-    width = std::max(width, std::min(titleFont.horizontalAdvance(windowTitle()) + scaled(beyondTitle), largest));
+    width = std::max(width, std::min(std::max(scaled(leastWidth), titleBarWidth(windowTitle())), largest));
     placeAt(width);
 
     // The spacing standard: 24 pixels between the lowest of the contents and the buttons, measured, whichever is lowest.
