@@ -121,9 +121,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 5.1.75
+// test_ui_theme_editor.cpp 5.1.77
 
 // --- Version history ----------------------------------------------------
+// v5.1.77: Load built-in theme (D-072)
 // v5.1.75: The boxes are a CDialogBox; the editor's boxes and its About window open on the editor (D-070)
 // v5.0.73: The new sections; the divider and the pages of a program in the sample Settings window
 // v5.0.72: The numbers of a built-in theme are those of its file; named links are those of 4.0.71 (D-066)
@@ -463,6 +464,8 @@ private slots:
     void aSideWithoutAThemeShowsTheOpenWindow();
     void aRememberedThemeThatIsGoneIsTold();
     void theLastThemesFollowOpenAndSave();
+    void theBuiltInThemeIsLoadedFromTheMenu();
+    void theBuiltInThemeComesBackOnlyOnceSaved();
     void theTextOfFieldsAndOfListsAreTwoRows();
     void aClickOnAFieldOrAListShowsItsOwnText();
 
@@ -4504,11 +4507,11 @@ void TestUiThemeEditor::aThemeIsSavedAsJson()
     }
     QVERIFY(!folder.exists(QStringLiteral("old.xml")) && !folder.exists(QStringLiteral("old")));
     QCOMPARE(read(old), oldText);
-    // The light theme has a first name of its own.
+    // The light theme has no file, so no name yet.
     editor.findChildren<QRadioButton*>().at(1)->click();
     Answers answers({QStringLiteral("no-file")});
     menuItem(editor, "Save as...")->trigger();
-    QCOMPARE(answers.names, QStringList({QStringLiteral("my-light-ui-theme.json")}));
+    QCOMPARE(answers.names, QStringList({QString()}));
 }
 
 void TestUiThemeEditor::aRefusedFileLeavesTheThemeOnScreen()
@@ -5134,6 +5137,12 @@ void TestUiThemeEditor::aBuiltInThemeShowsTheNumbersOfItsFile()
         other.resetToDefaults();
         QCOMPARE(numbersOf(basePatch(other, BaseColour::Neutral)), shown);
         QCOMPARE(saved(other), wanted);
+        // Loaded from the menu too, in place of a theme with other numbers (D-072).
+        enter(basePatch(other, BaseColour::Neutral), "value", 100);
+        Answers answers({QStringLiteral("dont-save")});
+        menuItem(other, "Load built-in theme")->trigger();
+        QCOMPARE(numbersOf(basePatch(other, BaseColour::Neutral)), shown);
+        QCOMPARE(saved(other), wanted);
     }
 }
 
@@ -5561,7 +5570,7 @@ void TestUiThemeEditor::theMenusHaveTheWordsAndKeysAgreed()
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
     // Word for word, "-" for a line.
     const QList<std::pair<QString, QStringList>> agreed{
-        {QStringLiteral("File"), {QStringLiteral("Open...|Ctrl+O"), QStringLiteral("Save|Ctrl+S"), QStringLiteral("Save as...|Ctrl+Shift+S"), QStringLiteral("-"),
+        {QStringLiteral("File"), {QStringLiteral("Open...|Ctrl+O"), QStringLiteral("Load built-in theme|"), QStringLiteral("Save|Ctrl+S"), QStringLiteral("Save as...|Ctrl+Shift+S"), QStringLiteral("-"),
                                   QStringLiteral("Factory reset|"), QStringLiteral("-"), QStringLiteral("Quit|Ctrl+Q")}},
         {QStringLiteral("Edit"), {QStringLiteral("Undo|Ctrl+Z"), QStringLiteral("Redo|Ctrl+Y"), QStringLiteral("-"), QStringLiteral("Tick all|Ctrl+A"),
                                   QStringLiteral("Untick all|Ctrl+Shift+A"), QStringLiteral("-"), QStringLiteral("Reset defaults|"), QStringLiteral("-"),
@@ -5725,7 +5734,7 @@ void TestUiThemeEditor::saveWritesAtOnceToTheOpenedFile()
     {
         Answers answers({QStringLiteral("no-file")});
         menuItem(editor, "Save")->trigger();
-        QCOMPARE(answers.names, QStringList({QStringLiteral("my-light-ui-theme.json")}));
+        QCOMPARE(answers.names, QStringList({QString()}));
     }
     for (const auto& [name, text] : {std::pair{"old.ini", "[ui-theme]\ntheme = light\n"},
                                      std::pair{"older.xml", "<?xml version=\"1.0\"?>\n<ui-theme theme=\"light\"/>\n"}}) {
@@ -6626,6 +6635,131 @@ void TestUiThemeEditor::aSideWithoutAThemeShowsTheOpenWindow()
         QCOMPARE(LastThemes(settings).file(false), lightFile);
         QVERIFY(!LastThemes(settings).isDark());
     }
+}
+
+void TestUiThemeEditor::theBuiltInThemeIsLoadedFromTheMenu()
+{
+    const QTemporaryDir folder;
+    const QString question = QStringLiteral("Save the changes to the UI theme?");
+    const QString files = QStringLiteral("file dialog");
+    const QString builtIn = QStringLiteral("Built-in dark theme - Colours - UI Theme Editor");
+    const ColourTable dark = ColourTable::dark();
+    const QString mine = folder.filePath(QStringLiteral("mine.json"));
+    writeTheme(mine, true, darkAccent);
+    const auto inFile = [](const QString& path) {
+        QFile file(path);
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    };
+    const QByteArray before = inFile(mine);
+
+    ColourEditorWindow editor(true);
+    QString problem;
+    editor.show();
+    changeFirstRole(editor);
+    sideOf(editor, false)->click();
+    changeFirstRole(editor);
+    const ColourTable light = editor.colours();
+    sideOf(editor, true)->click();
+    QVERIFY(editor.load(mine, &problem, ColourSpace::Rgb));
+    changeFirstRole(editor);
+    const ColourTable changed = editor.colours();
+    {
+        // Cancel: everything as it was.
+        Answers answers({QStringLiteral("cancel")});
+        menuItem(editor, "Load built-in theme")->trigger();
+        QCOMPARE(answers.asked, QStringList({question}));
+        QVERIFY(editor.colours() == changed && editor.hasUnsavedChanges());
+        QCOMPARE(editor.windowTitle(), QStringLiteral("mine.json - Colours - UI Theme Editor"));
+    }
+    {
+        // Discard: the built-in theme, no file, nothing to save, nothing to undo.
+        Answers answers({QStringLiteral("dont-save")});
+        menuItem(editor, "Load built-in theme")->trigger();
+        QCOMPARE(answers.asked, QStringList({question}));
+    }
+    QVERIFY(editor.colours() == dark);
+    QCOMPARE(editor.windowTitle(), builtIn);
+    QVERIFY(!menuItem(editor, "Undo")->isEnabled() && !menuItem(editor, "Redo")->isEnabled());
+    QVERIFY(!menuItem(editor, "Reset defaults")->isEnabled());
+    QCOMPARE(inFile(mine), before);
+    // The other side kept its colours and its changes.
+    sideOf(editor, false)->click();
+    QVERIFY(editor.colours() == light && editor.hasUnsavedChanges());
+    sideOf(editor, true)->click();
+
+    // Without changes nothing is asked.
+    menuItem(editor, "Load built-in theme")->trigger();
+    QVERIFY(editor.colours() == dark);
+    // Changed: Save, Save as..., Open..., Load built-in theme and quitting all offer an empty name, and Cancel there stops it all.
+    changeFirstRole(editor);
+    const ColourTable own = editor.colours();
+    for (const char* name : {"Save", "Save as..."}) {
+        Answers answers({QStringLiteral("no-file")});
+        menuItem(editor, name)->trigger();
+        QCOMPARE(answers.names, QStringList({QString()}));
+        QVERIFY(editor.colours() == own && editor.hasUnsavedChanges());
+    }
+    {
+        Answers answers({QStringLiteral("rgb:file:") + mine, QStringLiteral("save"), QStringLiteral("no-file")});
+        menuItem(editor, "Open...")->trigger();
+        QCOMPARE(answers.asked, QStringList({files, question, files}));
+        QCOMPARE(answers.names.constLast(), QString());
+        QVERIFY(editor.colours() == own && editor.hasUnsavedChanges());
+        QCOMPARE(editor.windowTitle(), builtIn);
+    }
+    {
+        Answers answers({QStringLiteral("save"), QStringLiteral("no-file")});
+        menuItem(editor, "Load built-in theme")->trigger();
+        QCOMPARE(answers.asked, QStringList({question, files}));
+        QCOMPARE(answers.names, QStringList({QString()}));
+        QVERIFY(editor.colours() == own && editor.hasUnsavedChanges());
+    }
+    {
+        Answers answers({QStringLiteral("save"), QStringLiteral("no-file")});
+        QVERIFY(!editor.close());
+        QCOMPARE(answers.asked, QStringList({question, files}));
+        QCOMPARE(answers.names, QStringList({QString()}));
+        QVERIFY(editor.isVisible() && editor.colours() == own);
+    }
+    // Saved there: the file holds the changes, and the built-in theme comes in their place.
+    const QString saved = folder.filePath(QStringLiteral("saved.json"));
+    Answers answers({QStringLiteral("save"), QStringLiteral("file:") + saved});
+    menuItem(editor, "Load built-in theme")->trigger();
+    QVERIFY(chrono::loadUiTheme(saved, &problem) == own);
+    QVERIFY(editor.colours() == dark);
+    QCOMPARE(editor.windowTitle(), builtIn);
+    QCOMPARE(inFile(mine), before);
+}
+
+void TestUiThemeEditor::theBuiltInThemeComesBackOnlyOnceSaved()
+{
+    const QTemporaryDir folder;
+    const QString mine = folder.filePath(QStringLiteral("mine.json"));
+    const QString saved = folder.filePath(QStringLiteral("saved.json"));
+    writeTheme(mine, true, darkAccent);
+    QSettings settings(folder.filePath(QStringLiteral("settings.ini")), QSettings::IniFormat);
+    LastThemes(settings).setFile(true, mine);
+    const auto titleAtStart = [&settings] {
+        ColourEditorWindow editor(true);
+        editor.rememberThemesIn(&settings);
+        return editor.windowTitle();
+    };
+    {
+        ColourEditorWindow editor(true);
+        editor.rememberThemesIn(&settings);
+        editor.show();
+        menuItem(editor, "Load built-in theme")->trigger();
+        QCOMPARE(editor.windowTitle(), QStringLiteral("Built-in dark theme - Colours - UI Theme Editor"));
+        // Not saved: the file of before is the one of the next start.
+        QCOMPARE(LastThemes(settings).file(true), mine);
+        QCOMPARE(titleAtStart(), QStringLiteral("mine.json - Colours - UI Theme Editor"));
+        // Saved: the new file is.
+        Answers answers({QStringLiteral("file:") + saved});
+        menuItem(editor, "Save as...")->trigger();
+        QCOMPARE(editor.windowTitle(), QStringLiteral("saved.json - Colours - UI Theme Editor"));
+    }
+    QCOMPARE(LastThemes(settings).file(true), saved);
+    QCOMPARE(titleAtStart(), QStringLiteral("saved.json - Colours - UI Theme Editor"));
 }
 
 void TestUiThemeEditor::aRememberedThemeThatIsGoneIsTold()

@@ -44,9 +44,10 @@ class QUndoStack;
 class QToolButton;
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.h 5.1.75
+// colour_editor_window.h 5.1.77
 
 // --- Version history ----------------------------------------------------
+// v5.1.77: File > Load built-in theme; a theme without a file gets no file name of its own (D-072)
 // v5.1.75: Its questions and warnings are a CDialogBox (D-070)
 // v4.0.67: Clicked item: the base colour an element shows (D-059)
 // v4.0.66: The last dark and the last light theme, loaded by themselves (D-058)
@@ -170,6 +171,10 @@ private:
     std::optional<EditedTheme> themeIn(const QString& path, ColourSpace table, QString* problem) const;
     enum class OpenEnd { Opened, Cancelled, Failed };
     OpenEnd askOpen();
+    // File > Load built-in theme: the built-in theme of the side shown, which belongs to no file (D-072).
+    void askLoadBuiltIn();
+    // The side of `theme` starts afresh with it, as it is in `file` (empty: none), and is shown.
+    void startWith(const EditedTheme& theme, const QString& file);
     // Loads the remembered file of the side shown, without a question; false when there is none, or with the reason.
     bool loadLast(QString* problem);
     // These are true when the UI theme was saved. Save writes at once to the opened .json, and is Save as without one.

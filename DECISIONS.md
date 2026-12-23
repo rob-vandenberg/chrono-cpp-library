@@ -73,3 +73,4 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 69. [D-069](decisions/D-069.md) The sections of the UI Theme Editor, and a divider in the list of a sections window
 70. [D-070](decisions/D-070.md) The dialog box and the dialog window
 71. [D-071](decisions/D-071.md) A dialog box for each step of the update
+72. [D-072](decisions/D-072.md) Load built-in theme in the UI Theme Editor

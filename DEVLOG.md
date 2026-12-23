@@ -150,3 +150,4 @@ Append-only: one entry per finished task.
     1.3.4 (apt) AllowCancel became False when the installing itself began, and True again at its end. A Cancel in between was accepted all
     the same, and left the package unpacked but not set up; Cancel is gray there now. The room of an icon that is higher than the text and the part beside it
     went partly between those two; it goes below them now.
+79. 2026-12-23, 5.1.77: File > Load built-in theme in the UI Theme Editor (D-072). The Save as window starts with an empty name while the theme has no file.

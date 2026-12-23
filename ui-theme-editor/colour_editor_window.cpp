@@ -64,9 +64,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 5.1.75
+// colour_editor_window.cpp 5.1.77
 
 // --- Version history ----------------------------------------------------
+// v5.1.77: File > Load built-in theme; a theme without a file gets no file name of its own (D-072)
 // v5.1.75: Its questions and warnings are a CDialogBox; the About window keeps its place (D-070)
 // v5.0.72: The built-in themes show the HSV numbers of their files (D-066)
 // v4.0.67: Clicked item: the base colour an element shows stands above its rows (D-059)
@@ -484,6 +485,7 @@ void ColourEditorWindow::makeMenus()
     };
     QMenu* file = m_menuBar->addMenu(QStringLiteral("&File"));
     item(file, QStringLiteral("&Open..."), {Qt::CTRL | Qt::Key_O}, [this] { askOpen(); });
+    item(file, QStringLiteral("&Load built-in theme"), {}, [this] { askLoadBuiltIn(); });
     item(file, QStringLiteral("&Save"), {Qt::CTRL | Qt::Key_S}, [this] { saveNow(); });
     item(file, QStringLiteral("Save &as..."), {Qt::CTRL | Qt::SHIFT | Qt::Key_S}, [this] { askSaveAs(); });
     file->addSeparator();
@@ -1280,23 +1282,36 @@ bool ColourEditorWindow::load(const QString& path, QString* problem, ColourSpace
     const std::optional<EditedTheme> loaded = themeIn(path, table, problem);
     if (!loaded)
         return false;
-    (loaded->isDark() ? m_darkSettled : m_lightSettled) = true;
-    (loaded->isDark() ? m_dark : m_light) = *loaded;
-    // As it is in the file: nothing to save, a fresh Undo history, and Reset defaults comes back to it.
-    (loaded->isDark() ? m_lastDark : m_lastLight) = *loaded;
-    (loaded->isDark() ? m_defaultDark : m_defaultLight) = *loaded;
-    (loaded->isDark() ? m_darkFile : m_lightFile) = QFileInfo(path).absoluteFilePath();
     if (m_lastThemes)
         m_lastThemes->setFile(loaded->isDark(), QFileInfo(path).absoluteFilePath());
+    startWith(*loaded, QFileInfo(path).absoluteFilePath());
+    return true;
+}
+
+void ColourEditorWindow::startWith(const EditedTheme& theme, const QString& file)
+{
+    const bool dark = theme.isDark();
+    (dark ? m_darkSettled : m_lightSettled) = true;
+    (dark ? m_dark : m_light) = theme;
+    // As it was loaded: nothing to save, a fresh Undo history, and Reset defaults comes back to it.
+    (dark ? m_lastDark : m_lastLight) = theme;
+    (dark ? m_defaultDark : m_defaultLight) = theme;
+    (dark ? m_darkFile : m_lightFile) = file;
     updateTitle();
-    (loaded->isDark() ? m_darkHistory : m_lightHistory)->clear();
-    const bool switches = loaded->isDark() != m_isDark;
-    (loaded->isDark() ? m_darkChoice : m_lightChoice)->setChecked(true);
+    (dark ? m_darkHistory : m_lightHistory)->clear();
+    const bool switches = dark != m_isDark;
+    (dark ? m_darkChoice : m_lightChoice)->setChecked(true);
     if (!switches) {
         showGroup(m_groups->currentRow());
         changed();
     }
-    return true;
+}
+
+void ColourEditorWindow::askLoadBuiltIn()
+{
+    // The file that was open stays the one remembered for the next start, until this theme is saved.
+    if (settle(m_isDark))
+        startWith(builtInTheme(m_isDark), QString());
 }
 
 bool ColourEditorWindow::save(const QString& path, QString* problem, ColourSpace savedIn)
@@ -1362,17 +1377,16 @@ bool ColourEditorWindow::saveNow()
 bool ColourEditorWindow::askSaveAs()
 {
     ColourSpace savedIn = m_space;
-    // The name and folder of the opened file, as the .json it is written as.
+    // The name and folder of the opened file, as the .json it is written as. A theme without a file has no name yet.
     const QString file = openedFile();
-    QString name = !file.isEmpty() ? QFileInfo(jsonPath(file)).fileName()
-                   : m_isDark      ? QStringLiteral("my-dark-ui-theme.json")
-                                   : QStringLiteral("my-light-ui-theme.json");
+    QString name = !file.isEmpty() ? QFileInfo(jsonPath(file)).fileName() : QString();
     QString folder = !file.isEmpty() && QFileInfo(file).dir().exists() ? QFileInfo(file).absolutePath() : lastFolder();
     QString path;
     while (true) {
         ThemeFileDialog dialog(ThemeFileDialog::Purpose::Save, savedIn, this);
         dialog.setDirectory(folder);
-        dialog.selectFile(name);
+        if (!name.isEmpty())
+            dialog.selectFile(name);
         keepPlace(&dialog, QStringLiteral("save-theme-window"));
         if (dialog.exec() != QDialog::Accepted)
             return false;

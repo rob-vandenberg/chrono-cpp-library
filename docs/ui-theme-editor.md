@@ -28,7 +28,7 @@ The colour editor has a menu bar (D-047). The keys work in its window only, and 
 
 | Menu | Items |
 |---|---|
-| File | Open... (Ctrl+O), Save (Ctrl+S), Save as... (Ctrl+Shift+S), Factory reset, Quit (Ctrl+Q) |
+| File | Open... (Ctrl+O), Load built-in theme, Save (Ctrl+S), Save as... (Ctrl+Shift+S), Factory reset, Quit (Ctrl+Q) |
 | Edit | Undo (Ctrl+Z), Redo (Ctrl+Y), Tick all (Ctrl+A), Untick all (Ctrl+Shift+A), Reset defaults, Preferences |
 | View | Main window, Settings window |
 | Help | About... (F1) |
@@ -163,6 +163,11 @@ the groups of the section Base colours. A gradient has one dropdown, with Gradie
 only buttons and column headers have it. A choice shows at once, and is one step of Undo. The mouse wheel scrolls the
 page, also over a dropdown. Dark and Light each have their own choices.
 
+**File > Load built-in theme** puts the built-in theme of the side in use, dark or light, in place of the one shown (D-072). The other side
+stays as it is. With changes not saved it first asks "Save the changes to the UI theme?", as Open... does. The theme then belongs to no
+file: it counts as saved, Undo starts afresh, and the file that was open is not changed. While a theme belongs to no file, Save and
+Save as... open with an empty file name, also when the question about changes leads there; Cancel there stops the whole action.
+
 The title bar names the file of the theme being edited, e.g. "my-dark-ui-theme.json - Colours - UI Theme Editor", or
 "Built-in dark theme" or "Built-in light theme" when its colours come from no file. Dark and Light each remember
 their own file: Open and Save set it.
@@ -178,7 +183,9 @@ The editor remembers, across starts, the last dark and the last light theme file
    kind now, is told first, with the reason. Cancel gives the built-in theme; the file stays remembered for the next start.
 3. Loading by itself asks nothing: it takes the table of the setting **Color space**, or the RGB table when the file has no
    HSV table. It is no change: there is nothing to save or undo.
-4. **Factory reset** forgets both files and the side. Exported settings do not hold them.
+4. **Load built-in theme** does not change what is remembered: the file of before comes back at the next start. Once the built-in theme is
+   saved, the saved file is the one that comes back (D-072).
+5. **Factory reset** forgets both files and the side. Exported settings do not hold them.
 
 The editor's settings window (the cogwheel) has a group **Colour editor** on its General page, with the tick box **Show code
 names**, ticked at first and kept with the editor's settings: the code names after each role's name. A long name wraps.
