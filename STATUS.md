@@ -1,6 +1,7 @@
 # Status of Chrono Cpp Library
 
-Version 7.0.85: the window with the settings of a program is called Preferences, in every language. OK and Cancel have their icons also with words of a program's own,
+Version 7.0.86: Cancel has its icon in the box of an update that is being installed too.
+Before it, 7.0.85: the window with the settings of a program is called Preferences, in every language. OK and Cancel have their icons also with words of a program's own,
 and a message in a window with fields stands in the space above its buttons.
 Before it, 7.0.84: no colour of the interface stands in the code any more: a program brings its own colours in UI theme files, and themes keep them. The colour
 picker of the UI Theme Editor remembers its custom colours.
@@ -89,4 +90,4 @@ its colours. Before it, 3.1.35: six separate backgrounds (field, list row, sideb
 the menu bar, menus and the progress bar drawn flat; in the UI Theme Editor Reset Defaults, Undo and Redo, one
 "Clicked item" view, and Ctrl+A / Ctrl+Shift+A.
 
-Work in progress: the UI Theme Editor (roadmap step 3). Chrono Text 1.2.162 uses library 7.0.85.
+Work in progress: the UI Theme Editor (roadmap step 3). Chrono Text 1.2.162 uses library 7.0.86.

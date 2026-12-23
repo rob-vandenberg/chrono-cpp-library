@@ -39,9 +39,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_update_steps.cpp 5.1.79
+// c_update_steps.cpp 7.0.86
 
 // --- Version history ----------------------------------------------------
+// v7.0.86: Cancel has its icon while an update is installed
 // v5.1.79: The steps go by our own modal (D-073)
 // v5.1.76: CUpdateSteps, a dialog box for each step, in place of the one window CUpdateDialog (D-071)
 // v1.1.0: Initial release in the library: the update window of every Chrono program
@@ -235,7 +236,7 @@ const CDialogBox::Button skipButton(QStringLiteral("skip"));
 const CDialogBox::Button updateButton(QStringLiteral("update"));
 const CDialogBox::Button stopButton(QStringLiteral("stop"));
 const CDialogBox::Button installButton(QStringLiteral("install"));
-const CDialogBox::Button cancelButton(QStringLiteral("cancel"));
+const CDialogBox::Button cancelButton(CDialogBox::Cancel, QStringLiteral("cancel"));
 const CDialogBox::Button restartButton(QStringLiteral("restart"));
 const CDialogBox::Button closeButton(QStringLiteral("close"));
 
