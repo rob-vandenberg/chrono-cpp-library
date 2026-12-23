@@ -141,3 +141,5 @@ Append-only: one entry per finished task.
 75. 2026-12-23, 5.0.73: the new sections of the UI Theme Editor, `CSectionsWindow::addDivider()` and three pages of a program in the sample Settings
     window (D-069). A divider is kept as the number of the section it stands above, and is a row of the list with a number that is no section. The
     sample pages are the library's own General, Regional Formats and Keyboard Shortcuts, on data in memory.
+76. 2026-12-23, 5.0.74: in `art/ui-themes/dark.json` `sidebar_background` follows `subdued` in place of `background`. The standard link
+    (`baseOf`) stays `background`, so a UI theme file without that link keeps its look.

@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 5.0.73 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 5.0.74 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 5.0.73
+# CMakeLists.txt 5.0.74
 
 # --- Version history ----------------------------------------------------
+# v5.0.74: In the built-in dark theme the list of sections follows Subdued in place of Background
 # v5.0.73: The UI Theme Editor: a section for each kind of part; a divider in the list of a sections window; three more sample settings pages
 # v5.0.72: New built-in UI themes; older UI theme files keep their look; text boxes of several lines have the border of fields
 # v4.0.71: Seven shades, without Prominent; text boxes of several lines have the background of fields

@@ -102,7 +102,7 @@
             "selected_tab": "featured",
             "selection_background": "accent",
             "selection_text": "text",
-            "sidebar_background": "background",
+            "sidebar_background": "subdued",
             "slider_fill": "accent",
             "slider_fill_disabled": "featured",
             "slider_groove": "featured",
