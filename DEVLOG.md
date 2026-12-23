@@ -161,3 +161,6 @@ Append-only: one entry per finished task.
     connection says what it was. A window of ours that the drag was over and that says nothing counts as a refusal. What the
     drag itself reports counts for nothing: a program of someone else can report every action, and is nobody. Checked with the test program of its own on X11 and
     Wayland, with this library's code in it. `CSaveFileDialog` is new: our own question whether a file may be replaced, also for the export of Settings.
+83. 2026-12-23, 5.1.81: documents only. Every document read against the code: README.md (the version, the tag of the CMake lines, the dialog boxes and dialog windows in
+    the table of what each group replaces), REQUIREMENTS.md, ROADMAP.md (5.0.73 to 5.1.80), STATUS.md, AGENTS.md (the modules of Qt),
+    docs/look-and-scaling.md (109 roles) and docs/ui-theme-editor.md (the classes of the editor).

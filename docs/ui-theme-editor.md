@@ -354,6 +354,9 @@ QWidget
 ├── FollowPicker (a QComboBox)          the dropdown with the base colour a colour follows
 ├── ThemeFileDialog (a QFileDialog)    the Open and Save windows, with the choice HSV or RGB
 ├── PreviewPanel                       the content of the preview panel
+├── ColourPicker (a QDialog)           the editor's own colour picker, with ColourGrid, HueSaturationField, ValueStrip,
+│                                      ColourPreview and ColourCodeField (the HTML field, a QLineEdit)
+├── CodeNameTip (a QLabel)             the tooltip with a code name, which a click copies
 ├── RoleText                           a line of text in the colour of one role
 └── QAbstractButton
     └── HeaderToggle                   expand or collapse every group, at the left end of a list header
@@ -365,14 +368,19 @@ QHeaderView
 └── ToggleHeader                       a list header with HeaderToggle at its left end
 QTreeWidget
 └── SampleTree                         the sample lists, with SampleRowsDelegate for group rows and grey rows
+CGeneralSection
+└── EditorGeneralSection               the General page of the editor's settings, for EditorGeneral (a CGeneralProgram)
+ColourTable
+└── EditedTheme                        the theme being edited, with its HSV numbers
 QObject
+├── ScreenColourPicking                Pick Screen Color
 ├── SampleMenus                        keeps the open menus and lists of the samples open
 └── ClickToFind                        watches the clicks in the samples and shows their colours in the colour editor
 ```
 
-`colour_names.cpp` holds the names the colour editor shows, `role_layout.cpp` its sections, boxes and rows; `sample_program_pages.cpp` the pages General, Regional formats and Keyboard shortcuts of the sample Settings window; `sample_dialog.h`
+`colour_names.cpp` holds the names the colour editor shows, `role_layout.cpp` its sections, boxes and rows; `sample_program_pages.cpp` the pages General, Regional formats and Keyboard shortcuts of the sample Settings window; `sample_dialog.h` (`SampleDialog`)
 makes a dialog of the library a sample, for the message boxes and `sample_about.cpp`; `element_roles.cpp` which colours each kind of
-element uses (an element that paints itself names its own with `giveColourRoles`); `last_themes.cpp` the files and the side remembered; `window_layout.cpp` the first
+element uses (an element that paints itself names its own with `giveColourRoles`); `last_themes.cpp` (`LastThemes`) the files and the side remembered; `window_layout.cpp` the first
 layout of the three windows; `qt_arguments.cpp` gives Qt `-nograb`; `qt_platform.cpp` chooses Xwayland on Wayland. `test_ui_theme_editor` checks that every role
 shows in the sample windows, that the colour editor keeps its own colours, that Open, Save and the switch reach
 the samples, that Qt gets `-nograb`, the Xwayland choice, the preview panel's switch and widening, the menu

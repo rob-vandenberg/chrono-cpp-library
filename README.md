@@ -1,8 +1,8 @@
 # The Chrono C++ library
 
-The code every Chrono program shares: the Settings window and its pages, the keyboard shortcuts, the message box, the
-About box, the look and the UI scaling, the placing of menus and dropdown lists, the regional formats, the restart and
-the update. C++20, Qt 6. Version 2.2.9 (`CMakeLists.txt`).
+The code every Chrono program shares: the Settings window and its pages, the keyboard shortcuts, the dialog boxes and
+dialog windows with their own modal, the answer to a drop, the About box, the look and the UI scaling, the placing of menus and dropdown lists, the
+regional formats, the preview panel, the restart and the update. C++20, Qt 6. The version is in `CMakeLists.txt`.
 
 **For the coding chat of a Chrono program that has its own copies of this code:** this page and the pages in `docs/`
 are all you need to switch your program to the library. Read them, find your program's own copy of each group (the
@@ -47,7 +47,9 @@ programs, and what the user sees tells you where it is when the names differ.
 | General page | The page with language, theme, UI scaling and factory reset | A `CGeneralProgram`: its languages, theme, scaling, `save`, the factory reset text and action; `updater()` for Check for updates |
 | Regional Formats page | A Localization (or Regional Formats) page: short and long date, time, number, first day, measurement and temperature formats | The groups it shows (`CRegionalFormatsSection::Shown`), the `QSettings`, a `use` function |
 | Keyboard shortcuts | A shortcuts page or window with Add and Remove per command, a "key in use" question, key pairs (Ctrl+K, Ctrl+C) | A `CShortcutProgram`: its commands (id, group, name), their keys and default keys, `setKeys`, `saveKeys`; optional reserved keys |
-| Message box | Uses of `QMessageBox`, or an own message window with icon, text and buttons | Nothing: `useLibraryLook()` gives it the scaling and icons |
+| Dialog box | Uses of `QMessageBox`, or an own message window with icon, text and buttons | Nothing: `useLibraryLook()` gives it the scaling and icons. `CMessageBox`, from before it, is only for a program that has it already |
+| Dialog window | A `QDialog` of its own, with fields or beside the main window; `exec()`, `setModal()` | The contents as a layout, the buttons and a first size (`CDialogWindow`); a dialog of Qt goes through `CWindowBlocker::ask()` |
+| Answer to a drop | Something of its own that is dragged between instances, such as a tab | A `CDropSender` on the drag, and `chrono::drop_answer` in the window that receives |
 | About box | An About dialog with icon, name, version, copyright, link, license and Check for Update | `CAboutBox::Program`: display name, version, first release year, repository URL, icon, license file |
 | Look and scaling | A theme or palette file with the window colours, a scaling setting (50 to 200%), a proxy style, font-size code, window size and place kept in settings, Alt underlines | The scaling in percent (`setProgramScale`) and the theme (`useTheme`); its own icons in `:/art/icons-dark/` and `:/art/icons-light/` |
 | Pop-up placement | An event filter that moves menus and dropdown lists inside the window | Nothing: `useLibraryLook()` installs it |
@@ -66,8 +68,8 @@ if(POLICY CMP0135)
     cmake_policy(SET CMP0135 NEW)  # the files of the archive get the time of the download
 endif()
 FetchContent_Declare(chrono_cpp_library
-    URL https://github.com/rob-vandenberg/chrono-cpp-library/archive/refs/tags/1.1.1.tar.gz
-    URL_HASH SHA256=02d0e9597dbe31094064ab36403cfa6df42ac74212530fbb8c6d028bff35bc5e)
+    URL https://github.com/rob-vandenberg/chrono-cpp-library/archive/refs/tags/5.1.80.tar.gz
+    URL_HASH SHA256=29d4f7e12d5c114d4340991f225e335bbefc23d116cd3936a1e7409b9b5d7069)
 if(NOT DEFINED FETCHCONTENT_SOURCE_DIR_CHRONO_CPP_LIBRARY AND EXISTS "${CMAKE_SOURCE_DIR}/../chrono-cpp-library/CMakeLists.txt")
     set(FETCHCONTENT_SOURCE_DIR_CHRONO_CPP_LIBRARY "${CMAKE_SOURCE_DIR}/../chrono-cpp-library")
 endif()
@@ -75,12 +77,12 @@ FetchContent_MakeAvailable(chrono_cpp_library)
 target_link_libraries(my_program PRIVATE chrono_cpp)
 ```
 
-Use the newest tag (https://github.com/rob-vandenberg/chrono-cpp-library/tags). The lines above name 1.1.1, the
+Use the newest tag (https://github.com/rob-vandenberg/chrono-cpp-library/tags). The lines above name 5.1.80, the
 newest tag whose hash was known when this page was written: a version's own README cannot hold the hash of its own
-archive, because the hash covers the README. The hash is that of the tag's archive, for example for 2.0.2:
+archive, because the hash covers the README. The hash is that of the tag's archive, for example for 5.1.80:
 
 ```bash
-curl -sL https://github.com/rob-vandenberg/chrono-cpp-library/archive/refs/tags/2.0.2.tar.gz | sha256sum
+curl -sL https://github.com/rob-vandenberg/chrono-cpp-library/archive/refs/tags/5.1.80.tar.gz | sha256sum
 ```
 
 A new tag needs both the `URL` and the `URL_HASH` line changed. The second part, the local-folder override, makes a
@@ -104,7 +106,7 @@ QApplication::setStyle(new chrono::ScaledStyle(QStyleFactory::create("Fusion")))
 chrono::useLibraryLook();
 ```
 
-`useLibraryLook()` sets the program font (Noto Sans 10 pt), gives the windows and the message box the library's
+`useLibraryLook()` sets the program font (Noto Sans 10 pt), gives the windows and the dialog boxes the library's
 scaling, frame colour, icons and window place, and installs the pop-up placement. Then a program gives each window
 what is its own: a `QSettings` to keep things in, and for the General and Keyboard shortcuts pages a small class with
 its languages, theme and commands (`CGeneralProgram`, `CShortcutProgram`; see `example/main.cpp`).
@@ -159,7 +161,7 @@ The changelist for the switch has these items, in this order. Each one names the
    4. The General values, the keyboard shortcuts and the program's own pages are read and written by the program
       itself (`CGeneralProgram`, `CShortcutProgram`, `CSettingsSection::save`), so their keys and files stay as they
       are. Export and Import write and read one settings file of every page (`CSettingsFile`).
-5. **Translations.** The library's texts are in `tr()` of their own classes (`CMessageBox`, `CAboutBox`,
+5. **Translations.** The library's texts are in `tr()` of their own classes (`CDialogBox`, `CAboutBox`,
    `CSettingsWindow`, ...), and the library ships them translated in 13 languages (US English in the code, and da, de,
    en_GB, es, fr, it, nl, nb, pt_PT, fi, sv and ja in `translations/chrono-cpp-library_<language>.po`), as Qt ships
    `qtbase_<language>` for its own dialogs ([translations](docs/translations.md)). The program carries the library's

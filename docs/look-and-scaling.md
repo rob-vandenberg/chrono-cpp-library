@@ -12,8 +12,8 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
       highlight (D-062, D-064); gradient_top, gradient_bottom, gradient_pressed_top, gradient_pressed_bottom, gradient_disabled_top and
       gradient_disabled_bottom, only for buttons and column headers (D-044); line_soft, line, line_strong, text_disabled, text_muted, text, accent, link, visited, warning, critical, information,
       question, success.
-   2. 102 roles (`ColourRole`) in 14 groups: window, settings group, text, selection and focus, button, field and list,
-      list header, tooltip and menu, scroll bar, slider, radio buttons and checkboxes, icons, keys, and
+   2. 109 roles (`ColourRole`): window, toolbar and tabs, settings group, text, selection and focus, button, Icon button, field and list,
+      list header, tooltip and menu, scroll bar, slider, radio buttons and checkboxes, icons, messages, keys, and
       frames. Each
       role is a base colour or a shade of one (`Shade`: the base, mixed towards white or black by a percentage).
    3. `setFollowed(role, base)` links a role to another base colour in this table alone; `followed(role)` gives the link.
@@ -51,7 +51,7 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
    An icon for a place on a widget is `toolbarIconFor(widget, ColourRole::ToolbarBackground, name)`: it chooses its dark or light
    version by that background in the colours of the widget's own window, each time it is painted, so it needs no new icon after
    a change (D-055). The standard icons of buttons and file windows, and those of the Settings window, are of that kind.
-9. **The one call** (`library_look.h`): `useLibraryLook()` hands all of this to the windows, the message box and the
+9. **The one call** (`library_look.h`): `useLibraryLook()` hands all of this to the windows, the dialog boxes and the
    pop-up placement, and sets the program font.
 10. **Alt underlines** (`underlined_letters.h`): `UnderlinedLetters::follow()`, once, shows the underlined letters of
    buttons, boxes and labels in the window in use while Alt is held, and hides them otherwise.

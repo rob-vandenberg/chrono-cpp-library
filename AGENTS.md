@@ -17,7 +17,7 @@ layout; `DECISIONS.md` lists the owner's decisions.
 
 ## 3. Technology
 
-C++20, Qt 6 (Core, Gui, Widgets, Svg, Test), CMake with Ninja. Build and test:
+C++20, Qt 6 (Core, Gui, Widgets, Svg, Network, Concurrent, on Linux DBus, and Test), CMake with Ninja. Build and test:
 
 ```bash
 cmake -S . -B build -G Ninja && cmake --build build && QT_QPA_PLATFORM=offscreen ctest --test-dir build

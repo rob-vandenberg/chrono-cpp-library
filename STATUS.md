@@ -1,6 +1,7 @@
 # Status of Chrono Cpp Library
 
-Version 5.1.80: a tab that another window refuses stays where it is on Wayland too, and the export of Settings asks
+Version 5.1.81: the documents are up to date again; the code is that of 5.1.80.
+Before it, 5.1.80: a tab that another window refuses stays where it is on Wayland too, and the export of Settings asks
 with a dialog box of the library whether a file may be replaced.
 Before it, 5.1.79: a dialog refuses what is dropped on the window behind it, and the program it came from is told. Windows with fields can be
 resized, a long message wraps in every dialog, and the Settings and About windows have no minimize button any more.
@@ -80,5 +81,4 @@ its colours. Before it, 3.1.35: six separate backgrounds (field, list row, sideb
 the menu bar, menus and the progress bar drawn flat; in the UI Theme Editor Reset Defaults, Undo and Redo, one
 "Clicked item" view, and Ctrl+A / Ctrl+Shift+A.
 
-Work in progress: the UI Theme Editor and the UI colour table (roadmap step 37). Chrono Text uses library 2.2.11 until
-the UI theme feature is finished.
+Work in progress: the UI Theme Editor (roadmap step 3). Chrono Text 1.2.156 uses library 5.1.80.

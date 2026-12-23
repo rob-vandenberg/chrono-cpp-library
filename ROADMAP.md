@@ -2,7 +2,7 @@
 
 1. Done: the shared code, the update, Regional Formats, translations, exact scaling (1.0.0 to 2.2.11).
 2. Done: the UI colour table and per-window colours (3.0.12).
-3. In progress: the UI Theme Editor (3.1.x).
+3. In progress: the UI Theme Editor (from 3.1.x).
 4. Done: the row repaint fault in row mode (3.1.34).
 4.A. Done: six separate backgrounds, flat drawing, Reset Defaults, Undo and Redo, the Clicked item view and Ctrl+A (3.1.35).
 4.B. Done: the Clicked item view names the element; the progress bar shows all its colours (3.1.36).
@@ -43,8 +43,16 @@
 4.AJ. Done: number boxes and editable dropdowns wholly in the field background (4.0.70).
 4.AK. Done: seven shades, without Prominent, and text boxes of several lines in the field background (4.0.71).
 4.AL. Done: new built-in themes, older files keep their look, and the border of text boxes of several lines (5.0.72).
+4.AM. Done: the sections of the UI Theme Editor in a new order, and a divider in the list of a sections window (5.0.73).
+4.AN. Done: the darker list of sections in the built-in dark theme (5.0.74).
+4.AO. Done: the dialog box and the dialog window, CDialogBox and CDialogWindow (5.1.75).
+4.AP. Done: a dialog box for each step of the update (5.1.76).
+4.AQ. Done: File > Load built-in theme in the UI Theme Editor (5.1.77).
+4.AR. Done: a letter alone clicks no button in a dialog box with fields (5.1.78).
+4.AS. Done: our own modal, windows with fields, and a refusal of a drop that the sender is told (5.1.79, 5.1.80).
 5. Waiting for the owner: column resizing in the sample lists, which the owner reports not working.
-6. Later: the Windows twin of the library, set up together with Chrono Text's.
-7. Later: Chrono Text takes the UI theme feature with FetchContent when it is finished.
+6. Later: the Windows twin of the library, set up together with Chrono Text's. The library builds on Windows, and eight of its tests ran
+   there with 5.1.80 (README.md, "Windows").
+7. Done: Chrono Text takes the library, the UI theme feature included, with FetchContent.
 8. The rule for symbols in Icon buttons: a symbol the library colours comes from Noto Sans; a coloured symbol is the program's own
    choice and depends on the computer (D-056).

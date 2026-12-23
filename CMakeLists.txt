@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 5.1.80 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 5.1.81 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 5.1.80
+# CMakeLists.txt 5.1.81
 
 # --- Version history ----------------------------------------------------
+# v5.1.81: The documents brought up to date; no code changed
 # v5.1.80: src/chrono/dialog: c_save_file_dialog
 # v5.1.79: The warnings of Microsoft's compiler on Windows; src/chrono/dialog: c_window_blocker, c_wrapped_label and drop_answer
 # v5.1.78: A button's letter works without Alt only in a box without a part of its own
