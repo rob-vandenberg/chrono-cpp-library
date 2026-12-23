@@ -32,9 +32,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.cpp 4.0.71
+// ui_theme_file.cpp 5.0.72
 
 // --- Version history ----------------------------------------------------
+// v5.0.72: What a file leaves out is that of 4.0.71, not of the built-in themes now (D-066)
 // v4.0.71: Prominent is gone: what followed it keeps its colour as its own, as with Emphasized (D-064)
 // v4.0.69: Files from before 4.0.69 keep their look with the new shades (D-062)
 // v4.0.62: A file from before the Icon button keeps its look (D-054)
@@ -482,6 +483,27 @@ QString uiThemeColourText(const QColor& colour)
     return colour.alpha() == 255 ? rgb : rgb + QStringLiteral("%1").arg(colour.alpha(), 2, 16, QLatin1Char('0'));
 }
 
+namespace {
+
+// The built-in themes of 4.0.71, which every UI theme file is read onto; they never change (D-066).
+const ColourTable& startOfFiles(bool dark)
+{
+    const auto read = [](bool isDark) {
+        const QString path = isDark ? QStringLiteral(":/chrono/ui-themes/before-5.0.72/dark.json")
+                                    : QStringLiteral(":/chrono/ui-themes/before-5.0.72/light.json");
+        ColourTable table(isDark);
+        QString problem;
+        if (!readUiTheme(path, table, &problem))
+            qFatal("The UI theme %s cannot be read: %s", qPrintable(path), qPrintable(problem));
+        return table;
+    };
+    static const ColourTable darkStart = read(true);
+    static const ColourTable lightStart = read(false);
+    return dark ? darkStart : lightStart;
+}
+
+} // namespace
+
 bool readUiTheme(const QString& path, ColourTable& table, QString* problem)
 {
     const std::optional<QList<UiThemeEntry>> entries = entriesOf(path, problem);
@@ -502,7 +524,7 @@ std::optional<ColourTable> loadUiTheme(const QString& path, QString* problem)
         *problem = QStringLiteral("%1 does not say whether its UI theme is dark or light (theme = dark or light).").arg(path);
         return std::nullopt;
     }
-    ColourTable table = *dark ? ColourTable::dark() : ColourTable::light();
+    ColourTable table = startOfFiles(*dark);
     if (!applyEntries(path, *entries, table, problem))
         return std::nullopt;
     return table;

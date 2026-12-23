@@ -26,9 +26,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.h 4.0.71
+// ui_theme_file.h 5.0.72
 
 // --- Version history ----------------------------------------------------
+// v5.0.72: What a file leaves out is that of 4.0.71 (D-066)
 // v4.0.71: Prominent is a shade of older files only (D-064)
 // v4.0.69: Files from before 4.0.69: the older names of the shades (D-062)
 // v4.0.62: The names of an Icon button, and what a file from before them gives to it (D-054)
@@ -100,7 +101,8 @@ QString uiThemeColourText(const QColor& colour);
 // UI theme or a wrong value; the table may then be partly changed.
 bool readUiTheme(const QString& path, ColourTable& table, QString* problem);
 
-// The UI theme of the file: the built-in dark or light theme it names, with the file's colours on it.
+// The UI theme of the file. A base colour the file leaves out is that of the built-in dark or light theme of 4.0.71, a link it leaves out
+// the standard one (baseOf): so an older file keeps its look, whatever the built-in themes are now (D-066).
 std::optional<ColourTable> loadUiTheme(const QString& path, QString* problem);
 
 // Saves the table as the file's UI theme, in JSON, keeping the other sections of a JSON file. False, with the reason in words, when it

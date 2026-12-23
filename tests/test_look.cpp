@@ -27,6 +27,7 @@
 #include "chrono/look/underlined_letters.h"
 #include "chrono/look/window_place.h"
 
+#include "themes_of_4071.h"
 #include <QApplication>
 #include <QToolButton>
 #include <QLabel>
@@ -49,6 +50,7 @@
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QScreen>
 #include <QSettings>
 #include <QSlider>
 #include <QSpinBox>
@@ -67,9 +69,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_look.cpp 4.0.71
+// test_look.cpp 5.0.72
 
 // --- Version history ----------------------------------------------------
+// v5.0.72: A text box of several lines has the border and the focus outline of a field (D-067)
 // v4.0.71: A text box of several lines is in the field background (D-065)
 // v4.0.70: A number box and an editable dropdown are wholly in the field background (D-063)
 // v4.0.69: The inside of tick boxes and radio buttons is Subdued (D-062)
@@ -117,6 +120,7 @@ private slots:
     void aDisabledButtonOrDropdownHasTheDisabledBorder();
     void aNumberBoxAndAnEditableDropdownAreWhollyInTheFieldBackground();
     void aTextBoxOfSeveralLinesIsInTheFieldBackground();
+    void aTextBoxOfSeveralLinesHasTheBorderOfAField();
     void aButtonHasColoursPerState();
     void aGroupTitleIsWrittenInItsOwnColour();
 
@@ -407,9 +411,9 @@ void TestLook::theBuiltInTickBoxesAndRadioButtonsLookAsBefore()
 {
     // The colours of 3.1.45: one border and one background in every state, the mark grey when disabled. The background is Subdued since
     // 4.0.69 (D-062).
-    const auto restore = qScopeGuard([] { useColours(ColourTable::light()); });
+    const auto restore = qScopeGuard([] { useColours(themeOf4071(false)); });
     for (const bool dark : {true, false}) {
-        useColours(dark ? ColourTable::dark() : ColourTable::light());
+        useColours(dark ? themeOf4071(true) : themeOf4071(false));
         const QRgb border = dark ? qRgb(0x8d, 0x8f, 0x92) : qRgb(0x90, 0x91, 0x93);
         const QRgb background = dark ? qRgb(0x1d, 0x20, 0x23) : qRgb(0xf7, 0xf8, 0xf8);
         const QRgb mark = qRgb(0x3d, 0xae, 0xe9);
@@ -482,7 +486,7 @@ void TestLook::everyPartOfASliderHasItsOwnColour()
     using enum ColourRole;
     // With no colours of the parts' own: as before, a disabled slider in the colours of an enabled one, its filled part
     // as the rest of the groove.
-    for (const ColourTable& builtIn : {ColourTable::dark(), ColourTable::light()}) {
+    for (const ColourTable& builtIn : {themeOf4071(true), themeOf4071(false)}) {
         useColours(builtIn);
         drawnAs(draw(true), builtIn, SliderGroove, SliderFill, SliderHandle, ButtonBorder, SliderTick, SliderTick);
         drawnAs(draw(false), builtIn, SliderGroove, SliderGroove, SliderHandle, ButtonBorder, SliderTick, SliderTick);
@@ -887,6 +891,54 @@ void TestLook::aTextBoxOfSeveralLinesIsInTheFieldBackground()
         if (const QString folder = qEnvironmentVariable("CHRONO_TEST_PICTURES"); !folder.isEmpty() && !hasOwnColours)
             QVERIFY(window.grab().save(folder + QStringLiteral("/text-boxes.png")));
     }
+    QVERIFY2(wrong.isEmpty(), qPrintable(wrong.join(QStringLiteral(", "))));
+}
+
+void TestLook::aTextBoxOfSeveralLinesHasTheBorderOfAField()
+{
+    ColourTable colours = ColourTable::dark();
+    const QColor field(0x10, 0x20, 0x90);
+    const QColor list(0x90, 0x20, 0x10);
+    const QColor focus(0xe0, 0xd0, 0x10);
+    colours.setColour(ColourRole::GroupBorder, QColor(0x10, 0x90, 0x20));
+    colours.setColour(ColourRole::FieldBorder, field);
+    colours.setColour(ColourRole::ListBorder, list);
+    colours.setColour(ColourRole::FocusRing, focus);
+    useColours(colours);
+    const auto restore = qScopeGuard([] { useColours(ColourTable::light()); });
+    QWidget window;
+    auto* column = new QVBoxLayout(&window);
+    auto* rows = new QListWidget;
+    const QList<QWidget*> fields{new QLineEdit, new QTextEdit, new QPlainTextEdit, new QTextBrowser};
+    column->addWidget(rows);
+    for (QWidget* widget : fields)
+        column->addWidget(widget);
+    window.resize(300, 480);
+    window.show();
+    window.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    // What is on the screen: a border that is not painted again when the focus comes or goes shows here.
+    QStringList wrong;
+    const auto check = [&](QWidget* widget, const QColor& wanted, const char* state) {
+        QTest::qWait(30);
+        const QImage screen = window.screen()->grabWindow(window.winId()).toImage();
+        const QColor seen = screen.pixelColor(widget->mapTo(&window, QPoint(0, widget->height() / 2)) * screen.devicePixelRatio());
+        if (seen != wanted)
+            wrong.append(QStringLiteral("%1 %2 %3").arg(QLatin1String(widget->metaObject()->className()), QLatin1String(state), seen.name()));
+    };
+    rows->setFocus();
+    check(rows, list, "list");
+    for (QWidget* widget : fields)
+        check(widget, field, "enabled");
+    for (QWidget* widget : fields) {
+        widget->setFocus();
+        check(widget, focus, "with the focus");
+        rows->setFocus();
+        check(widget, field, "after the focus");
+    }
+    window.setEnabled(false);
+    for (QWidget* widget : fields)
+        check(widget, field, "disabled");
     QVERIFY2(wrong.isEmpty(), qPrintable(wrong.join(QStringLiteral(", "))));
 }
 

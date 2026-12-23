@@ -22,6 +22,7 @@
 #include <QApplication>
 #include <QFile>
 #include <QLabel>
+#include "chrono/look/window_colours.h"
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSignalSpy>
@@ -29,9 +30,10 @@
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_about_box.cpp 4.0.55
+// test_about_box.cpp 5.0.72
 
 // --- Version history ----------------------------------------------------
+// v5.0.72: Without a colour of the program the border is the theme's group border (D-068)
 // v4.0.55: A link without Check for Update; a border colour per window (D-048)
 // v3.1.35: The license text in the field background
 // v1.1.1: Initial release: the About box of the library, without a program around it
@@ -183,6 +185,19 @@ void TestAboutBox::everyWindowCanHaveABorderColourOfItsOwn()
         QVERIFY(QTest::qWaitForWindowExposed(box));
     }
     QCOMPARE(border(shared), QColor(1, 2, 3));
+    QCOMPARE(border(own), QColor(200, 10, 20));
+    // Without a colour of the program: the group border of the theme of its window, also after another theme (D-068).
+    CAboutBox::setFrameColour({});
+    program.frameColour = {};
+    CAboutBox themed(program);
+    for (const QColor &wanted : {QColor(10, 120, 30), QColor(120, 30, 10)}) {
+        chrono::ColourTable colours = chrono::ColourTable::dark();
+        colours.setColour(chrono::ColourRole::GroupBorder, wanted);
+        chrono::giveOwnColours(&themed, colours);
+        themed.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&themed));
+        QCOMPARE(border(themed), wanted);
+    }
     QCOMPARE(border(own), QColor(200, 10, 20));
 }
 

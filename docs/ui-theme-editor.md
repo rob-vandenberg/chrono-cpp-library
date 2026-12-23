@@ -144,7 +144,7 @@ cmake -S . -B build -G Ninja && cmake --build build
    `.xml` file or an older `.ini` file. Such a file is never written over: saving makes a `.json` file, and asks first when
    that one is already there. Open... asks about changes not saved to the theme it would replace. It starts in the last
    folder used. Both windows have a choice between HSV and RGB, see below.
-5. **Edit > Reset defaults** goes back to the theme as last opened or saved, or to the built-in theme. It is greyed
+5. **Edit > Reset defaults** goes back to the theme as last opened or saved, or to the built-in theme, with the HSV numbers of its file (D-066). It is greyed
    out while nothing has changed. With changes it first asks "Save the changes to the UI theme before it goes back to
    its defaults?": OK saves first, Discard resets, Cancel does nothing. After it the theme counts as saved, and Undo
    takes it back.
@@ -282,6 +282,7 @@ an editor theme, which a save keeps:
 1. `program` and `version` name the program that saved it; `theme` says dark or light.
 2. `base` holds the base colours, `own` the colours roles were given alone; every other role follows its base colour.
    `follow` says which base colour each role follows; a save writes every one, and a role left out has the standard one.
+   A base colour left out is that of the built-in theme of 4.0.71, whatever the built-in themes are now (D-066).
    `group` is the same for the roles of a program's own group, and is there only when one has a colour of its own.
 3. A colour is `#rrggbb`, or `#rrggbbaa` with its opacity last. The names stand in alphabetical order.
 4. `hsv` and `color-space` are for the UI Theme Editor alone, which always writes them; the library leaves them alone, and

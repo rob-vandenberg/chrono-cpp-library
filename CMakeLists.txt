@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 4.0.71 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 5.0.72 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 4.0.71
+# CMakeLists.txt 5.0.72
 
 # --- Version history ----------------------------------------------------
+# v5.0.72: New built-in UI themes; older UI theme files keep their look; text boxes of several lines have the border of fields
 # v4.0.71: Seven shades, without Prominent; text boxes of several lines have the background of fields
 # v4.0.70: A number box and an editable dropdown are wholly in the field background, their text part included
 # v4.0.69: The eight shades Shadow, Secluded, Subdued, Background, Neutral, Featured, Prominent and Highlight; older UI theme files keep their look
@@ -193,9 +194,10 @@ qt_add_resources(chrono_cpp chrono_cpp_icons PREFIX "/chrono" BASE art
     art/icons-light/toolbar-more.svg
     art/icons-light/view-detail.svg
     art/icons-light/view-list.svg)
-# The built-in UI themes, as UI theme files
+# The built-in UI themes, as UI theme files; and those of 4.0.71, which every file is read onto (D-066)
 qt_add_resources(chrono_cpp chrono_cpp_ui_themes PREFIX "/chrono" BASE art
-    FILES art/ui-themes/dark.json art/ui-themes/light.json)
+    FILES art/ui-themes/dark.json art/ui-themes/light.json
+    art/ui-themes/before-5.0.72/dark.json art/ui-themes/before-5.0.72/light.json)
 qt_add_resources(chrono_cpp chrono_cpp_fonts PREFIX "/"
     FILES fonts/NotoSans-Regular.ttf fonts/NotoSans-Bold.ttf fonts/NotoSansMono-Regular.ttf)
 

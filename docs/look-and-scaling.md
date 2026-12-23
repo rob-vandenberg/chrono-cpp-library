@@ -4,7 +4,10 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
 
 1. **The colour table** (`colour_table.h`): `ColourTable`, the same in every Chrono program, with a dark
    (`ColourTable::dark()`) and a light (`ColourTable::light()`) table, read from the UI theme files
-   `art/ui-themes/dark.json` and `art/ui-themes/light.json` built into the library.
+   `art/ui-themes/dark.json` and `art/ui-themes/light.json` built into the library. Each has links of its own.
+   **To replace the built-in themes**: put two files saved by the UI Theme Editor in their place and raise the version. Nothing else changes:
+   the tests read the colours from the themes. The two files in `art/ui-themes/before-5.0.72/` never change: every UI theme file is read onto
+   them, so older files keep their look (D-066).
    1. 27 base colours (`BaseColour`): shadow; the shades secluded, subdued, background, neutral, featured and
       highlight (D-062, D-064); gradient_top, gradient_bottom, gradient_pressed_top, gradient_pressed_bottom, gradient_disabled_top and
       gradient_disabled_bottom, only for buttons and column headers (D-044); line_soft, line, line_strong, text_disabled, text_muted, text, accent, link, visited, warning, critical, information,
@@ -14,7 +17,7 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
       frames. Each
       role is a base colour or a shade of one (`Shade`: the base, mixed towards white or black by a percentage).
    3. `setFollowed(role, base)` links a role to another base colour in this table alone; `followed(role)` gives the link.
-      A role with a gradient follows a gradient and nothing else does (D-045). `baseOf(role)` is the standard link.
+      A role with a gradient follows a gradient and nothing else does (D-045). `baseOf(role)` is the standard link, for a role a UI theme file gives none.
       `setBase` changes a base colour and every role made from it; `setShade(role, shade)` makes a role another shade;
       `setColour(role, colour)` changes that role alone, and an invalid colour makes it follow its shade again.
    4. A program adds its own group of roles with `addColourGroup(group, roles)`, each with its shade in both themes,
@@ -32,7 +35,7 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
    its palette, its menus and dropdown lists, and its children, also those added later; a change of theme leaves it
    alone. `coloursOf(widget)` is the table a widget is painted with: use it for every colour a program paints itself.
 4. **Their painting** (`theme_painter.h`): buttons, fields, frames, column headers, sliders and scroll bars in the
-   colours of the table it is given. `ScaledStyle` calls it with its own table.
+   colours of the table it is given. A text box of several lines has the border and the focus outline of a field (D-067). `ScaledStyle` calls it with its own table.
 5. **UI scaling** (`program_scale.h`, `scaled_sizes.h`, `scaled_style.h`): `setProgramScale(percent)` sets the scaling;
    `scaledSize(size)` gives a size at 100% at the scaling in use; `whenScaled(owner, apply)` runs `apply` now and at
    every change. `scaled_sizes.h` has the setters for margins, spacing, widths and icon sizes at 100%. `ScaledStyle`

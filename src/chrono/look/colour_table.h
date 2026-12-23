@@ -28,9 +28,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// colour_table.h 4.0.71
+// colour_table.h 5.0.72
 
 // --- Version history ----------------------------------------------------
+// v5.0.72: The built-in themes have links of their own (D-066)
 // v4.0.71: Seven shades, without Prominent (D-064); a palette for text boxes of several lines (D-065)
 // v4.0.69: The shades Secluded, Subdued, Background and Neutral, in place of Subdued, Neutral and Present; no Emphasized (D-062)
 // v4.0.67: The base colour Success (D-059)
@@ -233,7 +234,8 @@ enum class ColourRole {
 };
 inline constexpr int colourRoleCount = static_cast<int>(ColourRole::FrameDark) + 1;
 
-// The base colour a role follows when the theme names no other: the standard link (D-045).
+// The base colour a role follows when a UI theme file names no other: the standard link (D-045). It never changes, so that older files
+// keep their look; the built-in themes name links of their own (D-066).
 BaseColour baseOf(ColourRole role);
 // Whether a theme may link the role to the base colour. Only a role with a gradient follows a gradient, and nothing
 // else: its top a top, its bottom a bottom (D-044).

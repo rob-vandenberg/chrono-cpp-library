@@ -42,6 +42,7 @@
 4.AI. Done: the eight shades, and older UI theme files that keep their look with them (4.0.69).
 4.AJ. Done: number boxes and editable dropdowns wholly in the field background (4.0.70).
 4.AK. Done: seven shades, without Prominent, and text boxes of several lines in the field background (4.0.71).
+4.AL. Done: new built-in themes, older files keep their look, and the border of text boxes of several lines (5.0.72).
 5. Waiting for the owner: column resizing in the sample lists, which the owner reports not working.
 6. Later: the Windows twin of the library, set up together with Chrono Text's.
 7. Later: Chrono Text takes the UI theme feature with FetchContent when it is finished.

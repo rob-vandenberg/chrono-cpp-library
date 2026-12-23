@@ -67,3 +67,6 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 63. [D-063](decisions/D-063.md) A number box is one field, and so is an editable dropdown
 64. [D-064](decisions/D-064.md) Seven shades, without Prominent
 65. [D-065](decisions/D-065.md) A text box of several lines has the background of fields
+66. [D-066](decisions/D-066.md) New built-in themes, and how older files are read
+67. [D-067](decisions/D-067.md) A text box of several lines has the border of fields
+68. [D-068](decisions/D-068.md) The border of the license in the About box

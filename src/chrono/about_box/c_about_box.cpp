@@ -38,9 +38,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_about_box.cpp 4.0.55
+// c_about_box.cpp 5.0.72
 
 // --- Version history ----------------------------------------------------
+// v5.0.72: Without a colour of the program, the border of the license field is the theme's group border (D-068)
 // v4.0.55: An About window without Check for Update, and with a border colour of its own (D-048)
 // v3.1.35: The license text and its frame in the field background
 // v1.0.0: Moved into the Chrono C++ library
@@ -87,12 +88,12 @@ qreal& frameRadius()
     return radius;
 }
 
-QColor frameColour(const QPalette& palette)
+// The colour the program gave, or else the group border of the theme of the window (D-068).
+QColor frameColour(const QWidget* widget)
 {
     if (frameColourFunction())
         return frameColourFunction()();
-    const bool dark = palette.color(QPalette::Window).lightness() < 128;
-    return dark ? QColor(0x30, 0x33, 0x36) : QColor(0xC6, 0xC8, 0xCA);  // `frame` of section 9.2
+    return chrono::coloursOf(widget).colour(chrono::ColourRole::GroupBorder);
 }
 
 QString licenseText(const QString& path)
@@ -124,7 +125,7 @@ protected:
     {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        painter.setPen(QPen(ownColour ? ownColour() : frameColour(palette()), fieldBorder));
+        painter.setPen(QPen(ownColour ? ownColour() : frameColour(this), fieldBorder));
         painter.setBrush(chrono::coloursOf(this).colour(chrono::ColourRole::FieldBackground));
         const QRectF line = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);  // the line on whole pixels
         painter.drawRoundedRect(line, radius, radius);

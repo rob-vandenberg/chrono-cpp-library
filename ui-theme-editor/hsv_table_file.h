@@ -25,9 +25,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// hsv_table_file.h 4.0.53
+// hsv_table_file.h 5.0.72
 
 // --- Version history ----------------------------------------------------
+// v5.0.72: The built-in themes with their HSV numbers (D-066)
 // v4.0.53: Initial release: the HSV table and the color space in a UI theme file (D-046)
 
 class EditedTheme;
@@ -48,3 +49,6 @@ bool readHsvTable(const QString& path, ColourSpace chosen, EditedTheme& theme, Q
 
 // The parts to save beside the RGB table: the HSV table, and the color space the theme is saved in.
 QJsonObject hsvParts(const EditedTheme& theme, ColourSpace savedIn);
+
+// The built-in dark or light theme, with the HSV numbers of its file (D-066).
+EditedTheme builtInTheme(bool dark);

@@ -27,9 +27,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// hsv_table_file.cpp 4.0.71
+// hsv_table_file.cpp 5.0.72
 
 // --- Version history ----------------------------------------------------
+// v5.0.72: The built-in themes with their HSV numbers (D-066)
 // v4.0.71: Prominent is gone: what followed it has its numbers as its own (D-064)
 // v4.0.69: Files from before 4.0.69 keep their look, and the HSV numbers of their shades (D-062)
 // v4.0.62: A file from before the Icon button keeps its look, in Hue, Sat and Val too (D-054)
@@ -168,6 +169,16 @@ bool readHsvTable(const QString& path, ColourSpace chosen, EditedTheme& theme, Q
             theme.setColour(role, theme.roleHsv(ColourRole::WindowBackground));
     }
     return true;
+}
+
+EditedTheme builtInTheme(bool dark)
+{
+    EditedTheme theme(dark ? chrono::ColourTable::dark() : chrono::ColourTable::light());
+    // With RGB chosen the colours stay those of the RGB table, and a number that does not fit its colour is left out.
+    QString problem;
+    readHsvTable(dark ? QStringLiteral(":/chrono/ui-themes/dark.json") : QStringLiteral(":/chrono/ui-themes/light.json"), ColourSpace::Rgb,
+                 theme, &problem);
+    return theme;
 }
 
 QJsonObject hsvParts(const EditedTheme& theme, ColourSpace savedIn)

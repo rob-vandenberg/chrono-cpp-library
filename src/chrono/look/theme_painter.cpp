@@ -28,9 +28,11 @@
 #include <QLinearGradient>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPlainTextEdit>
 #include <QSlider>
 #include <QTransform>
 #include <QTabBar>
+#include <QTextEdit>
 #include <QVariant>
 #include <QStyleOption>
 #include <QIcon>
@@ -41,9 +43,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// theme_painter.cpp 4.0.70
+// theme_painter.cpp 5.0.72
 
 // --- Version history ----------------------------------------------------
+// v5.0.72: A text box of several lines has the border and the focus outline of a field (D-067)
 // v4.0.70: A number box and an editable dropdown are wholly in the field background, their text part included (D-063)
 // v3.1.49: A pressed and a disabled button each in a gradient of their own (D-042)
 // v3.1.48: The menu bar in its own text colours (D-037)
@@ -161,6 +164,17 @@ void paintField(const ColourTable& colours, const QStyleOption& option, QPainter
                                                                                          : colours.colour(ColourRole::FieldBorder);
     fillAndOutline(painter, real.outline(), scaledSize(fieldRounding),
                    withFill ? QBrush(colours.colour(ColourRole::FieldBackground)) : QBrush(Qt::NoBrush), line);
+}
+
+// The border of a frame: of a list, of a text box of several lines, which has that of a field, the focus outline included (D-067), or of
+// a group.
+ColourRole frameBorder(const QStyleOption& option, const QWidget* widget)
+{
+    if (qobject_cast<const QAbstractItemView*>(widget) != nullptr)
+        return ColourRole::ListBorder;
+    if (qobject_cast<const QTextEdit*>(widget) != nullptr || qobject_cast<const QPlainTextEdit*>(widget) != nullptr)
+        return (option.state & QStyle::State_HasFocus) != 0 && enabled(option) ? ColourRole::FocusRing : ColourRole::FieldBorder;
+    return ColourRole::GroupBorder;
 }
 
 void paintFrame(const ColourTable& colours, const QStyleOption& option, QPainter& painter, ColourRole name,
@@ -696,8 +710,7 @@ bool paintThemedPrimitive(const ColourTable& colours, QStyle::PrimitiveElement e
         paintField(colours, *option, *painter, false);
         return true;
     case QStyle::PE_Frame:
-        paintFrame(colours, *option, *painter,
-                   qobject_cast<const QAbstractItemView*>(widget) != nullptr ? ColourRole::ListBorder : ColourRole::GroupBorder);
+        paintFrame(colours, *option, *painter, frameBorder(*option, widget));
         return true;
     case QStyle::PE_PanelMenu:
         // The menu panel in exactly the menu background, with the outline of every menu frame.

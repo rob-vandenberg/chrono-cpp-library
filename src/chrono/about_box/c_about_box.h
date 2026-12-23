@@ -31,9 +31,10 @@ class QPushButton;
 class QScrollBar;
 
 // --- Version ------------------------------------------------------------
-// c_about_box.h 4.0.55
+// c_about_box.h 5.0.72
 
 // --- Version history ----------------------------------------------------
+// v5.0.72: Without setFrameColour the border is the theme's group border (D-068)
 // v4.0.55: An About window without Check for Update, and with a border colour of its own (D-048)
 // v1.0.0: Moved into the Chrono C++ library
 // 1.0.0: Initial release, written from the application requirements, chapter 16
@@ -65,7 +66,7 @@ public:
 
     // The program's own: a size at 100% to the size at its UI scaling now. Without it, CAboutBox draws at 100%.
     static void setScaling(std::function<int(int)> scaled);
-    // The palette's `frame` colour of the theme now (section 9.2). Without it, the master's dark or light value.
+    // The colour of the license field's border. Without it, the group border of the theme of the window (D-068).
     static void setFrameColour(std::function<QColor()> frameColour);
     // The corner radius of the program's group frames, at 100%. Without it, 4.
     static void setFrameRadius(qreal pixelsAtFullSize);

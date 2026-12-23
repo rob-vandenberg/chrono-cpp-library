@@ -53,6 +53,7 @@
 #include "chrono/look/ui_theme_file.h"
 #include "chrono/look/toolbar_icon.h"
 #include "chrono/look/window_colours.h"
+#include "../tests/themes_of_4071.h"
 #include "chrono/message_box/c_message_box.h"
 #include "chrono/preview_panel/c_preview_panel.h"
 #include "chrono/sections_window/c_search_field.h"
@@ -116,9 +117,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 4.0.71
+// test_ui_theme_editor.cpp 5.0.72
 
 // --- Version history ----------------------------------------------------
+// v5.0.72: The numbers of a built-in theme are those of its file; named links are those of 4.0.71 (D-066)
 // v4.0.71: The seven shades, and files with Prominent (D-064)
 // v4.0.70: The number boxes of the sample Settings window are in the field background (D-063)
 // v4.0.69: The eight shades, and files from before them (D-062)
@@ -285,6 +287,14 @@ QList<FollowPicker*> pickersBeside(const QWidget* name)
     return pickers;
 }
 
+// The theme of 4.0.71 in the editor: for a test that names a link or which rows are ticked (D-066).
+void open4071(ColourEditorWindow& editor, bool dark)
+{
+    QString problem;
+    if (!editor.load(pathOf4071(dark), &problem))
+        qFatal("%s", qPrintable(problem));
+}
+
 // What a row follows: the choice of every dropdown.
 QString followsText(const QWidget* name)
 {
@@ -419,6 +429,7 @@ private slots:
     void aFollowColourIsChosenInItsRow();
     void theWheelScrollsThePageOverADropdown();
     void theNumbersEnteredInHsvComeBack();
+    void aBuiltInThemeShowsTheNumbersOfItsFile();
     void aColourNobodyTouchedStaysAsItIs();
     void aColourFromRgbKeepsItsRgbInHsv();
     void workingWithRgbIsAsBefore();
@@ -1312,7 +1323,8 @@ void TestUiThemeEditor::theCogwheelOpensTheEditorsSettings()
 void TestUiThemeEditor::thePickerShowsEachColourAtOnceAndCancelPutsItBack()
 {
     ColourEditorWindow editor(true);
-    ColourTable shown = ColourTable::dark();
+    open4071(editor, true);
+    ColourTable shown = themeOf4071(true);
     editor.setWhenChanged([&shown](const ColourTable& colours) { shown = colours; });
     editor.show();
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
@@ -1321,7 +1333,7 @@ void TestUiThemeEditor::thePickerShowsEachColourAtOnceAndCancelPutsItBack()
     const ColourRole role = ColourRole::WindowSeparator;
     QPushButton* patch = patchesBeside(editor, editor.roleLabel(role)).at(0);
     QVERIFY(tickBoxOf(patch)->isChecked());
-    const QColor old = ColourTable::dark().colour(role);
+    const QColor old = themeOf4071(true).colour(role);
     // While the picker is open, its colour shows at once; Cancel puts the old one back.
     QColor whileOpen;
     QTimer answer;
@@ -1651,7 +1663,8 @@ void TestUiThemeEditor::theBaseColoursStandInSevenGroups()
 void TestUiThemeEditor::aRowsTickBoxChoosesItsOwnColoursOrItsBase()
 {
     ColourEditorWindow editor(true);
-    ColourTable shown = ColourTable::dark();
+    open4071(editor, true);
+    ColourTable shown = themeOf4071(true);
     editor.setWhenChanged([&shown](const ColourTable& colours) { shown = colours; });
     editor.show();
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
@@ -1687,7 +1700,7 @@ void TestUiThemeEditor::aRowsTickBoxChoosesItsOwnColoursOrItsBase()
     QCOMPARE(tips, QStringList({QStringLiteral("Top colour"), QStringLiteral("Bottom colour"), QStringLiteral("Top colour"),
                                 QStringLiteral("Bottom colour"), QStringLiteral("Top colour"), QStringLiteral("Bottom colour")}));
     // On load, ticked exactly where the file has an own colour.
-    ColourTable saved = ColourTable::dark();
+    ColourTable saved = themeOf4071(true);
     for (int i = 0; i < chrono::colourRoleCount; ++i)
         saved.setColour(static_cast<ColourRole>(i), QColor());
     saved.setColour(ColourRole::ButtonBorder, QColor(0x10, 0x20, 0x30));
@@ -1735,11 +1748,11 @@ void TestUiThemeEditor::aSunkenFrameHasTheFrameColoursAndOpensFrames()
     QCOMPARE(image.pixelColor(right, image.height() / 2), QColor(0xff, 0x00, 0x00));
     chrono::useColours(ColourTable::dark());
     // Unticked, they follow Line soft and Shadow; the light side has a colour of its own in both themes (D-044).
-    ColourTable unticked = ColourTable::dark();
+    ColourTable unticked = themeOf4071(true);
     unticked.setColour(ColourRole::FrameLight, QColor());
     QCOMPARE(unticked.colour(ColourRole::FrameLight), unticked.base(BaseColour::LineSoft));
-    QCOMPARE(ColourTable::light().colour(ColourRole::FrameDark), ColourTable::light().base(BaseColour::Shadow));
-    QVERIFY(ColourTable::dark().ownColour(ColourRole::FrameLight).isValid());
+    QCOMPARE(themeOf4071(false).colour(ColourRole::FrameDark), themeOf4071(false).base(BaseColour::Shadow));
+    QVERIFY(themeOf4071(true).ownColour(ColourRole::FrameLight).isValid());
     // A click on it shows the rows of Frames, from the base colours too, with both highlighted.
     editor.findChild<QListWidget*>()->setCurrentRow(0);
     QTest::mouseClick(panel, Qt::LeftButton, {}, QPoint(1, panel->height() / 2));
@@ -1853,10 +1866,11 @@ void TestUiThemeEditor::theDialogsShowTheirIconsInTheMessagesColours()
 void TestUiThemeEditor::aFoundRowIsFramedAtTheSameHeight()
 {
     ColourEditorWindow editor(true);
+    open4071(editor, true);
     editor.show();
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
     const ColourRole role = ColourRole::ScrollbarHandle;
-    QVERIFY(!ColourTable::dark().ownColour(role).isValid());
+    QVERIFY(!themeOf4071(true).ownColour(role).isValid());
     // Not found: no frame. The height of its name and of the list of groups, without a frame.
     editor.findChild<QListWidget*>()->setCurrentRow(groupOf(role));
     QCoreApplication::processEvents();
@@ -2307,6 +2321,7 @@ void TestUiThemeEditor::inCellModeEachCellHasItsOwnState()
 void TestUiThemeEditor::theListHeaderHasThreeRows()
 {
     ColourEditorWindow editor(true);
+    open4071(editor, true);
     editor.show();
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
     editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::HeaderTop));
@@ -2409,6 +2424,7 @@ void TestUiThemeEditor::theHeaderToggleIsOnOrOff()
 void TestUiThemeEditor::aTickBoxAndARadioButtonHaveARowPerState()
 {
     ColourEditorWindow editor(true);
+    open4071(editor, true);
     editor.show();
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
     editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::TickOnMark));
@@ -2534,6 +2550,7 @@ void TestUiThemeEditor::aClickOnATickBoxFramesTheStateAfterIt()
 void TestUiThemeEditor::aSliderHasEightRows()
 {
     ColourEditorWindow editor(true);
+    open4071(editor, true);
     editor.show();
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
     editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::SliderFill));
@@ -2606,6 +2623,7 @@ void TestUiThemeEditor::aClickOnASliderShowsTheColoursOfItsState()
 void TestUiThemeEditor::theMainMenuAndMenusHaveFourRows()
 {
     ColourEditorWindow editor(true);
+    open4071(editor, true);
     editor.show();
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
     editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::MenuText));
@@ -3355,6 +3373,7 @@ void TestUiThemeEditor::undoAndRedoStepThroughTheChanges()
 void TestUiThemeEditor::ctrlATicksAndCtrlShiftAUnticksTheRowsShown()
 {
     ColourEditorWindow editor(true);
+    open4071(editor, true);
     editor.show();
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
     const QList<ColourRole> scroll{ColourRole::ScrollbarGroove, ColourRole::ScrollbarHandle, ColourRole::ScrollbarHandleHover};
@@ -3363,13 +3382,13 @@ void TestUiThemeEditor::ctrlATicksAndCtrlShiftAUnticksTheRowsShown()
     // Ticked, each keeps the colour it showed.
     for (const ColourRole role : scroll) {
         QVERIFY(editor.colours().ownColour(role).isValid());
-        QCOMPARE(editor.colours().colour(role), ColourTable::dark().colour(role));
+        QCOMPARE(editor.colours().colour(role), themeOf4071(true).colour(role));
     }
     for (QCheckBox* box : editor.findChildren<QCheckBox*>(QStringLiteral("ownColours")))
         QVERIFY(box->isChecked());
     // One step of Undo.
     press(editor, Qt::Key_Z, Qt::ControlModifier);
-    QVERIFY(editor.colours() == ColourTable::dark());
+    QVERIFY(editor.colours() == themeOf4071(true));
     press(editor, Qt::Key_Y, Qt::ControlModifier);
     press(editor, Qt::Key_A, Qt::ControlModifier | Qt::ShiftModifier);
     for (const ColourRole role : scroll)
@@ -3447,6 +3466,7 @@ void TestUiThemeEditor::theNewPartsAnswerTheirOwnRoles()
 void TestUiThemeEditor::theGroupBackgroundSaysItFollowsTheWindowBackground()
 {
     ColourEditorWindow editor(true);
+    open4071(editor, true);
     editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ColourRole::GroupBackground));
     QCOMPARE(followsText(editor.roleLabel(ColourRole::GroupBackground)), QStringLiteral("Background, Line soft"));
     // The new rows and the renamed ones, each with its code name.
@@ -3808,6 +3828,7 @@ void TestUiThemeEditor::theNewRowsSayWhatTheyFollow()
 {
     using enum ColourRole;
     ColourEditorWindow editor(true);
+    open4071(editor, true);
     editor.show();
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
     const std::pair<ColourRole, QString> rows[] = {
@@ -4577,6 +4598,7 @@ void TestUiThemeEditor::theTextOfFieldsAndOfListsAreTwoRows()
 {
     for (const bool dark : {true, false}) {
         ColourEditorWindow editor(dark);
+        open4071(editor, dark);
         editor.show();
         QVERIFY(QTest::qWaitForWindowExposed(&editor));
         QListWidget* groups = editor.findChild<QListWidget*>();
@@ -4858,7 +4880,8 @@ void TestUiThemeEditor::aFollowColourIsChosenInItsRow()
 {
     using enum ColourRole;
     ColourEditorWindow editor(true);
-    ColourTable shown = ColourTable::dark();
+    open4071(editor, true);
+    ColourTable shown = themeOf4071(true);
     editor.setWhenChanged([&shown](const ColourTable& colours) { shown = colours; });
     editor.show();
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
@@ -4867,7 +4890,7 @@ void TestUiThemeEditor::aFollowColourIsChosenInItsRow()
     const auto picker = [&editor](ColourRole role, int which) { return pickersBeside(editor.roleLabel(role)).at(which); };
     QCOMPARE(picker(GroupBackground, 0)->currentText(), QStringLiteral("Background"));
     // Chosen: every program window is told at once, and nothing but this link changes.
-    ColourTable expected = ColourTable::dark();
+    ColourTable expected = themeOf4071(true);
     expected.setFollowed(GroupBackground, BaseColour::Neutral);
     QTest::keyClick(picker(GroupBackground, 0), Qt::Key_Down);
     QVERIFY(shown == expected);
@@ -4883,7 +4906,7 @@ void TestUiThemeEditor::aFollowColourIsChosenInItsRow()
     QVERIFY(editor.colours() == expected);
     QCOMPARE(picker(GroupBackground, 0)->currentText(), QStringLiteral("Neutral"));
     press(editor, Qt::Key_Z, Qt::ControlModifier);
-    QVERIFY(editor.colours() == ColourTable::dark());
+    QVERIFY(editor.colours() == themeOf4071(true));
     QVERIFY(!editor.hasUnsavedChanges());
     press(editor, Qt::Key_Y, Qt::ControlModifier);
     QVERIFY(editor.colours() == expected);
@@ -4908,7 +4931,7 @@ void TestUiThemeEditor::aFollowColourIsChosenInItsRow()
     }
     QVERIFY(editor.colours() == expected);
     editor.resetToDefaults();
-    QVERIFY(editor.colours() == ColourTable::dark());
+    QVERIFY(editor.colours() == themeOf4071(true));
     // A gradient: its top and its bottom together.
     editor.findChild<QListWidget*>()->setCurrentRow(groupOf(ButtonTop));
     QCoreApplication::processEvents();
@@ -5005,6 +5028,39 @@ void writeFile(const QString& path, const QJsonObject& theme)
 }
 
 } // namespace
+
+void TestUiThemeEditor::aBuiltInThemeShowsTheNumbersOfItsFile()
+{
+    // Every base colour, at the start, after Reset defaults and in a theme saved from it (D-066).
+    for (const bool dark : {true, false}) {
+        QFile file(dark ? QStringLiteral(":/chrono/ui-themes/dark.json") : QStringLiteral(":/chrono/ui-themes/light.json"));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QJsonObject wanted = QJsonDocument::fromJson(file.readAll()).object().value(QLatin1String(chrono::uiThemeSection)).toObject()
+                                       .value(QStringLiteral("hsv")).toObject().value(QStringLiteral("base")).toObject();
+        QCOMPARE(wanted.size(), chrono::baseColourCount);
+        const QString path = m_folder.filePath(QStringLiteral("built-in-numbers.json"));
+        const auto saved = [&path](ColourEditorWindow& editor) {
+            QString problem;
+            return editor.save(path, &problem, ColourSpace::Hsv)
+                ? themeIn(path).value(QStringLiteral("hsv")).toObject().value(QStringLiteral("base")).toObject() : QJsonObject();
+        };
+        ColourEditorWindow editor(dark);
+        editor.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&editor));
+        QVERIFY(editor.colours() == (dark ? ColourTable::dark() : ColourTable::light()));
+        const Numbers shown = numbersOf(basePatch(editor, BaseColour::Neutral));
+        QCOMPARE(saved(editor), wanted);
+        enter(basePatch(editor, BaseColour::Neutral), "value", 100);
+        QVERIFY(saved(editor) != wanted);
+        ColourEditorWindow other(dark);
+        other.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&other));
+        enter(basePatch(other, BaseColour::Neutral), "value", 100);
+        other.resetToDefaults();
+        QCOMPARE(numbersOf(basePatch(other, BaseColour::Neutral)), shown);
+        QCOMPARE(saved(other), wanted);
+    }
+}
 
 void TestUiThemeEditor::theNumbersEnteredInHsvComeBack()
 {

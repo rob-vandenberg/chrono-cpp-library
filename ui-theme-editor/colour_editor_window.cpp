@@ -64,9 +64,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 4.0.67
+// colour_editor_window.cpp 5.0.72
 
 // --- Version history ----------------------------------------------------
+// v5.0.72: The built-in themes show the HSV numbers of their files (D-066)
 // v4.0.67: Clicked item: the base colour an element shows stands above its rows (D-059)
 // v4.0.66: The last dark and the last light theme, loaded by themselves (D-058)
 // v4.0.65: The button About box above the section; the name of an unticked row in Text muted, not disabled (D-057)
@@ -366,8 +367,8 @@ void alignColumns(const QList<QGridLayout*>& grids)
 
 ColourEditorWindow::ColourEditorWindow(bool startDark, QWidget* parent)
     : QWidget(parent)
-    , m_dark(ColourTable::dark())
-    , m_light(ColourTable::light())
+    , m_dark(builtInTheme(true))
+    , m_light(builtInTheme(false))
     , m_isDark(startDark)
     , m_darkChoice(new QRadioButton(QStringLiteral("&Dark"), this))
     , m_lightChoice(new QRadioButton(QStringLiteral("&Light"), this))

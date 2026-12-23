@@ -18,6 +18,7 @@
 
 #include "chrono/look/colour_table.h"
 #include "chrono/look/ui_theme_file.h"
+#include "themes_of_4071.h"
 
 #include <QFile>
 #include <QJsonDocument>
@@ -27,9 +28,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_file.cpp 4.0.71
+// test_ui_theme_file.cpp 5.0.72
 
 // --- Version history ----------------------------------------------------
+// v5.0.72: Every row of a built-in theme has the colour of its file; what a file leaves out is that of 4.0.71 (D-066)
 // v4.0.71: A file with Prominent keeps its look (D-064)
 // v4.0.69: Files of 4.0.68 keep their look; the eight shades (D-062)
 // v4.0.62: The nine colours of the Icon button, and files from before them (D-054)
@@ -150,6 +152,10 @@ private slots:
     void aMissingFileIsRefused();
     void aFileThatCannotBeWrittenIsLeftAsItWas();
     void theShippedThemesHoldOnlyBaseAndOwnColours();
+    void everyRowOfABuiltInThemeHasTheColourOfItsFile_data();
+    void everyRowOfABuiltInThemeHasTheColourOfItsFile();
+    void aFileThatNamesLittleLooksAsIn4071_data();
+    void aFileThatNamesLittleLooksAsIn4071();
     void anOlderFileIsRead();
     void theNewBackgroundsAreSavedAndRead();
     void aColourWithOpacityHasItsOpacityLast();
@@ -175,7 +181,7 @@ private slots:
     void aNewFileKnowsNoOlderShades();
     void anOlderFileLooksTheSame();
     void anIconButtonOfAnOlderFileLooksTheSame();
-    void theBuiltInThemesLookAsIn3150();
+    void theThemesOf4071LookAsIn3150();
     void aFileOfThisVersionGetsNoOwnColours();
     void theLinksAreSavedAndRead();
     void aLinkLeftOutIsTheStandardOne();
@@ -290,8 +296,9 @@ void TestUiThemeFile::theShippedThemesHoldOnlyBaseAndOwnColours()
     static const QRegularExpression colour(QStringLiteral("^#[0-9a-f]{6}([0-9a-f]{2})?$"));
     for (const QString& path : {QStringLiteral(":/chrono/ui-themes/dark.json"), QStringLiteral(":/chrono/ui-themes/light.json")}) {
         const QJsonObject theme = savedTheme(path);
-        QCOMPARE(theme.keys(), QStringList({QStringLiteral("base"), QStringLiteral("follow"), QStringLiteral("own"),
-                                            QStringLiteral("program"), QStringLiteral("theme"), QStringLiteral("version")}));
+        QCOMPARE(theme.keys(), QStringList({QStringLiteral("base"), QStringLiteral("color-space"), QStringLiteral("follow"),
+                                            QStringLiteral("hsv"), QStringLiteral("own"), QStringLiteral("program"),
+                                            QStringLiteral("theme"), QStringLiteral("version")}));
         QCOMPARE(theme.value(QStringLiteral("base")).toObject().size(), baseColourCount);
         QCOMPARE(theme.value(QStringLiteral("follow")).toObject().size(), colourRoleCount);
         for (const char* part : {"base", "own"}) {
@@ -299,11 +306,6 @@ void TestUiThemeFile::theShippedThemesHoldOnlyBaseAndOwnColours()
                 QVERIFY2(colour.match(value.toString()).hasMatch(), qPrintable(value.toString()));
         }
     }
-    // The headers show the gradient of the base colours (D-034).
-    QCOMPARE(ColourTable::dark().colour(ColourRole::HeaderTop), QColor(0x3c, 0x3f, 0x43));
-    QCOMPARE(ColourTable::dark().colour(ColourRole::HeaderBottom), QColor(0x34, 0x37, 0x3a));
-    QCOMPARE(ColourTable::light().colour(ColourRole::HeaderTop), QColor(0xfc, 0xfc, 0xfc));
-    QCOMPARE(ColourTable::light().colour(ColourRole::HeaderBottom), QColor(0xf2, 0xf2, 0xf2));
 }
 
 void TestUiThemeFile::anOlderFileIsRead()
@@ -366,6 +368,80 @@ void TestUiThemeFile::theNewBackgroundsAreSavedAndRead()
     QCOMPARE(old->colour(ColourRole::DisabledBorder), old->base(BaseColour::LineSoft));
 }
 
+void TestUiThemeFile::everyRowOfABuiltInThemeHasTheColourOfItsFile_data()
+{
+    QTest::addColumn<bool>("dark");
+    QTest::newRow("dark") << true;
+    QTest::newRow("light") << false;
+}
+
+void TestUiThemeFile::everyRowOfABuiltInThemeHasTheColourOfItsFile()
+{
+    // Whatever the values are: the own colour the file gives a row, or else the base colour the file links it to (D-066).
+    QFETCH(bool, dark);
+    const ColourTable table = dark ? ColourTable::dark() : ColourTable::light();
+    const QJsonObject theme = savedTheme(dark ? QStringLiteral(":/chrono/ui-themes/dark.json") : QStringLiteral(":/chrono/ui-themes/light.json"));
+    const QJsonObject bases = theme.value(QStringLiteral("base")).toObject();
+    const QJsonObject own = theme.value(QStringLiteral("own")).toObject();
+    const QJsonObject follow = theme.value(QStringLiteral("follow")).toObject();
+    QCOMPARE(theme.value(QStringLiteral("theme")).toString(), dark ? QStringLiteral("dark") : QStringLiteral("light"));
+    for (int i = 0; i < colourRoleCount; ++i) {
+        const auto role = static_cast<ColourRole>(i);
+        const QString key = colourRoleKey(role);
+        const QString link = follow.value(key).toString();
+        const QString wanted = own.contains(key) ? own.value(key).toString() : bases.value(link).toString();
+        QVERIFY2(!wanted.isEmpty() && uiThemeColourText(table.colour(role)) == wanted, qPrintable(key));
+        QCOMPARE(baseColourKey(table.followed(role)), link);
+    }
+}
+
+void TestUiThemeFile::aFileThatNamesLittleLooksAsIn4071_data()
+{
+    everyRowOfABuiltInThemeHasTheColourOfItsFile_data();
+}
+
+void TestUiThemeFile::aFileThatNamesLittleLooksAsIn4071()
+{
+    // What a file leaves out is that of 4.0.71, not of the built-in themes now (D-066).
+    QFETCH(bool, dark);
+    const QString path = m_folder.filePath(QStringLiteral("names-little.json"));
+    QString problem;
+    const ColourTable before = themeOf4071(dark);
+    const QJsonObject whole = savedTheme(pathOf4071(dark));
+    const auto loaded = [&](const QJsonObject& theme) {
+        write(path, QJsonDocument(QJsonObject{{QLatin1String(uiThemeSection), theme}}).toJson());
+        return loadUiTheme(path, &problem);
+    };
+    // Almost empty; Secluded makes it a file with the shades of now.
+    const QString secluded = QStringLiteral("secluded");
+    const QJsonObject bases = whole.value(QStringLiteral("base")).toObject();
+    const std::optional<ColourTable> empty = loaded({{QStringLiteral("theme"), whole.value(QStringLiteral("theme"))},
+                                                     {QStringLiteral("base"), QJsonObject{{secluded, bases.value(secluded)}}}});
+    QVERIFY2(empty.has_value(), qPrintable(problem));
+    for (int i = 0; i < baseColourCount; ++i)
+        QCOMPARE(empty->base(static_cast<BaseColour>(i)), before.base(static_cast<BaseColour>(i)));
+    for (int i = 0; i < colourRoleCount; ++i) {
+        const auto role = static_cast<ColourRole>(i);
+        QCOMPARE(empty->followed(role), chrono::baseOf(role));
+        QCOMPARE(empty->colour(role), before.base(chrono::baseOf(role)));
+    }
+    // Without its links.
+    QJsonObject withoutLinks = whole;
+    withoutLinks.remove(QStringLiteral("follow"));
+    const std::optional<ColourTable> linked = loaded(withoutLinks);
+    QVERIFY2(linked.has_value(), qPrintable(problem));
+    QVERIFY(sameTable(*linked, before));
+    // Without Success.
+    QJsonObject withoutSuccess = whole;
+    QJsonObject fewer = bases;
+    fewer.remove(QStringLiteral("success"));
+    withoutSuccess.insert(QStringLiteral("base"), fewer);
+    const std::optional<ColourTable> green = loaded(withoutSuccess);
+    QVERIFY2(green.has_value(), qPrintable(problem));
+    QVERIFY(sameTable(*green, before));
+    QCOMPARE(green->base(BaseColour::Success), dark ? QColor(0x27, 0xae, 0x60) : QColor(0x1e, 0x84, 0x49));
+}
+
 void TestUiThemeFile::aColourWithOpacityHasItsOpacityLast()
 {
     // #rrggbbaa: written and read with the opacity last; #rrggbb is fully opaque.
@@ -377,7 +453,8 @@ void TestUiThemeFile::aColourWithOpacityHasItsOpacityLast()
     QVERIFY2(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
     QVERIFY(holds(path, "own.icon_button_hover_background = #aabbcc80"));
     QVERIFY(holds(path, "base.accent = #12345640"));
-    QVERIFY(holds(path, "base.background = #202326"));
+    QCOMPARE(savedTheme(path).value(QStringLiteral("base")).toObject().value(QStringLiteral("background")).toString(),
+             table.base(BaseColour::Background).name());
     const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
     QVERIFY2(loaded.has_value(), qPrintable(problem));
     QCOMPARE(loaded->colour(ColourRole::IconButtonHoverBackground), QColor(0xaa, 0xbb, 0xcc, 0x80));
@@ -544,7 +621,7 @@ void TestUiThemeFile::theMenuTextColoursAreSavedAndRead()
     QCOMPARE(loaded->colour(MenuText), QColor(0x10, 0x20, 0x30));
     QCOMPARE(loaded->colour(MenuBarText), QColor(0x10, 0x20, 0x30));
     QCOMPARE(loaded->colour(MenuTextDisabled), QColor(0x70, 0x80, 0x90));
-    QCOMPARE(ColourTable::light().ownColour(MenuText), QColor(0x23, 0x26, 0x29));
+    QCOMPARE(themeOf4071(false).ownColour(MenuText), QColor(0x23, 0x26, 0x29));
 }
 
 void TestUiThemeFile::theGroupTitleAndTheButtonStatesAreSavedAndRead()
@@ -585,7 +662,7 @@ void TestUiThemeFile::aThemeIsTheSameInEveryFormat()
         <chrono-themes><editor-theme><keyword colour="#ff0000"/></editor-theme>)" + theme + "</chrono-themes>\n";
     const QByteArray ini = "# a remark\n[ui-theme]\nprogram = Test\nversion = 1\ntheme = light\nbase.accent = #123456\nbase.neutral = #e0e1e2\nown.focus_ring = #ff0000\n"
                            "own.circle_background = #aabbcc80\nown.later = #010203\ngroup.search/found = #00ff00\n[editor-theme]\nkeyword = #ff0000\n";
-    ColourTable wanted = ColourTable::light();
+    ColourTable wanted = themeOf4071(false);
     // A file names every own colour: the built-in theme's own ones are gone.
     for (int i = 0; i < colourRoleCount; ++i)
         wanted.setColour(static_cast<ColourRole>(i), QColor());
@@ -761,9 +838,9 @@ void TestUiThemeFile::aFileOf4070KeepsItsLookWithoutProminent()
         const QString link = follow.value(key).toString();
         QCOMPARE(baseColourKey(loaded->followed(role)), link == prominent ? QStringLiteral("featured") : link);
         QCOMPARE(loaded->ownColour(role).isValid(), own.contains(key) || link == prominent);
-        // The built-in themes look as they did.
+        // The themes of 4.0.71 look as they did.
         if (name == QLatin1String("dark.json") || name == QLatin1String("light.json"))
-            QCOMPARE(uiThemeColourText((loaded->isDark() ? ColourTable::dark() : ColourTable::light()).colour(role)), look.value(key).toString());
+            QCOMPARE(uiThemeColourText((loaded->isDark() ? themeOf4071(true) : themeOf4071(false)).colour(role)), look.value(key).toString());
     }
     for (auto base = bases.begin(); base != bases.end(); ++base) {
         if (base.key() != prominent)
@@ -809,7 +886,7 @@ void TestUiThemeFile::aNewFileKnowsNoOlderShades()
         const std::optional<ColourTable> loaded = loadUiTheme(path, &problem);
         QVERIFY2(loaded.has_value(), qPrintable(problem));
         QCOMPARE(loaded->base(BaseColour::Neutral), QColor(1, 2, 3));
-        QCOMPARE(loaded->base(BaseColour::Background), ColourTable::dark().base(BaseColour::Background));
+        QCOMPARE(loaded->base(BaseColour::Background), themeOf4071(true).base(BaseColour::Background));
         QCOMPARE(loaded->followed(ColourRole::TickOnBackground), BaseColour::Subdued);
         QVERIFY(!loaded->ownColour(ColourRole::SelectedFill).isValid());
     }
@@ -847,10 +924,10 @@ void TestUiThemeFile::anOlderFileLooksTheSame()
     }
 }
 
-void TestUiThemeFile::theBuiltInThemesLookAsIn3150()
+void TestUiThemeFile::theThemesOf4071LookAsIn3150()
 {
     const QJsonObject looks = QJsonDocument::fromJson(read(QFINDTESTDATA("ui-themes-3.1.50/looks.json"))).object();
-    for (const ColourTable& table : {ColourTable::dark(), ColourTable::light()}) {
+    for (const ColourTable& table : {themeOf4071(true), themeOf4071(false)}) {
         const QJsonObject look = looks.value(table.isDark() ? QStringLiteral("dark.json") : QStringLiteral("light.json")).toObject();
         QCOMPARE(look.size(), colourRoleCount - newRoles);
         for (int i = 0; i < colourRoleCount; ++i) {
@@ -862,8 +939,8 @@ void TestUiThemeFile::theBuiltInThemesLookAsIn3150()
     }
     // Their files of 3.1.50 load as the themes themselves, with the same own colours.
     QString problem;
-    QVERIFY(sameTable(*loadUiTheme(QFINDTESTDATA("ui-themes-3.1.50/dark.json"), &problem), withOlderLinks(ColourTable::dark())));
-    QVERIFY(sameTable(*loadUiTheme(QFINDTESTDATA("ui-themes-3.1.50/light.json"), &problem), withOlderLinks(ColourTable::light())));
+    QVERIFY(sameTable(*loadUiTheme(QFINDTESTDATA("ui-themes-3.1.50/dark.json"), &problem), withOlderLinks(themeOf4071(true))));
+    QVERIFY(sameTable(*loadUiTheme(QFINDTESTDATA("ui-themes-3.1.50/light.json"), &problem), withOlderLinks(themeOf4071(false))));
 }
 
 void TestUiThemeFile::anIconButtonOfAnOlderFileLooksTheSame()
@@ -963,7 +1040,7 @@ void TestUiThemeFile::aLinkLeftOutIsTheStandardOne()
             const auto role = static_cast<ColourRole>(i);
             QCOMPARE(loaded->followed(role), role == ColourRole::Tab         ? BaseColour::Neutral
                                                  : role == ColourRole::TextLink ? BaseColour::Critical
-                                                                                : withOlderLinks(ColourTable::dark()).followed(role));
+                                                                                : withOlderLinks(themeOf4071(true)).followed(role));
         }
         // A file with links is no older file: Group title has no colour of its own because Text has one.
         QVERIFY(!loaded->ownColour(ColourRole::GroupTitle).isValid());

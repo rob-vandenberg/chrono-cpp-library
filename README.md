@@ -192,6 +192,15 @@ currency and the long date. Its Language list has the 13 languages of the Chrono
 fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
 library's translation, and the names of days and months) and kept for the next start.
 
+## Moving to library 5.0.72 (new built-in themes)
+
+**Every program gets a new look, dark and light; nothing in its code changes.** The built-in themes have new colours, and links of their own
+(D-066). A program that needs a link reads it from the table with `followed(role)`; `baseOf(role)` is only the standard link of a UI theme file
+that names none. UI theme files, also older ones, keep their look.
+
+A text box of several lines (`QTextEdit`, `QPlainTextEdit`) has the border of fields, and their focus outline (D-067). The border of the
+license in the About box is `GroupBorder` when the program gives no colour (D-068).
+
 ## Moving to library 4.0.71 (no Prominent)
 
 The shade `BaseColour::Prominent` is gone (D-064): a line that names it no longer compiles, and names `BaseColour::Featured` instead.
