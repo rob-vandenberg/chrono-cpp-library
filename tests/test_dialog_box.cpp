@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "chrono/dialog/c_dialog_box.h"
+#include "chrono/dialog/c_window_blocker.h"
 #include "chrono/look/colour_table.h"
 #include "chrono/look/library_look.h"
 #include "chrono/look/main_window.h"
@@ -41,9 +42,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_dialog_box.cpp 5.1.78
+// test_dialog_box.cpp 5.1.79
 
 // --- Version history ----------------------------------------------------
+// v5.1.79: Modal without Qt, and a long word (D-073)
 // v5.1.78: A button's letter works without Alt only in a box without a part of its own
 // v5.1.76: A low part beside an icon (D-071)
 // v5.1.75: Initial release: CDialogBox (D-070)
@@ -87,7 +89,8 @@ private slots:
     void eachTypeHasItsIconInItsColour();
     void itLooksAsAMessageBox_data();
     void itLooksAsAMessageBox();
-    void itIsModalAsAMessageBox();
+    void itIsModalWithoutQt();
+    void aLongMessageMakesItHigherNotWider();
     void itHoldsAPartOfItsOwn();
     void aLetterClicksOnlyWithoutAPart();
     void aLowPartStandsRightBelowTheTextBesideAnIcon();
@@ -258,21 +261,41 @@ void TestDialogBox::itLooksAsAMessageBox()
     }
 }
 
-void TestDialogBox::itIsModalAsAMessageBox()
+void TestDialogBox::itIsModalWithoutQt()
 {
     CMessageBox old(CMessageBox::Warning, QStringLiteral("Title"), QStringLiteral("A text"), CMessageBox::Ok, m_main.get());
     CDialogBox box(QStringLiteral("Title"), QStringLiteral("A text"), Type::Warning, {CDialogBox::Ok}, m_main.get());
     QCOMPARE(box.windowFlags(), old.windowFlags());
-    QCOMPARE(box.windowModality(), old.windowModality());
-    QTimer::singleShot(0, &box, [&box] {
-        QCOMPARE(QApplication::activeModalWidget(), &box);
-        QCOMPARE(box.windowModality(), Qt::ApplicationModal);
+    QTimer::singleShot(0, &box, [this, &box] {
+        QVERIFY(QApplication::activeModalWidget() == nullptr);
+        QCOMPARE(CWindowBlocker::current(), &box);
+        QVERIFY(CWindowBlocker::isBlocked(m_main.get()));
         box.pushButton(CDialogBox::Ok)->click();
     });
     box.exec();
+    QVERIFY(!CWindowBlocker::isBlocked(m_main.get()));
     box.open();
-    QCOMPARE(box.windowModality(), Qt::WindowModal);
+    QCOMPARE(box.windowModality(), Qt::NonModal);
+    QVERIFY(CWindowBlocker::isBlocked(m_main.get()));
     box.close();
+    QVERIFY(CWindowBlocker::current() == nullptr);
+}
+
+void TestDialogBox::aLongMessageMakesItHigherNotWider()
+{
+    const auto shown = [this](const QString &text) {
+        CDialogBox box(QStringLiteral("Title"), text, Type::Warning, {CDialogBox::Ok}, m_main.get());
+        box.show();
+        return box.size();
+    };
+    const QString words = QStringLiteral("some words and ").repeated(20);
+    const QSize wrapped = shown(words);
+    // A file name without spaces breaks where it has to: no wider than any other long text.
+    const QSize broken = shown(QStringLiteral("a_long_file_name_").repeated(20));
+    QVERIFY2(broken.width() <= wrapped.width() + 1, qPrintable(QStringLiteral("%1 and %2").arg(broken.width()).arg(wrapped.width())));
+    QVERIFY(broken.height() > shown(QStringLiteral("Short.")).height());
+    QVERIFY(shown(words.repeated(3)).height() > wrapped.height());
+    QCOMPARE(shown(words.repeated(3)).width(), wrapped.width());
 }
 
 void TestDialogBox::itHoldsAPartOfItsOwn()

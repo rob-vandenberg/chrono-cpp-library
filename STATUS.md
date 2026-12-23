@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 5.1.78 is pushed: in a dialog box with fields a letter alone no longer clicks a button.
+Version 5.1.79 is pushed: a dialog refuses what is dropped on the window behind it, and the program it came from is told. Windows with fields can be
+resized, a long message wraps in every dialog, and the Settings and About windows have no minimize button any more.
+Before it, 5.1.78: in a dialog box with fields a letter alone no longer clicks a button.
 Before it, 5.1.77: the UI Theme Editor has File > Load built-in theme. A theme that belongs to no file is saved under a name you type.
 Before it, 5.1.76: each step of an update has a dialog box of its own, with an icon and its own width. Cancel is gray while the system's
 installer can't be stopped any more.

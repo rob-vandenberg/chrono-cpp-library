@@ -15,6 +15,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+#include "chrono/dialog/c_window_blocker.h"
 #include "chrono/sections_window/c_key_pairs.h"
 
 #include <QApplication>
@@ -27,9 +28,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_key_pairs.cpp 1.0.0
+// c_key_pairs.cpp 5.1.79
 
 // --- Version history ----------------------------------------------------
+// v5.1.79: The library's own modal (D-073)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.120: A key of the number pad is a key of its own, also as a single key, which Qt cannot run itself
 // v0.2.103: Initial release
@@ -322,7 +324,7 @@ QWidget *CKeyPairs::ownWindow(QObject *watched) const
     }
     if (window == nullptr || QApplication::activePopupWidget() != nullptr)
         return nullptr;
-    if (const QWidget *modal = QApplication::activeModalWidget(); modal != nullptr && modal != window)
+    if (const QWidget *modal = CWindowBlocker::current(); modal != nullptr && modal != window)
         return nullptr;
     // As Qt does it for a single key: they work in a loose panel of the window too.
     const bool isItsPanel = window->windowType() == Qt::Tool && window->parentWidget() != nullptr && window->parentWidget()->window() == m_window;

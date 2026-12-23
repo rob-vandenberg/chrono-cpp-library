@@ -38,6 +38,7 @@
 #include "qt_platform.h"
 #include "sample_main_window.h"
 #include "sample_menus.h"
+#include "chrono/dialog/c_window_blocker.h"
 #include "chrono/icon_button/c_icon_button.h"
 #include "chrono/sections_window/c_window_look.h"
 #include "sample_message.h"
@@ -121,9 +122,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 5.1.77
+// test_ui_theme_editor.cpp 5.1.79
 
 // --- Version history ----------------------------------------------------
+// v5.1.79: The library's own modal (D-073)
 // v5.1.77: Load built-in theme (D-072)
 // v5.1.75: The boxes are a CDialogBox; the editor's boxes and its About window open on the editor (D-070)
 // v5.0.73: The new sections; the divider and the pages of a program in the sample Settings window
@@ -839,7 +841,7 @@ public:
 private:
     void answer()
     {
-        QWidget* modal = QApplication::activeModalWidget();
+        QWidget* modal = CWindowBlocker::current();
         if (modal == nullptr || modal == m_last || m_steps.isEmpty())
             return;
         m_last = modal;
@@ -927,7 +929,7 @@ void pickColour(QPushButton* patch, const QColor& colour)
         box->setChecked(true);
     QTimer answer;
     QObject::connect(&answer, &QTimer::timeout, [&answer, colour] {
-        if (auto* picker = qobject_cast<ColourPicker*>(QApplication::activeModalWidget())) {
+        if (auto* picker = qobject_cast<ColourPicker*>(CWindowBlocker::current())) {
             answer.stop();
             typeCode(*picker, chrono::uiThemeColourText(colour));
             QMetaObject::invokeMethod(picker, &QDialog::accept, Qt::QueuedConnection);
@@ -1345,7 +1347,7 @@ void TestUiThemeEditor::thePickerShowsEachColourAtOnceAndCancelPutsItBack()
     QColor whileOpen;
     QTimer answer;
     QObject::connect(&answer, &QTimer::timeout, [&] {
-        if (auto* picker = qobject_cast<ColourPicker*>(QApplication::activeModalWidget())) {
+        if (auto* picker = qobject_cast<ColourPicker*>(CWindowBlocker::current())) {
             answer.stop();
             typeCode(*picker, QStringLiteral("#214365"));
             whileOpen = shown.colour(role);
@@ -3965,7 +3967,7 @@ void TestUiThemeEditor::theAboutWindowIsASampleToo()
     QVERIFY(box != nullptr);
     QVERIFY(QTest::qWaitForWindowExposed(box));
     QVERIFY(!box->isModal());
-    QCOMPARE(QApplication::activeModalWidget(), nullptr);
+    QCOMPARE(CWindowBlocker::current(), nullptr);
     QCOMPARE(box->windowTitle(), QStringLiteral("About Chrono UI Theme Editor"));
     QStringList texts;
     QLabel* link = nullptr;
@@ -4051,7 +4053,7 @@ void TestUiThemeEditor::theSampleMessageBoxesDoNotBlockAndStayOpen()
     QVERIFY(QTest::qWaitForWindowExposed(box));
     QVERIFY(!box->isModal());
     QCOMPARE(box->windowModality(), Qt::NonModal);
-    QCOMPARE(QApplication::activeModalWidget(), nullptr);
+    QCOMPARE(CWindowBlocker::current(), nullptr);
     // The editor and the sample window go on: a click on the main window finds its colours.
     QVERIFY(editor.isEnabled() && mainWindow.isEnabled());
     // A click on its OK button shows the button colours, and the box stays open.
@@ -4409,7 +4411,7 @@ void TestUiThemeEditor::escClosesThePickerAndPutsTheOldColourBack()
     QColor whileOpen;
     QTimer answer;
     QObject::connect(&answer, &QTimer::timeout, [&] {
-        if (auto* picker = qobject_cast<ColourPicker*>(QApplication::activeModalWidget())) {
+        if (auto* picker = qobject_cast<ColourPicker*>(CWindowBlocker::current())) {
             answer.stop();
             typeCode(*picker, QStringLiteral("#21436580"));
             whileOpen = picker->colour();
@@ -5064,7 +5066,7 @@ void inPicker(QPushButton* patch, const std::function<void(ColourPicker&)>& work
 {
     QTimer answer;
     QObject::connect(&answer, &QTimer::timeout, [&answer, &work, accepts] {
-        if (auto* picker = qobject_cast<ColourPicker*>(QApplication::activeModalWidget())) {
+        if (auto* picker = qobject_cast<ColourPicker*>(CWindowBlocker::current())) {
             answer.stop();
             work(*picker);
             QMetaObject::invokeMethod(picker, accepts ? &QDialog::accept : &QDialog::reject, Qt::QueuedConnection);
@@ -5847,7 +5849,7 @@ void TestUiThemeEditor::theWindowsAndTheLastFolderAreRemembered()
         QRect found;
         QTimer answer;
         connect(&answer, &QTimer::timeout, [&answer, &found, &put] {
-            auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+            auto* dialog = qobject_cast<QDialog*>(CWindowBlocker::current());
             if (dialog == nullptr)
                 return;
             answer.stop();
@@ -5937,7 +5939,7 @@ void TestUiThemeEditor::factoryResetInTheMenuIsThatOfTheSettings()
         QTimer answer;
         QPointer<QWidget> last;
         connect(&answer, &QTimer::timeout, [&] {
-            auto* box = qobject_cast<CDialogBox*>(QApplication::activeModalWidget());
+            auto* box = qobject_cast<CDialogBox*>(CWindowBlocker::current());
             if (box == nullptr || box == last || texts.isEmpty())
                 return;
             last = box;
@@ -6584,7 +6586,7 @@ void TestUiThemeEditor::aSideWithoutAThemeShowsTheOpenWindow()
         // The same at the switch.
         sideOf(editor, false)->click();
         QTRY_COMPARE(answers.asked, QStringList({openWindow, openWindow}));
-        QTRY_VERIFY(QApplication::activeModalWidget() == nullptr);
+        QTRY_VERIFY(CWindowBlocker::current() == nullptr);
         QCOMPARE(editor.windowTitle(), QStringLiteral("Built-in light theme - Colours - UI Theme Editor"));
         // Away and back: nothing is asked any more.
         for (const bool dark : {true, false, true}) {
@@ -6607,7 +6609,7 @@ void TestUiThemeEditor::aSideWithoutAThemeShowsTheOpenWindow()
             Answers answers({QStringLiteral("file:") + darkFile, QStringLiteral("cancel")});
             sideOf(editor, false)->click();
             QTRY_COMPARE(answers.asked.size(), 2);
-            QTRY_VERIFY(QApplication::activeModalWidget() == nullptr);
+            QTRY_VERIFY(CWindowBlocker::current() == nullptr);
             QTRY_COMPARE(editor.windowTitle(), QStringLiteral("Built-in light theme - Colours - UI Theme Editor"));
         }
         QVERIFY(editor.hasUnsavedChanges());
@@ -6625,13 +6627,13 @@ void TestUiThemeEditor::aSideWithoutAThemeShowsTheOpenWindow()
                          QStringLiteral("file:") + lightFile});
         sideOf(editor, false)->click();
         QTRY_COMPARE(answers.asked, QStringList({openWindow}));
-        QTRY_VERIFY(editor.colours().isDark() && QApplication::activeModalWidget() == nullptr);
+        QTRY_VERIFY(editor.colours().isDark() && CWindowBlocker::current() == nullptr);
         QVERIFY(sideOf(editor, true)->isChecked());
         sideOf(editor, false)->click();
         QTRY_COMPARE(answers.asked.size(), 4);
         QVERIFY(answers.asked.at(2).contains(noTheme));
         QTRY_COMPARE(accentOf(editor), lightAccent);
-        QTRY_VERIFY(QApplication::activeModalWidget() == nullptr);
+        QTRY_VERIFY(CWindowBlocker::current() == nullptr);
         QCOMPARE(LastThemes(settings).file(false), lightFile);
         QVERIFY(!LastThemes(settings).isDark());
     }

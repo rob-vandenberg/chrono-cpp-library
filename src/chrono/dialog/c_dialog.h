@@ -18,15 +18,26 @@
 #pragma once
 
 #include <QDialog>
+#include <QDialogButtonBox>
+#include <QList>
+#include <QString>
+
+#include <concepts>
+#include <utility>
+
+class QHBoxLayout;
+class QPushButton;
 
 // --- Version ------------------------------------------------------------
-// c_dialog.h 5.1.75
+// c_dialog.h 5.1.79
 
 // --- Version history ----------------------------------------------------
+// v5.1.79: Our own modal (setBlocking); the row of buttons, for CDialogBox and CDialogWindow alike (D-073)
 // v5.1.75: New: what dialog boxes and windows share (D-070)
 
 // What every dialog box (CDialogBox) and every window built on QDialog (CDialogWindow) share: the UI scaling, the
-// spacing standard, and the main application window. How it is shown is QDialog's: exec(), open() or show().
+// spacing standard, the main application window, the row of buttons, and our own modal: exec(), open() and show() are
+// QDialog's, but nothing is ever modal for Qt (CWindowBlocker).
 class CDialog : public QDialog
 {
     Q_OBJECT
@@ -44,4 +55,117 @@ public:
     static int scaled(int pixelsAtFullSize);
     // The main application window, also when Settings or another window opened this one. Null when there is none.
     QWidget* mainWindow() const;
+
+    // Whether everything behind it waits while it is open. Set before it is shown; set later, it blocks from then on. exec()
+    // and open() always block.
+    virtual void setBlocking(bool isBlocking);
+    bool isBlocking() const { return m_isBlocking; }
+    int exec() override;
+    void open() override;
+    void setVisible(bool isVisible) override;
+
+    // The predefined buttons, those of CMessageBox, with Qt's own words in the language in use.
+    enum StandardButton {
+        NoButton = QDialogButtonBox::NoButton,
+        Ok = QDialogButtonBox::Ok,
+        Save = QDialogButtonBox::Save,
+        SaveAll = QDialogButtonBox::SaveAll,
+        Open = QDialogButtonBox::Open,
+        Yes = QDialogButtonBox::Yes,
+        YesToAll = QDialogButtonBox::YesToAll,
+        No = QDialogButtonBox::No,
+        NoToAll = QDialogButtonBox::NoToAll,
+        Abort = QDialogButtonBox::Abort,
+        Retry = QDialogButtonBox::Retry,
+        Ignore = QDialogButtonBox::Ignore,
+        Close = QDialogButtonBox::Close,
+        Cancel = QDialogButtonBox::Cancel,
+        Discard = QDialogButtonBox::Discard,
+        Help = QDialogButtonBox::Help,
+        Apply = QDialogButtonBox::Apply,
+        Reset = QDialogButtonBox::Reset,
+        RestoreDefaults = QDialogButtonBox::RestoreDefaults,
+    };
+    Q_ENUM(StandardButton)
+
+    // A predefined button, or one with words of the program's own.
+    class Button
+    {
+    public:
+        Button() : m_standard(NoButton) {}  // none
+        Button(StandardButton standard) : m_standard(standard) {}
+        Button(const QString& words) : m_standard(NoButton), m_words(words) {}
+
+        StandardButton standard() const { return m_standard; }
+        QString words() const { return m_words; }
+        bool isNone() const { return m_standard == NoButton && m_words.isEmpty(); }
+        friend bool operator==(const Button& one, const Button& other) = default;
+
+    private:
+        StandardButton m_standard;
+        QString m_words;
+    };
+
+    // {Ok, Cancel}: one group, at the right. {{Discard}, {Ok, Cancel}}: the first group at the left, the second at the
+    // right. The order of the list is the order on the screen.
+    class Buttons
+    {
+    public:
+        using Group = QList<Button>;
+
+        template <typename... Each>
+            requires(sizeof...(Each) > 0 && (std::convertible_to<Each, Button> && ...))
+        Buttons(Each&&... each) : right{Button(std::forward<Each>(each))...}
+        {
+        }
+        Buttons(const Group& atTheLeft, const Group& atTheRight) : left(atTheLeft), right(atTheRight) {}
+
+        Group left;
+        Group right;
+    };
+
+    // From left to right.
+    QList<Button> buttons() const;
+    // Null when the dialog doesn't have it.
+    QPushButton* pushButton(const Button& button) const;
+    void setDefaultButton(const Button& button);
+    Button defaultButton() const { return m_default; }
+    // Without it, as in CMessageBox: Cancel; else the only button; else the only one that rejects; else the only one that
+    // says no. When none is found, Esc and the close button leave the dialog open.
+    void setEscapeButton(const Button& button);
+    Button escapeButton() const;
+    // The button that was clicked, once the dialog has closed; none before.
+    Button clickedButton() const { return m_clicked; }
+
+signals:
+    void buttonClicked(const CDialog::Button& button);
+
+protected:
+    struct Shown {
+        Button button;
+        QPushButton* widget;
+    };
+
+    // The row with these buttons; the class that calls this puts it in its layout. Once for each dialog.
+    QWidget* makeButtonRow(const Buttons& buttons);
+    QWidget* buttonRow() const { return m_row; }
+    const QList<Shown>& shownButtons() const { return m_shown; }
+    void setClickedButton(const Button& button) { m_clicked = button; }
+    // The words and the icon of a predefined button, in the language and the style in use.
+    static void dress(QPushButton* widget, StandardButton standard);
+    static QDialogButtonBox::ButtonRole roleOf(const Button& button);
+    // A button was clicked: says so (buttonClicked). The class that has the row closes the dialog.
+    virtual void press(const Button& button);
+    void changeEvent(QEvent* event) override;
+
+private:
+    void addButton(const Button& button);
+
+    bool m_isBlocking = false;
+    QWidget* m_row = nullptr;  // of the buttons
+    QHBoxLayout* m_inRow = nullptr;
+    QList<Shown> m_shown;
+    Button m_default;
+    Button m_escape;
+    Button m_clicked;
 };

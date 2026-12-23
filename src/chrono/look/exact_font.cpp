@@ -17,6 +17,8 @@
 
 #include "chrono/look/exact_font.h"
 
+#include "chrono/dialog/c_window_blocker.h"
+
 #include <QApplication>
 #include <QFile>
 #include <QFontDatabase>
@@ -34,9 +36,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// exact_font.cpp 1.0.0
+// exact_font.cpp 5.1.79
 
 // --- Version history ----------------------------------------------------
+// v5.1.79: The font window goes by our own modal (D-073)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.0.6: Copied from Chrono IP Scanner 0.0.3
 namespace chrono {
@@ -311,7 +314,7 @@ std::optional<QFont> chooseFont(QWidget* parent, const QFont& font, const QStrin
     dialog.setWindowTitle(title);
     dialog.setOption(QFontDialog::MonospacedFonts, monospaced);
     hideExactFonts(dialog);
-    return dialog.exec() == QDialog::Accepted ? std::optional<QFont>(dialog.selectedFont()) : std::nullopt;
+    return CWindowBlocker::ask(&dialog) == QDialog::Accepted ? std::optional<QFont>(dialog.selectedFont()) : std::nullopt;
 }
 
 void startNewExactFonts()

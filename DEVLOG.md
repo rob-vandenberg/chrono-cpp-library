@@ -152,3 +152,7 @@ Append-only: one entry per finished task.
     went partly between those two; it goes below them now.
 79. 2026-12-23, 5.1.77: File > Load built-in theme in the UI Theme Editor (D-072). The Save as window starts with an empty name while the theme has no file.
 80. 2026-12-23, 5.1.78: a plain letter no longer clicks a button of a `CDialogBox` that holds a part of its own, such as fields (D-070).
+81. 2026-12-23, 5.1.79: our own modal, `CWindowBlocker` (D-073), and `drop_answer` with `CDropSender` (D-074). Qt and the desktop keep a drag away from a modal
+    window, so its sender could not tell a refusal from the desktop; tried first in a test program of its own on X11, Wayland and Windows. Qt tells a program's
+    own `close()` as the user's, so `closeFrom()` comes before it. `QLabel` makes itself as wide as its longest word: `CWrappedLabel`. In a `QDialog` every
+    button takes Enter and is drawn larger for it; a sections window switches that off for its buttons, and takes none of QDialog's keys.

@@ -24,11 +24,14 @@ if (clicked == skip)
 6. **A part of the program's own** stands below the text: `setPart(widget)`. After a change of its size: `refit()`. When the part says the text itself,
    `setTextVisible(false)` hides the text, and Ctrl+C still copies it.
 7. **Place and size**: centred on the main application window at every opening, by the contents, without title bar and frame. On the screen when that
-   window is hidden or minimized. The size is fixed and follows the contents and the UI scaling.
+   window is hidden or minimized. The size is fixed and follows the contents and the UI scaling. A long text makes it higher, not wider, also when it
+   holds a long word without spaces.
 8. **Spacing** at 100%: 12 around, 18 beside the icon, 6 between the parts, 24 above the buttons.
 
 The main application window is found through the parents: the last window up from the box's parent. A window without a parent, whose boxes must open on
 another window, names that one: `chrono::setMainWindowOf(window, mainWindow)` (`src/chrono/look/main_window.h`).
+
+It blocks the windows behind it with [our own modal](own-modal.md), not Qt's (D-073).
 
 It is a `QDialog`: a box that doesn't wait is made as an object of its own and shown with `open()` or `show()`; `buttonClicked` tells which button was
 clicked.

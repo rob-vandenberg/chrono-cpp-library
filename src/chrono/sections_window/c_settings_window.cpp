@@ -22,6 +22,7 @@
 #include "chrono/sections_window/c_window_look.h"
 
 #include "chrono/dialog/c_dialog_box.h"
+#include "chrono/dialog/c_window_blocker.h"
 #include "chrono/sections_window/c_settings_section.h"
 
 #include <QBoxLayout>
@@ -38,9 +39,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_settings_window.cpp 5.1.75
+// c_settings_window.cpp 5.1.79
 
 // --- Version history ----------------------------------------------------
+// v5.1.79: The windows for files go by our own modal (D-073)
 // v5.1.75: Its questions and messages are a CDialogBox (D-070)
 // v4.0.54: The windows of Import and Export keep their place and size; exportSettingsOver (D-047)
 // v1.0.0: Moved into the Chrono C++ library
@@ -108,7 +110,7 @@ CSettingsWindow::CSettingsWindow(const QString &programName, QSettings *settings
         if (m_setUpImport)
             m_setUpImport(dialog);
         keepFilePlace(dialog, m_settings, QStringLiteral("settings-window/import-place"));
-        return dialog.exec() == QDialog::Accepted ? dialog.selectedFiles().value(0) : QString();
+        return CWindowBlocker::ask(&dialog) == QDialog::Accepted ? dialog.selectedFiles().value(0) : QString();
     };
     m_dialogs.chooseExport = [this](QWidget *owner, const QString &proposed) {
         const FileTexts texts = fileTexts();
@@ -118,7 +120,7 @@ CSettingsWindow::CSettingsWindow(const QString &programName, QSettings *settings
         dialog.setDefaultSuffix(extension.mid(1));
         dialog.selectFile(proposed);
         keepFilePlace(dialog, m_settings, QStringLiteral("settings-window/export-place"));
-        return dialog.exec() == QDialog::Accepted ? dialog.selectedFiles().value(0) : QString();
+        return CWindowBlocker::ask(&dialog) == QDialog::Accepted ? dialog.selectedFiles().value(0) : QString();
     };
     m_reader = [this](const QString &path) { return readOwnFile(path); };
     // Enter never presses a button here; Restore Defaults is never the default.

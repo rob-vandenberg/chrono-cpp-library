@@ -36,9 +36,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// colour_picker.cpp 4.0.53
+// colour_picker.cpp 5.1.79
 
 // --- Version history ----------------------------------------------------
+// v5.1.79: Not modal for Qt: the editor shows it with our own modal (D-073)
 // v4.0.53: Working with HSV, the numbers entered are what counts (D-046)
 // v3.1.41: Initial release: the editor's own colour picker (D-030)
 
@@ -83,7 +84,6 @@ ColourPicker::ColourPicker(const HsvColour& old, ColourSpace space, const QStrin
 {
     setObjectName(QStringLiteral("colourPicker"));
     setWindowTitle(title);
-    setModal(true);
     build();
     connectParts();
     setColour(old.colour(), Source::None);

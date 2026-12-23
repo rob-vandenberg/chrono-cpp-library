@@ -23,6 +23,8 @@
 #include "chrono/look/role_background.h"
 #include "chrono/look/scaled_style.h"
 
+#include <QApplication>
+#include <QCloseEvent>
 #include <QEvent>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -45,9 +47,10 @@
 #include <numeric>
 
 // --- Version ------------------------------------------------------------
-// c_sections_window.cpp 5.0.73
+// c_sections_window.cpp 5.1.79
 
 // --- Version history ----------------------------------------------------
+// v5.1.79: It stands on CDialogWindow: no minimize button (D-073)
 // v5.0.73: addDivider: a thin line between two sections in the list
 // v3.1.35: The sidebar in the sidebar background
 // v2.2.11: The window states the list's room at 100% (decision 270), its gaps at 100% from one place
@@ -170,31 +173,54 @@ double scaleFactor()
     return CWindowLook::scaledSize(large) / large;
 }
 
-QBoxLayout *buttonRow()
+QBoxLayout *newButtonRow()
 {
     auto *row = new QHBoxLayout;
     row->setContentsMargins(0, 0, 0, 0);
     return row;
 }
 
+// In a dialog every button takes Enter by itself, and is drawn larger for it. In these windows none does. A button learns it
+// before it is measured and drawn the first time, also one that a page makes later.
+class PlainButtons : public QObject
+{
+public:
+    explicit PlainButtons(CSectionsWindow *window)
+        : QObject(window)
+        , m_window(window)
+    {
+        qApp->installEventFilter(this);
+    }
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (event->type() == QEvent::Polish) {
+            if (auto *button = qobject_cast<QPushButton *>(watched); button != nullptr && button->window() == m_window)
+                button->setAutoDefault(false);
+        }
+        return false;
+    }
+
+private:
+    CSectionsWindow *m_window;
+};
+
 } // namespace
 
 CSectionsWindow::CSectionsWindow(QSettings *settings, const QString &placeKey, QSize firstSize, QSize smallestSize, QWidget *parent)
-    // A dialog stays above its parent's window, which stays usable; a plain window does not on X11. Its other buttons are those
-    // of a window.
-    : QWidget(parent, Qt::Dialog | Qt::WindowTitleHint | Qt::WindowSystemMenuHint | Qt::WindowMinMaxButtonsHint | Qt::WindowCloseButtonHint)
+    : CDialogWindow(parent)
     , m_list(new QListWidget(this))
     , m_pages(new QStackedWidget(this))
-    , m_listButtons(buttonRow())
-    , m_pageButtons(buttonRow())
-    , m_rightButtons(buttonRow())
-    , m_underPage(buttonRow())
+    , m_listButtons(newButtonRow())
+    , m_pageButtons(newButtonRow())
+    , m_rightButtons(newButtonRow())
+    , m_underPage(newButtonRow())
     , m_betweenRows(new QSpacerItem(0, 0, QSizePolicy::MinimumExpanding, QSizePolicy::Minimum))
     , m_layout(new QGridLayout(this))
     , m_pageArea(new QWidget(this))
     , m_smallest(smallestSize)
     , m_factor(scaleFactor())
 {
+    new PlainButtons(this);
     m_list->setObjectName(QStringLiteral("sections"));
     // The sidebar in its own background; its text, border and selection stay as every list's (D-022).
     chrono::fillWithRole(m_list->viewport(), chrono::ColourRole::SidebarBackground);
@@ -449,7 +475,7 @@ bool CSectionsWindow::event(QEvent *event)
     // The buttons measured themselves again (a change of scale or of language): the smallest width follows them.
     if (event->type() == QEvent::LayoutRequest)
         QMetaObject::invokeMethod(this, &CSectionsWindow::fitSmallest, Qt::QueuedConnection);
-    return QWidget::event(event);
+    return CDialogWindow::event(event);
 }
 
 bool CSectionsWindow::eventFilter(QObject *watched, QEvent *event)
@@ -457,7 +483,7 @@ bool CSectionsWindow::eventFilter(QObject *watched, QEvent *event)
     if (watched == m_messageLine) {
         if (event->type() == QEvent::Resize || event->type() == QEvent::FontChange)
             showMessage();
-        return QWidget::eventFilter(watched, event);
+        return CDialogWindow::eventFilter(watched, event);
     }
     // The list's room changed: the window's height or a part of the list's column. The viewport has its new height
     // here, which the rows divide.
@@ -467,7 +493,7 @@ bool CSectionsWindow::eventFilter(QObject *watched, QEvent *event)
             const auto *resize = static_cast<QResizeEvent *>(event);
             stateListRoom(resize->oldSize().height() != resize->size().height());
         }
-        return QWidget::eventFilter(watched, event);
+        return CDialogWindow::eventFilter(watched, event);
     }
     // The list got the font of a new scale: its names are measured again.
     if (watched == m_list && event->type() == QEvent::FontChange)
@@ -491,7 +517,7 @@ bool CSectionsWindow::eventFilter(QObject *watched, QEvent *event)
             return true;
         }
     }
-    return QWidget::eventFilter(watched, event);
+    return CDialogWindow::eventFilter(watched, event);
 }
 
 QSize CSectionsWindow::smallestContent() const
@@ -811,7 +837,29 @@ void CSectionsWindow::showEvent(QShowEvent *event)
     setMinimumSize(smallestContent().boundedTo(screen()->availableGeometry().size()).expandedTo(QSize(leastWidth(), 0)));
     if (!event->spontaneous())
         takeKeyboard();
-    QWidget::showEvent(event);
+    CDialogWindow::showEvent(event);
+}
+
+void CSectionsWindow::setVisible(bool isVisible)
+{
+    // Before QDialog looks for a button that Enter could click.
+    if (isVisible) {
+        for (QPushButton *each : findChildren<QPushButton *>())
+            each->setAutoDefault(false);
+    }
+    CDialogWindow::setVisible(isVisible);
+}
+
+void CSectionsWindow::keyPressEvent(QKeyEvent *event)
+{
+    // Not QDialog's keys: Esc would close the window and Enter click a button.
+    QWidget::keyPressEvent(event);
+}
+
+void CSectionsWindow::closeEvent(QCloseEvent *event)
+{
+    // As every window: QDialog would call it a rejected answer.
+    event->accept();
 }
 
 void CSectionsWindow::fitScale()

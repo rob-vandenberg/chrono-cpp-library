@@ -15,6 +15,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+#include "chrono/dialog/c_window_blocker.h"
 #include "chrono/dialog/c_dialog_box.h"
 #include "chrono/look/library_look.h"
 #include "chrono/sections_window/c_settings_window.h"
@@ -32,9 +33,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_keyboard_shortcuts.cpp 5.1.75
+// test_keyboard_shortcuts.cpp 5.1.79
 
 // --- Version history ----------------------------------------------------
+// v5.1.79: The library's own modal (D-073)
 // v5.1.75: The box in which the new key is pressed (D-070)
 // v1.1.1: Initial release: the Keyboard shortcuts page of the library, with three commands of a made-up program
 
@@ -75,7 +77,7 @@ public:
 void answer(const QString &text)
 {
     QTimer::singleShot(0, [text] {
-        QWidget *question = QApplication::activeModalWidget();
+        QWidget *question = CWindowBlocker::current();
         QVERIFY(question != nullptr);
         for (QPushButton *button : question->findChildren<QPushButton *>())
             if (button->text() == text) {
@@ -181,7 +183,7 @@ void TestKeyboardShortcuts::theKeyBoxTakesEveryKey()
     };
     const auto ask = [&](const std::function<void(CDialogBox *)> &act) {
         QTimer::singleShot(0, this, [act] {
-            auto *box = qobject_cast<CDialogBox *>(QApplication::activeModalWidget());
+            auto *box = qobject_cast<CDialogBox *>(CWindowBlocker::current());
             QVERIFY(box != nullptr);
             act(box);
             if (box->isVisible())

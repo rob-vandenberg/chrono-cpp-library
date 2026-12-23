@@ -3,7 +3,8 @@
 `CSectionsWindow` (`src/chrono/sections_window/c_sections_window.h`): a window with a list of sections on the left, the
 page of the chosen section on the right, a row of buttons below, and, when the program asks for it with
 `enableSearch()`, a search field above the list. It knows nothing
-of what its pages hold. It is resizable, scales with the UI scaling, and keeps its size and place in a `QSettings`.
+of what its pages hold. It is resizable, scales with the UI scaling, and keeps its size and place in a `QSettings`. It is a
+[`CDialogWindow`](dialog-window.md) beside the main window: it can be maximized, not minimized (D-073).
 
 ```cpp
 CSectionsWindow window(&settings, "myWindow", QSize(760, 600), QSize(760, 600));  // first and smallest, at 100%

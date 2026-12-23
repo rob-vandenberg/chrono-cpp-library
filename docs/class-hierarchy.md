@@ -5,9 +5,6 @@ that is added, renamed or removed changes this page in the same version.
 
 ```
 QWidget
-├── CSectionsWindow                    the window with sections on the left
-│   └── CSettingsWindow                with OK / Cancel / Apply
-│       └── CShortcutsWindow           Keyboard Shortcuts
 ├── CPreviewHandleBar                  the preview panel's handle bar beside the list
 ├── CSettingsSection  (+ CSettingsPart)  one page of a Settings window
 │   ├── CGeneralSection                General (with Check for updates)
@@ -18,13 +15,18 @@ QWidget
 └── CReassignWords                     in a CDialogBox: "already used, reassign?"
 
 QDialog
-├── CDialog                            what dialog boxes and windows share: scaling, spacing, the main window
+├── CDialog                            what dialog boxes and windows share: scaling, spacing, buttons, our own modal
 │   ├── CDialogBox                     a box that tells or asks something
-│   └── CDialogWindow                  a window that can be resized and keeps its place
-│       └── CAboutBox
+│   └── CDialogWindow                  a window that can be resized, beside the main window or blocking it
+│       ├── CAboutBox
+│       └── CSectionsWindow            the window with sections on the left
+│           └── CSettingsWindow        with OK / Cancel / Apply
+│               └── CShortcutsWindow   Keyboard Shortcuts
 └── CMessageBox                        of before CDialogBox
 
 QObject
+├── CWindowBlocker                     our own modal: which windows are blocked
+├── CDropSender                        what became of something that was dragged away
 ├── CPreviewPanel                       a list's preview panel: open, close, outward, kept
 ├── CUpdater                           check, download, install, restart
 ├── CUpdateSteps                       the update's dialog boxes, one for each step
@@ -37,6 +39,7 @@ QObject
 
 QProxyStyle          └── ScaledStyle         the look and the scaling, with its own colour table
 QLineEdit            └── CSearchField
+QLabel               └── CWrappedLabel       a text that wraps, also in a long word
 QDialogButtonBox     └── CSettingsButtons
 QStyledItemDelegate  └── CRowEnds
 QSlider              └── CArrowSlider
@@ -57,6 +60,7 @@ Stand-alone (no base class)
 └── CShortcutProgram                   what a program tells Keyboard Shortcuts
 
 Functions only (no class)
+├── chrono::drop_answer                the receiver's side of a drop
 ├── CSectionDivider                    the thin line between two sections in a sections window
 ├── CUpdateCheck                       when to check, versions, package names
 ├── CSettingsFile                      Export and Import of the settings file

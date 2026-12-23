@@ -74,3 +74,5 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 70. [D-070](decisions/D-070.md) The dialog box and the dialog window
 71. [D-071](decisions/D-071.md) A dialog box for each step of the update
 72. [D-072](decisions/D-072.md) Load built-in theme in the UI Theme Editor
+73. [D-073](decisions/D-073.md) Our own modal, and two kinds of dialog windows
+74. [D-074](decisions/D-074.md) One refusal for every drop, and the sender is told

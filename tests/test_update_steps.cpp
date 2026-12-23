@@ -15,6 +15,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+#include "chrono/dialog/c_window_blocker.h"
 #include "chrono/about_box/c_about_box.h"
 #include "chrono/look/library_look.h"
 #include "chrono/updates/c_update_steps.h"
@@ -22,6 +23,7 @@
 
 #include <QApplication>
 #include <QDateTime>
+#include <QDir>
 #include <QFile>
 #include <QLabel>
 #include <QProgressBar>
@@ -40,9 +42,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_update_steps.cpp 5.1.76
+// test_update_steps.cpp 5.1.79
 
 // --- Version history ----------------------------------------------------
+// v5.1.79: The library's own modal (D-073); the download folder as Windows writes it
 // v5.1.76: A dialog box for each step (D-071)
 // v1.1.0: Initial release in the library: the tests of the update window
 
@@ -169,7 +172,7 @@ void TestUpdateSteps::eachStepHasItsBox()
         const QPushButton *button = buttonOf(box(), QLatin1String(words));
         return button != nullptr && button->isDefault() && box()->focusWidget() == button;
     };
-    const auto isPlaced = [this] { return box()->isVisible() && box()->isModal() && isCentredOn(box(), m_main->geometry()); };
+    const auto isPlaced = [this] { return box()->isVisible() && box()->isBlocking() && isCentredOn(box(), m_main->geometry()); };
 
     offer(true);
     QVERIFY(box() != nullptr && isPlaced());
@@ -203,7 +206,7 @@ void TestUpdateSteps::eachStepHasItsBox()
     QCOMPARE(box()->type(), CDialogBox::Type::Confirmation);
     QCOMPARE(box()->text(), QStringLiteral("Version 99.0.0 was downloaded and verified."));
     QCOMPARE(buttonsOf(box()), QStringList({QStringLiteral("Install"), QStringLiteral("Close")}));
-    QVERIFY(text("the_download_folder")->text().contains(QStringLiteral("Saved in %1").arg(m_folder->path())));
+    QVERIFY(text("the_download_folder")->text().contains(QStringLiteral("Saved in %1").arg(QDir::toNativeSeparators(m_folder->path()))));
     QVERIFY(isDefault("Install"));
 
     m_updater->installingForTests();
@@ -290,25 +293,25 @@ void TestUpdateSteps::anUnaskedOfferTakesNoKeyboardAndWaits()
     m_main->activateWindow();
     QTRY_VERIFY(box() != nullptr && box()->isVisible());
     QCOMPARE(box()->windowTitle(), QStringLiteral("Update available"));
-    QVERIFY(!box()->isModal());
-    QCOMPARE(QApplication::activeModalWidget(), nullptr);
+    QVERIFY(!box()->isBlocking());
+    QCOMPARE(CWindowBlocker::current(), nullptr);
     QVERIFY(leavesTheKeyboard(box()));
     QVERIFY(isCentredOn(box(), m_main->geometry()));
     // Asked for by hand now, the same box comes forward, modal and with the keyboard.
     const QPointer<CDialogBox> quiet = box();
     m_updater->checkNow();
-    QVERIFY(box() == quiet && box()->isModal());
+    QVERIFY(box() == quiet && box()->isBlocking());
     QTRY_VERIFY(box()->isActiveWindow());
 }
 
 void TestUpdateSteps::aFollowingBoxHasTheKeyboardOnlyWhenTheOneBeforeHadIt()
 {
     offer(false);
-    QVERIFY(box() != nullptr && !box()->isModal());
+    QVERIFY(box() != nullptr && !box()->isBlocking());
     box()->activateWindow();
     QTRY_VERIFY(box()->isActiveWindow());
     m_updater->downloadingForTests(0);
-    QVERIFY(box()->isModal());
+    QVERIFY(box()->isBlocking());
     QVERIFY(!leavesTheKeyboard(box()));
     // The user went on in another window: the next box leaves the keyboard there.
     QWidget other;
@@ -317,7 +320,7 @@ void TestUpdateSteps::aFollowingBoxHasTheKeyboardOnlyWhenTheOneBeforeHadIt()
     QTRY_COMPARE(QApplication::activeWindow(), &other);
     m_updater->downloadedForTests(m_folder->filePath(QStringLiteral("chrono-example.deb")));
     QCOMPARE(box()->windowTitle(), QStringLiteral("Update downloaded"));
-    QVERIFY(box()->isVisible() && box()->isModal());
+    QVERIFY(box()->isVisible() && box()->isBlocking());
     QVERIFY(leavesTheKeyboard(box()));
 }
 
@@ -333,7 +336,7 @@ void TestUpdateSteps::aClosedBoxDoesNotComeBackByItself()
     m_updater->downloadingForTests(0.3);
     QString said;
     QTimer::singleShot(0, this, [&said, this] {
-        auto *message = qobject_cast<CDialogBox *>(QApplication::activeModalWidget());
+        auto *message = qobject_cast<CDialogBox *>(CWindowBlocker::current());
         QVERIFY(message != nullptr);
         said = message->objectName() + QLatin1Char(' ') + message->windowTitle();
         QVERIFY(message->type() == CDialogBox::Type::Information && isCentredOn(message, m_main->geometry()));
@@ -360,7 +363,7 @@ void TestUpdateSteps::laterClosesItAndRestartAsksForTheRestart()
     // A later automatic check brings it back, not modal, once How often allows; then not again.
     m_settings->setValue(QStringLiteral("update/when_the_last_check_was_answered"), QDateTime::currentDateTime().addDays(-2).toString(Qt::ISODate));
     m_updater->checkAutomaticallyForTests();
-    QVERIFY(box() != nullptr && box()->isVisible() && !box()->isModal());
+    QVERIFY(box() != nullptr && box()->isVisible() && !box()->isBlocking());
     QCOMPARE(box()->windowTitle(), QStringLiteral("Update complete"));
     buttonOf(box(), QStringLiteral("Later"))->click();
     m_updater->checkAutomaticallyForTests();

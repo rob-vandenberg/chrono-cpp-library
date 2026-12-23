@@ -6,7 +6,7 @@ C++20 and Qt 6, built with CMake. One static library, `chrono-cpp-library`, with
 | Folder | What it is |
 |---|---|
 | `sections_window/` (+ `pages/`) | A window with sections and pages; the Settings window, General, Regional Formats and Keyboard shortcuts pages |
-| `dialog/` | CDialog, CDialogBox and CDialogWindow: every dialog box, and every window built on QDialog |
+| `dialog/` | CDialog, CDialogBox and CDialogWindow: every dialog box, and every window built on QDialog; CWindowBlocker, our own modal; the answer to a drop |
 | `message_box/` | CMessageBox, of before CDialogBox |
 | `about_box/` | CAboutBox |
 | `icon_button/` | CIconButton |

@@ -17,21 +17,28 @@
 
 #include "chrono/about_box/c_about_box.h"
 #include "chrono/dialog/c_dialog_window.h"
+#include "chrono/dialog/c_window_blocker.h"
+#include "chrono/dialog/c_wrapped_label.h"
 #include "chrono/look/library_look.h"
 
-#include <QGuiApplication>
+#include <QApplication>
+#include <QLineEdit>
 #include <QMainWindow>
+#include <QPushButton>
 #include <QScreen>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
+#include <QVBoxLayout>
 
 #include <cstdlib>
 
 // --- Version ------------------------------------------------------------
-// test_dialog_window.cpp 5.1.75
+// test_dialog_window.cpp 5.1.79
 
 // --- Version history ----------------------------------------------------
+// v5.1.79: The two kinds of windows (D-073)
 // v5.1.75: Initial release: CDialogWindow, and the About box on it (D-070)
 
 namespace {
@@ -51,24 +58,120 @@ class TestDialogWindow : public QObject
 private slots:
     void initTestCase() { chrono::useLibraryLook(); }
 
-    void itCanBeResizedMinimizedAndMaximized();
+    void aWindowBesideTheMainWindow();
+    void aWindowWithFieldsBlocks();
+    void itsMessageWrapsAndTheHeightFollows();
+    void itOpensCentredEveryTimeWhenItBlocks();
     void itOpensCentredAndThenWhereItWasLeft();
     void itKeepsItsPlaceForTheNextStart();
+    void aWindowWithContentsKeepsItsPlaceToo();
     void theAboutBoxIsOne();
 };
 
-void TestDialogWindow::itCanBeResizedMinimizedAndMaximized()
+void TestDialogWindow::aWindowBesideTheMainWindow()
 {
     CDialogWindow window;
-    QVERIFY(window.windowFlags().testFlag(Qt::WindowMinimizeButtonHint));
+    QVERIFY(!window.windowFlags().testFlag(Qt::WindowMinimizeButtonHint));
     QVERIFY(window.windowFlags().testFlag(Qt::WindowMaximizeButtonHint));
     QVERIFY(window.windowFlags().testFlag(Qt::WindowCloseButtonHint));
     QVERIFY(window.maximumWidth() > window.minimumWidth());
-    // On top it has no minimize button.
-    window.setStaysOnTop(true);
-    QVERIFY(window.windowFlags().testFlag(Qt::WindowStaysOnTopHint));
+    // Above its own program alone, and it blocks nothing.
+    QCOMPARE(window.windowType(), Qt::Dialog);
+    QVERIFY(!window.windowFlags().testFlag(Qt::WindowStaysOnTopHint));
+    QMainWindow main;
+    main.show();
+    window.show();
+    QVERIFY(!CWindowBlocker::isBlocked(&main));
+}
+
+void TestDialogWindow::aWindowWithFieldsBlocks()
+{
+    QMainWindow main;
+    main.setGeometry(100, 80, 600, 460);
+    main.show();
+    CDialogWindow window(&main);
+    window.setBlocking(true);
+    auto *contents = new QVBoxLayout;
+    auto *field = new QLineEdit;
+    contents->addWidget(field);
+    window.setContents(contents, {CDialog::Ok, CDialog::Cancel});
+    window.setFirstSize(QSize(420, 0));
     QVERIFY(!window.windowFlags().testFlag(Qt::WindowMinimizeButtonHint));
-    QVERIFY(window.windowFlags().testFlag(Qt::WindowMaximizeButtonHint));
+    QVERIFY(!window.windowFlags().testFlag(Qt::WindowMaximizeButtonHint));
+    QVERIFY(window.windowFlags().testFlag(Qt::WindowCloseButtonHint));
+    QTimer::singleShot(0, &window, [&] {
+        QVERIFY(QApplication::activeModalWidget() == nullptr);
+        QVERIFY(CWindowBlocker::isBlocked(&main));
+        QVERIFY(!main.close());
+        // The first size, the spacing standard, and room to grow.
+        QCOMPARE(window.width(), 420 + 2 * CDialog::edge);
+        QCOMPARE(field->mapTo(&window, QPoint(0, 0)), QPoint(CDialog::edge, CDialog::edge));
+        const QPushButton *ok = window.pushButton(CDialog::Ok);
+        QCOMPARE(ok->mapTo(&window, QPoint(0, 0)).y() - field->geometry().bottom() - 1 - CDialog::edge, CDialog::aboveButtons);
+        QVERIFY(window.maximumWidth() > window.width());
+        QVERIFY(window.focusWidget() == field);
+        QTest::keyClick(field, Qt::Key_Return);
+    });
+    QCOMPARE(window.exec(), int(QDialog::Accepted));
+    QCOMPARE(window.clickedButton(), CDialog::Button(CDialog::Ok));
+    QTimer::singleShot(0, &window, [&] { QTest::keyClick(&window, Qt::Key_Escape); });
+    QCOMPARE(window.exec(), int(QDialog::Rejected));
+    QVERIFY(!CWindowBlocker::isBlocked(&main));
+    QVERIFY(main.close());
+}
+
+void TestDialogWindow::itsMessageWrapsAndTheHeightFollows()
+{
+    QMainWindow main;
+    main.show();
+    CDialogWindow window(&main);
+    window.setBlocking(true);
+    auto *contents = new QVBoxLayout;
+    auto *message = new CWrappedLabel(QStringLiteral("a_long_file_name_").repeated(8) + QStringLiteral(" and some words"));
+    contents->addWidget(message);
+    contents->addWidget(new QLineEdit);
+    window.setContents(contents, {CDialog::Ok, CDialog::Cancel});
+    window.setFirstSize(QSize(420, 0));
+    window.show();
+    const auto isWhole = [message] { return message->height() >= message->heightForWidth(message->width()); };
+    QTRY_VERIFY(isWhole());
+    const QSize first = window.size();
+    window.resize(window.minimumWidth(), first.height());
+    QTRY_VERIFY(window.width() < first.width());
+    QTRY_VERIFY(isWhole());
+    QVERIFY(window.height() > first.height());
+    // Wide again: as high as before. Made higher by the user, it stays higher.
+    window.resize(first.width(), window.height());
+    QTRY_COMPARE(window.height(), first.height());
+    window.resize(first.width(), first.height() + 100);
+    message->setText(QStringLiteral("Short"));
+    QTRY_VERIFY(window.minimumHeight() < first.height());
+    QCOMPARE(window.height(), first.height() + 100);
+    // Another message while it is open, too long for the height there is.
+    window.resize(first.width(), window.minimumHeight());
+    message->setText(QStringLiteral("many words ").repeated(40));
+    QTRY_VERIFY(isWhole() && window.height() > first.height());
+}
+
+void TestDialogWindow::itOpensCentredEveryTimeWhenItBlocks()
+{
+    QMainWindow main;
+    main.setGeometry(100, 80, 600, 460);
+    main.show();
+    CDialogWindow window(&main);
+    window.setBlocking(true);
+    auto *contents = new QVBoxLayout;
+    contents->addWidget(new QLineEdit);
+    window.setContents(contents, {CDialog::Ok, CDialog::Cancel});
+    window.setFirstSize(QSize(300, 0));
+    window.show();
+    QVERIFY(isCentredOn(window, main.geometry()));
+    const QSize first = window.size();
+    window.setGeometry(5, 5, 500, 300);
+    window.close();
+    window.show();
+    QVERIFY(isCentredOn(window, main.geometry()));
+    QCOMPARE(window.size(), first);
 }
 
 void TestDialogWindow::itOpensCentredAndThenWhereItWasLeft()
@@ -118,6 +221,38 @@ void TestDialogWindow::itKeepsItsPlaceForTheNextStart()
     CDialogWindow again(&other);
     again.resize(300, 200);
     again.keepPlace(settings, QStringLiteral("test-window"));
+    again.show();
+    QCOMPARE(again.geometry(), left);
+}
+
+void TestDialogWindow::aWindowWithContentsKeepsItsPlaceToo()
+{
+    QTemporaryDir folder;
+    QSettings settings(folder.filePath(QStringLiteral("places.ini")), QSettings::IniFormat);
+    QMainWindow main;
+    main.setGeometry(100, 80, 600, 460);
+    main.show();
+    const auto fill = [&settings](CDialogWindow& window) {
+        auto *contents = new QVBoxLayout;
+        contents->addWidget(new QLineEdit);
+        window.setContents(contents, {CDialog::Ok, CDialog::Cancel});
+        window.setFirstSize(QSize(420, 0));
+        window.keepPlace(settings, QStringLiteral("test-window"));
+    };
+    QRect left;
+    {
+        CDialogWindow window(&main);
+        fill(window);
+        window.show();
+        QVERIFY(isCentredOn(window, main.geometry()));
+        QCOMPARE(window.width(), CDialog::scaled(420 + 2 * CDialog::edge));
+        QCOMPARE(window.height(), window.minimumHeight());
+        window.setGeometry(40, 50, window.width() + 80, window.height() + 60);
+        left = window.geometry();
+        window.close();
+    }
+    CDialogWindow again(&main);
+    fill(again);
     again.show();
     QCOMPARE(again.geometry(), left);
 }

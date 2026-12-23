@@ -15,6 +15,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+#include "chrono/dialog/c_window_blocker.h"
 #include "chrono/look/library_look.h"
 #include "chrono/look/main_window.h"
 #include "chrono/dialog/c_dialog_box.h"
@@ -46,9 +47,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 5.1.75
+// test_settings_window.cpp 5.1.79
 
 // --- Version history ----------------------------------------------------
+// v5.1.79: The library's own modal (D-073)
 // v5.1.75: The boxes are a CDialogBox, in the middle of the main window (D-070)
 // v4.0.54: The file windows remember their place and size (D-047)
 // v1.0.0: Moved into the Chrono C++ library; it uses the library's own look
@@ -103,7 +105,7 @@ struct Answer {
 void answerNextBox(QObject *context, const QString &button, Answer &seen)
 {
     QTimer::singleShot(0, context, [button, &seen] {
-        auto *box = qobject_cast<CDialogBox *>(QApplication::activeModalWidget());
+        auto *box = qobject_cast<CDialogBox *>(CWindowBlocker::current());
         QVERIFY(box != nullptr);
         seen.title = box->windowTitle();
         seen.text = box->text();
@@ -192,11 +194,12 @@ void TestSettingsWindow::theTitleNamesTheProgramAndGeneralComesFirst()
     QCOMPARE(m_window->windowTitle(), QString("Program - Settings"));
     QCOMPARE(m_window->currentSection(), 0);
     QCOMPARE(m_window->sectionList()->item(0)->text(), QString("General"));
-    // A dialog stays above the window it belongs to, also on X11; this one has all buttons and is not modal.
+    // A dialog stays above the window it belongs to, also on X11; this one can be maximized, not minimized (D-073), and is not modal.
     QCOMPARE(m_window->windowType(), Qt::Dialog);
-    for (const Qt::WindowType button : {Qt::WindowMinimizeButtonHint, Qt::WindowMaximizeButtonHint, Qt::WindowCloseButtonHint})
+    QVERIFY(!m_window->windowFlags().testFlag(Qt::WindowMinimizeButtonHint));
+    for (const Qt::WindowType button : {Qt::WindowMaximizeButtonHint, Qt::WindowCloseButtonHint})
         QVERIFY(m_window->windowFlags().testFlag(button));
-    QVERIFY(!m_window->isModal());
+    QVERIFY(!m_window->isBlocking());
     QCOMPARE(m_window->restoreDefaultsButton()->text(), QString("Restore Defaults"));
     QCOMPARE(m_window->okButton()->text(), QString("OK"));
     QCOMPARE(m_window->applyButton()->text(), QString("Apply"));
@@ -419,7 +422,7 @@ void TestSettingsWindow::itsBoxesOpenOnTheMainWindow()
     chrono::setMainWindowOf(m_window.get(), &main);
     QRect box;
     QTimer::singleShot(0, this, [&box] {
-        QWidget *open = QApplication::activeModalWidget();
+        QWidget *open = CWindowBlocker::current();
         QVERIFY(open != nullptr);
         box = open->geometry();
         open->close();
@@ -449,7 +452,7 @@ void TestSettingsWindow::theFileWindowsRememberTheirPlaceAndSize()
         QRect found;
         QTimer answer;
         connect(&answer, &QTimer::timeout, [&answer, &found, &put] {
-            auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+            auto *dialog = qobject_cast<QFileDialog *>(CWindowBlocker::current());
             if (dialog == nullptr)
                 return;
             answer.stop();

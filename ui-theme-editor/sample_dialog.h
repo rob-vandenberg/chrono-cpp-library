@@ -24,9 +24,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// sample_dialog.h 4.0.65
+// sample_dialog.h 5.1.79
 
 // --- Version history ----------------------------------------------------
+// v5.1.79: Dialogs with our own modal (D-073)
 // v4.0.65: A sample dialog can stand on its own (D-057)
 // v3.1.49: New: what every sample dialog does, from sample_message.cpp (D-027, D-038)
 
@@ -41,8 +42,12 @@ public:
     explicit SampleDialog(QWidget* window, Arguments&&... arguments)
         : Dialog(std::forward<Arguments>(arguments)..., window)
     {
-        this->setModal(false);
-        this->setWindowModality(Qt::NonModal);
+        if constexpr (requires { this->setBlocking(false); }) {
+            this->setBlocking(false);
+        } else {  // a CMessageBox
+            this->setModal(false);
+            this->setWindowModality(Qt::NonModal);
+        }
         if (window != nullptr)
             window->installEventFilter(this);
     }

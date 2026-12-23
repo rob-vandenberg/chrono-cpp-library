@@ -18,7 +18,7 @@ Regional Formats is the new name of what used to be called Localization: how dat
 | `src/chrono/sections_window/` | A window with a list of sections and their pages | [sections window](docs/sections-window.md) |
 | `src/chrono/sections_window/` + `pages/` | The Settings window, General and Regional Formats pages | [settings window](docs/settings-window.md) |
 | `src/chrono/sections_window/pages/` | Keyboard shortcuts, with key pairs | [keyboard shortcuts](docs/keyboard-shortcuts.md) |
-| `src/chrono/dialog/` | CDialogBox and CDialogWindow | [dialog box](docs/dialog-box.md), [dialog window](docs/dialog-window.md) |
+| `src/chrono/dialog/` | CDialogBox, CDialogWindow, our own modal and the answer to a drop | [dialog box](docs/dialog-box.md), [dialog window](docs/dialog-window.md), [our own modal](docs/own-modal.md) |
 | `src/chrono/message_box/` | CMessageBox, for programs that have it | [message box](docs/message-box.md) |
 | `src/chrono/about_box/` | CAboutBox | [about box](docs/about-box.md) |
 | `src/chrono/icon_button/` | CIconButton | [icon button](docs/icon-button.md) |
@@ -193,6 +193,20 @@ currency and the long date. Its Language list has the 13 languages of the Chrono
 fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
 library's translation, and the names of days and months) and kept for the next start.
 
+## Moving to library 5.1.79 (our own modal)
+
+No window of the library is modal for Qt any more, `CMessageBox` excepted: [our own modal](docs/own-modal.md) takes its place (D-073).
+
+1. `QApplication::activeModalWidget()` doesn't know these windows: use `CWindowBlocker::current()`, also in the program's tests.
+2. A dialog of Qt that the program opens with `exec()` goes through `CWindowBlocker::ask(&dialog)`. A dialog of its own becomes a `CDialogBox`, or a
+   `CDialogWindow` with `setBlocking(true)`; `setModal(true)` goes.
+3. Where the program closes a window itself while a dialog may stand in front of it: `CWindowBlocker::close(window)`.
+4. A Settings window, every other `CSectionsWindow` and the About box have no minimize button. `CSectionsWindow` is a `QDialog` now; Esc and Enter do in
+   it what they did.
+5. `CDialogWindow::setStaysOnTop` is gone: every one stands on top of its own program.
+6. A program that drags something of its own between instances uses `CDropSender` and `chrono::drop_answer` (D-074).
+7. A label for a message is a `CWrappedLabel` where a long word may stand in it.
+
 ## Moving to library 5.1.76 (a dialog box for each step of the update)
 
 `CUpdateDialog` is gone, with `chrono/updates/c_update_dialog.h`: [`CUpdateSteps`](docs/updates.md) takes its place (D-071). In a program:
@@ -358,8 +372,18 @@ A program on library 3.0 builds on 3.1 unchanged; nothing on screen changes. Wha
 
 ## Windows
 
-The library is built and tested only on Linux, by Chrono Text. It has never been built or tested on Windows. Its code
-has these Windows parts, all of them untested:
+The library is developed on Linux. Version 5.1.79 was built on Windows too, with Microsoft's compiler and Qt 6.10.2, and eight of its tests ran there:
+the blocking of windows, the dialog box, the dialog window, the sections and Settings windows, the About box, the steps of an update and the keyboard
+shortcuts. In a command window of the Visual Studio build tools (after `vcvars64.bat`), in the folder of the library:
+
+```
+cmake -S . -B build-windows -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=C:\Qt\6.10.2\msvc2022_64
+cmake --build build-windows
+set PATH=C:\Qt\6.10.2\msvc2022_64\bin;%PATH%
+ctest --test-dir build-windows --output-on-failure -R "window_blocker|dialog_box|dialog_window|sections_window|settings_window|about_box|update_steps|keyboard_shortcuts"
+```
+
+No Chrono program has run on Windows with it yet. Its code has these Windows parts, which no user has tried:
 
 1. Look and scaling, dialog box, message box, About box, pop-up placement, regional formats, sections and Settings windows, keyboard
    shortcuts: the same code as on Linux. On Windows the OK, Apply and Cancel buttons of the Settings window have no
@@ -376,8 +400,8 @@ has these Windows parts, all of them untested:
    with the Schannel backend (`qschannelbackend.dll`); and a release on GitHub with the setup as a file whose name
    ends in `-x64-setup.exe`. The package also carries `fonts/OFL.txt`, as on Linux.
 
-The first Windows build of a program with the library is also the library's first on Windows: what fails there is a
-fault of the library, and goes to the owner (rule 5).
+What fails in the first Windows build of a program with the library is a fault of the library, and goes to the owner
+(rule 5).
 
 ## License
 

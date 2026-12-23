@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include "chrono/dialog/c_dialog_window.h"
 #include "chrono/sections_window/c_page_search.h"
 #include "chrono/sections_window/c_row_ends.h"
 #include "chrono/sections_window/c_section_keys.h"
@@ -39,9 +40,10 @@ class QSettings;
 class QStackedWidget;
 
 // --- Version ------------------------------------------------------------
-// c_sections_window.h 5.0.73
+// c_sections_window.h 5.1.79
 
 // --- Version history ----------------------------------------------------
+// v5.1.79: It stands on CDialogWindow: no minimize button (D-073)
 // v5.0.73: addDivider
 // v2.2.11: The window states the list's room at 100%, so its rows divide the list's real room
 // v1.0.0: Moved into the Chrono C++ library
@@ -62,8 +64,9 @@ class QStackedWidget;
 // A window with a list of sections on the left, the page of the chosen section on the right, and a row of buttons
 // under them with three places: under the list, under the page on the left, and at the right
 // (application-requirements.md, sections 2.3, 2.6 and 3). It knows nothing of what its pages hold. It is resizable,
-// scales with the UI scaling, and remembers its size and place in `settings` under `placeKey`.
-class CSectionsWindow : public QWidget
+// scales with the UI scaling, and remembers its size and place in `settings` under `placeKey`. It is a CDialogWindow beside
+// the main window, but no key of a dialog works in it: Esc and Enter do only what a window built on it says.
+class CSectionsWindow : public CDialogWindow
 {
     Q_OBJECT
 
@@ -132,6 +135,8 @@ public:
     QBoxLayout *rightButtons() const;
     QListWidget *sectionList() const;
 
+    void setVisible(bool isVisible) override;
+
 signals:
     void currentSectionChanged(int section);
 
@@ -145,6 +150,8 @@ protected:
     // Whether the words searched for are in the name of the section itself.
     bool hasNameWith(int section, const QString &words) const;
     void showEvent(QShowEvent *event) override;
+    void keyPressEvent(QKeyEvent *event) override;
+    void closeEvent(QCloseEvent *event) override;
     bool event(QEvent *event) override;
     bool eventFilter(QObject *watched, QEvent *event) override;
     // Tab: the search field (the list in a window without one), the fields of the open page as they stand on the screen, and the buttons.

@@ -30,6 +30,7 @@
 #include "theme_file_dialog.h"
 #include "chrono/look/window_place.h"
 
+#include "chrono/dialog/c_window_blocker.h"
 #include "chrono/look/main_window.h"
 #include "chrono/look/program_scale.h"
 #include "chrono/look/ui_theme_file.h"
@@ -64,9 +65,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 5.1.77
+// colour_editor_window.cpp 5.1.79
 
 // --- Version history ----------------------------------------------------
+// v5.1.79: The color picker and the windows for files go by our own modal (D-073)
 // v5.1.77: File > Load built-in theme; a theme without a file gets no file name of its own (D-072)
 // v5.1.75: Its questions and warnings are a CDialogBox; the About window keeps its place (D-070)
 // v5.0.72: The built-in themes show the HSV numbers of their files (D-066)
@@ -773,7 +775,7 @@ std::optional<HsvColour> ColourEditorWindow::chooseColour(const HsvColour& old, 
         show(picker.picked());
         changed();
     });
-    if (picker.exec() == QDialog::Accepted)
+    if (CWindowBlocker::ask(&picker) == QDialog::Accepted)
         return picker.picked();
     // Cancel, or the picker closed: the old colour back everywhere.
     show(old);
@@ -1342,7 +1344,7 @@ ColourEditorWindow::OpenEnd ColourEditorWindow::askOpen()
         ThemeFileDialog dialog(ThemeFileDialog::Purpose::Open, table, this);
         dialog.setDirectory(lastFolder());
         keepPlace(&dialog, QStringLiteral("open-theme-window"));
-        if (dialog.exec() != QDialog::Accepted)
+        if (CWindowBlocker::ask(&dialog) != QDialog::Accepted)
             return OpenEnd::Cancelled;
         path = dialog.path();
         table = dialog.space();
@@ -1388,7 +1390,7 @@ bool ColourEditorWindow::askSaveAs()
         if (!name.isEmpty())
             dialog.selectFile(name);
         keepPlace(&dialog, QStringLiteral("save-theme-window"));
-        if (dialog.exec() != QDialog::Accepted)
+        if (CWindowBlocker::ask(&dialog) != QDialog::Accepted)
             return false;
         // The file really written; back in the window after Cancel, it has that name.
         path = jsonPath(dialog.path());

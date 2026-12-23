@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# tests/CMakeLists.txt 5.1.76
+# tests/CMakeLists.txt 5.1.79
 
 # --- Version history ----------------------------------------------------
+# v5.1.79: The warnings of Microsoft's compiler on Windows; test_window_blocker
 # v5.1.76: test_update_steps in place of test_update_dialog
 # v5.1.75: test_dialog_box and test_dialog_window
 # v4.0.68: test_preview_panel on a screen of 1920 x 1080
@@ -24,7 +25,7 @@ find_package(Qt6 REQUIRED COMPONENTS Test)
 # Each test runs offscreen, in 20 seconds at most.
 function(chrono_cpp_test name)
     add_executable(${name} ${name}.cpp)
-    target_compile_options(${name} PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(${name} PRIVATE "$<IF:$<CXX_COMPILER_ID:MSVC>,/W4,-Wall;-Wextra;-Wpedantic>")
     target_link_libraries(${name} PRIVATE chrono_cpp Qt6::Test)
     add_test(NAME ${name} COMMAND ${name})
     set_tests_properties(${name} PROPERTIES TIMEOUT 20 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
@@ -40,6 +41,7 @@ chrono_cpp_test(test_general_updates)
 chrono_cpp_test(test_message_box)
 chrono_cpp_test(test_dialog_box)
 chrono_cpp_test(test_dialog_window)
+chrono_cpp_test(test_window_blocker)
 chrono_cpp_test(test_about_box)
 chrono_cpp_test(test_icon_button)
 # Its symbols with the fonts of the library alone: an empty list of the computer's fonts.

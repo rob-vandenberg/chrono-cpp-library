@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 5.1.78 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 5.1.79 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 5.1.78
+# CMakeLists.txt 5.1.79
 
 # --- Version history ----------------------------------------------------
+# v5.1.79: The warnings of Microsoft's compiler on Windows; src/chrono/dialog: c_window_blocker, c_wrapped_label and drop_answer
 # v5.1.78: A button's letter works without Alt only in a box without a part of its own
 # v5.1.77: File > Load built-in theme in the UI Theme Editor
 # v5.1.76: CUpdateSteps in place of CUpdateDialog
@@ -107,6 +108,9 @@ add_library(chrono_cpp STATIC
     src/chrono/dialog/c_dialog.cpp
     src/chrono/dialog/c_dialog_box.cpp
     src/chrono/dialog/c_dialog_window.cpp
+    src/chrono/dialog/c_window_blocker.cpp
+    src/chrono/dialog/c_wrapped_label.cpp
+    src/chrono/dialog/drop_answer.cpp
     src/chrono/look/exact_font.cpp
     src/chrono/look/indented_menu_style.cpp
     src/chrono/look/library_look.cpp
@@ -161,7 +165,7 @@ target_link_libraries(chrono_cpp PUBLIC Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Svg
 if(NOT WIN32)
     target_link_libraries(chrono_cpp PUBLIC Qt6::DBus)
 endif()
-target_compile_options(chrono_cpp PRIVATE -Wall -Wextra -Wpedantic)
+target_compile_options(chrono_cpp PRIVATE "$<IF:$<CXX_COMPILER_ID:MSVC>,/W4,-Wall;-Wextra;-Wpedantic>")
 
 # Its own icons, which a program's own icons of the same name replace, and the fonts of the exact font sizes
 qt_add_resources(chrono_cpp chrono_cpp_icons PREFIX "/chrono" BASE art

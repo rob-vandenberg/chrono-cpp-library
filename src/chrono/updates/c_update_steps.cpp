@@ -18,6 +18,7 @@
 #include "chrono/updates/c_update_steps.h"
 
 #include "chrono/about_box/c_about_box.h"
+#include "chrono/dialog/c_window_blocker.h"
 #include "chrono/sections_window/c_window_look.h"
 #include "chrono/updates/c_updater.h"
 
@@ -38,9 +39,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_update_steps.cpp 5.1.76
+// c_update_steps.cpp 5.1.79
 
 // --- Version history ----------------------------------------------------
+// v5.1.79: The steps go by our own modal (D-073)
 // v5.1.76: CUpdateSteps, a dialog box for each step, in place of the one window CUpdateDialog (D-071)
 // v1.1.0: Initial release in the library: the update window of every Chrono program
 
@@ -303,14 +305,14 @@ void CUpdateSteps::offerWaiting()
     }
     // Only while the main window is on the screen and no other window waits for an answer.
     const QWidget *main = m_mainWindow != nullptr ? m_mainWindow->window() : nullptr;
-    if (main == nullptr || !main->isVisible() || main->isMinimized() || QApplication::activeModalWidget() != nullptr) {
+    if (main == nullptr || !main->isVisible() || main->isMinimized() || CWindowBlocker::current() != nullptr) {
         QTimer::singleShot(lookAgainMilliseconds, this, &CUpdateSteps::offerWaiting);
         return;
     }
     m_waiting = false;
     // **Unasked, it waits without blocking and without taking the keyboard** until one of its buttons is clicked.
     m_box = makeBox();
-    m_box->setWindowModality(Qt::NonModal);
+    m_box->setBlocking(false);
     m_box->setAttribute(Qt::WA_ShowWithoutActivating, true);
     m_box->show();
     m_box->setAttribute(Qt::WA_ShowWithoutActivating, false);
@@ -406,11 +408,8 @@ bool CUpdateSteps::act(const CDialogBox::Button &clicked)
             m_updater.download();
         else
             m_updater.install();
-        if (box == m_box && !box->isModal()) {
-            box->hide();
-            box->open();
-            box->activateWindow();
-        }
+        if (box == m_box && !box->isBlocking())
+            box->setBlocking(true);
         return false;
     }
     if (clicked == restartButton) {

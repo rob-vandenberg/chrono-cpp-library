@@ -17,6 +17,7 @@
 
 #include "chrono/dialog/c_dialog_box.h"
 
+#include "chrono/dialog/c_wrapped_label.h"
 #include "chrono/look/colour_table.h"
 #include "chrono/look/main_window.h"
 #include "chrono/look/toolbar_icon.h"
@@ -28,7 +29,6 @@
 #include <QCloseEvent>
 #include <QFontMetrics>
 #include <QGridLayout>
-#include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QPushButton>
@@ -40,9 +40,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_dialog_box.cpp 5.1.78
+// c_dialog_box.cpp 5.1.79
 
 // --- Version history ----------------------------------------------------
+// v5.1.79: Modal without Qt (CWindowBlocker); the buttons moved to CDialog; a long word wraps too (D-073)
 // v5.1.78: A button's letter works without Alt only in a box without a part of its own
 // v5.1.76: The room between the text and a part stays 6 beside an icon (D-071)
 // v5.1.75: New: the dialog box of every Chrono program, with the behaviour of CMessageBox (D-070)
@@ -58,46 +59,17 @@ constexpr int beyondTitle = 50;   // a box is at least as wide as its title and 
 constexpr int usualTextWidth = 500;
 constexpr double largestPartOfScreen = 0.9;
 
-// The icon Qt gives a predefined button. Discard has none, as in the questions of CMessageBox::discard.
-QStyle::StandardPixmap pictureOf(CDialogBox::StandardButton button)
-{
-    switch (button) {
-    case CDialogBox::Ok: return QStyle::SP_DialogOkButton;
-    case CDialogBox::Save: return QStyle::SP_DialogSaveButton;
-    case CDialogBox::SaveAll: return QStyle::SP_DialogSaveAllButton;
-    case CDialogBox::Open: return QStyle::SP_DialogOpenButton;
-    case CDialogBox::Yes: return QStyle::SP_DialogYesButton;
-    case CDialogBox::YesToAll: return QStyle::SP_DialogYesToAllButton;
-    case CDialogBox::No: return QStyle::SP_DialogNoButton;
-    case CDialogBox::NoToAll: return QStyle::SP_DialogNoToAllButton;
-    case CDialogBox::Abort: return QStyle::SP_DialogAbortButton;
-    case CDialogBox::Retry: return QStyle::SP_DialogRetryButton;
-    case CDialogBox::Ignore: return QStyle::SP_DialogIgnoreButton;
-    case CDialogBox::Close: return QStyle::SP_DialogCloseButton;
-    case CDialogBox::Cancel: return QStyle::SP_DialogCancelButton;
-    case CDialogBox::Help: return QStyle::SP_DialogHelpButton;
-    case CDialogBox::Apply: return QStyle::SP_DialogApplyButton;
-    case CDialogBox::Reset: return QStyle::SP_DialogResetButton;
-    case CDialogBox::RestoreDefaults: return QStyle::SP_RestoreDefaultsButton;
-    case CDialogBox::Discard:
-    case CDialogBox::NoButton: break;
-    }
-    return QStyle::SP_CustomBase;
-}
-
 } // namespace
 
 CDialogBox::CDialogBox(const QString& title, const QString& text, Type type, const Buttons& buttons, QWidget* parent)
     : CDialog(parent)
     , m_type(type)
     , m_icon(new QLabel(this))
-    , m_text(new QLabel(text, this))
+    , m_text(new CWrappedLabel(text, this))
     , m_textWidth(usualTextWidth)
-    , m_row(new QWidget(this))
-    , m_inRow(new QHBoxLayout(m_row))
 {
     // Shown as CMessageBox: modal, with only a close button.
-    setModal(true);
+    setBlocking(true);
     setWindowFlags(Qt::Dialog | Qt::MSWindowsFixedSizeDialogHint | Qt::WindowTitleHint | Qt::WindowSystemMenuHint
                    | Qt::WindowCloseButtonHint);
     setWindowTitle(title);
@@ -110,12 +82,7 @@ CDialogBox::CDialogBox(const QString& title, const QString& text, Type type, con
     m_text->setOpenExternalLinks(true);
     m_text->setAlignment(Qt::AlignLeft | Qt::AlignTop);
 
-    m_inRow->setContentsMargins(0, 0, 0, 0);
-    for (const Button& each : buttons.left)
-        addButton(each);
-    m_inRow->addStretch(1);
-    for (const Button& each : buttons.right)
-        addButton(each);
+    makeButtonRow(buttons);
 }
 
 // --- Asking ---------------------------------------------------------------
@@ -124,7 +91,7 @@ CDialogBox::Button CDialogBox::ask()
 {
     const QPointer<CDialogBox> guard(this);
     exec();
-    return guard != nullptr ? m_clicked : Button();
+    return guard != nullptr ? clickedButton() : Button();
 }
 
 CDialogBox::Button CDialogBox::ask(const QString& title, const QString& text, Type type, const Buttons& buttons,
@@ -187,85 +154,6 @@ QPixmap CDialogBox::icon() const
 
 // --- Buttons --------------------------------------------------------------
 
-void CDialogBox::addButton(const Button& button)
-{
-    auto* widget = new QPushButton(button.words(), m_row);
-    if (button.standard() != NoButton)
-        dress(widget, button.standard());
-    connect(widget, &QPushButton::clicked, this, [this, button] { press(button); });
-    m_inRow->addWidget(widget);
-    m_shown.append({button, widget});
-}
-
-void CDialogBox::dress(QPushButton* widget, StandardButton standard)
-{
-    const QDialogButtonBox wordsOf{QDialogButtonBox::StandardButton(standard)};
-    if (!wordsOf.buttons().isEmpty())
-        widget->setText(wordsOf.buttons().constFirst()->text());
-    const QStyle::StandardPixmap picture = pictureOf(standard);
-    const bool hasIcon = picture != QStyle::SP_CustomBase
-                         && widget->style()->styleHint(QStyle::SH_DialogButtonBox_ButtonsHaveIcons, nullptr, widget) != 0;
-    widget->setIcon(hasIcon ? widget->style()->standardIcon(picture, nullptr, widget) : QIcon());
-}
-
-QDialogButtonBox::ButtonRole CDialogBox::roleOf(const Button& button)
-{
-    if (button.standard() == NoButton)
-        return QDialogButtonBox::InvalidRole;
-    const QDialogButtonBox one{QDialogButtonBox::StandardButton(button.standard())};
-    return one.buttons().isEmpty() ? QDialogButtonBox::InvalidRole : one.buttonRole(one.buttons().constFirst());
-}
-
-QList<CDialogBox::Button> CDialogBox::buttons() const
-{
-    QList<Button> all;
-    for (const Shown& each : m_shown)
-        all.append(each.button);
-    return all;
-}
-
-QPushButton* CDialogBox::pushButton(const Button& button) const
-{
-    const auto found = std::find_if(m_shown.cbegin(), m_shown.cend(), [&button](const Shown& each) { return each.button == button; });
-    return found == m_shown.cend() ? nullptr : found->widget;
-}
-
-void CDialogBox::setDefaultButton(const Button& button)
-{
-    QPushButton* widget = pushButton(button);
-    if (widget == nullptr)
-        return;
-    m_default = button;
-    widget->setDefault(true);
-    if (widget->focusPolicy() != Qt::NoFocus)
-        widget->setFocus();
-}
-
-void CDialogBox::setEscapeButton(const Button& button)
-{
-    m_escape = button;
-}
-
-CDialogBox::Button CDialogBox::escapeButton() const
-{
-    if (pushButton(m_escape) != nullptr)
-        return m_escape;
-    if (pushButton(Cancel) != nullptr)
-        return Cancel;
-    if (m_shown.size() == 1)
-        return m_shown.constFirst().button;
-    for (const QDialogButtonBox::ButtonRole role : {QDialogButtonBox::RejectRole, QDialogButtonBox::NoRole}) {
-        QList<Button> found;
-        for (const Shown& each : m_shown) {
-            if (roleOf(each.button) == role)
-                found.append(each.button);
-        }
-        if (found.size() == 1)
-            return found.constFirst();
-    }
-    return {};
-}
-
 int CDialogBox::resultOf(const Button& button) const
 {
     // As in CMessageBox: a predefined button gives its value, one of the program's own its place and 2, out of the way of
@@ -273,7 +161,7 @@ int CDialogBox::resultOf(const Button& button) const
     if (button.standard() != NoButton)
         return button.standard();
     int place = 0;
-    for (const Shown& each : m_shown) {
+    for (const Shown& each : shownButtons()) {
         if (each.button == button)
             return QDialog::Accepted + place + 1;
         if (each.button.standard() == NoButton)
@@ -284,9 +172,8 @@ int CDialogBox::resultOf(const Button& button) const
 
 void CDialogBox::press(const Button& button)
 {
-    m_clicked = button;
     const QPointer<CDialogBox> guard(this);
-    emit buttonClicked(button);
+    CDialog::press(button);
     if (guard != nullptr)
         done(resultOf(button));
 }
@@ -305,7 +192,7 @@ void CDialogBox::done(int result)
     if (guard == nullptr)
         return;
     int code = result;
-    switch (roleOf(m_clicked)) {
+    switch (roleOf(clickedButton())) {
     case QDialogButtonBox::AcceptRole:
     case QDialogButtonBox::YesRole: code = QDialog::Accepted; break;
     case QDialogButtonBox::RejectRole:
@@ -322,13 +209,13 @@ void CDialogBox::done(int result)
 
 void CDialogBox::showEvent(QShowEvent* event)
 {
-    m_clicked = {};
+    setClickedButton({});
     // A field of the box's own part keeps the keyboard when the program gave it to one.
     QPointer<QWidget> focused = focusWidget();
     const bool isInPart = m_part != nullptr && focused != nullptr && (m_part == focused || m_part->isAncestorOf(focused));
-    if (m_default.isNone()) {
+    if (defaultButton().isNone()) {
         const auto accepts = [](const Shown& each) { return roleOf(each.button) == QDialogButtonBox::AcceptRole; };
-        if (const auto first = std::find_if(m_shown.cbegin(), m_shown.cend(), accepts); first != m_shown.cend())
+        if (const auto first = std::find_if(shownButtons().cbegin(), shownButtons().cend(), accepts); first != shownButtons().cend())
             setDefaultButton(first->button);
     }
     fit();
@@ -337,7 +224,7 @@ void CDialogBox::showEvent(QShowEvent* event)
     CDialog::showEvent(event);
     if (isInPart && focused != nullptr)
         focused->setFocus();
-    else if (QPushButton* first = pushButton(m_default); first != nullptr && first->focusPolicy() != Qt::NoFocus)
+    else if (QPushButton* first = pushButton(defaultButton()); first != nullptr && first->focusPolicy() != Qt::NoFocus)
         first->setFocus();
     // A box with a part of its own is a small window, not a message.
     if (m_part == nullptr) {
@@ -356,7 +243,7 @@ void CDialogBox::closeEvent(QCloseEvent* event)
         return;
     }
     const QPointer<CDialogBox> guard(this);
-    m_clicked = escape;
+    setClickedButton(escape);
     QDialog::closeEvent(event);
     if (guard != nullptr)
         setResult(resultOf(escape));
@@ -377,7 +264,7 @@ void CDialogBox::keyPressEvent(QKeyEvent* event)
     // is no answer.
     if (m_part == nullptr && (event->modifiers() & (Qt::AltModifier | Qt::ControlModifier | Qt::MetaModifier)) == 0) {
         const int key = event->key() & ~int(Qt::KeyboardModifierMask);
-        for (const Shown& each : std::as_const(m_shown)) {
+        for (const Shown& each : shownButtons()) {
             const QKeySequence shortcut = each.widget->shortcut();
             if (key != 0 && !shortcut.isEmpty() && key == shortcut[0].key()) {
                 each.widget->animateClick();
@@ -392,7 +279,7 @@ QString CDialogBox::copiedText() const
 {
     const QString separator = QStringLiteral("---------------------------\n");
     QString copied = separator + windowTitle() + QLatin1Char('\n') + separator + m_text->text() + QLatin1Char('\n') + separator;
-    for (const Shown& each : m_shown)
+    for (const Shown& each : shownButtons())
         copied += each.widget->text() + QStringLiteral("   ");
     return copied + QLatin1Char('\n') + separator;
 }
@@ -403,17 +290,11 @@ void CDialogBox::changeEvent(QEvent* event)
         m_text->setTextInteractionFlags(Qt::TextInteractionFlags(
             style()->styleHint(QStyle::SH_MessageBox_TextInteractionFlags, nullptr, this)));
     }
-    if (event->type() == QEvent::StyleChange || event->type() == QEvent::LanguageChange) {
-        for (const Shown& each : std::as_const(m_shown)) {
-            if (each.button.standard() != NoButton)
-                dress(each.widget, each.button.standard());
-        }
-    }
+    CDialog::changeEvent(event);  // the buttons
     // Another scaling comes with another font: every size again.
     if (event->type() == QEvent::StyleChange || event->type() == QEvent::LanguageChange || event->type() == QEvent::FontChange
         || event->type() == QEvent::ApplicationFontChange)
         refit();
-    CDialog::changeEvent(event);
 }
 
 // --- Size -----------------------------------------------------------------
@@ -428,7 +309,7 @@ void CDialogBox::setPart(QWidget* part)
         part->show();
         // Reached with Tab before the buttons.
         QWidget* last = previousInFocusChain();
-        for (const Shown& each : std::as_const(m_shown)) {
+        for (const Shown& each : shownButtons()) {
             setTabOrder(last, each.widget);
             last = each.widget;
         }
@@ -472,14 +353,14 @@ void CDialogBox::layOut()
         m_grid->setRowStretch(row, 1);
         m_grid->addWidget(m_part, row++, textColumn, Qt::AlignTop);
     }
-    m_grid->addWidget(m_row, hasIcon ? std::max(row, 2) : row, 0, 1, m_grid->columnCount());
+    m_grid->addWidget(buttonRow(), hasIcon ? std::max(row, 2) : row, 0, 1, m_grid->columnCount());
 }
 
 void CDialogBox::fit()
 {
     layOut();
     // On the row itself, not on its layout: only that tells the box that the row's height changed.
-    m_row->setContentsMargins(0, 0, 0, 0);
+    buttonRow()->setContentsMargins(0, 0, 0, 0);
 
     // As CMessageBox: the text on one line while the box stays within the text width, else wrapped and the box that wide;
     // never wider than 90% of the screen, and at least as wide as the title.
@@ -504,8 +385,8 @@ void CDialogBox::fit()
             lowest = std::max(lowest, part->geometry().bottom() - part->contentsMargins().bottom());
     }
     if (lowest >= 0) {
-        const int gap = m_row->geometry().top() - lowest - 1;
-        m_row->setContentsMargins(0, std::max(0, scaled(aboveButtons) - gap), 0, 0);
+        const int gap = buttonRow()->geometry().top() - lowest - 1;
+        buttonRow()->setContentsMargins(0, std::max(0, scaled(aboveButtons) - gap), 0, 0);
         placeAt(width);
     }
 }

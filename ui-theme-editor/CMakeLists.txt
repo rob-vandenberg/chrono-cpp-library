@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# ui-theme-editor/CMakeLists.txt 5.0.73
+# ui-theme-editor/CMakeLists.txt 5.1.79
 
 # --- Version history ----------------------------------------------------
+# v5.1.79: The warnings of Microsoft's compiler on Windows
 # v5.0.73: sample_program_pages
 # v4.0.66: last_themes.cpp, the last dark and the last light theme (D-058)
 # v4.0.62: The round button is CIconButton of the library now (D-054)
@@ -59,13 +60,13 @@ add_library(chrono_ui_theme_editor_parts STATIC
 # The licence text of the sample About window
 qt_add_resources(chrono_ui_theme_editor_parts chrono_ui_theme_editor_license PREFIX "/ui-theme-editor" BASE ${PROJECT_SOURCE_DIR}
     FILES ${PROJECT_SOURCE_DIR}/LICENSE)
-target_compile_options(chrono_ui_theme_editor_parts PRIVATE -Wall -Wextra -Wpedantic)
+target_compile_options(chrono_ui_theme_editor_parts PRIVATE "$<IF:$<CXX_COMPILER_ID:MSVC>,/W4,-Wall;-Wextra;-Wpedantic>")
 target_compile_definitions(chrono_ui_theme_editor_parts PUBLIC UI_THEME_EDITOR_VERSION="${PROJECT_VERSION}")
 target_include_directories(chrono_ui_theme_editor_parts PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(chrono_ui_theme_editor_parts PUBLIC chrono_cpp)
 
 add_executable(chrono-ui-theme-editor main.cpp)
-target_compile_options(chrono-ui-theme-editor PRIVATE -Wall -Wextra -Wpedantic)
+target_compile_options(chrono-ui-theme-editor PRIVATE "$<IF:$<CXX_COMPILER_ID:MSVC>,/W4,-Wall;-Wextra;-Wpedantic>")
 target_link_libraries(chrono-ui-theme-editor PRIVATE chrono_ui_theme_editor_parts)
 
 find_package(Qt6 REQUIRED COMPONENTS Test)
