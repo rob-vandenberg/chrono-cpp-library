@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# tests/CMakeLists.txt 6.0.82
+# tests/CMakeLists.txt 7.0.83
 
 # --- Version history ----------------------------------------------------
+# v7.0.83: The test of the UI Theme Editor stands here; the test screens named by what they are
 # v6.0.82: test_title_bar, under a real KWin on X11 and Wayland
 # v5.1.79: The warnings of Microsoft's compiler on Windows; test_window_blocker
 # v5.1.76: test_update_steps in place of test_update_dialog
@@ -61,12 +62,18 @@ chrono_cpp_test(test_keyboard_shortcuts)
 # An offscreen screen of 1920 x 1080, so large scales are not clamped (application-requirements.md, 10.8 trap 19)
 chrono_cpp_test(test_row_heights)
 set_tests_properties(test_row_heights PROPERTIES ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/test_row_heights.json")
+    "QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/screen_1920x1080_with_title_bars.json")
 chrono_cpp_test(test_larger_tick)
 chrono_cpp_test(test_preview_panel)
 # The same screen: a window that grows must have the room to.
 set_tests_properties(test_preview_panel PROPERTIES ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/test_row_heights.json")
+    "QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/screen_1920x1080_with_title_bars.json")
+
+# The UI Theme Editor
+chrono_cpp_test(test_ui_theme_editor)
+target_link_libraries(test_ui_theme_editor PRIVATE chrono_ui_theme_editor_parts)
+set_tests_properties(test_ui_theme_editor PROPERTIES TIMEOUT 60 ENVIRONMENT
+    "QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/screen_1920x1080_without_title_bars.json")
 
 # The title bars under a real KWin on a closed screen of its own, on X11 and on Wayland; skipped where KWin isn't installed.
 if(TARGET Qt6::DBus AND UNIX AND NOT APPLE)

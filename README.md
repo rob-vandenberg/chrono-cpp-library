@@ -18,7 +18,8 @@ Regional Formats is the new name of what used to be called Localization: how dat
 | `src/chrono/sections_window/` | A window with a list of sections and their pages | [sections window](docs/sections-window.md) |
 | `src/chrono/sections_window/` + `pages/` | The Settings window, General and Regional Formats pages | [settings window](docs/settings-window.md) |
 | `src/chrono/sections_window/pages/` | Keyboard shortcuts, with key pairs | [keyboard shortcuts](docs/keyboard-shortcuts.md) |
-| `src/chrono/dialog/` | CDialogBox, CDialogWindow, our own modal and the answer to a drop | [dialog box](docs/dialog-box.md), [dialog window](docs/dialog-window.md), [our own modal](docs/own-modal.md) |
+| `src/chrono/dialog/` | CDialogBox, CDialogWindow and CWindowBlocker, our own modal | [dialog box](docs/dialog-box.md), [dialog window](docs/dialog-window.md), [window blocker](docs/window-blocker.md) |
+| `src/chrono/drag_and_drop/` | The answer to a drop, for what goes from one instance of a program to another | [drag and drop](docs/drag-and-drop.md) |
 | `src/chrono/message_box/` | CMessageBox, for programs that have it | [message box](docs/message-box.md) |
 | `src/chrono/about_box/` | CAboutBox | [about box](docs/about-box.md) |
 | `src/chrono/icon_button/` | CIconButton | [icon button](docs/icon-button.md) |
@@ -29,7 +30,7 @@ Regional Formats is the new name of what used to be called Localization: how dat
 | `src/chrono/updates/` | The update check, the update's dialog boxes and Check for updates | [updates](docs/updates.md) |
 | `translations/` | The library's texts in 13 languages, for Poedit | [translations](docs/translations.md) |
 | `src/chrono/preview_panel/` | The preview panel beside a list: its splitter bar and its handle bar in the window's margin | [preview panel](docs/preview-panel.md) |
-| `ui-theme-editor/` + `art/ui-themes/` | The UI Theme Editor, and the built-in dark and light UI themes as files | [UI Theme Editor](docs/ui-theme-editor.md) |
+| `ui-theme-editor/` + `src/ui-themes/` | The UI Theme Editor, and the built-in dark and light UI themes as files | [UI Theme Editor](docs/ui-theme-editor.md) |
 
 Every class of the library and what it is built on: [class hierarchy](docs/class-hierarchy.md).
 
@@ -195,6 +196,13 @@ currency and the long date. Its Language list has the 13 languages of the Chrono
 fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
 library's translation, and the names of days and months) and kept for the next start.
 
+## Moving to library 7.0.83 (files with clear names)
+
+1. `chrono/dialog/drop_answer.h` is `chrono/drag_and_drop/drop_answer.h`.
+2. `chrono/look/main_window.h`, with `mainWindowOf`, `setMainWindowOf` and `centreOnMainWindow`, is `chrono/look/window_centring.h`.
+3. The built-in UI themes in the resources are `:/chrono/ui-themes/ui-theme-dark.json` and `ui-theme-light.json`. The files of users stay as they are.
+4. A dialog that Qt opens by itself, such as the properties of a printer, has no minimize button under KWin on X11 either.
+
 ## Moving to library 6.0.82 (the window Settings)
 
 1. The window Settings is a `CPreferencesWindow` (`chrono/sections_window/c_preferences_window.h`): it is made as `CSettingsWindow` was.
@@ -205,7 +213,7 @@ library's translation, and the names of days and months) and kept for the next s
 
 ## Moving to library 5.1.80 (our own modal)
 
-No window of the library is modal for Qt any more, `CMessageBox` excepted: [our own modal](docs/own-modal.md) takes its place (D-073).
+No window of the library is modal for Qt any more, `CMessageBox` excepted: [our own modal](docs/window-blocker.md) takes its place (D-073).
 
 1. `QApplication::activeModalWidget()` doesn't know these windows: use `CWindowBlocker::current()`, also in the program's tests.
 2. A dialog of Qt that the program opens with `exec()` goes through `CWindowBlocker::ask(&dialog)`. A dialog of its own becomes a `CDialogBox`, or a
@@ -234,7 +242,7 @@ New: [`CDialogBox`](docs/dialog-box.md) and [`CDialogWindow`](docs/dialog-window
 unchanged. `CMessageBox` is as it was, and may stay; new code uses `CDialogBox`.
 
 1. `FixedDialog` is gone, with `chrono/look/fixed_dialog.h`: a box on it becomes a `CDialogBox` with a part of its own (`setPart`).
-   `chrono::centreOnMainWindow(window)` is unchanged, in `chrono/look/main_window.h`.
+   `chrono::centreOnMainWindow(window)` is unchanged (since 7.0.83 in `chrono/look/window_centring.h`).
 2. `CKeyDialog` and `CReassignQuestion` are gone: `CKeyQuestion::newKey` and `CKeyQuestion::reassign` ask as before.
 3. The boxes of the Settings window and of Keyboard Shortcuts open centred on the main application window, not on the Settings window. A Settings window
    without a parent names it: `chrono::setMainWindowOf(settingsWindow, mainWindow)`; without that they open on the Settings window.
@@ -362,7 +370,7 @@ colour or a shade of one, so a theme reaches them too.
 
 A program on library 3.0 builds on 3.1 unchanged; nothing on screen changes. What 3.1 adds:
 
-1. The built-in dark and light themes are UI theme files, `art/ui-themes/dark.json` and `art/ui-themes/light.json`
+1. The built-in dark and light themes are UI theme files, `src/ui-themes/ui-theme-dark.json` and `src/ui-themes/ui-theme-light.json`
    (`.ini` files before 3.1.50), built into the library. `ColourTable::dark()` and `ColourTable::light()` read them.
 2. `#include "chrono/look/ui_theme_file.h"` gives `loadUiTheme(path, problem)` and
    `saveUiTheme(path, table, program, version, problem)`: a UI theme is a section `ui-theme` of its own, so the file

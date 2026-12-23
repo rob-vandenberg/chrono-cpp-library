@@ -18,7 +18,7 @@
 
 #include "chrono/look/colour_table.h"
 #include "chrono/look/ui_theme_file.h"
-#include "themes_of_4071.h"
+#include "ui_themes_of_4.0.71.h"
 
 #include <QFile>
 #include <QJsonDocument>
@@ -28,9 +28,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_file.cpp 5.0.72
+// test_ui_theme_file.cpp 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: Files with clear names and places (D-076)
 // v5.0.72: Every row of a built-in theme has the colour of its file; what a file leaves out is that of 4.0.71 (D-066)
 // v4.0.71: A file with Prominent keeps its look (D-064)
 // v4.0.69: Files of 4.0.68 keep their look; the eight shades (D-062)
@@ -294,7 +295,7 @@ void TestUiThemeFile::aFileThatCannotBeWrittenIsLeftAsItWas()
 void TestUiThemeFile::theShippedThemesHoldOnlyBaseAndOwnColours()
 {
     static const QRegularExpression colour(QStringLiteral("^#[0-9a-f]{6}([0-9a-f]{2})?$"));
-    for (const QString& path : {QStringLiteral(":/chrono/ui-themes/dark.json"), QStringLiteral(":/chrono/ui-themes/light.json")}) {
+    for (const QString& path : {QStringLiteral(":/chrono/ui-themes/ui-theme-dark.json"), QStringLiteral(":/chrono/ui-themes/ui-theme-light.json")}) {
         const QJsonObject theme = savedTheme(path);
         QCOMPARE(theme.keys(), QStringList({QStringLiteral("base"), QStringLiteral("color-space"), QStringLiteral("follow"),
                                             QStringLiteral("hsv"), QStringLiteral("own"), QStringLiteral("program"),
@@ -380,7 +381,7 @@ void TestUiThemeFile::everyRowOfABuiltInThemeHasTheColourOfItsFile()
     // Whatever the values are: the own colour the file gives a row, or else the base colour the file links it to (D-066).
     QFETCH(bool, dark);
     const ColourTable table = dark ? ColourTable::dark() : ColourTable::light();
-    const QJsonObject theme = savedTheme(dark ? QStringLiteral(":/chrono/ui-themes/dark.json") : QStringLiteral(":/chrono/ui-themes/light.json"));
+    const QJsonObject theme = savedTheme(dark ? QStringLiteral(":/chrono/ui-themes/ui-theme-dark.json") : QStringLiteral(":/chrono/ui-themes/ui-theme-light.json"));
     const QJsonObject bases = theme.value(QStringLiteral("base")).toObject();
     const QJsonObject own = theme.value(QStringLiteral("own")).toObject();
     const QJsonObject follow = theme.value(QStringLiteral("follow")).toObject();

@@ -30,11 +30,11 @@ if (clicked == skip)
 8. **Spacing** at 100%: 12 around, 18 beside the icon, 6 between the parts, 24 above the buttons.
 
 The main application window is found through the parents: the last window up from the box's parent. A window without a parent, whose boxes must open on
-another window, names that one: `chrono::setMainWindowOf(window, mainWindow)` (`src/chrono/look/main_window.h`).
+another window, names that one: `chrono::setMainWindowOf(window, mainWindow)` (`src/chrono/look/window_centring.h`).
 
 Its title bar has a close button only; [where the desktop gives more](dialog-window.md#the-buttons-of-the-title-bar).
 
-It blocks the windows behind it with [our own modal](own-modal.md), not Qt's (D-073).
+It blocks the windows behind it with [our own modal](window-blocker.md), not Qt's (D-073).
 
 It is a `QDialog`: a box that doesn't wait is made as an object of its own and shown with `open()` or `show()`; `buttonClicked` tells which button was
 clicked.

@@ -32,9 +32,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.cpp 5.0.72
+// ui_theme_file.cpp 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: The built-in themes in src/ui-themes
 // v5.0.72: What a file leaves out is that of 4.0.71, not of the built-in themes now (D-066)
 // v4.0.71: Prominent is gone: what followed it keeps its colour as its own, as with Emphasized (D-064)
 // v4.0.69: Files from before 4.0.69 keep their look with the new shades (D-062)
@@ -489,8 +490,8 @@ namespace {
 const ColourTable& startOfFiles(bool dark)
 {
     const auto read = [](bool isDark) {
-        const QString path = isDark ? QStringLiteral(":/chrono/ui-themes/before-5.0.72/dark.json")
-                                    : QStringLiteral(":/chrono/ui-themes/before-5.0.72/light.json");
+        const QString path = isDark ? QStringLiteral(":/chrono/ui-themes/ui-theme-dark-4.0.71.json")
+                                    : QStringLiteral(":/chrono/ui-themes/ui-theme-light-4.0.71.json");
         ColourTable table(isDark);
         QString problem;
         if (!readUiTheme(path, table, &problem))

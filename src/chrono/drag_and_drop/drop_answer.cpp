@@ -15,7 +15,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-#include "chrono/dialog/drop_answer.h"
+#include "chrono/drag_and_drop/drop_answer.h"
 
 #include <QCoreApplication>
 #include <QDrag>
@@ -31,9 +31,10 @@
 #include <QUuid>
 
 // --- Version ------------------------------------------------------------
-// drop_answer.cpp 5.1.80
+// drop_answer.cpp 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: Files with clear names and places (D-076)
 // v5.1.80: A refusal reaches the sender on Wayland too, which passes on no link action; only a window of ours refuses
 // v5.1.79: New: a drop is refused in one general way, and the sending program is told (D-074)
 

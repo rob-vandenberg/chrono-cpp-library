@@ -18,7 +18,7 @@
 #include "chrono/dialog/c_dialog_box.h"
 #include "chrono/dialog/c_save_file_dialog.h"
 #include "chrono/dialog/c_window_blocker.h"
-#include "chrono/dialog/drop_answer.h"
+#include "chrono/drag_and_drop/drop_answer.h"
 #include "chrono/look/library_look.h"
 #include "chrono/message_box/c_message_box.h"
 
@@ -42,9 +42,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_window_blocker.cpp 5.1.80
+// test_window_blocker.cpp 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: Files with clear names and places (D-076)
 // v5.1.80: A refusal on a system without the link action, a receiver that never answers, and CSaveFileDialog
 // v5.1.79: Initial release: our own modal and the refusal of a drop (D-073, D-074)
 

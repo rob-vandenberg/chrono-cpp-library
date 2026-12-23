@@ -19,7 +19,7 @@
 #include "sample_main_window.h"
 
 #include "more_button.h"
-#include "preview_panel.h"
+#include "sample_preview_panel.h"
 #include "sample_about.h"
 #include "sample_menus.h"
 #include "sample_message.h"
@@ -53,9 +53,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// sample_main_window.cpp 4.0.68
+// sample_main_window.cpp 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: Files with clear names and places (D-076)
 // v4.0.68: The window keeps its width and place when its preview panel opens or closes (D-060)
 // v4.0.64: A Play triangle in place of the star (D-056)
 // v4.0.63: The icons follow the background they stand on (D-055)

@@ -35,6 +35,7 @@
 #include <QSocketNotifier>
 #include <QTimer>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMainWindow>
 #include <QSettings>
 #include <QTemporaryDir>
@@ -44,9 +45,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_title_bar.cpp 6.0.82
+// test_title_bar.cpp 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: A dialog that Qt opens from one of its own
 // v6.0.82: Initial release: the buttons of the title bars, asked from a real KWin (D-075)
 
 // Runs under a real KWin on a closed screen (under_kwin.sh), on X11 and on Wayland.
@@ -69,6 +71,7 @@ private slots:
     void aWindowOnTopCanBeMaximizedAndClosed_data() { whereTheMainWindowIs(); }
     void aWindowOnTopCanBeMaximizedAndClosed();
     void aFileWindowOfQtHasNoMinimizeButton();
+    void aDialogOfADialogOfQtHasNoMinimizeButton();
     void aWindowOnTopStaysWithItsMainWindow();
 
 private:
@@ -213,6 +216,26 @@ void TestTitleBar::aFileWindowOfQtHasNoMinimizeButton()
     QTimer::singleShot(0, &files, [&] {
         check(&files, true);
         QTRY_VERIFY(files.isActiveWindow());
+        files.reject();
+    });
+    CWindowBlocker::ask(&files);
+}
+
+void TestTitleBar::aDialogOfADialogOfQtHasNoMinimizeButton()
+{
+    // As the properties of a printer: Qt makes it and opens it, the library never hears of it before.
+    QFileDialog files(m_main.get(), "Open");
+    files.setOption(QFileDialog::DontUseNativeDialog);
+    QTimer::singleShot(200, &files, [&] {
+        QDialog properties(&files);
+        properties.setWindowTitle("Properties of the printer");
+        auto* field = new QLineEdit(&properties);
+        QTimer::singleShot(200, &properties, [&] {
+            check(&properties, true);
+            QTRY_VERIFY(properties.isActiveWindow() && field->hasFocus());
+            properties.reject();
+        });
+        properties.exec();
         files.reject();
     });
     CWindowBlocker::ask(&files);

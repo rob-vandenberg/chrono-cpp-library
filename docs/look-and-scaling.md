@@ -4,9 +4,9 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
 
 1. **The colour table** (`colour_table.h`): `ColourTable`, the same in every Chrono program, with a dark
    (`ColourTable::dark()`) and a light (`ColourTable::light()`) table, read from the UI theme files
-   `art/ui-themes/dark.json` and `art/ui-themes/light.json` built into the library. Each has links of its own.
+   `src/ui-themes/ui-theme-dark.json` and `src/ui-themes/ui-theme-light.json` built into the library. Each has links of its own.
    **To replace the built-in themes**: put two files saved by the UI Theme Editor in their place and raise the version. Nothing else changes:
-   the tests read the colours from the themes. The two files in `art/ui-themes/before-5.0.72/` never change: every UI theme file is read onto
+   the tests read the colours from the themes. The two files `ui-theme-dark-4.0.71.json` and `ui-theme-light-4.0.71.json` beside them never change: every UI theme file is read onto
    them, so older files keep their look (D-066).
    1. 27 base colours (`BaseColour`): shadow; the shades secluded, subdued, background, neutral, featured and
       highlight (D-062, D-064); gradient_top, gradient_bottom, gradient_pressed_top, gradient_pressed_bottom, gradient_disabled_top and

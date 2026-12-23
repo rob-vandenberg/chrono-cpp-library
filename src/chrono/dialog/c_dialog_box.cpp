@@ -19,7 +19,7 @@
 
 #include "chrono/dialog/c_wrapped_label.h"
 #include "chrono/look/colour_table.h"
-#include "chrono/look/main_window.h"
+#include "chrono/look/window_centring.h"
 #include "chrono/look/toolbar_icon.h"
 #include "chrono/look/window_colours.h"
 
@@ -41,9 +41,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_dialog_box.cpp 6.0.82
+// c_dialog_box.cpp 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: Files with clear names and places (D-076)
 // v6.0.82: At least 420 pixels wide, and the whole title in the font of the title bar (D-075)
 // v5.1.79: Modal without Qt (CWindowBlocker); the buttons moved to CDialog; a long word wraps too (D-073)
 // v5.1.78: A button's letter works without Alt only in a box without a part of its own

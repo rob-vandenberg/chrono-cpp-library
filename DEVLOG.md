@@ -169,3 +169,5 @@ Append-only: one entry per finished task.
     say nothing about it. Now `CDialog` has the type "utility" under KWin on X11, and `test_title_bar` asks a real KWin. A dialog of Qt's own that `CWindowBlocker::ask()` shows gets it too. That test also found that KWin
     gives such a window the keyboard only when it asks. The title of a box was measured in the program's font, not in that of the title bar. `CPreferencesWindow`
     is what only Settings has of `CSettingsWindow`.
+85. 2026-12-23, 7.0.83: names and places of files (D-076). `CWindowBlocker` sees every dialog that is modal for Qt just before the desktop does, and leaves
+    its minimize button out: a dialog that Qt opens from one of its own never went through `ask()`.

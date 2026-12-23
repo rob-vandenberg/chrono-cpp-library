@@ -27,9 +27,10 @@ class QAbstractButton;
 class QSettings;
 
 // --- Version ------------------------------------------------------------
-// preview_panel.h 3.1.15
+// sample_preview_panel.h 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: Files with clear names and places (D-076)
 // v3.1.15: withPreview gives the panel in a section of its own, on a switch that may be shared
 // v3.1.14: The splitter bar and the handle bar are the library's preview panel part
 // v3.1.13: Initial release: the preview panel of the sample windows, its splitter bar and its handle bar
@@ -58,10 +59,10 @@ private:
 
 // The panel at the right of a window: a title, a grey subtitle, labels with values, headings, grey explanation, links
 // and a small table with a header, on the background of a field or list.
-class PreviewPanel : public QWidget
+class SamplePreviewPanel : public QWidget
 {
 public:
-    explicit PreviewPanel(QWidget* parent = nullptr);
+    explicit SamplePreviewPanel(QWidget* parent = nullptr);
 
 protected:
     void paintEvent(QPaintEvent* event) override;

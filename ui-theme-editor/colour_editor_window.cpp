@@ -31,7 +31,7 @@
 #include "chrono/look/window_place.h"
 
 #include "chrono/dialog/c_window_blocker.h"
-#include "chrono/look/main_window.h"
+#include "chrono/look/window_centring.h"
 #include "chrono/look/program_scale.h"
 #include "chrono/look/ui_theme_file.h"
 #include "chrono/look/window_colours.h"
@@ -65,9 +65,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 5.1.79
+// colour_editor_window.cpp 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: Files with clear names and places (D-076)
 // v5.1.79: The color picker and the windows for files go by our own modal (D-073)
 // v5.1.77: File > Load built-in theme; a theme without a file gets no file name of its own (D-072)
 // v5.1.75: Its questions and warnings are a CDialogBox; the About window keeps its place (D-070)

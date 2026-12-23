@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 6.0.82 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 7.0.83 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 6.0.82
+# CMakeLists.txt 7.0.83
 
 # --- Version history ----------------------------------------------------
+# v7.0.83: src/ui-themes, src/chrono/drag_and_drop, window_centring (D-076)
 # v6.0.82: CPreferencesWindow, the width and the titles of the dialog boxes, the buttons of the title bars; test_title_bar
 # v5.1.81: The documents brought up to date; no code changed
 # v5.1.80: src/chrono/dialog: c_save_file_dialog
@@ -115,11 +116,11 @@ add_library(chrono_cpp STATIC
     src/chrono/dialog/c_window_blocker.cpp
     src/chrono/dialog/c_wrapped_label.cpp
     src/chrono/dialog/title_bar_buttons.cpp
-    src/chrono/dialog/drop_answer.cpp
+    src/chrono/drag_and_drop/drop_answer.cpp
     src/chrono/look/exact_font.cpp
     src/chrono/look/indented_menu_style.cpp
     src/chrono/look/library_look.cpp
-    src/chrono/look/main_window.cpp
+    src/chrono/look/window_centring.cpp
     src/chrono/look/program_scale.cpp
     src/chrono/look/scaled_sizes.cpp
     src/chrono/look/scaled_style.cpp
@@ -217,9 +218,9 @@ qt_add_resources(chrono_cpp chrono_cpp_icons PREFIX "/chrono" BASE art
     art/icons-light/view-detail.svg
     art/icons-light/view-list.svg)
 # The built-in UI themes, as UI theme files; and those of 4.0.71, which every file is read onto (D-066)
-qt_add_resources(chrono_cpp chrono_cpp_ui_themes PREFIX "/chrono" BASE art
-    FILES art/ui-themes/dark.json art/ui-themes/light.json
-    art/ui-themes/before-5.0.72/dark.json art/ui-themes/before-5.0.72/light.json)
+qt_add_resources(chrono_cpp chrono_cpp_ui_themes PREFIX "/chrono" BASE src
+    FILES src/ui-themes/ui-theme-dark.json src/ui-themes/ui-theme-light.json
+    src/ui-themes/ui-theme-dark-4.0.71.json src/ui-themes/ui-theme-light-4.0.71.json)
 qt_add_resources(chrono_cpp chrono_cpp_fonts PREFIX "/"
     FILES fonts/NotoSans-Regular.ttf fonts/NotoSans-Bold.ttf fonts/NotoSansMono-Regular.ttf)
 

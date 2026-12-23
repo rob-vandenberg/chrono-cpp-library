@@ -27,7 +27,7 @@
 #include "chrono/look/underlined_letters.h"
 #include "chrono/look/window_place.h"
 
-#include "themes_of_4071.h"
+#include "ui_themes_of_4.0.71.h"
 #include <QApplication>
 #include <QToolButton>
 #include <QLabel>
@@ -69,9 +69,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_look.cpp 5.0.72
+// test_look.cpp 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: Files with clear names and places (D-076)
 // v5.0.72: A text box of several lines has the border and the focus outline of a field (D-067)
 // v4.0.71: A text box of several lines is in the field background (D-065)
 // v4.0.70: A number box and an editable dropdown are wholly in the field background (D-063)

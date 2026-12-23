@@ -29,9 +29,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// editor_general.h 4.0.57
+// editor_general.h 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: Its hooks may be left out one by one
 // v4.0.57: No setting for "follows …" any more (D-050)
 // v4.0.54: The export before a factory reset, over the window that asks (D-047)
 // v4.0.53: The color space, HSV or RGB (D-046)
@@ -47,17 +48,17 @@ class EditorGeneral : public CGeneralProgram
 public:
     struct Hooks {
         // Gives the editor's own windows their colours, dark or light.
-        std::function<void(bool dark)> showTheme;
+        std::function<void(bool dark)> showTheme{};
         // Settles unsaved changes to the UI themes first; false when the user wants to go on as it was.
-        std::function<bool()> mayReset;
+        std::function<bool()> mayReset{};
         // Ends the program, to start it again without its settings.
-        std::function<void()> restart;
+        std::function<void()> restart{};
         // Shows or hides, in every section of the colour editor, the code names (D-032).
-        std::function<void(bool shown)> showCodeNames;
+        std::function<void(bool shown)> showCodeNames{};
         // What the colour editor works with: HSV or RGB (D-046).
-        std::function<void(ColourSpace space)> useColourSpace;
+        std::function<void(ColourSpace space)> useColourSpace{};
         // Exports the settings before a reset, with its windows over `owner`.
-        std::function<void(QWidget* owner)> exportOver;
+        std::function<void(QWidget* owner)> exportOver{};
     };
     // Puts the kept language, theme and scaling in use.
     EditorGeneral(QSettings& settings, Hooks hooks);

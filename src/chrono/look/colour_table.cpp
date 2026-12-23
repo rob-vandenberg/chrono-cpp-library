@@ -22,9 +22,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 4.0.71
+// colour_table.cpp 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: The built-in themes in src/ui-themes
 // v4.0.71: Seven shades, without Prominent (D-064); a palette for text boxes of several lines (D-065)
 // v4.0.69: The shades Secluded, Subdued, Background and Neutral; no Emphasized (D-062)
 // v4.0.67: The base colour Success (D-059)
@@ -319,7 +320,7 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
 // A built-in theme from its file; the file is part of the library, so a fault in it is the library's.
 ColourTable builtIn(bool dark)
 {
-    const QString path = dark ? QStringLiteral(":/chrono/ui-themes/dark.json") : QStringLiteral(":/chrono/ui-themes/light.json");
+    const QString path = dark ? QStringLiteral(":/chrono/ui-themes/ui-theme-dark.json") : QStringLiteral(":/chrono/ui-themes/ui-theme-light.json");
     ColourTable table(dark);
     QString problem;
     if (!readUiTheme(path, table, &problem))

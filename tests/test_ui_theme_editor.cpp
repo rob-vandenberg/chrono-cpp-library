@@ -54,7 +54,7 @@
 #include "chrono/look/ui_theme_file.h"
 #include "chrono/look/toolbar_icon.h"
 #include "chrono/look/window_colours.h"
-#include "../tests/themes_of_4071.h"
+#include "ui_themes_of_4.0.71.h"
 #include "chrono/dialog/c_dialog_box.h"
 #include "chrono/preview_panel/c_preview_panel.h"
 #include "chrono/sections_window/c_search_field.h"
@@ -122,9 +122,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 5.1.79
+// test_ui_theme_editor.cpp 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: Files with clear names and places (D-076)
 // v5.1.79: The library's own modal (D-073)
 // v5.1.77: Load built-in theme (D-072)
 // v5.1.75: The boxes are a CDialogBox; the editor's boxes and its About window open on the editor (D-070)
@@ -761,7 +762,7 @@ void TestUiThemeEditor::aClickedButtonStillOpensItsMessageBox()
 
 void TestUiThemeEditor::theWindowsOpenInTheFirstLayoutAndKeepTheirPlaces()
 {
-    // The test screen is 1920 by 1080 pixels, without title bars (offscreen-screen.json).
+    // The test screen is 1920 by 1080 pixels, without title bars (screen_1920x1080_without_title_bars.json).
     const QString file = m_folder.filePath(QStringLiteral("layout.ini"));
     {
         QSettings settings(file, QSettings::IniFormat);
@@ -5113,7 +5114,7 @@ void TestUiThemeEditor::aBuiltInThemeShowsTheNumbersOfItsFile()
 {
     // Every base colour, at the start, after Reset defaults and in a theme saved from it (D-066).
     for (const bool dark : {true, false}) {
-        QFile file(dark ? QStringLiteral(":/chrono/ui-themes/dark.json") : QStringLiteral(":/chrono/ui-themes/light.json"));
+        QFile file(dark ? QStringLiteral(":/chrono/ui-themes/ui-theme-dark.json") : QStringLiteral(":/chrono/ui-themes/ui-theme-light.json"));
         QVERIFY(file.open(QIODevice::ReadOnly));
         const QJsonObject wanted = QJsonDocument::fromJson(file.readAll()).object().value(QLatin1String(chrono::uiThemeSection)).toObject()
                                        .value(QStringLiteral("hsv")).toObject().value(QStringLiteral("base")).toObject();
@@ -7088,7 +7089,7 @@ void TestUiThemeEditor::aThemeFileWithTheOlderShadesKeepsItsLook()
     // Saved by an older version, with HSV numbers that do not follow from the RGB colours (D-062, D-064).
     QFETCH(QString, version);
     QFETCH(QString, name);
-    const QString folder = QFINDTESTDATA("../tests/ui-themes-" + version);
+    const QString folder = QFINDTESTDATA("ui-themes-" + version);
     const QString path = folder + QLatin1Char('/') + name;
     const auto objectOf = [](const QString& file) {
         QFile open(file);

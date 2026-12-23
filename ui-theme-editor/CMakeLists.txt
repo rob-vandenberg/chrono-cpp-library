@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# ui-theme-editor/CMakeLists.txt 5.1.79
+# ui-theme-editor/CMakeLists.txt 7.0.83
 
 # --- Version history ----------------------------------------------------
+# v7.0.83: The test moved to tests
 # v5.1.79: The warnings of Microsoft's compiler on Windows
 # v5.0.73: sample_program_pages
 # v4.0.66: last_themes.cpp, the last dark and the last light theme (D-058)
@@ -31,7 +32,7 @@ add_library(chrono_ui_theme_editor_parts STATIC
     element_roles.cpp
     last_themes.cpp
     more_button.cpp
-    preview_panel.cpp
+    sample_preview_panel.cpp
     qt_arguments.cpp
     qt_platform.cpp
     sample_main_window.cpp
@@ -68,9 +69,3 @@ target_link_libraries(chrono_ui_theme_editor_parts PUBLIC chrono_cpp)
 add_executable(chrono-ui-theme-editor main.cpp)
 target_compile_options(chrono-ui-theme-editor PRIVATE "$<IF:$<CXX_COMPILER_ID:MSVC>,/W4,-Wall;-Wextra;-Wpedantic>")
 target_link_libraries(chrono-ui-theme-editor PRIVATE chrono_ui_theme_editor_parts)
-
-find_package(Qt6 REQUIRED COMPONENTS Test)
-add_executable(test_ui_theme_editor test_ui_theme_editor.cpp)
-target_link_libraries(test_ui_theme_editor PRIVATE chrono_ui_theme_editor_parts Qt6::Test)
-add_test(NAME test_ui_theme_editor COMMAND test_ui_theme_editor)
-set_tests_properties(test_ui_theme_editor PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/offscreen-screen.json")

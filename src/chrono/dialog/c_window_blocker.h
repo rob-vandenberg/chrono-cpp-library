@@ -28,9 +28,10 @@ class QMimeData;
 class QWidget;
 
 // --- Version ------------------------------------------------------------
-// c_window_blocker.h 5.1.80
+// c_window_blocker.h 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: Files with clear names and places (D-076)
 // v5.1.80: The print window of Windows is not for ask()
 // v5.1.79: New: our own modal, in place of Qt's (D-073)
 
@@ -40,7 +41,7 @@ class QWidget;
 // code for every system.
 //
 // CDialogBox and CDialogWindow use it by themselves (CDialog::setBlocking). For another dialog, such as a QFileDialog, call
-// CWindowBlocker::ask(&dialog) in place of dialog.exec(). See docs/own-modal.md.
+// CWindowBlocker::ask(&dialog) in place of dialog.exec(). See docs/window-blocker.md.
 class CWindowBlocker : public QObject
 {
     Q_OBJECT

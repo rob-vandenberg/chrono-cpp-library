@@ -17,7 +17,7 @@
 
 #include "chrono/look/window_place.h"
 
-#include "chrono/look/main_window.h"
+#include "chrono/look/window_centring.h"
 #include "chrono/look/program_scale.h"
 
 #include <QEvent>
@@ -30,9 +30,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// window_place.cpp 5.1.75
+// window_place.cpp 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: Files with clear names and places (D-076)
 // v5.1.75: openOnMainApplicationWindow(), for a CDialogWindow (D-070)
 // v4.0.68: leaveOut(): a width that comes and goes with a page is not kept (D-061)
 // v3.1.15: Sized when made, before its parts get their first size, so an open preview panel opens inside the kept size

@@ -23,7 +23,7 @@ window.show();
 
 ## A window with fields
 
-`setBlocking(true)`: everything behind it waits ([our own modal](own-modal.md)).
+`setBlocking(true)`: everything behind it waits ([our own modal](window-blocker.md)).
 
 ```cpp
 CDialogWindow window(parent);

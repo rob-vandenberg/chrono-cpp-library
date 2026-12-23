@@ -23,8 +23,8 @@ C++20, Qt 6 (Core, Gui, Widgets, Svg, Network, Concurrent, on Linux DBus, and Te
 cmake -S . -B build -G Ninja && cmake --build build && QT_QPA_PLATFORM=offscreen ctest --test-dir build
 ```
 
-The UI Theme Editor's test runs on an offscreen screen of 1920x1080: from `build/ui-theme-editor`,
-`QT_QPA_PLATFORM="offscreen:configfile=../../ui-theme-editor/offscreen-screen.json" ./test_ui_theme_editor`.
+The UI Theme Editor's test runs on an offscreen screen of 1920x1080: from `build/tests`,
+`QT_QPA_PLATFORM="offscreen:configfile=../../tests/screen_1920x1080_without_title_bars.json" ./test_ui_theme_editor`.
 
 ## 4. Golden rules
 

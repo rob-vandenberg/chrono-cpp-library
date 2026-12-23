@@ -17,7 +17,7 @@
 
 #include "chrono/dialog/c_window_blocker.h"
 #include "chrono/look/library_look.h"
-#include "chrono/look/main_window.h"
+#include "chrono/look/window_centring.h"
 #include "chrono/dialog/c_dialog_box.h"
 #include "chrono/look/program_scale.h"
 #include "chrono/look/scaled_style.h"
@@ -47,9 +47,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 6.0.82
+// test_settings_window.cpp 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: Files with clear names and places (D-076)
 // v6.0.82: The window Settings is a CPreferencesWindow (D-075)
 // v5.1.79: The library's own modal (D-073)
 // v5.1.75: The boxes are a CDialogBox, in the middle of the main window (D-070)

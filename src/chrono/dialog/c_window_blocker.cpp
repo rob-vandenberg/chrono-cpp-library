@@ -18,7 +18,7 @@
 #include "chrono/dialog/c_window_blocker.h"
 #include "chrono/dialog/title_bar_buttons.h"
 
-#include "chrono/dialog/drop_answer.h"
+#include "chrono/drag_and_drop/drop_answer.h"
 
 #include <QAction>
 #include <QApplication>
@@ -35,9 +35,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_window_blocker.cpp 6.0.82
+// c_window_blocker.cpp 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: A dialog that Qt opens by itself has no minimize button under KWin on X11 either; drop_answer in drag_and_drop
 // v6.0.82: A dialog of Qt's own has no minimize button under KWin on X11 either (D-075)
 // v5.1.79: New: our own modal, in place of Qt's (D-073)
 
@@ -282,6 +283,11 @@ void CWindowBlocker::useShortcut(const QKeySequence &key) const
 
 bool CWindowBlocker::eventFilter(QObject* watched, QEvent* event)
 {
+    // A dialog that is modal for Qt, such as the properties of a printer, which Qt opens by itself from its print window:
+    // the last moment before the desktop gets to see it.
+    if (event->type() == QEvent::Polish && watched->isWidgetType() && static_cast<QWidget*>(watched)->isModal()
+        && static_cast<QWidget*>(watched)->windowType() == Qt::Dialog)
+        chrono::leaveOutMinimizeButton(static_cast<QWidget*>(watched));
     if (m_open.isEmpty())
         return false;
     // The program quits: Qt closes every window, and a blocked one would refuse.
@@ -292,8 +298,11 @@ bool CWindowBlocker::eventFilter(QObject* watched, QEvent* event)
     switch (event->type()) {
     case QEvent::Show:
         // One that is modal for Qt, such as a CMessageBox or a question of Qt's own file window: it is the one that works.
-        if (watched->isWidgetType() && static_cast<QWidget*>(watched)->isWindow() && static_cast<QWidget*>(watched)->isModal())
+        if (watched->isWidgetType() && static_cast<QWidget*>(watched)->isWindow() && static_cast<QWidget*>(watched)->isModal()) {
             add(static_cast<QWidget*>(watched));
+            if (static_cast<QWidget*>(watched)->testAttribute(Qt::WA_X11NetWmWindowTypeUtility))
+                static_cast<QWidget*>(watched)->activateWindow();  // KWin gives such a window the keyboard only when it asks
+        }
         return false;
 
     case QEvent::Hide:

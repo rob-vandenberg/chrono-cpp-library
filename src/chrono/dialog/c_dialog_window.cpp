@@ -17,7 +17,7 @@
 
 #include "chrono/dialog/c_dialog_window.h"
 
-#include "chrono/look/main_window.h"
+#include "chrono/look/window_centring.h"
 #include "chrono/look/program_scale.h"
 #include "chrono/look/window_place.h"
 #include "chrono/sections_window/c_window_look.h"
@@ -33,9 +33,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_dialog_window.cpp 5.1.79
+// c_dialog_window.cpp 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: Files with clear names and places (D-076)
 // v5.1.79: Two kinds: a window beside the main window, and a window with fields that blocks it; contents and buttons;
 //          no minimize button (D-073)
 // v5.1.75: New: every window built on QDialog (D-070)

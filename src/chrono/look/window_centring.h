@@ -20,9 +20,10 @@
 class QWidget;
 
 // --- Version ------------------------------------------------------------
-// main_window.h 5.1.75
+// window_centring.h 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: Files with clear names and places (D-076)
 // v5.1.75: New: the main application window of a window; centreOnMainWindow comes from fixed_dialog.h
 
 namespace chrono {

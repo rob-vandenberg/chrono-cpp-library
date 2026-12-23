@@ -341,7 +341,7 @@ And the `.ini` files saved before 3.1.50: a section `[ui-theme]` with lines as `
 `own.focus_ring = #ff0000` and `group.search/found = #00ff00`. Older ones also have `role.<name>`, a role as a colour or as
 a base colour and a percentage.
 
-The library's own dark and light themes are such files: `art/ui-themes/dark.json` and `art/ui-themes/light.json`. A
+The library's own dark and light themes are such files: `src/ui-themes/ui-theme-dark.json` and `src/ui-themes/ui-theme-light.json`. A
 program reads a file with `loadUiTheme` and shows it with `useColours` ([look and scaling](look-and-scaling.md)).
 
 ## Its classes
@@ -386,4 +386,4 @@ shows in the sample windows, that the colour editor keeps its own colours, that 
 the samples, that Qt gets `-nograb`, the Xwayland choice, the preview panel's switch and widening, the menu
 bar, closing and the question about unsaved changes, that a click shows the colours of the element while the element keeps working,
 and the first layout with the kept sizes and places. It runs on a test screen of 1920 by 1080 pixels
-(`offscreen-screen.json`).
+(`tests/screen_1920x1080_without_title_bars.json`).

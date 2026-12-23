@@ -15,7 +15,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-#include "chrono/look/main_window.h"
+#include "chrono/look/window_centring.h"
 
 #include <QGuiApplication>
 #include <QPointer>
@@ -24,9 +24,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 5.1.75
+// window_centring.cpp 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: Files with clear names and places (D-076)
 // v5.1.75: New: the main application window of a window; centreOnMainWindow comes from fixed_dialog.cpp
 
 namespace chrono {

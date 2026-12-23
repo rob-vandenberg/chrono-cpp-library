@@ -28,7 +28,7 @@
 #include "window_layout.h"
 
 #include "chrono/look/library_look.h"
-#include "chrono/look/main_window.h"
+#include "chrono/look/window_centring.h"
 #include "chrono/look/scaled_style.h"
 #include "chrono/look/theme.h"
 #include "chrono/look/window_colours.h"
@@ -45,9 +45,10 @@
 
 
 // --- Version ------------------------------------------------------------
-// main.cpp 5.1.75
+// main.cpp 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: Files with clear names and places (D-076)
 // v5.1.75: The dialog boxes of the sample Settings window open on the sample main window (D-070)
 // v4.0.66: It starts on the side in use the last time, with the last theme of that side (D-058)
 // v4.0.61: The open menus and dropdown lists of the sample windows stay open (D-053)

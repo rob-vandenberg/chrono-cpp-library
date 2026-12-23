@@ -16,7 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 
-#include "preview_panel.h"
+#include "sample_preview_panel.h"
 
 #include "element_roles.h"
 
@@ -31,9 +31,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// preview_panel.cpp 3.1.42
+// sample_preview_panel.cpp 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: Files with clear names and places (D-076)
 // v3.1.42: The Open ports table selects whole rows (D-031)
 // v3.1.36: The names of the details text and panel, for the Clicked item view
 // v3.1.35: The sample panel in the preview background
@@ -113,7 +114,7 @@ RoleText* text(const QString& words, ColourRole role, QWidget* parent, bool bold
 
 } // namespace
 
-PreviewPanel::PreviewPanel(QWidget* parent)
+SamplePreviewPanel::SamplePreviewPanel(QWidget* parent)
     : QWidget(parent)
 {
     giveColourRoles(this, {ColourRole::PreviewBackground}, QStringLiteral("Details panel"));
@@ -174,7 +175,7 @@ PreviewPanel::PreviewPanel(QWidget* parent)
     setMinimumWidth(scaledSize(220));
 }
 
-void PreviewPanel::paintEvent(QPaintEvent*)
+void SamplePreviewPanel::paintEvent(QPaintEvent*)
 {
     QPainter(this).fillRect(rect(), coloursOf(this).colour(ColourRole::PreviewBackground));
 }
@@ -184,7 +185,7 @@ CPreviewPanel* withPreview(QWidget* content, QSettings& settings, const QString&
     auto* section = new QWidget;
     auto* row = new QHBoxLayout(section);
     row->setContentsMargins(0, 0, 0, 0);
-    auto* preview = new CPreviewPanel(section, content, new PreviewPanel, button, settings, key, true);
+    auto* preview = new CPreviewPanel(section, content, new SamplePreviewPanel, button, settings, key, true);
     row->addWidget(preview->splitter(), 1);
     return preview;
 }

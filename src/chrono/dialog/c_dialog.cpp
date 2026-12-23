@@ -19,7 +19,7 @@
 
 #include "chrono/dialog/c_window_blocker.h"
 #include "chrono/dialog/title_bar_buttons.h"
-#include "chrono/look/main_window.h"
+#include "chrono/look/window_centring.h"
 #include "chrono/look/program_scale.h"
 
 #include <QEvent>
@@ -30,9 +30,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_dialog.cpp 6.0.82
+// c_dialog.cpp 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: Files with clear names and places (D-076)
 // v6.0.82: No minimize button under KWin on X11 either (D-075)
 // v5.1.79: Our own modal (setBlocking); the row of buttons, for CDialogBox and CDialogWindow alike (D-073)
 // v5.1.75: New: what dialog boxes and windows share (D-070)

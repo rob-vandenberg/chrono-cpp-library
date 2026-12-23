@@ -28,16 +28,17 @@ class QLocalSocket;
 class QMimeData;
 
 // --- Version ------------------------------------------------------------
-// drop_answer.h 5.1.80
+// drop_answer.h 7.0.83
 
 // --- Version history ----------------------------------------------------
+// v7.0.83: Files with clear names and places (D-076)
 // v5.1.80: A refusal reaches the sender on Wayland too
 // v5.1.79: New: a drop is refused in one general way, and the sending program is told (D-074)
 
 // How a program answers a drag from another program of ours, such as a tab that goes to another instance. The drag itself
 // tells the sender only what the system passes on, and an ordinary refusal looks to it as a drop on the desktop. So the
 // receiver also tells it directly, over a local connection whose name travels with the drag. The same on every system.
-// See docs/own-modal.md.
+// See docs/drag-and-drop.md.
 
 // The receiver's side. A window calls these from its drag events; the reason of a refusal is its own affair.
 namespace chrono::drop_answer {
