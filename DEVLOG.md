@@ -171,3 +171,8 @@ Append-only: one entry per finished task.
     is what only Settings has of `CSettingsWindow`.
 85. 2026-12-23, 7.0.83: names and places of files (D-076). `CWindowBlocker` sees every dialog that is modal for Qt just before the desktop does, and leaves
     its minimize button out: a dialog that Qt opens from one of its own never went through `ask()`.
+86. 2026-12-23, 7.0.84: no colour of the interface in the code (D-077). The old `addColourGroup` was never used by a program. `coloursInCode()` reads the lines of the
+    source without their remarks, so that a colour in a remark is no finding, and reports also an exception that fits nothing any more. The custom colours
+    of the picker are kept (D-078). Every document read against the code: ARCHITECTURE.md, REQUIREMENTS.md, ROADMAP.md, DECISIONS.md, README.md (the CMake lines,
+    what library 3 called other names), docs/class-hierarchy.md, look-and-scaling.md, preview-panel.md, ui-theme-editor.md, and who decided what in D-030, D-038, D-043, D-066,
+    D-067 and D-070.

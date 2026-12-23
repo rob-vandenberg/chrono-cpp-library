@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# tests/CMakeLists.txt 7.0.83
+# tests/CMakeLists.txt 7.0.84
 
 # --- Version history ----------------------------------------------------
+# v7.0.84: test_colours_in_code
 # v7.0.83: The test of the UI Theme Editor stands here; the test screens named by what they are
 # v6.0.82: test_title_bar, under a real KWin on X11 and Wayland
 # v5.1.79: The warnings of Microsoft's compiler on Windows; test_window_blocker
@@ -57,6 +58,8 @@ chrono_cpp_test(test_look)
 chrono_cpp_test(test_colour_table)
 chrono_cpp_test(test_ui_theme_file)
 chrono_cpp_test(test_window_colours)
+chrono_cpp_test(test_colours_in_code)
+target_compile_definitions(test_colours_in_code PRIVATE SOURCE_FOLDER="${PROJECT_SOURCE_DIR}")
 chrono_cpp_test(test_sections_window)
 chrono_cpp_test(test_keyboard_shortcuts)
 # An offscreen screen of 1920 x 1080, so large scales are not clamped (application-requirements.md, 10.8 trap 19)

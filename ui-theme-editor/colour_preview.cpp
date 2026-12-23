@@ -15,6 +15,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 #include "colour_preview.h"
+#include "editor_colours.h"
 
 #include "colour_grid.h"
 
@@ -28,9 +29,10 @@
 #include <QToolTip>
 
 // --- Version ------------------------------------------------------------
-// colour_preview.cpp 3.1.41
+// colour_preview.cpp 7.0.84
 
 // --- Version history ----------------------------------------------------
+// v7.0.84: No colour of the interface in the code (D-077)
 // v3.1.41: Initial release: the new and old preview box of the colour picker (D-030)
 
 using chrono::scaledSize;
@@ -41,13 +43,13 @@ namespace {
 void drawCheckerboard(QPainter& painter, const QRect& area)
 {
     const int square = scaledSize(8);
-    painter.fillRect(area, QColor(0xff, 0xff, 0xff));
+    painter.fillRect(area, editorColour("chequer_light"));
     for (int y = 0; y * square < area.height(); ++y) {
         for (int x = 0; x * square < area.width(); ++x) {
             if ((x + y) % 2 == 1)
                 painter.fillRect(QRect(area.left() + x * square, area.top() + y * square, square, square)
                                      .intersected(area),
-                                 QColor(0xc0, 0xc0, 0xc0));
+                                 editorColour("chequer_dark"));
         }
     }
 }

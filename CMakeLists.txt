@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 7.0.83 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 7.0.84 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 7.0.83
+# CMakeLists.txt 7.0.84
 
 # --- Version history ----------------------------------------------------
+# v7.0.84: The colours of applications from their own UI theme files (D-077)
 # v7.0.83: src/ui-themes, src/chrono/drag_and_drop, window_centring (D-076)
 # v6.0.82: CPreferencesWindow, the width and the titles of the dialog boxes, the buttons of the title bars; test_title_bar
 # v5.1.81: The documents brought up to date; no code changed

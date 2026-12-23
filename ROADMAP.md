@@ -2,7 +2,7 @@
 
 1. Done: the shared code, the update, Regional Formats, translations, exact scaling (1.0.0 to 2.2.11).
 2. Done: the UI colour table and per-window colours (3.0.12).
-3. In progress: the UI Theme Editor (from 3.1.x).
+3. In progress: the UI Theme Editor (from 3.1.13); its steps are 4 to 4.AX.
 4. Done: the row repaint fault in row mode (3.1.34).
 4.A. Done: six separate backgrounds, flat drawing, Reset Defaults, Undo and Redo, the Clicked item view and Ctrl+A (3.1.35).
 4.B. Done: the Clicked item view names the element; the progress bar shows all its colours (3.1.36).
@@ -50,7 +50,15 @@
 4.AQ. Done: File > Load built-in theme in the UI Theme Editor (5.1.77).
 4.AR. Done: a letter alone clicks no button in a dialog box with fields (5.1.78).
 4.AS. Done: our own modal, windows with fields, and a refusal of a drop that the sender is told (5.1.79, 5.1.80).
+4.AS.1. Done: every document read against the code (5.1.81).
 4.AT. Done: CPreferencesWindow, the width and the titles of the dialog boxes, no minimize button under KWin on X11 (6.0.82).
+4.AU. Done: names and places of files that say what they are (7.0.83).
+4.AV. Done: no colour of the interface in the code, colours of applications in UI theme files, and a colour picker that remembers its custom
+     colours (7.0.84).
+4.AW. Later, in the menu File of the UI Theme Editor: "Load library theme", the new name of "Load built-in theme", and "Load application theme". The
+     second one opens a window to choose a folder, is pointed to the root folder of an application, finds its UI theme there by what is in the files,
+     wherever the application keeps it, and loads it.
+4.AX. Later: messages in the space above the buttons of a window, where a window has one.
 5. Waiting for the owner: column resizing in the sample lists, which the owner reports not working.
 6. Later: the Windows twin of the library, set up together with Chrono Text's. The library builds on Windows, and eight of its tests ran
    there with 5.1.80 (README.md, "Windows").

@@ -24,9 +24,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_colour_table.cpp 7.0.83
+// test_colour_table.cpp 7.0.84
 
 // --- Version history ----------------------------------------------------
+// v7.0.84: No colour of the interface in the code (D-077)
 // v7.0.83: Files with clear names and places (D-076)
 // v5.0.72: Named colours are those of the themes of 4.0.71 (D-066)
 // v4.0.71: The seven shades (D-064)
@@ -84,7 +85,6 @@ private slots:
     void aRoleAloneChangesOnlyItself();
     void darkAndLightAreComplete();
     void theMergedColoursAreOne();
-    void aProgramAddsItsOwnGroupOfRoles();
     void thePaletteTakesItsEdgesFromTheBaseColours();
     void onlyButtonsAndHeadersFollowAGradient();
     void theSevenShades();
@@ -414,23 +414,6 @@ void TestColourTable::theToolbarAndTheTabsStartOnTodaysColours()
     QCOMPARE(colourRoleKey(ColourRole::ToolbarBackground), QStringLiteral("toolbar_background"));
     QCOMPARE(colourRoleKey(ColourRole::Tab), QStringLiteral("tab"));
     QCOMPARE(colourRoleKey(ColourRole::SelectedTab), QStringLiteral("selected_tab"));
-}
-
-void TestColourTable::aProgramAddsItsOwnGroupOfRoles()
-{
-    addColourGroup(QStringLiteral("search"), {{QStringLiteral("found"), BaseColour::Accent, QColor(), QColor(0x20, 0x40, 0x60)}});
-    ColourTable dark = themeOf4071(true);
-    const ColourTable light = themeOf4071(false);
-    QCOMPARE(dark.colour(QStringLiteral("search"), QStringLiteral("found")), dark.base(BaseColour::Accent));
-    QCOMPARE(light.colour(QStringLiteral("search"), QStringLiteral("found")), QColor(0x20, 0x40, 0x60));
-    QVERIFY(!dark.colour(QStringLiteral("search"), QStringLiteral("lost")).isValid());
-    QVERIFY(!dark.colour(QStringLiteral("other"), QStringLiteral("found")).isValid());
-    // It follows its base, and can be given a colour alone.
-    dark.setBase(BaseColour::Accent, unusual);
-    QCOMPARE(dark.colour(QStringLiteral("search"), QStringLiteral("found")), unusual);
-    dark.setColour(QStringLiteral("search"), QStringLiteral("found"), Qt::red);
-    QCOMPARE(dark.colour(QStringLiteral("search"), QStringLiteral("found")), QColor(Qt::red));
-    QCOMPARE(dark.colour(ColourRole::FocusRing), unusual);
 }
 
 void TestColourTable::thePaletteTakesItsEdgesFromTheBaseColours()

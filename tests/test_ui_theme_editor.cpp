@@ -122,9 +122,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 7.0.83
+// test_ui_theme_editor.cpp 7.0.84
 
 // --- Version history ----------------------------------------------------
+// v7.0.84: The custom colours are kept (D-078)
 // v7.0.83: Files with clear names and places (D-076)
 // v5.1.79: The library's own modal (D-073)
 // v5.1.77: Load built-in theme (D-072)
@@ -425,6 +426,7 @@ private slots:
     void thePreviewShowsTheNewColourAboveTheOld();
     void theHtmlFieldTakesTheThemeFilesCodes();
     void addToCustomColorsFillsTheCellsInTurn();
+    void theCustomColoursAreKept();
     void pickScreenColorEndsWithEscAndPutsTheColourBack();
     void escClosesThePickerAndPutsTheOldColourBack();
     void theBaseColourPatchesStandInOneColumn();
@@ -4372,6 +4374,33 @@ void TestUiThemeEditor::addToCustomColorsFillsTheCellsInTurn()
     add->click();
     QCOMPARE(customColour(15), QColor(0x70, 0x80, 0x90));
     QCOMPARE(customColour(0), QColor(0x70, 0x80, 0x90));
+    whiteCustomColours();
+}
+
+void TestUiThemeEditor::theCustomColoursAreKept()
+{
+    whiteCustomColours();
+    const QString path = m_folder.filePath(QStringLiteral("custom-colours.ini"));
+    {
+        QSettings settings(path, QSettings::IniFormat);
+        keepCustomColoursIn(&settings);
+        QCOMPARE(customColour(2), QColor(Qt::white));
+        setCustomColour(2, QColor(0x10, 0x20, 0x30, 0x40));
+        setCustomColour(15, QColor(0x50, 0x60, 0x70));
+    }
+    // The program has ended, and starts again.
+    whiteCustomColours();
+    QSettings settings(path, QSettings::IniFormat);
+    keepCustomColoursIn(&settings);
+    QCOMPARE(customColour(2), QColor(0x10, 0x20, 0x30, 0x40));
+    QCOMPARE(customColour(15), QColor(0x50, 0x60, 0x70));
+    QCOMPARE(customColour(0), QColor(Qt::white));
+    // One that can't be read is white again.
+    settings.setValue(QStringLiteral("colour-picker/custom-colours"), QStringList{QStringLiteral("nonsense"), QStringLiteral("#ff010203")});
+    keepCustomColoursIn(&settings);
+    QCOMPARE(customColour(0), QColor(Qt::white));
+    QCOMPARE(customColour(1), QColor(1, 2, 3));
+    QCOMPARE(customColour(2), QColor(Qt::white));
     whiteCustomColours();
 }
 

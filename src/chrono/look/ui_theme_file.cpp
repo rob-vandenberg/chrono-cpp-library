@@ -32,9 +32,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.cpp 7.0.83
+// ui_theme_file.cpp 7.0.84
 
 // --- Version history ----------------------------------------------------
+// v7.0.84: No colour of the interface in the code (D-077)
 // v7.0.83: The built-in themes in src/ui-themes
 // v5.0.72: What a file leaves out is that of 4.0.71, not of the built-in themes now (D-066)
 // v4.0.71: Prominent is gone: what followed it keeps its colour as its own, as with Emphasized (D-064)
@@ -387,12 +388,13 @@ bool applyEntries(const QString& path, const QList<UiThemeEntry>& entries, Colou
                     goneShade->isNamed = true;
                 }
             }
-        } else if (kind == QLatin1String("group")) {
+        } else if (kind == QLatin1String("applications") || kind == QLatin1String("group")) {
             const qsizetype slash = name.indexOf(QLatin1Char('/'));
+            const std::optional<BaseColour> followed = baseColourFromKey(entry.value);
             const std::optional<QColor> colour = colourOf(entry.value);
-            if (slash <= 0 || !colour)
+            if (slash <= 0 || (!followed && !colour))
                 return wrong(entry);
-            table.setColour(name.left(slash), name.mid(slash + 1), *colour);
+            table.setColour(name.left(slash), name.mid(slash + 1), {followed, followed ? QColor() : *colour});
         } else if (entry.key == QLatin1String("theme")) {
             if (entry.value != QLatin1String("dark") && entry.value != QLatin1String("light"))
                 return wrong(entry);
@@ -529,6 +531,45 @@ std::optional<ColourTable> loadUiTheme(const QString& path, QString* problem)
     if (!applyEntries(path, *entries, table, problem))
         return std::nullopt;
     return table;
+}
+
+namespace {
+
+struct StandardApplicationColours {
+    QHash<QString, ApplicationColour> dark;
+    QHash<QString, ApplicationColour> light;
+};
+
+StandardApplicationColours& standardColours()
+{
+    static StandardApplicationColours colours;
+    return colours;
+}
+
+} // namespace
+
+void useApplicationColours(const QString& darkPath, const QString& lightPath)
+{
+    const auto read = [](const QString& path, bool isDark) {
+        QString problem;
+        const std::optional<ColourTable> theme = loadUiTheme(path, &problem);
+        if (!theme)
+            qFatal("The colours of the application cannot be read: %s", qPrintable(problem));
+        if (theme->isDark() != isDark)
+            qFatal("%s is not a %s UI theme.", qPrintable(path), isDark ? "dark" : "light");
+        return theme->applicationColours();
+    };
+    const QHash<QString, ApplicationColour> dark = read(darkPath, true);
+    const QHash<QString, ApplicationColour> light = read(lightPath, false);
+    if (QSet<QString>(dark.keyBegin(), dark.keyEnd()) != QSet<QString>(light.keyBegin(), light.keyEnd()))
+        qFatal("%s and %s name different colours.", qPrintable(darkPath), qPrintable(lightPath));
+    standardColours().dark.insert(dark);
+    standardColours().light.insert(light);
+}
+
+const QHash<QString, ApplicationColour>& standardApplicationColours(bool dark)
+{
+    return dark ? standardColours().dark : standardColours().light;
 }
 
 bool saveUiTheme(const QString& path, const ColourTable& table, const QString& program, const QString& version,

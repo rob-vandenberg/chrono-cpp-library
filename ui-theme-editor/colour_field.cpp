@@ -15,6 +15,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 #include "colour_field.h"
+#include "editor_colours.h"
 
 #include "colour_grid.h"
 
@@ -25,9 +26,10 @@
 #include <QPolygon>
 
 // --- Version ------------------------------------------------------------
-// colour_field.cpp 3.1.41
+// colour_field.cpp 7.0.84
 
 // --- Version history ----------------------------------------------------
+// v7.0.84: No colour of the interface in the code (D-077)
 // v3.1.41: Initial release: the hue and saturation field and the value strip of the colour picker (D-030)
 
 using chrono::scaledSize;
@@ -105,13 +107,14 @@ void HueSaturationField::paintEvent(QPaintEvent*)
     painter.drawImage(inside().topLeft(), m_field);
     if (m_crossHidden)
         return;
-    // Two black bars of 20 by 2 crossing at the point, kept inside the field.
+    // Two bars of 20 by 2 crossing at the point, kept inside the field.
     painter.setClipRect(inside());
     const QPoint point = placeOf(m_hue, m_saturation);
     const int half = scaledSize(20) / 2;
     const int thick = scaledSize(2);
-    painter.fillRect(QRect(point.x() - half, point.y() - thick / 2, 2 * half, thick), Qt::black);
-    painter.fillRect(QRect(point.x() - thick / 2, point.y() - half, thick, 2 * half), Qt::black);
+    const QColor cross = editorColour("picker_cross");
+    painter.fillRect(QRect(point.x() - half, point.y() - thick / 2, 2 * half, thick), cross);
+    painter.fillRect(QRect(point.x() - thick / 2, point.y() - half, thick, 2 * half), cross);
 }
 
 void HueSaturationField::pick(const QPoint& place)

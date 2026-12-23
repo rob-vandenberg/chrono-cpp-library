@@ -16,17 +16,29 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 #include "custom_colours.h"
 
+#include <QPointer>
+#include <QSettings>
+#include <QStringList>
+
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// custom_colours.cpp 3.1.41
+// custom_colours.cpp 7.0.84
 
 // --- Version history ----------------------------------------------------
+// v7.0.84: The custom colours are remembered (D-078)
 // v3.1.41: Initial release: the colour picker's custom colours, alpha included (D-030)
 
 namespace {
 
 constexpr int cells = 16;
+const QString key = QStringLiteral("colour-picker/custom-colours");
+
+QPointer<QSettings>& kept()
+{
+    static QPointer<QSettings> settings;
+    return settings;
+}
 
 std::array<QColor, cells>& colours()
 {
@@ -52,6 +64,23 @@ QColor customColour(int cell)
 
 void setCustomColour(int cell, const QColor& colour)
 {
-    if (cell >= 0 && cell < cells)
-        colours()[cell] = colour;
+    if (cell < 0 || cell >= cells)
+        return;
+    colours()[cell] = colour;
+    if (kept() == nullptr)
+        return;
+    QStringList texts;
+    for (const QColor& each : colours())
+        texts.append(each.name(QColor::HexArgb));
+    kept()->setValue(key, texts);
+}
+
+void keepCustomColoursIn(QSettings* settings)
+{
+    kept() = settings;
+    const QStringList texts = settings->value(key).toStringList();
+    for (int cell = 0; cell < cells; ++cell) {
+        const QColor colour = QColor::fromString(texts.value(cell));
+        colours()[cell] = colour.isValid() ? colour : QColor(Qt::white);
+    }
 }

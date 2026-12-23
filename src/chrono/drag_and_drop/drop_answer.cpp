@@ -17,6 +17,8 @@
 
 #include "chrono/drag_and_drop/drop_answer.h"
 
+#include "chrono/look/window_colours.h"
+
 #include <QCoreApplication>
 #include <QDrag>
 #include <QDropEvent>
@@ -31,9 +33,10 @@
 #include <QUuid>
 
 // --- Version ------------------------------------------------------------
-// drop_answer.cpp 7.0.83
+// drop_answer.cpp 7.0.84
 
 // --- Version history ----------------------------------------------------
+// v7.0.84: No colour of the interface in the code (D-077)
 // v7.0.83: Files with clear names and places (D-076)
 // v5.1.80: A refusal reaches the sender on Wayland too, which passes on no link action; only a window of ours refuses
 // v5.1.79: New: a drop is refused in one general way, and the sending program is told (D-074)
@@ -74,7 +77,7 @@ QPixmap forbiddenSign()
     sign.fill(Qt::transparent);
     QPainter painter(&sign);
     painter.setRenderHint(QPainter::Antialiasing);
-    painter.setPen(QPen(Qt::red, 3));
+    painter.setPen(QPen(chrono::coloursOf(nullptr).base(chrono::BaseColour::Critical), 3));
     painter.drawEllipse(QPointF(12, 12), 9, 9);
     painter.drawLine(QPointF(6, 6), QPointF(18, 18));
     return sign;

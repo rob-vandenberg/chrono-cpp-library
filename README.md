@@ -69,8 +69,8 @@ if(POLICY CMP0135)
     cmake_policy(SET CMP0135 NEW)  # the files of the archive get the time of the download
 endif()
 FetchContent_Declare(chrono_cpp_library
-    URL https://github.com/rob-vandenberg/chrono-cpp-library/archive/refs/tags/5.1.80.tar.gz
-    URL_HASH SHA256=29d4f7e12d5c114d4340991f225e335bbefc23d116cd3936a1e7409b9b5d7069)
+    URL https://github.com/rob-vandenberg/chrono-cpp-library/archive/refs/tags/7.0.83.tar.gz
+    URL_HASH SHA256=db5b3bfeae6914b37476ada0ed50930b3fbba1a4603957092216456ae7a7f139)
 if(NOT DEFINED FETCHCONTENT_SOURCE_DIR_CHRONO_CPP_LIBRARY AND EXISTS "${CMAKE_SOURCE_DIR}/../chrono-cpp-library/CMakeLists.txt")
     set(FETCHCONTENT_SOURCE_DIR_CHRONO_CPP_LIBRARY "${CMAKE_SOURCE_DIR}/../chrono-cpp-library")
 endif()
@@ -78,12 +78,12 @@ FetchContent_MakeAvailable(chrono_cpp_library)
 target_link_libraries(my_program PRIVATE chrono_cpp)
 ```
 
-Use the newest tag (https://github.com/rob-vandenberg/chrono-cpp-library/tags). The lines above name 5.1.80, the
+Use the newest tag (https://github.com/rob-vandenberg/chrono-cpp-library/tags). The lines above name 7.0.83, the
 newest tag whose hash was known when this page was written: a version's own README cannot hold the hash of its own
-archive, because the hash covers the README. The hash is that of the tag's archive, for example for 5.1.80:
+archive, because the hash covers the README. The hash is that of the tag's archive, for example for 7.0.83:
 
 ```bash
-curl -sL https://github.com/rob-vandenberg/chrono-cpp-library/archive/refs/tags/5.1.80.tar.gz | sha256sum
+curl -sL https://github.com/rob-vandenberg/chrono-cpp-library/archive/refs/tags/7.0.83.tar.gz | sha256sum
 ```
 
 A new tag needs both the `URL` and the `URL_HASH` line changed. The second part, the local-folder override, makes a
@@ -195,6 +195,13 @@ shortcuts pages: when a step is unclear, it shows how the parts fit together. Re
 currency and the long date. Its Language list has the 13 languages of the Chrono programs (da, de, en_GB, en_US, es,
 fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
 library's translation, and the names of days and months) and kept for the next start.
+
+## Moving to library 7.0.84 (no colour in the code)
+
+1. `addColourGroup`, `ProgramRole` and `ColourTable::programColoursGivenAlone()` are gone. An application's own colours stand in two UI theme files that
+   come with it: `chrono::useApplicationColours(darkPath, lightPath)` ([how](docs/look-and-scaling.md)). `ColourTable::colour(application, name)` reads them.
+2. In a UI theme file they are in `"applications"`, each application with a part of its own. `"group"` of older files is still read.
+3. What the search of a window with sections finds is marked in shades of the base colour Warning.
 
 ## Moving to library 7.0.83 (files with clear names)
 
@@ -360,11 +367,8 @@ lines:
 | `IndicatorFill` | one per state, like the borders, with `Background` (3.1.46) |
 | `Icon` | the same |
 | `Danger` | `MessageDanger` |
-| `Light`, `Midlight`, `Mid`, `Dark`, `Shadow` | `EdgeLight`, `EdgeMidlight`, `EdgeMid`, `EdgeDark`, `EdgeShadow` |
+| `Light`, `Midlight`, `Mid`, `Dark`, `Shadow` | `EdgeLight`, `EdgeMidlight`, `EdgeMid`, `EdgeDark`, `EdgeShadow`; since 3.1.27 gone: sunken and raised frames are `FrameLight` and `FrameDark` |
 | `IconFolder`, `IconInformation`, `IconWarning`, `IconCritical`, `IconOnColour` | removed, nothing used them |
-
-A program's own colours that are no role of the library become a group of its own (`addColourGroup`), each a base
-colour or a shade of one, so a theme reaches them too.
 
 ### Library 3.1 (UI theme files)
 
@@ -378,7 +382,7 @@ A program on library 3.0 builds on 3.1 unchanged; nothing on screen changes. Wha
    (D-043); the calls are the same. The [UI Theme Editor](docs/ui-theme-editor.md) makes such files.
 3. `useColours(table)` (in `theme.h`) shows a table at once in every window that has no colours of its own;
    `useTheme(theme)` uses it.
-4. `ColourTable::setShade(role, shade)` makes a role another shade.
+4. `ColourTable::setShade(role, shade)` made a role another shade; it is gone since 3.1.26, when the shades of a base colour went.
 5. New: the base colour `Warning`, and the roles `SplitterBar` (the bar between a list and its preview panel),
    `TextSecondary` (grey explanation text), `GroupRowBackground` (the group rows of a list), `KeyFree` and `KeyTaken`
    (the orange and red keys of the key dialog). A program that paints these itself can take them from the table.

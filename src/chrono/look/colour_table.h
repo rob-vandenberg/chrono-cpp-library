@@ -28,9 +28,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// colour_table.h 5.0.72
+// colour_table.h 7.0.84
 
 // --- Version history ----------------------------------------------------
+// v7.0.84: The colours of applications (D-077); addColourGroup is gone
 // v5.0.72: The built-in themes have links of their own (D-066)
 // v4.0.71: Seven shades, without Prominent (D-064); a palette for text boxes of several lines (D-065)
 // v4.0.69: The shades Secluded, Subdued, Background and Neutral, in place of Subdued, Neutral and Present; no Emphasized (D-062)
@@ -248,18 +249,14 @@ std::optional<BaseColour> baseColourFromKey(const QString& key);
 QString colourRoleKey(ColourRole role);
 std::optional<ColourRole> colourRoleFromKey(const QString& key);
 
-// A role a program adds for its own parts: the base colour it follows, and its own colour in the dark and in the
-// light theme, if it has one.
-struct ProgramRole {
-    QString name;
-    BaseColour base;
-    QColor dark;
-    QColor light;
-};
+// The look of a colour that belongs to one application alone: a base colour that it follows, or a colour of its own. It comes from a UI
+// theme file, never from the code: see useApplicationColours() in ui_theme_file.h.
+struct ApplicationColour {
+    std::optional<BaseColour> followed;
+    QColor own;
 
-// Adds a program's own group of roles, for every table, the ones made already included. A group added again replaces
-// the earlier one. Read with ColourTable::colour(group, name).
-void addColourGroup(const QString& group, const QList<ProgramRole>& roles);
+    bool operator==(const ApplicationColour& other) const = default;
+};
 
 // The colours of one theme: its base colours, and every role from its base unless the role has an own colour.
 class ColourTable
@@ -289,11 +286,12 @@ public:
     // This role alone; nothing else changes. An invalid colour makes it follow its base again.
     void setColour(ColourRole role, const QColor& colour);
 
-    // A role of a program's own group (addColourGroup); an invalid colour for a role that was never added.
-    QColor colour(const QString& group, const QString& name) const;
-    void setColour(const QString& group, const QString& name, const QColor& colour);
-    // The colours given alone to roles of a program's groups, by "group/name".
-    const QHash<QString, QColor>& programColoursGivenAlone() const;
+    // A colour of an application's own: the one this theme gives, else the one that came with the application (useApplicationColours).
+    // An invalid colour when neither has it.
+    QColor colour(const QString& application, const QString& name) const;
+    void setColour(const QString& application, const QString& name, const ApplicationColour& colour);
+    // What this theme itself gives to applications, whichever they are, by "application/name".
+    const QHash<QString, ApplicationColour>& applicationColours() const;
 
     // The palette of a window in these colours, and that of its menus and dropdown lists.
     QPalette palette() const;
@@ -310,7 +308,7 @@ private:
     std::array<QColor, baseColourCount> m_bases;
     std::array<QColor, colourRoleCount> m_ownColours;
     std::array<BaseColour, colourRoleCount> m_followed;
-    QHash<QString, QColor> m_ownProgramColours;
+    QHash<QString, ApplicationColour> m_applicationColours;
 };
 
 } // namespace chrono

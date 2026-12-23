@@ -1,6 +1,6 @@
 # Decisions of Chrono Cpp Library
 
-One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner.
+One short file per decision: `decisions/D-nnn.md`. Each says on its first line who decided it.
 
 1. [D-001](decisions/D-001.md) One copy of the shared code
 2. [D-002](decisions/D-002.md) The library is shared through CMake FetchContent
@@ -78,3 +78,5 @@ One short file per decision: `decisions/D-nnn.md`. Each was decided by the owner
 74. [D-074](decisions/D-074.md) One refusal for every drop, and the sender is told
 75. [D-075](decisions/D-075.md) The class of Settings, the width of a dialog box, and the buttons of the title bar
 76. [D-076](decisions/D-076.md) Names and places of files
+77. [D-077](decisions/D-077.md) No colour of the interface in the code
+78. [D-078](decisions/D-078.md) The custom colours of the colour picker are remembered

@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# ui-theme-editor/CMakeLists.txt 7.0.83
+# ui-theme-editor/CMakeLists.txt 7.0.84
 
 # --- Version history ----------------------------------------------------
+# v7.0.84: No colour of the interface in the code (D-077)
 # v7.0.83: The test moved to tests
 # v5.1.79: The warnings of Microsoft's compiler on Windows
 # v5.0.73: sample_program_pages
@@ -27,6 +28,7 @@ add_library(chrono_ui_theme_editor_parts STATIC
     colour_editor_window.cpp
     colour_names.cpp
     editor_about.cpp
+    editor_colours.cpp
     editor_general.cpp
     edited_theme.cpp
     element_roles.cpp
@@ -61,6 +63,9 @@ add_library(chrono_ui_theme_editor_parts STATIC
 # The licence text of the sample About window
 qt_add_resources(chrono_ui_theme_editor_parts chrono_ui_theme_editor_license PREFIX "/ui-theme-editor" BASE ${PROJECT_SOURCE_DIR}
     FILES ${PROJECT_SOURCE_DIR}/LICENSE)
+# The colours that only the editor has
+qt_add_resources(chrono_ui_theme_editor_parts chrono_ui_theme_editor_colours PREFIX "/ui-theme-editor"
+    FILES ui-themes/ui-theme-dark.json ui-themes/ui-theme-light.json)
 target_compile_options(chrono_ui_theme_editor_parts PRIVATE "$<IF:$<CXX_COMPILER_ID:MSVC>,/W4,-Wall;-Wextra;-Wpedantic>")
 target_compile_definitions(chrono_ui_theme_editor_parts PUBLIC UI_THEME_EDITOR_VERSION="${PROJECT_VERSION}")
 target_include_directories(chrono_ui_theme_editor_parts PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

@@ -10,6 +10,7 @@
 5. Its texts are translated into the same 12 languages as the Chrono programs.
 6. Every group has its own tests, which run offscreen.
 7. The UI colour table: every colour on screen comes from a named role of the UI theme; nothing on screen is a colour
-   Qt calculates. Dark and light are built-in UI themes, kept as files.
+   Qt calculates. Dark and light are built-in UI themes, kept as files. A colour that only one application has stands in UI theme
+   files of that application, never in the code (D-077).
 8. The UI Theme Editor shows a sample main window, a sample Settings window and a sample About box, with every role on screen, and edits,
    loads and saves UI themes.

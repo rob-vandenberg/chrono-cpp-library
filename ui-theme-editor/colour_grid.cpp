@@ -29,9 +29,10 @@
 #include <QStyleOptionFocusRect>
 
 // --- Version ------------------------------------------------------------
-// colour_grid.cpp 3.1.41
+// colour_grid.cpp 7.0.84
 
 // --- Version history ----------------------------------------------------
+// v7.0.84: No colour of the interface in the code (D-077)
 // v3.1.41: Initial release: the basic and custom colours of the colour picker (D-030)
 
 using chrono::ColourRole;
@@ -46,7 +47,7 @@ void dragColour(QWidget* source, const QColor& colour)
     QPixmap image(side, side / 2);
     image.fill(colour);
     QPainter painter(&image);
-    painter.setPen(QColor(0x20, 0x20, 0x20));
+    painter.setPen(chrono::coloursOf(source).colour(chrono::ColourRole::FieldBorder));
     painter.drawRect(image.rect().adjusted(0, 0, -1, -1));
     painter.end();
     auto* drag = new QDrag(source);

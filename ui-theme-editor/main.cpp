@@ -18,6 +18,7 @@
 
 #include "click_to_find.h"
 #include "colour_editor_window.h"
+#include "custom_colours.h"
 #include "editor_general.h"
 #include "last_themes.h"
 #include "qt_arguments.h"
@@ -45,9 +46,10 @@
 
 
 // --- Version ------------------------------------------------------------
-// main.cpp 7.0.83
+// main.cpp 7.0.84
 
 // --- Version history ----------------------------------------------------
+// v7.0.84: The custom colours of the colour picker are remembered (D-078)
 // v7.0.83: Files with clear names and places (D-076)
 // v5.1.75: The dialog boxes of the sample Settings window open on the sample main window (D-070)
 // v4.0.66: It starts on the side in use the last time, with the last theme of that side (D-058)
@@ -115,6 +117,7 @@ int main(int argc, char* argv[])
         // The same warning as on its General page, over the editor.
         editor.setFactoryReset([&editor, &editorSettings] { askFactoryReset(*editorSettings, &editor); });
         editor.keepPlacesIn(&settings);
+        keepCustomColoursIn(&settings);
         editor.setWhenChanged([](const chrono::ColourTable& colours) { chrono::useColours(colours); });
         // The last theme of that side, before the windows show (D-058).
         editor.rememberThemesIn(&settings);

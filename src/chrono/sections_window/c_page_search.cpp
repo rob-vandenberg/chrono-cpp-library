@@ -18,6 +18,7 @@
 #include "chrono/sections_window/c_page_search.h"
 
 #include "chrono/sections_window/c_window_look.h"
+#include "chrono/look/window_colours.h"
 
 #include <QAbstractButton>
 #include <QCheckBox>
@@ -35,9 +36,10 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// c_page_search.cpp 1.0.0
+// c_page_search.cpp 7.0.84
 
 // --- Version history ----------------------------------------------------
+// v7.0.84: No colour of the interface in the code (D-077)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.98: Marks the words of a tick box or a round button on the line they are on
 // v0.1.56: The first item of a list that is found comes into view
@@ -52,6 +54,7 @@ constexpr const char *leftOutProperty = "left-out-of-search";
 constexpr const char *otherNamesProperty = "also-found-by";
 constexpr int outlineWidth = 2;
 constexpr int outlineRounding = 4;
+constexpr qreal foundOpacity = 0.43;  // of the colour behind found words
 
 // A button's text without its underlined letter; "&&" is an ampersand.
 QString plain(QString text)
@@ -206,11 +209,12 @@ protected:
     void paintEvent(QPaintEvent *) override
     {
         const bool isDark = palette().color(QPalette::Window).lightness() < 128;
+        const QColor warning = chrono::coloursOf(this).base(chrono::BaseColour::Warning);
         QPainter painter(this);
         if (qobject_cast<QComboBox *>(parentWidget()) != nullptr || qobject_cast<QListWidget *>(parentWidget()) != nullptr) {
             const qreal width = CWindowLook::scaledSize(outlineWidth);
             painter.setRenderHint(QPainter::Antialiasing);
-            painter.setPen(QPen(isDark ? QColor(0xff, 0xb3, 0x00) : QColor(0xe0, 0x8a, 0x00), width));
+            painter.setPen(QPen(warning, width));
             const qreal rounding = CWindowLook::scaledSize(outlineRounding);
             painter.drawRoundedRect(QRectF(rect()).adjusted(width / 2, width / 2, -width / 2, -width / 2), rounding, rounding);
             return;
@@ -218,9 +222,9 @@ protected:
         // The text is there already. Colours only what is behind it: on light, multiplying leaves dark words dark; on
         // dark, screening leaves light words light.
         painter.setCompositionMode(isDark ? QPainter::CompositionMode_Screen : QPainter::CompositionMode_Multiply);
-        const QColor colour = isDark ? QColor(0x6e, 0x4c, 0x00) : QColor(0xff, 0xd9, 0x4d);
+        painter.setOpacity(foundOpacity);
         for (const QRectF &place : places(parentWidget(), m_words))
-            painter.fillRect(place, colour);
+            painter.fillRect(place, warning);
     }
 
 private:

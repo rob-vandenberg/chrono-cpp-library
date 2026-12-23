@@ -79,7 +79,7 @@ picker: basic and custom colours, Pick Screen Color, the hue and saturation fiel
 fields and the HTML field. The HTML field takes the theme files' codes: #rrggbbaa, #rrggbb or #rgb, with or without
 "#"; a complete code shows at once, and Enter puts back the code of the colour shown without closing the picker. The
 preview box shows the new colour in its top half and the old one in its bottom half, over a checkerboard; a click on
-the bottom half puts the old colour back. The custom colours keep their alpha while the program runs. Every change
+the bottom half puts the old colour back. The custom colours keep their alpha and are remembered across starts (D-078). Every change
 shows at once in the editor and the sample windows; Cancel, Esc and the close button put the old colour back.
 
 One click on a row of a list, tree or table shows every colour a row can have: its background (and alternate or
@@ -262,6 +262,12 @@ an editor theme, which a save keeps:
 ```json
 {
     "ui-theme": {
+        "applications": {
+            "chrono-text": {
+                "found": "success",
+                "toolbar_red": "#ff7b7b"
+            }
+        },
         "base": {
             "accent": "#3daee9",
             "secluded": "#1a1c1f"
@@ -269,9 +275,6 @@ an editor theme, which a save keeps:
         "color-space": "hsv",
         "follow": {
             "tab": "neutral"
-        },
-        "group": {
-            "search/found": "#00ff00"
         },
         "own": {
             "focus_ring": "#ff0000",
@@ -288,7 +291,7 @@ an editor theme, which a save keeps:
         },
         "program": "Chrono UI Theme Editor",
         "theme": "dark",
-        "version": "4.0.69"
+        "version": "7.0.84"
     }
 }
 ```
@@ -297,7 +300,8 @@ an editor theme, which a save keeps:
 2. `base` holds the base colours, `own` the colours roles were given alone; every other role follows its base colour.
    `follow` says which base colour each role follows; a save writes every one, and a role left out has the standard one.
    A base colour left out is that of the built-in theme of 4.0.71, whatever the built-in themes are now (D-066).
-   `group` is the same for the roles of a program's own group, and is there only when one has a colour of its own.
+   `applications` holds the colours that only one application has, by its name, each a colour or the base colour it follows; it is there only when the theme gives one (D-077).
+   A file from before 7.0.84 has them in `group`, as `"chrono-text/found"`.
 3. A colour is `#rrggbb`, or `#rrggbbaa` with its opacity last. The names stand in alphabetical order.
 4. `hsv` and `color-space` are for the UI Theme Editor alone, which always writes them; the library leaves them alone, and
    they may be missing (D-046). `hsv` has the same colours as `base` and `own`: Hue 0 to 359, Sat and Val 0 to 255, and the
@@ -332,13 +336,13 @@ XML, where `<ui-theme>` may also be the outermost element:
         <base name="secluded" colour="#1a1c1f"/>
         <own name="focus_ring" colour="#ff0000"/>
         <follow name="tab" base="neutral"/>
-        <group name="search/found" colour="#00ff00"/>
+        <group name="chrono-text/found" colour="#00ff00"/>
     </ui-theme>
 </chrono-themes>
 ```
 
 And the `.ini` files saved before 3.1.50: a section `[ui-theme]` with lines as `base.accent = #3daee9`,
-`own.focus_ring = #ff0000` and `group.search/found = #00ff00`. Older ones also have `role.<name>`, a role as a colour or as
+`own.focus_ring = #ff0000` and `group.chrono-text/found = #00ff00`. Older ones also have `role.<name>`, a role as a colour or as
 a base colour and a percentage.
 
 The library's own dark and light themes are such files: `src/ui-themes/ui-theme-dark.json` and `src/ui-themes/ui-theme-light.json`. A
@@ -353,7 +357,7 @@ QWidget
 ├── ColourEditorWindow                 the colour editor, with its menu bar
 ├── FollowPicker (a QComboBox)          the dropdown with the base colour a colour follows
 ├── ThemeFileDialog (a QFileDialog)    the Open and Save windows, with the choice HSV or RGB
-├── PreviewPanel                       the content of the preview panel
+├── SamplePreviewPanel                 the content of the preview panel
 ├── ColourPicker (a QDialog)           the editor's own colour picker, with ColourGrid, HueSaturationField, ValueStrip,
 │                                      ColourPreview and ColourCodeField (the HTML field, a QLineEdit)
 ├── CodeNameTip (a QLabel)             the tooltip with a code name, which a click copies
@@ -378,7 +382,7 @@ QObject
 └── ClickToFind                        watches the clicks in the samples and shows their colours in the colour editor
 ```
 
-`colour_names.cpp` holds the names the colour editor shows, `role_layout.cpp` its sections, boxes and rows; `sample_program_pages.cpp` the pages General, Regional formats and Keyboard shortcuts of the sample Settings window; `sample_dialog.h` (`SampleDialog`)
+`editor_colours.cpp` gives the colours that only the editor has, from `ui-theme-editor/ui-themes/`; `colour_names.cpp` holds the names the colour editor shows, `role_layout.cpp` its sections, boxes and rows; `sample_program_pages.cpp` the pages General, Regional formats and Keyboard shortcuts of the sample Settings window; `sample_dialog.h` (`SampleDialog`)
 makes a dialog of the library a sample, for the message boxes and `sample_about.cpp`; `element_roles.cpp` which colours each kind of
 element uses (an element that paints itself names its own with `giveColourRoles`); `last_themes.cpp` (`LastThemes`) the files and the side remembered; `window_layout.cpp` the first
 layout of the three windows; `qt_arguments.cpp` gives Qt `-nograb`; `qt_platform.cpp` chooses Xwayland on Wayland. `test_ui_theme_editor` checks that every role

@@ -28,9 +28,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_file.cpp 7.0.83
+// test_ui_theme_file.cpp 7.0.84
 
 // --- Version history ----------------------------------------------------
+// v7.0.84: No colour of the interface in the code (D-077)
 // v7.0.83: Files with clear names and places (D-076)
 // v5.0.72: Every row of a built-in theme has the colour of its file; what a file leaves out is that of 4.0.71 (D-066)
 // v4.0.71: A file with Prominent keeps its look (D-064)
@@ -89,7 +90,7 @@ bool holds(const QString& path, const char* entry)
 // Two tables are the same when every base, own colour and colour is.
 bool sameTable(const ColourTable& one, const ColourTable& other)
 {
-    if (one.isDark() != other.isDark() || one.programColoursGivenAlone() != other.programColoursGivenAlone())
+    if (one.isDark() != other.isDark() || one.applicationColours() != other.applicationColours())
         return false;
     for (int i = 0; i < baseColourCount; ++i)
         if (one.base(static_cast<BaseColour>(i)) != other.base(static_cast<BaseColour>(i)))
@@ -187,6 +188,7 @@ private slots:
     void theLinksAreSavedAndRead();
     void aLinkLeftOutIsTheStandardOne();
     void partsForAProgramAloneAreSavedAndLeftAloneAtReading();
+    void anApplicationBringsItsOwnColours();
 
 private:
     QTemporaryDir m_folder;
@@ -195,7 +197,6 @@ private:
 void TestUiThemeFile::initTestCase()
 {
     QVERIFY(m_folder.isValid());
-    addColourGroup(QStringLiteral("search"), {{QStringLiteral("found"), BaseColour::Accent, QColor(), QColor(0x20, 0x40, 0x60)}});
 }
 
 void TestUiThemeFile::aSavedThemeComesBackUnchanged_data()
@@ -212,7 +213,9 @@ void TestUiThemeFile::aSavedThemeComesBackUnchanged()
     table.setBase(BaseColour::Accent, QColor(0x12, 0x34, 0x56));
     table.setColour(ColourRole::HeaderTop, QColor());
     table.setColour(ColourRole::FocusRing, QColor(0xab, 0xcd, 0xef));
-    table.setColour(QStringLiteral("search"), QStringLiteral("found"), QColor(0x01, 0x02, 0x03));
+    table.setColour(QStringLiteral("search"), QStringLiteral("found"), {std::nullopt, QColor(0x01, 0x02, 0x03)});
+    table.setColour(QStringLiteral("search"), QStringLiteral("wrapped"), {BaseColour::Success, {}});
+    table.setColour(QStringLiteral("other"), QStringLiteral("found"), {std::nullopt, QColor(0x04, 0x05, 0x06, 0x80)});
     const QString path = m_folder.filePath(QStringLiteral("round-trip.json"));
     QString problem;
     QVERIFY2(saveUiTheme(path, table, QStringLiteral("Test"), QStringLiteral("1.2.3"), &problem), qPrintable(problem));
@@ -223,7 +226,10 @@ void TestUiThemeFile::aSavedThemeComesBackUnchanged()
     QCOMPARE(theme.value(QStringLiteral("program")).toString(), QStringLiteral("Test"));
     QCOMPARE(theme.value(QStringLiteral("version")).toString(), QStringLiteral("1.2.3"));
     QCOMPARE(theme.value(QStringLiteral("theme")).toString(), dark ? QStringLiteral("dark") : QStringLiteral("light"));
-    QCOMPARE(theme.value(QStringLiteral("group")).toObject(), QJsonObject({{QStringLiteral("search/found"), QStringLiteral("#010203")}}));
+    // Of every application, each with its own part, whether this program knows it or not.
+    const QJsonObject search{{QStringLiteral("found"), QStringLiteral("#010203")}, {QStringLiteral("wrapped"), QStringLiteral("success")}};
+    const QJsonObject other{{QStringLiteral("found"), QStringLiteral("#04050680")}};
+    QCOMPARE(theme.value(QStringLiteral("applications")).toObject(), QJsonObject({{QStringLiteral("search"), search}, {QStringLiteral("other"), other}}));
 }
 
 void TestUiThemeFile::theBuiltInThemesComeBackUnchanged()
@@ -250,8 +256,8 @@ void TestUiThemeFile::savingKeepsTheFilesOtherSections()
     QCOMPARE(sections.keys(), QStringList({QStringLiteral("editor-theme"), QStringLiteral("ui-theme")}));
     QCOMPARE(sections.value(QStringLiteral("editor-theme")).toObject(), QJsonObject({{QStringLiteral("keyword"), QStringLiteral("#ff0000")}}));
     QVERIFY(sameTable(*loadUiTheme(path, &problem), ColourTable::light()));
-    // Without a colour of a program's own group, the file has no such part.
-    QVERIFY(!savedTheme(path).contains(QStringLiteral("group")));
+    // Without a colour of an application, the file has no such part.
+    QVERIFY(!savedTheme(path).contains(QStringLiteral("applications")));
     // A file that is no JSON is replaced whole.
     write(path, "a letter to a friend\n");
     QVERIFY2(saveUiTheme(path, ColourTable::dark(), QStringLiteral("Test"), QStringLiteral("1"), &problem), qPrintable(problem));
@@ -655,6 +661,7 @@ void TestUiThemeFile::aThemeIsTheSameInEveryFormat()
     const QByteArray json = R"({"ui-theme": {"program": "Test", "version": "1", "theme": "light",
         "base": {"accent": "#123456", "neutral": "#e0e1e2"}, "own": {"focus_ring": "#ff0000", "circle_background": "#aabbcc80", "later": "#010203"},
         "group": {"search/found": "#00ff00"}}, "editor-theme": {"keyword": "#ff0000"}})";
+    const QByteArray jsonNow = QByteArray(json).replace(R"("group": {"search/found": "#00ff00"})", R"("applications": {"search": {"found": "#00ff00"}})");
     const QByteArray theme = R"(<ui-theme program="Test" version="1" theme="light">
         <!-- a remark --><base name="accent" colour="#123456"/><base name="neutral" colour="#e0e1e2"/>
         <own name="focus_ring" colour="#ff0000"/><own name="circle_background" colour="#aabbcc80"/><own name="later" colour="#010203"/>
@@ -676,10 +683,10 @@ void TestUiThemeFile::aThemeIsTheSameInEveryFormat()
     // Its name from before 4.0.62, in all four formats.
     wanted.setColour(ColourRole::IconButtonHoverBackground, QColor(0xaa, 0xbb, 0xcc, 0x80));
     wanted.setColour(ColourRole::IconButtonHoverBorder, QColor(0xaa, 0xbb, 0xcc, 0x80));
-    wanted.setColour(QStringLiteral("search"), QStringLiteral("found"), QColor(0, 0xff, 0));
+    wanted.setColour(QStringLiteral("search"), QStringLiteral("found"), {std::nullopt, QColor(0, 0xff, 0)});
     // Whatever the file is called: its content says what it is. Some editors put a mark in front of the text.
     for (const char* ending : {"json", "xml", "ini", "txt"}) {
-        for (const QByteArray& content : {json, xml, theme, ini, "\xEF\xBB\xBF" + json, "\n  " + json}) {
+        for (const QByteArray& content : {json, jsonNow, xml, theme, ini, "\xEF\xBB\xBF" + json, "\n  " + json}) {
             const QString path = m_folder.filePath(QStringLiteral("any-format.") + QLatin1String(ending));
             write(path, content);
             QString problem;
@@ -1046,6 +1053,34 @@ void TestUiThemeFile::aLinkLeftOutIsTheStandardOne()
         // A file with links is no older file: Group title has no colour of its own because Text has one.
         QVERIFY(!loaded->ownColour(ColourRole::GroupTitle).isValid());
     }
+}
+
+void TestUiThemeFile::anApplicationBringsItsOwnColours()
+{
+    const QString dark = m_folder.filePath(QStringLiteral("ui-theme-dark.json"));
+    const QString light = m_folder.filePath(QStringLiteral("ui-theme-light.json"));
+    write(dark, R"({"ui-theme": {"theme": "dark", "applications": {"letters": {"stamp": "#a01020", "seal": "accent"}}}})");
+    write(light, R"({"ui-theme": {"theme": "light", "applications": {"letters": {"stamp": "#ff8090", "seal": "warning"}}}})");
+    const QString letters = QStringLiteral("letters");
+    const QString stamp = QStringLiteral("stamp");
+    const QString seal = QStringLiteral("seal");
+    QVERIFY(!ColourTable::dark().colour(letters, stamp).isValid());
+    useApplicationColours(dark, light);
+    ColourTable table = ColourTable::dark();
+    QCOMPARE(table.colour(letters, stamp), QColor(0xa0, 0x10, 0x20));
+    QCOMPARE(ColourTable::light().colour(letters, stamp), QColor(0xff, 0x80, 0x90));
+    QCOMPARE(ColourTable::light().colour(letters, seal), ColourTable::light().base(BaseColour::Warning));
+    // One that follows a base colour goes along with it.
+    table.setBase(BaseColour::Accent, QColor(1, 2, 3));
+    QCOMPARE(table.colour(letters, seal), QColor(1, 2, 3));
+    QVERIFY(!table.colour(letters, QStringLiteral("ink")).isValid());
+    QVERIFY(!table.colour(QStringLiteral("parcels"), stamp).isValid());
+    // What a theme gives itself wins, and only for that colour.
+    table.setColour(letters, stamp, {BaseColour::Success, {}});
+    QCOMPARE(table.colour(letters, stamp), table.base(BaseColour::Success));
+    QCOMPARE(table.colour(letters, seal), QColor(1, 2, 3));
+    // A theme holds only what it gives itself, not what came with the application.
+    QCOMPARE(table.applicationColours().size(), 1);
 }
 
 void TestUiThemeFile::partsForAProgramAloneAreSavedAndLeftAloneAtReading()

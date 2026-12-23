@@ -26,9 +26,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.h 5.0.72
+// ui_theme_file.h 7.0.84
 
 // --- Version history ----------------------------------------------------
+// v7.0.84: useApplicationColours (D-077)
 // v5.0.72: What a file leaves out is that of 4.0.71 (D-066)
 // v4.0.71: Prominent is a shade of older files only (D-064)
 // v4.0.69: Files from before 4.0.69: the older names of the shades (D-062)
@@ -51,13 +52,16 @@ namespace chrono {
 //           "base": { "accent": "#3daee9" },           the base colours
 //           "own": { "focus_ring": "#ff0000",          a role's own colour; a role without one follows its base colour
 //                    "icon_button_hover_background": "#aabbcc80" },   any colour may have an opacity, last: 80 is 50%
-//           "group": { "search/found": "#00ff00" }     a colour a role of a program's own group was given alone
+//           "applications": { "chrono-text": {         the colours of each application's own parts, by the name of the application:
+//               "toolbar_red": "#ff7b7b",              a colour,
+//               "found": "success" } }                 or the base colour that it follows. The other applications leave them alone.
 //       }
 //   }
 //
 // Two other formats are read, never written; the content of a file says which it is, not its name (D-043):
 //   XML:            <ui-theme program="..." version="..." theme="dark"> with <base name="accent" colour="#3daee9"/>, <own .../>
-//                   and <group .../> in it, as the outermost element or inside it
+//                   and <group .../> in it, as the outermost element or inside it;
+//                   <group name="chrono-text/found" .../> is a colour of an application, as "group" was in JSON before 7.0.84
 //   before 3.1.50:  a text file with the section [ui-theme] and lines as "base.accent = #3daee9"; # and ; are comments
 //
 // Names the library does not know are left alone, for later versions. A role has an own colour exactly when the file
@@ -104,6 +108,13 @@ bool readUiTheme(const QString& path, ColourTable& table, QString* problem);
 // The UI theme of the file. A base colour the file leaves out is that of the built-in dark or light theme of 4.0.71, a link it leaves out
 // the standard one (baseOf): so an older file keeps its look, whatever the built-in themes are now (D-066).
 std::optional<ColourTable> loadUiTheme(const QString& path, QString* problem);
+
+// The colours of the application's own parts, which come with it: two UI theme files, usually in its resources, with "theme" and
+// "applications". Called once, before the first window; ColourTable::colour(application, name) finds them in every theme, and a theme that
+// gives one itself wins. Both files name the same colours; a fault in them is the application's own and ends it with a message.
+void useApplicationColours(const QString& darkPath, const QString& lightPath);
+// Those that came with the application, for the dark or for the light theme, by "application/name".
+const QHash<QString, ApplicationColour>& standardApplicationColours(bool dark);
 
 // Saves the table as the file's UI theme, in JSON, keeping the other sections of a JSON file. False, with the reason in words, when it
 // cannot be written; the file is then as it was.

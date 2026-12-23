@@ -25,9 +25,10 @@
 #include <QJsonObject>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_json.cpp 4.0.53
+// ui_theme_json.cpp 7.0.84
 
 // --- Version history ----------------------------------------------------
+// v7.0.84: No colour of the interface in the code (D-077)
 // v4.0.53: uiThemeJson: parts a program adds for itself (D-046)
 // v4.0.52: The section "follow" (D-045)
 // v3.1.50: New: UI themes in JSON, read and written (D-043)
@@ -66,7 +67,7 @@ std::optional<QList<UiThemeEntry>> readUiThemeJson(const QString& path, const QB
     const QJsonObject parts = theme.toObject();
     for (auto part = parts.begin(); part != parts.end(); ++part) {
         if (!part.value().isObject()) {
-            for (const char* colours : {"base", "own", "group"}) {
+            for (const char* colours : {"base", "own", "group", "applications"}) {
                 if (part.key() == QLatin1String(colours)) {
                     *problem = QStringLiteral("%1: \"%2 = %3\" is not a UI theme value.").arg(path, part.key(), textOf(part.value()));
                     return std::nullopt;
@@ -76,8 +77,16 @@ std::optional<QList<UiThemeEntry>> readUiThemeJson(const QString& path, const QB
             continue;
         }
         const QJsonObject colours = part.value().toObject();
-        for (auto colour = colours.begin(); colour != colours.end(); ++colour)
-            entries.append({0, part.key() + QLatin1Char('.') + colour.key(), textOf(colour.value())});
+        for (auto colour = colours.begin(); colour != colours.end(); ++colour) {
+            const QString key = part.key() + QLatin1Char('.') + colour.key();
+            if (part.key() != QLatin1String("applications") || !colour.value().isObject()) {
+                entries.append({0, key, textOf(colour.value())});
+                continue;
+            }
+            const QJsonObject ofApplication = colour.value().toObject();
+            for (auto own = ofApplication.begin(); own != ofApplication.end(); ++own)
+                entries.append({0, key + QLatin1Char('/') + own.key(), textOf(own.value())});
+        }
     }
     return entries;
 }
@@ -100,10 +109,17 @@ QByteArray uiThemeJson(const QByteArray& existing, const ColourTable& table, con
             own.insert(colourRoleKey(role), uiThemeColourText(table.ownColour(role)));
         follow.insert(colourRoleKey(role), baseColourKey(table.followed(role)));
     }
-    QJsonObject group;
-    const QHash<QString, QColor>& programColours = table.programColoursGivenAlone();
-    for (auto colour = programColours.begin(); colour != programColours.end(); ++colour)
-        group.insert(colour.key(), uiThemeColourText(colour.value()));
+    // Those of every application, also of the ones this program knows nothing of.
+    QHash<QString, QJsonObject> applicationParts;
+    const QHash<QString, ApplicationColour>& ofApplications = table.applicationColours();
+    for (auto colour = ofApplications.begin(); colour != ofApplications.end(); ++colour) {
+        const qsizetype slash = colour.key().indexOf(QLatin1Char('/'));
+        applicationParts[colour.key().left(slash)].insert(colour.key().mid(slash + 1), colour->followed ? baseColourKey(*colour->followed)
+                                                                                                        : uiThemeColourText(colour->own));
+    }
+    QJsonObject applications;
+    for (auto part = applicationParts.begin(); part != applicationParts.end(); ++part)
+        applications.insert(part.key(), part.value());
 
     QJsonObject theme{{QStringLiteral("program"), program},
                       {QStringLiteral("version"), version},
@@ -111,8 +127,8 @@ QByteArray uiThemeJson(const QByteArray& existing, const ColourTable& table, con
                       {QStringLiteral("base"), bases},
                       {QStringLiteral("follow"), follow},
                       {QStringLiteral("own"), own}};
-    if (!group.isEmpty())
-        theme.insert(QStringLiteral("group"), group);
+    if (!applications.isEmpty())
+        theme.insert(QStringLiteral("applications"), applications);
     // Reading leaves these parts alone; none takes the place of one of the theme's own.
     for (auto part = added.begin(); part != added.end(); ++part) {
         if (!theme.contains(part.key()))

@@ -75,8 +75,7 @@ Plain data (struct)
 ├── CImportedSettings                  what an Import read
 ├── CSettingsFileDialogs               the titles and filter of Export and Import
 ├── CRowEnd                            what stands at the right of a row
-├── Shade                              a role's base colour and how much lighter or darker
-├── ProgramRole                        a role a program adds, with its shade in both themes
+├── ApplicationColour                  a colour that only one application has: a base colour it follows, or its own
 └── CUpdateCheck::Release, ReleaseFile, Offer
 ```
 

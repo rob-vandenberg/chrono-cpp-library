@@ -15,13 +15,29 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
    2. 109 roles (`ColourRole`): window, toolbar and tabs, settings group, text, selection and focus, button, Icon button, field and list,
       list header, tooltip and menu, scroll bar, slider, radio buttons and checkboxes, icons, messages, keys, and
       frames. Each
-      role is a base colour or a shade of one (`Shade`: the base, mixed towards white or black by a percentage).
+      role follows a base colour, exactly as it is, or has a colour of its own (D-016).
    3. `setFollowed(role, base)` links a role to another base colour in this table alone; `followed(role)` gives the link.
       A role with a gradient follows a gradient and nothing else does (D-045). `baseOf(role)` is the standard link, for a role a UI theme file gives none.
-      `setBase` changes a base colour and every role made from it; `setShade(role, shade)` makes a role another shade;
-      `setColour(role, colour)` changes that role alone, and an invalid colour makes it follow its shade again.
-   4. A program adds its own group of roles with `addColourGroup(group, roles)`, each with its shade in both themes,
-      and reads them with `colour(group, name)`.
+      `setBase` changes a base colour and every role that follows it; `setColour(role, colour)` changes that role alone, and an
+      invalid colour makes it follow its base colour again.
+   4. **An application's own colours** (D-077) come from two UI theme files of its own, `ui-theme-dark.json` and `ui-theme-light.json`, never from the
+      code. In its `main()`, before the first window: `chrono::useApplicationColours(darkPath, lightPath)`. It reads them with
+      `coloursOf(widget).colour("chrono-text", "toolbar_red")`. In the files each is a colour, or the name of the base colour that it follows:
+
+      ```json
+      {
+          "ui-theme": {
+              "theme": "dark",
+              "applications": {
+                  "chrono-text": { "toolbar_red": "#ff7b7b", "toolbar_accent": "accent" }
+              }
+          }
+      }
+      ```
+
+      Both files name the same colours. A UI theme that names one itself wins, and saving a theme keeps what it gives to every application,
+      also to the ones the program that saves it knows nothing of. The library's `tests/colours_in_code.h` finds the colours that are still
+      written in code, for a test of the application.
    5. `palette()` and `menuPalette()` are the Qt palettes of a window and of its menus and dropdown lists;
       `lightPalette()` and `darkPalette()` in `theme.h` are those of the two tables.
 2. **The theme** (`theme.h`): `useTheme(Theme)` shows a theme: it gives the program's style (`ScaledStyle`) the
@@ -42,7 +58,7 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
    wraps Fusion and scales everything it draws: a program sets it with `QApplication::setStyle()`.
 6. **Exact font sizes** (`exact_font.h`): fonts whose size at a scaling is exact, also in small steps; it uses the
    library's Noto Sans fonts.
-7. **Windows** (`window_place.h`, `main_window.h`): a window keeps its size and place (`WindowPlace`; a place kept
+7. **Windows** (`window_place.h`, `window_centring.h`): a window keeps its size and place (`WindowPlace`; a place kept
    the old way as Qt's geometry is taken over with `takeOverGeometry`); `centreOnMainWindow` puts a window in
    the middle of its main window, and `mainWindowOf` finds the main application window (D-070). A dialog box is a
    [`CDialogBox`](dialog-box.md), a window on `QDialog` a [`CDialogWindow`](dialog-window.md).

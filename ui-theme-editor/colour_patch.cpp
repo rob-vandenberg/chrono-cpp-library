@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "colour_patch.h"
+#include "editor_colours.h"
 
 #include "chrono/look/program_scale.h"
 
@@ -24,9 +25,10 @@
 #include <QRect>
 
 // --- Version ------------------------------------------------------------
-// colour_patch.cpp 4.0.52
+// colour_patch.cpp 7.0.84
 
 // --- Version history ----------------------------------------------------
+// v7.0.84: No colour of the interface in the code (D-077)
 // v4.0.52: Initial release: the chequerboard and the colour, or the gradient, on it
 
 using chrono::scaledSize;
@@ -45,7 +47,7 @@ void paintColourPatch(QPainter& painter, const QRect& place, const QColor& top, 
         for (int y = place.top(); y <= place.bottom(); y += square) {
             for (int x = place.left(); x <= place.right(); x += square) {
                 const bool light = ((x - place.left()) / square + (y - place.top()) / square) % 2 == 0;
-                painter.fillRect(QRect(x, y, square, square), light ? QColor(0xff, 0xff, 0xff) : QColor(0xc0, 0xc0, 0xc0));
+                painter.fillRect(QRect(x, y, square, square), editorColour(light ? "chequer_light" : "chequer_dark"));
             }
         }
         painter.restore();

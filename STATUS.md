@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 7.0.83: the files have names and places that say what they are. A dialog that Qt opens by itself, such as the properties of a printer, has
+Version 7.0.84: no colour of the interface stands in the code any more: a program brings its own colours in UI theme files, and themes keep them. The colour
+picker of the UI Theme Editor remembers its custom colours.
+Before it, 7.0.83: the files have names and places that say what they are. A dialog that Qt opens by itself, such as the properties of a printer, has
 no minimize button under KDE on X11 either.
 Before it, 6.0.82: under KDE on X11 the dialog boxes and the windows on top really have no minimize button now. A dialog box is at least 420 pixels wide and
 shows its whole title. The window Settings has a class of its own.
@@ -85,4 +87,4 @@ its colours. Before it, 3.1.35: six separate backgrounds (field, list row, sideb
 the menu bar, menus and the progress bar drawn flat; in the UI Theme Editor Reset Defaults, Undo and Redo, one
 "Clicked item" view, and Ctrl+A / Ctrl+Shift+A.
 
-Work in progress: the UI Theme Editor (roadmap step 3). Chrono Text 1.2.156 uses library 5.1.80.
+Work in progress: the UI Theme Editor (roadmap step 3). Chrono Text 1.2.161 uses library 7.0.84.

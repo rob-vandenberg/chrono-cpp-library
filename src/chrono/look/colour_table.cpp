@@ -22,9 +22,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 7.0.83
+// colour_table.cpp 7.0.84
 
 // --- Version history ----------------------------------------------------
+// v7.0.84: No colour of the interface in the code (D-077)
 // v7.0.83: The built-in themes in src/ui-themes
 // v4.0.71: Seven shades, without Prominent (D-064); a palette for text boxes of several lines (D-065)
 // v4.0.69: The shades Secluded, Subdued, Background and Neutral; no Emphasized (D-062)
@@ -328,15 +329,9 @@ ColourTable builtIn(bool dark)
     return table;
 }
 
-QHash<QString, QHash<QString, ProgramRole>>& programGroups()
+QString applicationKey(const QString& application, const QString& name)
 {
-    static QHash<QString, QHash<QString, ProgramRole>> groups;
-    return groups;
-}
-
-QString programKey(const QString& group, const QString& name)
-{
-    return group + QLatin1Char('/') + name;
+    return application + QLatin1Char('/') + name;
 }
 
 std::size_t indexOf(ColourRole role)
@@ -374,14 +369,6 @@ bool canFollow(ColourRole role, BaseColour base)
         }
     };
     return kindOf(baseOf(role)) == kindOf(base);
-}
-
-void addColourGroup(const QString& group, const QList<ProgramRole>& roles)
-{
-    QHash<QString, ProgramRole> named;
-    for (const ProgramRole& role : roles)
-        named.insert(role.name, role);
-    programGroups().insert(group, named);
 }
 
 QString baseColourKey(BaseColour base)
@@ -478,32 +465,27 @@ void ColourTable::setColour(ColourRole role, const QColor& colour)
     m_ownColours.at(indexOf(role)) = colour;
 }
 
-QColor ColourTable::colour(const QString& group, const QString& name) const
+QColor ColourTable::colour(const QString& application, const QString& name) const
 {
-    const auto groupFound = programGroups().constFind(group);
-    if (groupFound == programGroups().constEnd())
-        return {};
-    const auto roleFound = groupFound->constFind(name);
-    if (roleFound == groupFound->constEnd())
-        return {};
-    const QColor own = m_ownProgramColours.value(programKey(group, name));
-    if (own.isValid())
-        return own;
-    const QColor& themed = m_dark ? roleFound->dark : roleFound->light;
-    return themed.isValid() ? themed : base(roleFound->base);
+    const QString key = applicationKey(application, name);
+    const QHash<QString, ApplicationColour>& standard = standardApplicationColours(m_dark);
+    auto found = m_applicationColours.constFind(key);
+    if (found == m_applicationColours.constEnd()) {
+        found = standard.constFind(key);
+        if (found == standard.constEnd())
+            return {};
+    }
+    return found->followed ? base(*found->followed) : found->own;
 }
 
-void ColourTable::setColour(const QString& group, const QString& name, const QColor& colour)
+void ColourTable::setColour(const QString& application, const QString& name, const ApplicationColour& colour)
 {
-    if (colour.isValid())
-        m_ownProgramColours.insert(programKey(group, name), colour);
-    else
-        m_ownProgramColours.remove(programKey(group, name));
+    m_applicationColours.insert(applicationKey(application, name), colour);
 }
 
-const QHash<QString, QColor>& ColourTable::programColoursGivenAlone() const
+const QHash<QString, ApplicationColour>& ColourTable::applicationColours() const
 {
-    return m_ownProgramColours;
+    return m_applicationColours;
 }
 
 QPalette ColourTable::palette() const
