@@ -29,6 +29,7 @@
 #include <QLineEdit>
 #include <QMainWindow>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QScopeGuard>
 #include <QScreen>
 #include <QSignalSpy>
@@ -40,9 +41,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_dialog_box.cpp 5.1.76
+// test_dialog_box.cpp 5.1.78
 
 // --- Version history ----------------------------------------------------
+// v5.1.78: A button's letter works without Alt only in a box without a part of its own
 // v5.1.76: A low part beside an icon (D-071)
 // v5.1.75: Initial release: CDialogBox (D-070)
 
@@ -87,6 +89,7 @@ private slots:
     void itLooksAsAMessageBox();
     void itIsModalAsAMessageBox();
     void itHoldsAPartOfItsOwn();
+    void aLetterClicksOnlyWithoutAPart();
     void aLowPartStandsRightBelowTheTextBesideAnIcon();
     void aCopyHoldsTheWholeBox();
     void itHasAFixedSizeAndFollowsTheScaling();
@@ -313,6 +316,31 @@ void TestDialogBox::aLowPartStandsRightBelowTheTextBesideAnIcon()
     QCOMPARE(placeIn(box, line).top() - text.bottom() - 1, CDialog::betweenParts);
     QVERIFY(placeIn(box, line).bottom() < icon.bottom());
     QCOMPARE(placeIn(box, box.pushButton(CDialogBox::Ok)).top() - icon.bottom() - 1, CDialog::aboveButtons);
+}
+
+void TestDialogBox::aLetterClicksOnlyWithoutAPart()
+{
+    const CDialogBox::Button run(QStringLiteral("&Run"));
+    CDialogBox message(QStringLiteral("Title"), QStringLiteral("A text"), Type::Generic, {run, CDialogBox::Cancel}, m_main.get());
+    message.show();
+    QTest::keyClick(&message, Qt::Key_R);
+    QTRY_VERIFY(!message.isVisible());
+    QCOMPARE(message.clickedButton(), run);
+    // With a part: only with Alt.
+    CDialogBox fields(QStringLiteral("Title"), QString(), Type::Generic, {run, CDialogBox::Cancel}, m_main.get());
+    auto *choice = new QRadioButton(QStringLiteral("A choice"));
+    fields.setPart(choice);
+    choice->setFocus();
+    fields.show();
+    fields.activateWindow();
+    QTRY_COMPARE(QApplication::activeWindow(), &fields);
+    QVERIFY(choice->hasFocus());
+    QTest::keyClick(choice, Qt::Key_R);
+    QTest::qWait(250);  // longer than a click with the keyboard takes
+    QVERIFY(fields.isVisible());
+    QTest::keyClick(choice, Qt::Key_R, Qt::AltModifier);
+    QTRY_VERIFY(!fields.isVisible());
+    QCOMPARE(fields.clickedButton(), run);
 }
 
 void TestDialogBox::aCopyHoldsTheWholeBox()

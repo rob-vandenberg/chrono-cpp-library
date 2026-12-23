@@ -1,6 +1,7 @@
 # Status of Chrono Cpp Library
 
-Version 5.1.77 is pushed: the UI Theme Editor has File > Load built-in theme. A theme that belongs to no file is saved under a name you type.
+Version 5.1.78 is pushed: in a dialog box with fields a letter alone no longer clicks a button.
+Before it, 5.1.77: the UI Theme Editor has File > Load built-in theme. A theme that belongs to no file is saved under a name you type.
 Before it, 5.1.76: each step of an update has a dialog box of its own, with an icon and its own width. Cancel is gray while the system's
 installer can't be stopped any more.
 Before it, 5.1.75: a dialog box and a dialog window that every program can use. The questions and messages of the library and

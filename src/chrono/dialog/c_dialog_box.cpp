@@ -40,9 +40,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_dialog_box.cpp 5.1.76
+// c_dialog_box.cpp 5.1.78
 
 // --- Version history ----------------------------------------------------
+// v5.1.78: A button's letter works without Alt only in a box without a part of its own
 // v5.1.76: The room between the text and a part stays 6 beside an icon (D-071)
 // v5.1.75: New: the dialog box of every Chrono program, with the behaviour of CMessageBox (D-070)
 
@@ -372,8 +373,9 @@ void CDialogBox::keyPressEvent(QKeyEvent* event)
         QApplication::clipboard()->setText(copiedText());
         return;
     }
-    // As CMessageBox: a button's letter clicks it without Alt.
-    if ((event->modifiers() & (Qt::AltModifier | Qt::ControlModifier | Qt::MetaModifier)) == 0) {
+    // As CMessageBox: a button's letter clicks it without Alt. Not in a box with a part of its own, such as fields: a letter typed there
+    // is no answer.
+    if (m_part == nullptr && (event->modifiers() & (Qt::AltModifier | Qt::ControlModifier | Qt::MetaModifier)) == 0) {
         const int key = event->key() & ~int(Qt::KeyboardModifierMask);
         for (const Shown& each : std::as_const(m_shown)) {
             const QKeySequence shortcut = each.widget->shortcut();

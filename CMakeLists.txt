@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 5.1.77 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 5.1.78 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 5.1.77
+# CMakeLists.txt 5.1.78
 
 # --- Version history ----------------------------------------------------
+# v5.1.78: A button's letter works without Alt only in a box without a part of its own
 # v5.1.77: File > Load built-in theme in the UI Theme Editor
 # v5.1.76: CUpdateSteps in place of CUpdateDialog
 # v5.1.75: CDialog, CDialogBox and CDialogWindow; CKeyDialog, CReassignQuestion and FixedDialog go

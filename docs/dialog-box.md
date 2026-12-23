@@ -18,7 +18,8 @@ if (clicked == skip)
 3. **The answer**: `ask()` shows the box, waits, and returns the button that was clicked. Compare it with `==`.
 4. **Enter** clicks the default button: `setDefaultButton()`, or else the first button that accepts. **Esc** and the close button stand for the escape
    button: `setEscapeButton()`, or else Cancel, the only button there is, or the only one that rejects. Without one, or while it is gray, the box stays
-   open.
+   open. A button's underlined letter works with Alt; in a box without a part
+   of its own also alone.
 5. **Ctrl+C** copies the title, the text and the buttons.
 6. **A part of the program's own** stands below the text: `setPart(widget)`. After a change of its size: `refit()`. When the part says the text itself,
    `setTextVisible(false)` hides the text, and Ctrl+C still copies it.

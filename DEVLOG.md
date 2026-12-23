@@ -151,3 +151,4 @@ Append-only: one entry per finished task.
     the same, and left the package unpacked but not set up; Cancel is gray there now. The room of an icon that is higher than the text and the part beside it
     went partly between those two; it goes below them now.
 79. 2026-12-23, 5.1.77: File > Load built-in theme in the UI Theme Editor (D-072). The Save as window starts with an empty name while the theme has no file.
+80. 2026-12-23, 5.1.78: a plain letter no longer clicks a button of a `CDialogBox` that holds a part of its own, such as fields (D-070).
