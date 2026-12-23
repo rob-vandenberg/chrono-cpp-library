@@ -15,23 +15,27 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+#include "chrono/dialog/c_dialog_box.h"
 #include "chrono/look/library_look.h"
 #include "chrono/sections_window/c_settings_window.h"
 #include "chrono/sections_window/pages/c_keyboard_shortcuts_section.h"
 
 #include <QApplication>
+#include <QLabel>
 #include <QPushButton>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QtTest>
 
+#include <functional>
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_keyboard_shortcuts.cpp 1.1.1
+// test_keyboard_shortcuts.cpp 5.1.75
 
 // --- Version history ----------------------------------------------------
+// v5.1.75: The box in which the new key is pressed (D-070)
 // v1.1.1: Initial release: the Keyboard shortcuts page of the library, with three commands of a made-up program
 
 namespace {
@@ -96,6 +100,7 @@ private slots:
     void aNewKeyIsUsedAtOnceAndKeptWithSave();
     void aKeyInUseIsReassignedOnlyWhenAsked();
     void aReservedKeyIsRefused();
+    void theKeyBoxTakesEveryKey();
     void theRemoveButtonTakesAKeyAway();
     void revertPutsBackAndRestoreDefaultsGivesTheDefaults();
     void addToPutsThePageInASettingsWindow();
@@ -160,6 +165,58 @@ void TestKeyboardShortcuts::aReservedKeyIsRefused()
     m_page->assign(QStringLiteral("close"), QKeySequence(QStringLiteral("Ctrl+Q")));
     QVERIFY(!m_page->shownKeys(QStringLiteral("close")).contains(QStringLiteral("Ctrl+Q")));
     QVERIFY(!m_page->hasChanges());
+}
+
+void TestKeyboardShortcuts::theKeyBoxTakesEveryKey()
+{
+    const auto judge = [](const QKeySequence &key) {
+        CKeyQuestion::Obstacle obstacle;
+        if (key == QKeySequence(QStringLiteral("Ctrl+Q")))
+            obstacle.kind = CKeyQuestion::Obstacle::Kind::Reserved;
+        if (key == QKeySequence(Qt::Key_F5)) {
+            obstacle.kind = CKeyQuestion::Obstacle::Kind::Taken;
+            obstacle.names = QStringList{QString(QStringLiteral("a very long name ")).repeated(20)};
+        }
+        return obstacle;
+    };
+    const auto ask = [&](const std::function<void(CDialogBox *)> &act) {
+        QTimer::singleShot(0, this, [act] {
+            auto *box = qobject_cast<CDialogBox *>(QApplication::activeModalWidget());
+            QVERIFY(box != nullptr);
+            act(box);
+            if (box->isVisible())
+                box->close();
+        });
+        return CKeyQuestion::newKey(m_page.get(), QStringLiteral("Open"), judge);
+    };
+    // Tab, Ctrl+C and a second key count too; Enter means OK once a key stands there.
+    QCOMPARE(ask([](CDialogBox *box) {
+                 QCOMPARE(box->minimumSize(), box->maximumSize());
+                 QCOMPARE(box->findChild<QLabel *>(QStringLiteral("keys"))->minimumWidth(), 420);
+                 QTest::keyClick(box, Qt::Key_C, Qt::ControlModifier);
+                 QTest::keyClick(box, Qt::Key_Tab);
+                 QTest::keyClick(box, Qt::Key_Return);
+             }),
+             QKeySequence(Qt::CTRL | Qt::Key_C, QKeyCombination(Qt::Key_Tab)));
+    // Esc and the close button cancel.
+    QCOMPARE(ask([](CDialogBox *box) {
+                 QTest::keyClick(box, Qt::Key_F2);
+                 QTest::keyClick(box, Qt::Key_Escape);
+             }),
+             QKeySequence());
+    QCOMPARE(ask([](CDialogBox *box) { QTest::keyClick(box, Qt::Key_F2); }), QKeySequence());
+    // A key that can't be used leaves OK grey, and a long problem makes the box higher.
+    QCOMPARE(ask([](CDialogBox *box) {
+                 QTest::keyClick(box, Qt::Key_Q, Qt::ControlModifier);
+                 QTest::keyClick(box, Qt::Key_Return);
+                 QVERIFY(box->isVisible());
+                 const int usual = box->height();
+                 QTest::keyClick(box, Qt::Key_F5);
+                 QTest::keyClick(box, Qt::Key_F5);
+                 QTest::keyClick(box, Qt::Key_F5);
+                 QVERIFY(box->height() > usual);
+             }),
+             QKeySequence());
 }
 
 void TestKeyboardShortcuts::theRemoveButtonTakesAKeyAway()

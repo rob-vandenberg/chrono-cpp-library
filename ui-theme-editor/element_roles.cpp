@@ -21,7 +21,7 @@
 #include "sample_tree.h"
 
 #include "chrono/icon_button/c_icon_button.h"
-#include "chrono/message_box/c_message_box.h"
+#include "chrono/dialog/c_dialog_box.h"
 #include "chrono/preview_panel/c_preview_panel.h"
 #include "chrono/sections_window/c_section_divider.h"
 
@@ -57,9 +57,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 5.0.73
+// element_roles.cpp 5.1.75
 
 // --- Version history ----------------------------------------------------
+// v5.1.75: The sample message boxes are a CDialogBox (D-070)
 // v5.0.73: The divider in the sidebar of the sample Settings window (D-069)
 // v4.0.67: An element can show a base colour beside its roles (D-059)
 // v4.0.62: A click on an Icon button shows its nine colours (D-054)
@@ -545,15 +546,16 @@ std::optional<chrono::BaseColour> messageColourOf(const QWidget* clicked)
         return chrono::BaseColour::Information;
     if (clicked == nullptr || clicked->objectName() != QLatin1String("qt_msgboxex_icon_label"))
         return std::nullopt;
-    const auto* box = qobject_cast<const CMessageBox*>(clicked->parentWidget());
+    const auto* box = qobject_cast<const CDialogBox*>(clicked->parentWidget());
     if (box == nullptr)
         return std::nullopt;
-    switch (box->icon()) {
-    case CMessageBox::Information: return chrono::BaseColour::Information;
-    case CMessageBox::Question: return chrono::BaseColour::Question;
-    case CMessageBox::Warning: return chrono::BaseColour::Warning;
-    case CMessageBox::Critical: return chrono::BaseColour::Critical;
-    case CMessageBox::NoIcon: break;
+    switch (box->type()) {
+    case CDialogBox::Type::Information: return chrono::BaseColour::Information;
+    case CDialogBox::Type::Confirmation: return chrono::BaseColour::Question;
+    case CDialogBox::Type::Success: return chrono::BaseColour::Success;
+    case CDialogBox::Type::Warning: return chrono::BaseColour::Warning;
+    case CDialogBox::Type::Critical: return chrono::BaseColour::Critical;
+    case CDialogBox::Type::Generic: break;
     }
     return std::nullopt;
 }

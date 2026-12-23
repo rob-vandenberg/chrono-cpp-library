@@ -38,9 +38,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_about_box.cpp 5.0.72
+// c_about_box.cpp 5.1.75
 
 // --- Version history ----------------------------------------------------
+// v5.1.75: It stands on CDialogWindow: centred on the main application window the first time (D-070)
 // v5.0.72: Without a colour of the program, the border of the license field is the theme's group border (D-068)
 // v4.0.55: An About window without Check for Update, and with a border colour of its own (D-048)
 // v3.1.35: The license text and its frame in the field background
@@ -176,12 +177,9 @@ QWidget* spacer(QWidget* parent)
 }  // namespace
 
 CAboutBox::CAboutBox(const Program& program, QWidget* parent)
-    : QDialog(parent)
+    : CDialogWindow(parent)
     , m_program(program)
 {
-    setWindowFlags(Qt::Window | Qt::WindowTitleHint | Qt::WindowSystemMenuHint | Qt::WindowMinMaxButtonsHint
-                   | Qt::WindowCloseButtonHint);
-    setSizeGripEnabled(false);
     const bool hasRepository = !m_program.repositoryUrl.isEmpty();
 
     auto* grid = new QGridLayout(this);
@@ -364,12 +362,12 @@ void CAboutBox::changeEvent(QEvent* event)
 {
     if (event->type() == QEvent::LanguageChange)
         retranslate();
-    QDialog::changeEvent(event);
+    CDialogWindow::changeEvent(event);
 }
 
 void CAboutBox::showEvent(QShowEvent* event)
 {
-    QDialog::showEvent(event);
+    CDialogWindow::showEvent(event);
     m_text->setFocus();  // the license text has the keyboard focus
 }
 

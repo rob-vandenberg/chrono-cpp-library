@@ -30,10 +30,10 @@
 #include "theme_file_dialog.h"
 #include "chrono/look/window_place.h"
 
+#include "chrono/look/main_window.h"
 #include "chrono/look/program_scale.h"
 #include "chrono/look/ui_theme_file.h"
 #include "chrono/look/window_colours.h"
-#include "chrono/message_box/c_message_box.h"
 
 #include <QButtonGroup>
 #include <QCheckBox>
@@ -64,9 +64,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 5.0.72
+// colour_editor_window.cpp 5.1.75
 
 // --- Version history ----------------------------------------------------
+// v5.1.75: Its questions and warnings are a CDialogBox; the About window keeps its place (D-070)
 // v5.0.72: The built-in themes show the HSV numbers of their files (D-066)
 // v4.0.67: Clicked item: the base colour an element shows stands above its rows (D-059)
 // v4.0.66: The last dark and the last light theme, loaded by themselves (D-058)
@@ -513,7 +514,7 @@ void ColourEditorWindow::makeMenus()
     item(view, QStringLiteral("&Main window"), {}, [this] { bringBack(m_mainWindow); });
     item(view, QStringLiteral("&Settings window"), {}, [this] { bringBack(m_settingsWindow); });
     QMenu* help = m_menuBar->addMenu(QStringLiteral("&Help"));
-    item(help, QStringLiteral("&About..."), {Qt::Key_F1}, [this] { showEditorAbout(this); });
+    item(help, QStringLiteral("&About..."), {Qt::Key_F1}, [this] { showEditorAbout(this, m_settings); });
 }
 
 const ColourTable& ColourEditorWindow::colours() const
@@ -578,7 +579,7 @@ void ColourEditorWindow::askForMissingTheme()
     // From here on Cancel leaves it with the built-in theme.
     settled = true;
     if (!m_lastProblem.isEmpty())
-        CMessageBox::warning(this, QStringLiteral("Open a UI theme"), m_lastProblem);
+        CDialogBox::ask(QStringLiteral("Open a UI theme"), m_lastProblem, CDialogBox::Type::Warning, {CDialogBox::Ok}, this);
     // A file that is no UI theme says so, and the Open window comes back.
     while (askOpen() == OpenEnd::Failed) {
     }
@@ -675,12 +676,15 @@ void ColourEditorWindow::tickAll(bool ticked)
 void ColourEditorWindow::askResetDefaults()
 {
     // As every question about changes not saved: OK saves them first, Discard leaves them, Cancel keeps them.
-    const CMessageBox::StandardButton answer = CMessageBox::discard(
-        this, QStringLiteral("Colours - UI Theme Editor"),
-        QStringLiteral("Save the changes to the UI theme before it goes back to its defaults?"));
-    if (answer == CMessageBox::Cancel || (answer == CMessageBox::Ok && !saveNow()))
-        return;
-    resetToDefaults();
+    const CDialogBox::Button answer = askToSave(QStringLiteral("Save the changes to the UI theme before it goes back to its defaults?"));
+    if (answer == CDialogBox::Discard || (answer == CDialogBox::Ok && saveNow()))
+        resetToDefaults();
+}
+
+CDialogBox::Button ColourEditorWindow::askToSave(const QString& question)
+{
+    return CDialogBox::ask(QStringLiteral("Colours - UI Theme Editor"), question, CDialogBox::Type::Confirmation,
+                           {{CDialogBox::Discard}, {CDialogBox::Ok, CDialogBox::Cancel}}, this, CDialogBox::Ok);
 }
 
 void ColourEditorWindow::resetToDefaults()
@@ -706,6 +710,8 @@ void ColourEditorWindow::bringBack(QWidget* window)
 void ColourEditorWindow::setEditorSettings(QWidget* window)
 {
     m_editorSettings = window;
+    // It has no parent; its dialog boxes open in the middle of the editor.
+    chrono::setMainWindowOf(window, this);
 }
 
 QToolButton* ColourEditorWindow::editorSettingsButton() const
@@ -719,9 +725,8 @@ bool ColourEditorWindow::settle(bool dark)
         return true;
     // The UI theme the question is about is the one shown.
     (dark ? m_darkChoice : m_lightChoice)->setChecked(true);
-    const CMessageBox::StandardButton answer = CMessageBox::discard(
-        this, QStringLiteral("Colours - UI Theme Editor"), QStringLiteral("Save the changes to the UI theme?"));
-    return answer == CMessageBox::Discard || (answer == CMessageBox::Ok && saveNow());
+    const CDialogBox::Button answer = askToSave(QStringLiteral("Save the changes to the UI theme?"));
+    return answer == CDialogBox::Discard || (answer == CDialogBox::Ok && saveNow());
 }
 
 bool ColourEditorWindow::settleUnsavedChanges()
@@ -1241,8 +1246,8 @@ QString jsonPath(const QString& chosen)
 
 bool confirmed(QWidget* parent, const QString& situation, const QString& question)
 {
-    return CMessageBox::question(parent, QStringLiteral("Confirmation"), situation + QLatin1Char('\n') + question,
-                                 CMessageBox::Ok | CMessageBox::Cancel, CMessageBox::Ok) == CMessageBox::Ok;
+    return CDialogBox::ask(QStringLiteral("Confirmation"), situation + QLatin1Char('\n') + question, CDialogBox::Type::Confirmation,
+                           {CDialogBox::Ok, CDialogBox::Cancel}, parent, CDialogBox::Ok) == CDialogBox::Ok;
 }
 
 // Asks when the file has no HSV table to load, or was saved in the other color space: one question at most.
@@ -1343,7 +1348,7 @@ ColourEditorWindow::OpenEnd ColourEditorWindow::askOpen()
     // Read again: the changes may just have been saved to this very file.
     if (found && load(path, &problem, table))
         return OpenEnd::Opened;
-    CMessageBox::warning(this, QStringLiteral("Open a UI theme"), problem);
+    CDialogBox::ask(QStringLiteral("Open a UI theme"), problem, CDialogBox::Type::Warning, {CDialogBox::Ok}, this);
     return OpenEnd::Failed;
 }
 
@@ -1383,9 +1388,9 @@ bool ColourEditorWindow::askSaveAs()
                               .arg(colourSpaceName(savedIn))))
             continue;
         if (!QFileInfo::exists(path)
-            || CMessageBox::question(this, QStringLiteral("Save the UI theme"),
-                                     QStringLiteral("%1 already exists. Do you want to replace it?").arg(name),
-                                     CMessageBox::Ok | CMessageBox::Cancel, CMessageBox::Cancel) == CMessageBox::Ok)
+            || CDialogBox::ask(QStringLiteral("Save the UI theme"), QStringLiteral("%1 already exists. Do you want to replace it?").arg(name),
+                               CDialogBox::Type::Confirmation, {CDialogBox::Ok, CDialogBox::Cancel}, this, CDialogBox::Cancel)
+                   == CDialogBox::Ok)
             break;
     }
     return write(path, savedIn);
@@ -1395,7 +1400,7 @@ bool ColourEditorWindow::write(const QString& path, ColourSpace savedIn)
 {
     QString problem;
     if (!save(path, &problem, savedIn)) {
-        CMessageBox::warning(this, QStringLiteral("Save the UI theme"), problem);
+        CDialogBox::ask(QStringLiteral("Save the UI theme"), problem, CDialogBox::Type::Warning, {CDialogBox::Ok}, this);
         return false;
     }
     // The saved point: Undo and Redo back to it count as saved.

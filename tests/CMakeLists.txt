@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# tests/CMakeLists.txt 4.0.68
+# tests/CMakeLists.txt 5.1.75
 
 # --- Version history ----------------------------------------------------
+# v5.1.75: test_dialog_box and test_dialog_window
 # v4.0.68: test_preview_panel on a screen of 1920 x 1080
 # v4.0.64: test_icon_button once more without any font of the computer
 # v4.0.62: test_icon_button
@@ -36,6 +37,8 @@ chrono_cpp_test(test_update_check)
 chrono_cpp_test(test_update_dialog)
 chrono_cpp_test(test_general_updates)
 chrono_cpp_test(test_message_box)
+chrono_cpp_test(test_dialog_box)
+chrono_cpp_test(test_dialog_window)
 chrono_cpp_test(test_about_box)
 chrono_cpp_test(test_icon_button)
 # Its symbols with the fonts of the library alone: an empty list of the computer's fonts.

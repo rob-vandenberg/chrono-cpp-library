@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// CKeyDialog, in which the user presses the new key of a command, in every Chrono program.
+// CReassignWords, the words of the question about a key that is in use, in every Chrono program.
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // This program is free software: you can redistribute it and/or modify it
@@ -15,17 +15,13 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-#include "chrono/sections_window/pages/c_reassign_question.h"
+#include "chrono/sections_window/pages/c_reassign_words.h"
 
-#include "chrono/message_box/c_message_box.h"
 #include "chrono/sections_window/c_key_pairs.h"
 #include "chrono/sections_window/c_window_look.h"
 
-#include <QDialogButtonBox>
 #include <QFontMetrics>
-#include <QGridLayout>
 #include <QLabel>
-#include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QVBoxLayout>
@@ -33,9 +29,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_reassign_question.cpp 4.0.63
+// c_reassign_words.cpp 5.1.75
 
 // --- Version history ----------------------------------------------------
+// v5.1.75: The part of a CDialogBox, in place of the window CReassignQuestion; 24 above the buttons (D-070)
 // v4.0.63: Its icons follow the background they stand on (D-055)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.113: The window is as wide as its text, and 560 is only the most
@@ -44,9 +41,6 @@
 namespace {
 
 constexpr int mostTextWidth = 560;
-constexpr int edge = 12;
-constexpr int besideIcon = 18;
-constexpr int aboveButtons = 18;
 constexpr int mostLines = 10;  // of the list, before it scrolls
 constexpr qsizetype longestName = 200;
 
@@ -83,16 +77,13 @@ void setWidth(QLabel *label, int width)
 
 } // namespace
 
-CReassignQuestion::CReassignQuestion(const QKeySequence &key, const QList<CKeyQuestion::Owner> &owners, const QString &action, const QString &title, QWidget *parent)
-    : QDialog(parent)
-    , m_question{tr("Are you sure you want to re-assign it to %1?"), quoted(action)}
-    , m_icon(new QLabel)
+CReassignWords::CReassignWords(const QKeySequence &key, const QList<CKeyQuestion::Owner> &owners, const QString &action)
+    : m_question{tr("Are you sure you want to re-assign it to %1?"), quoted(action)}
     , m_hasShown(plainLabel("has"))
     , m_listShown(plainLabel("list"))
     , m_scroll(new QScrollArea)
     , m_questionShown(plainLabel("question"))
 {
-    setWindowTitle(title);
     const QString shownKey = CKeyQuestion::text(key);
     const bool isOneKey = std::all_of(owners.cbegin(), owners.cend(), [&owners](const CKeyQuestion::Owner &owner) { return owner.key == owners.constFirst().key; });
     const QString ownersKey = CKeyQuestion::text(owners.constFirst().key);
@@ -119,39 +110,17 @@ CReassignQuestion::CReassignQuestion(const QKeySequence &key, const QList<CKeyQu
     m_listShown->setAutoFillBackground(false);
     m_scroll->setVisible(!m_list.isEmpty());
 
-    auto *buttons = new QDialogButtonBox;
-    auto *ok = buttons->addButton(tr("OK"), QDialogButtonBox::AcceptRole);
-    auto *cancel = buttons->addButton(tr("Cancel"), QDialogButtonBox::RejectRole);
-    ok->setIcon(CWindowLook::iconOn(ok, QStringLiteral("ok")));
-    cancel->setIcon(CWindowLook::iconOn(cancel, QStringLiteral("cancel")));
-    connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-
-    auto *words = new QVBoxLayout;
+    auto *words = new QVBoxLayout(this);
+    words->setContentsMargins(0, 0, 0, 0);
     words->setSpacing(0);
     words->addWidget(m_hasShown);
     words->addWidget(m_scroll);
     words->addWidget(m_questionShown);
     words->addStretch();
-    auto *grid = new QGridLayout(this);
-    grid->addWidget(m_icon, 0, 0, Qt::AlignTop);
-    grid->addLayout(words, 0, 1, Qt::AlignLeft);
-    grid->setColumnStretch(1, 1);  // the room that only the buttons need
-    grid->addWidget(buttons, 1, 0, 1, 2);
-    grid->setSizeConstraint(QLayout::SetFixedSize);
-    // Only now the button stands in this window.
-    cancel->setDefault(true);
-    cancel->setFocus();
-    CWindowLook::whenScaled(this, [this, grid] {
-        const int margin = CWindowLook::scaledSize(edge);
-        grid->setContentsMargins(margin, margin, margin, margin);
-        grid->setHorizontalSpacing(CWindowLook::scaledSize(besideIcon));
-        grid->setVerticalSpacing(CWindowLook::scaledSize(aboveButtons));
-        layOut();
-    });
+    CWindowLook::whenScaled(this, [this] { layOut(); });
 }
 
-QString CReassignQuestion::text() const
+QString CReassignWords::text() const
 {
     QStringList parts{m_hasShown->text()};
     if (!m_list.isEmpty())
@@ -160,7 +129,7 @@ QString CReassignQuestion::text() const
     return parts.join(QLatin1Char('\n')).remove(CKeyQuestion::breakHere);
 }
 
-QString CReassignQuestion::lines(const Sentence &sentence, int width) const
+QString CReassignWords::lines(const Sentence &sentence, int width) const
 {
     const qsizetype place = sentence.words.lastIndexOf(QLatin1String("%1"));
     if (place < 0)
@@ -172,10 +141,9 @@ QString CReassignQuestion::lines(const Sentence &sentence, int width) const
     return before.trimmed() + QLatin1Char('\n') + rest;
 }
 
-void CReassignQuestion::layOut()
+void CReassignWords::layOut()
 {
     const int most = CWindowLook::scaledSize(mostTextWidth);
-    m_icon->setPixmap(CMessageBox::standardIcon(CMessageBox::Warning));
     m_hasShown->setText(lines(m_has, most));
     m_questionShown->setText(lines(m_question, most));
     int width = std::max(widthOfLines(m_hasShown, most), widthOfLines(m_questionShown, most));

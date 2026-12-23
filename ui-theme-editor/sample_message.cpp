@@ -19,27 +19,26 @@
 
 #include "sample_dialog.h"
 
-#include "chrono/message_box/c_message_box.h"
+#include "chrono/dialog/c_dialog_box.h"
 
-#include <QDialogButtonBox>
-#include <QPushButton>
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// sample_message.cpp 3.1.49
+// sample_message.cpp 5.1.75
 
 // --- Version history ----------------------------------------------------
+// v5.1.75: The sample message boxes are a CDialogBox (D-070)
 // v3.1.49: What every sample dialog does moved to sample_dialog.h (D-038)
 // v3.1.38: New: the sample message boxes do not block, and only their close button closes them (D-027)
 
 namespace {
 
 // A message box that a click explores (sample_dialog.h).
-class SampleMessageBox : public SampleDialog<CMessageBox>
+class SampleMessageBox : public SampleDialog<CDialogBox>
 {
 public:
-    SampleMessageBox(Icon icon, const QString& text, QWidget* window)
-        : SampleDialog<CMessageBox>(window, icon, QStringLiteral("Sample message"), text, NoButton)
+    SampleMessageBox(Type type, const QString& text, const Buttons& buttons, QWidget* window)
+        : SampleDialog<CDialogBox>(window, QStringLiteral("Sample message"), text, type, buttons)
     {
     }
 };
@@ -59,32 +58,26 @@ QString keyOf(SampleMessage kind)
 // The box with the icon, text and buttons the program's own call gives it.
 SampleMessageBox* makeBox(QWidget* window, SampleMessage kind)
 {
+    using Type = CDialogBox::Type;
     SampleMessageBox* box = nullptr;
     switch (kind) {
     case SampleMessage::Information:
-        box = new SampleMessageBox(CMessageBox::Information, QStringLiteral("The scan found 62 devices."), window);
-        box->setDefaultButton(box->addButton(CMessageBox::Ok));
+        box = new SampleMessageBox(Type::Information, QStringLiteral("The scan found 62 devices."), {CDialogBox::Ok}, window);
         break;
     case SampleMessage::Question:
-        box = new SampleMessageBox(CMessageBox::Question, QStringLiteral("Remove the device from the list?"), window);
-        box->setDefaultButton(box->addButton(CMessageBox::Yes));
-        box->addButton(CMessageBox::No);
+        box = new SampleMessageBox(Type::Confirmation, QStringLiteral("Remove the device from the list?"),
+                                   {CDialogBox::Yes, CDialogBox::No}, window);
+        box->setDefaultButton(CDialogBox::Yes);
         break;
-    case SampleMessage::Discard: {
-        box = new SampleMessageBox(CMessageBox::Question, QStringLiteral("Save the changes to the list?"), window);
-        const QDialogButtonBox wordsOf(QDialogButtonBox::Discard);
-        box->addButton(wordsOf.buttons().constFirst()->text(), CMessageBox::ResetRole);
-        box->setDefaultButton(box->addButton(CMessageBox::Ok));
-        box->addButton(CMessageBox::Cancel);
+    case SampleMessage::Discard:
+        box = new SampleMessageBox(Type::Confirmation, QStringLiteral("Save the changes to the list?"),
+                                   {{CDialogBox::Discard}, {CDialogBox::Ok, CDialogBox::Cancel}}, window);
         break;
-    }
     case SampleMessage::Warning:
-        box = new SampleMessageBox(CMessageBox::Warning, QStringLiteral("The list has changes that are not saved."), window);
-        box->setDefaultButton(box->addButton(CMessageBox::Ok));
+        box = new SampleMessageBox(Type::Warning, QStringLiteral("The list has changes that are not saved."), {CDialogBox::Ok}, window);
         break;
     case SampleMessage::Critical:
-        box = new SampleMessageBox(CMessageBox::Critical, QStringLiteral("The list cannot be saved: the disk is full."), window);
-        box->setDefaultButton(box->addButton(CMessageBox::Ok));
+        box = new SampleMessageBox(Type::Critical, QStringLiteral("The list cannot be saved: the disk is full."), {CDialogBox::Ok}, window);
         break;
     }
     box->setObjectName(keyOf(kind));
@@ -95,7 +88,7 @@ SampleMessageBox* makeBox(QWidget* window, SampleMessage kind)
 
 void showSampleMessage(QWidget* window, SampleMessage kind)
 {
-    auto* box = window->findChild<CMessageBox*>(keyOf(kind), Qt::FindDirectChildrenOnly);
+    auto* box = window->findChild<CDialogBox*>(keyOf(kind), Qt::FindDirectChildrenOnly);
     if (box == nullptr) {
         box = makeBox(window, kind);
         box->show();

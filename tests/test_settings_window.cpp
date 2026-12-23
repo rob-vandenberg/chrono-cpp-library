@@ -16,7 +16,8 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "chrono/look/library_look.h"
-#include "chrono/message_box/c_message_box.h"
+#include "chrono/look/main_window.h"
+#include "chrono/dialog/c_dialog_box.h"
 #include "chrono/look/program_scale.h"
 #include "chrono/look/scaled_style.h"
 #include "chrono/sections_window/c_settings_section.h"
@@ -29,6 +30,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMainWindow>
 #include <QPushButton>
 #include <QSettings>
 #include <QStyleFactory>
@@ -39,13 +41,15 @@
 #include <QtTest>
 
 #include <algorithm>
+#include <cstdlib>
 #include <memory>
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 4.0.54
+// test_settings_window.cpp 5.1.75
 
 // --- Version history ----------------------------------------------------
+// v5.1.75: The boxes are a CDialogBox, in the middle of the main window (D-070)
 // v4.0.54: The file windows remember their place and size (D-047)
 // v1.0.0: Moved into the Chrono C++ library; it uses the library's own look
 // v0.3.131: The smallest size is handed in
@@ -89,7 +93,7 @@ private:
     bool m_saved;
 };
 
-// Answers the next CMessageBox that opens with the button whose text is `text`, and keeps its title and text.
+// Answers the next CDialogBox that opens with the button whose text is `text`, and keeps its title and text.
 struct Answer {
     QString title;
     QString text;
@@ -99,14 +103,14 @@ struct Answer {
 void answerNextBox(QObject *context, const QString &button, Answer &seen)
 {
     QTimer::singleShot(0, context, [button, &seen] {
-        auto *box = qobject_cast<CMessageBox *>(QApplication::activeModalWidget());
+        auto *box = qobject_cast<CDialogBox *>(QApplication::activeModalWidget());
         QVERIFY(box != nullptr);
         seen.title = box->windowTitle();
         seen.text = box->text();
         // Standard buttons may carry a mnemonic ("&Cancel").
         const auto words = [](const QAbstractButton *each) { return each->text().remove(QLatin1Char('&')); };
         QAbstractButton *chosen = nullptr;
-        for (QAbstractButton *each : box->buttons()) {
+        for (QAbstractButton *each : box->findChildren<QPushButton *>()) {
             seen.buttons << words(each);
             if (words(each) == button)
                 chosen = each;
@@ -147,6 +151,7 @@ private slots:
     void pageUpAndPageDownChangeTheSection();
     void aNumberFieldKeepsPageUpAndPageDown();
     void theSizeIsRemembered();
+    void itsBoxesOpenOnTheMainWindow();
     void theFileWindowsRememberTheirPlaceAndSize();
     void theWindowGrowsAndShrinksWithTheScaling();
 
@@ -404,6 +409,24 @@ void TestSettingsWindow::aNumberFieldKeepsPageUpAndPageDown()
     QTest::keyClick(number, Qt::Key_PageUp);
     QCOMPARE(m_window->currentSection(), 0);
     QVERIFY(number->value() > 0);
+}
+
+void TestSettingsWindow::itsBoxesOpenOnTheMainWindow()
+{
+    QMainWindow main;
+    main.setGeometry(0, 0, 500, 400);
+    main.show();
+    chrono::setMainWindowOf(m_window.get(), &main);
+    QRect box;
+    QTimer::singleShot(0, this, [&box] {
+        QWidget *open = QApplication::activeModalWidget();
+        QVERIFY(open != nullptr);
+        box = open->geometry();
+        open->close();
+    });
+    m_window->restoreDefaults();
+    const QPoint off = box.center() - main.geometry().center();
+    QVERIFY(std::abs(off.x()) <= 1 && std::abs(off.y()) <= 1);
 }
 
 void TestSettingsWindow::theSizeIsRemembered()

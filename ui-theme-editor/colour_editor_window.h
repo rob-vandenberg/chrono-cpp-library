@@ -23,6 +23,7 @@
 #include "last_themes.h"
 #include "element_roles.h"
 #include "role_layout.h"
+#include "chrono/dialog/c_dialog_box.h"
 #include "chrono/look/colour_table.h"
 
 #include <QHash>
@@ -43,9 +44,10 @@ class QUndoStack;
 class QToolButton;
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.h 4.0.67
+// colour_editor_window.h 5.1.75
 
 // --- Version history ----------------------------------------------------
+// v5.1.75: Its questions and warnings are a CDialogBox (D-070)
 // v4.0.67: Clicked item: the base colour an element shows (D-059)
 // v4.0.66: The last dark and the last light theme, loaded by themselves (D-058)
 // v4.0.57: A row on two lines (D-050); showCodeNames, in place of showRowTexts
@@ -149,6 +151,8 @@ private:
     // Every tick box of the rows shown ticked or not, as one step; nothing in the base colours.
     void tickAll(bool ticked);
     void askResetDefaults();
+    // The question about changes not saved: Discard at the left, OK and Cancel at the right.
+    CDialogBox::Button askToSave(const QString& question);
     void showClickedItem();
     void clearRows();
     QUndoStack* history() const;

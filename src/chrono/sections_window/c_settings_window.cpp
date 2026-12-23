@@ -21,7 +21,7 @@
 #include "chrono/sections_window/c_settings_file.h"
 #include "chrono/sections_window/c_window_look.h"
 
-#include "chrono/message_box/c_message_box.h"
+#include "chrono/dialog/c_dialog_box.h"
 #include "chrono/sections_window/c_settings_section.h"
 
 #include <QBoxLayout>
@@ -38,9 +38,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_settings_window.cpp 4.0.54
+// c_settings_window.cpp 5.1.75
 
 // --- Version history ----------------------------------------------------
+// v5.1.75: Its questions and messages are a CDialogBox (D-070)
 // v4.0.54: The windows of Import and Export keep their place and size; exportSettingsOver (D-047)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.3.132: The window of a part of the settings has a smallest size of its own
@@ -227,14 +228,11 @@ void CSettingsWindow::restoreDefaults()
         return;
     const QString ownTitle = current->restoreDefaultsTitle();
     const QString ownText = current->restoreDefaultsText();
-    CMessageBox ask(CMessageBox::NoIcon, ownTitle.isEmpty() ? tr("Restore defaults") : ownTitle, ownText.isEmpty() ? tr("Restore the default values on this page?") : ownText,
-                    CMessageBox::NoButton, this);
-    QPushButton *restore = ask.addButton(tr("Restore Defaults"), CMessageBox::ResetRole);
-    QPushButton *cancel = ask.addButton(CMessageBox::Cancel);
-    ask.setDefaultButton(cancel);
-    ask.setEscapeButton(cancel);
-    ask.exec();
-    if (ask.clickedButton() != restore)
+    const CDialogBox::Button restore(tr("Restore Defaults"));
+    const CDialogBox::Button clicked =
+        CDialogBox::ask(ownTitle.isEmpty() ? tr("Restore defaults") : ownTitle, ownText.isEmpty() ? tr("Restore the default values on this page?") : ownText,
+                        CDialogBox::Type::Generic, {{restore}, {CDialogBox::Cancel}}, this, CDialogBox::Cancel);
+    if (clicked != restore)
         return;
     current->restoreDefaults();
     showApply();
@@ -266,7 +264,7 @@ void CSettingsWindow::keepFolder(QSettings *settings, const QString &folder)
 
 void CSettingsWindow::tell(QWidget *owner, const QString &title, const QString &text)
 {
-    CMessageBox message(CMessageBox::Critical, title, text, CMessageBox::Ok, owner);
+    CDialogBox message(title, text, CDialogBox::Type::Critical, {CDialogBox::Ok}, owner);
     message.setTextFormat(Qt::PlainText);
     message.exec();
 }
@@ -394,7 +392,7 @@ void CSettingsWindow::note(QWidget *owner, const QString &title, const QStringLi
 {
     if (notes.isEmpty())
         return;
-    CMessageBox message(CMessageBox::Information, title, notes.join(QStringLiteral("\n\n")), CMessageBox::Ok, owner);
+    CDialogBox message(title, notes.join(QStringLiteral("\n\n")), CDialogBox::Type::Information, {CDialogBox::Ok}, owner);
     message.setTextFormat(Qt::PlainText);
     message.exec();
 }
@@ -415,14 +413,11 @@ bool CSettingsWindow::settleChanges()
 {
     if (!hasChanges())
         return true;
-    CMessageBox ask(CMessageBox::Question, tr("Unsaved changes"), closeQuestion(), CMessageBox::NoButton, this);
-    QPushButton *discard = ask.addButton(tr("Discard"), CMessageBox::ResetRole);  // aligned left
-    QPushButton *save = ask.addButton(tr("Save"), CMessageBox::AcceptRole);
-    QPushButton *cancel = ask.addButton(CMessageBox::Cancel);
-    ask.setDefaultButton(cancel);
-    ask.setEscapeButton(cancel);
-    ask.exec();
-    if (ask.clickedButton() == discard) {
+    const CDialogBox::Button discard(tr("Discard"));
+    const CDialogBox::Button save(tr("Save"));
+    const CDialogBox::Button clicked = CDialogBox::ask(tr("Unsaved changes"), closeQuestion(), CDialogBox::Type::Confirmation,
+                                                       {{discard}, {save, CDialogBox::Cancel}}, this, CDialogBox::Cancel);
+    if (clicked == discard) {
         // The pages first: one can still use what a part takes away, such as a theme.
         std::vector<CSettingsPart *> parts = all();
         std::rotate(parts.begin(), parts.begin() + static_cast<std::ptrdiff_t>(m_parts.size()), parts.end());
@@ -431,7 +426,7 @@ bool CSettingsWindow::settleChanges()
         showApply();
         return true;
     }
-    return ask.clickedButton() == save && saved();
+    return clicked == save && saved();
 }
 
 void CSettingsWindow::keyPressEvent(QKeyEvent *event)

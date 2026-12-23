@@ -25,9 +25,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// window_place.h 4.0.68
+// window_place.h 5.1.75
 
 // --- Version history ----------------------------------------------------
+// v5.1.75: openOnMainApplicationWindow(), for a CDialogWindow (D-070)
 // v4.0.68: leaveOut(): a width that comes and goes with a page is not kept (D-061)
 // v3.1.15: Sized when made, before its parts get their first size, so an open preview panel opens inside the kept size
 // v3.1.14: setFirstPlace: where a window opens the first time, in place of the middle of the main window
@@ -50,6 +51,8 @@ class WindowPlace : public QObject
 public:
     WindowPlace(QWidget* window, QSettings& settings, const QString& key, QSize first = {}, QSize smallest = {});
 
+    // The first time it opens in the middle of the main application window, also from another window: a CDialogWindow.
+    void openOnMainApplicationWindow() { m_onMainApplicationWindow = true; }
     // The place of now is kept, and from then on none until the pause ends: for a mode of the window that isn't kept.
     static void pause(QWidget* window, bool isPaused);
     // So many pixels of the window's width come and go with one of its pages (a preview panel), and are not in the size kept (D-061).
@@ -73,6 +76,7 @@ private:
     QSize m_first;
     QSize m_smallest;
     bool m_placed = false;
+    bool m_onMainApplicationWindow = false;
     std::optional<QPoint> m_wanted;
 };
 

@@ -17,16 +17,20 @@
 
 #include "chrono/sections_window/pages/c_key_question.h"
 
+#include "chrono/dialog/c_dialog_box.h"
 #include "chrono/sections_window/c_key_pairs.h"
-#include "chrono/sections_window/pages/c_key_dialog.h"
-#include "chrono/sections_window/pages/c_reassign_question.h"
+#include "chrono/sections_window/c_window_look.h"
+#include "chrono/sections_window/pages/c_key_catcher.h"
+#include "chrono/sections_window/pages/c_reassign_words.h"
 
 #include <QCoreApplication>
+#include <QPushButton>
 
 // --- Version ------------------------------------------------------------
-// c_key_question.cpp 1.0.0
+// c_key_question.cpp 5.1.75
 
 // --- Version history ----------------------------------------------------
+// v5.1.75: Both questions are a CDialogBox (D-070)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.120: A key of the number pad has one name, as Ctrl+Num+ and Ctrl+Num1
 // v0.2.113: withBreaks(), so that a long word can go on at the next line
@@ -45,18 +49,43 @@ QString tr(const char *text)
 constexpr qsizetype mostNames = 3;
 constexpr qsizetype longestWord = 30;
 
+// The icons these two buttons have in every style.
+void giveIcons(const CDialogBox &box, const CDialogBox::Button &ok, const CDialogBox::Button &cancel)
+{
+    box.pushButton(ok)->setIcon(CWindowLook::iconOn(box.pushButton(ok), QStringLiteral("ok")));
+    box.pushButton(cancel)->setIcon(CWindowLook::iconOn(box.pushButton(cancel), QStringLiteral("cancel")));
+}
+
 } // namespace
 
 QKeySequence CKeyQuestion::newKey(QWidget *parent, const QString &action, const Judge &judge)
 {
-    CKeyDialog dialog(action, judge, parent);
-    return dialog.exec() == QDialog::Accepted ? dialog.keys() : QKeySequence();
+    const CDialogBox::Button ok(CKeyCatcher::tr("OK"));
+    const CDialogBox::Button cancel(CKeyCatcher::tr("Cancel"));
+    CDialogBox box(CKeyCatcher::tr("Press the new key"), CKeyCatcher::tr("Press a key for \"%1\"").arg(action), CDialogBox::Type::Generic, {ok, cancel}, parent);
+    box.setTextVisible(false);  // the part shows it
+    giveIcons(box, ok, cancel);
+    // Every key goes to the new shortcut, so none walks over the buttons.
+    for (const CDialogBox::Button &each : box.buttons())
+        box.pushButton(each)->setFocusPolicy(Qt::NoFocus);
+    box.setDefaultButton(ok);
+    box.setEscapeButton(cancel);
+    const auto *catcher = new CKeyCatcher(box, ok, judge);
+    return box.ask() == ok ? catcher->keys() : QKeySequence();
 }
 
 bool CKeyQuestion::reassign(QWidget *parent, const QKeySequence &key, const QList<Owner> &owners, const QString &action, const QString &title)
 {
-    CReassignQuestion question(key, owners, action, title.isEmpty() ? tr("Keyboard shortcuts") : title, parent);
-    return question.exec() == QDialog::Accepted;
+    const CDialogBox::Button ok(CReassignWords::tr("OK"));
+    const CDialogBox::Button cancel(CReassignWords::tr("Cancel"));
+    auto *words = new CReassignWords(key, owners, action);
+    CDialogBox box(title.isEmpty() ? tr("Keyboard shortcuts") : title, words->text(), CDialogBox::Type::Warning, {ok, cancel}, parent);
+    box.setTextVisible(false);  // the part shows it
+    box.setPart(words);
+    giveIcons(box, ok, cancel);
+    box.setDefaultButton(cancel);
+    box.setEscapeButton(cancel);
+    return box.ask() == ok;
 }
 
 QString CKeyQuestion::withBreaks(const QString &text)

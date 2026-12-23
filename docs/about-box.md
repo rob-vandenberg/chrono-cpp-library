@@ -1,7 +1,9 @@
 # The About box
 
 `CAboutBox` (`src/chrono/about_box/c_about_box.h`): the program's icon, name and version, the copyright, the link to its
-repository, the license in a field of its own, Check for Update and Close. It is a resizable window.
+repository, the license in a field of its own, Check for Update and Close. It is a resizable window, a
+[`CDialogWindow`](dialog-window.md): the first time centred on the main application window, and with `keepPlace(settings, key)` after that where and as
+large as the user left it, also after a restart.
 
 ```cpp
 CAboutBox box({.displayName = "My Program", .version = "1.0.0", .firstReleaseYear = 2026,

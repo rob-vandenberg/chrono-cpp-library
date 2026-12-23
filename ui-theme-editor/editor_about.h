@@ -20,16 +20,20 @@
 
 #include "chrono/about_box/c_about_box.h"
 
+class QSettings;
+
 // --- Version ------------------------------------------------------------
-// editor_about.h 4.0.55
+// editor_about.h 5.1.75
 
 // --- Version history ----------------------------------------------------
+// v5.1.75: The About window keeps its size and place (D-070)
 // v4.0.55: Initial release: the About window of the editor (D-048)
 
 // What an About window says about the editor, with the information icon and the border in the colours of `window`.
 CAboutBox::Program editorProgram(QWidget* window);
 
 // The About window of the editor over `editor`, in its own colours. It does not block; a second time it comes to the front.
-void showEditorAbout(QWidget* editor);
+// Its size and place are kept in `settings`, if any.
+void showEditorAbout(QWidget* editor, QSettings* settings);
 // Closes it, when it is open.
 void closeEditorAbout(const QWidget* editor);

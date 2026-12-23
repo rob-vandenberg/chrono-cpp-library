@@ -143,3 +143,6 @@ Append-only: one entry per finished task.
     sample pages are the library's own General, Regional Formats and Keyboard Shortcuts, on data in memory.
 76. 2026-12-23, 5.0.74: in `art/ui-themes/dark.json` `sidebar_background` follows `subdued` in place of `background`. The standard link
     (`baseOf`) stays `background`, so a UI theme file without that link keeps its look.
+77. 2026-12-23, 5.1.75: CDialog, CDialogBox and CDialogWindow (D-070). The behaviour of CMessageBox was taken over; `test_dialog_box` compares the two part
+    by part, at 100% and 150%. The room above the buttons is a margin of the row's widget: set on its layout, the box did not learn of the new height.
+    `centreOnMainWindow` moved from fixed_dialog.cpp to main_window.cpp, unchanged.

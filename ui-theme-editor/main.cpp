@@ -28,6 +28,7 @@
 #include "window_layout.h"
 
 #include "chrono/look/library_look.h"
+#include "chrono/look/main_window.h"
 #include "chrono/look/scaled_style.h"
 #include "chrono/look/theme.h"
 #include "chrono/look/window_colours.h"
@@ -44,9 +45,10 @@
 
 
 // --- Version ------------------------------------------------------------
-// main.cpp 4.0.66
+// main.cpp 5.1.75
 
 // --- Version history ----------------------------------------------------
+// v5.1.75: The dialog boxes of the sample Settings window open on the sample main window (D-070)
 // v4.0.66: It starts on the side in use the last time, with the last theme of that side (D-058)
 // v4.0.61: The open menus and dropdown lists of the sample windows stay open (D-053)
 // v4.0.57: Only the code names can be hidden (D-050)
@@ -83,6 +85,8 @@ int main(int argc, char* argv[])
         chrono::useColours(startDark ? chrono::ColourTable::dark() : chrono::ColourTable::light());
         SampleMainWindow mainWindow(settings);
         SampleSettingsWindow settingsWindow(&settings);
+        // Without a parent; a dialog box of it opens in the middle of the sample main window.
+        chrono::setMainWindowOf(&settingsWindow, &mainWindow);
         ColourEditorWindow editor(startDark);
         std::unique_ptr<CSettingsWindow> editorSettings;
         // The editor's own Language, Theme and UI scaling; its theme gives the editor's own windows colours that stay

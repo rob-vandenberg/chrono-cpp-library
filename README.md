@@ -18,7 +18,8 @@ Regional Formats is the new name of what used to be called Localization: how dat
 | `src/chrono/sections_window/` | A window with a list of sections and their pages | [sections window](docs/sections-window.md) |
 | `src/chrono/sections_window/` + `pages/` | The Settings window, General and Regional Formats pages | [settings window](docs/settings-window.md) |
 | `src/chrono/sections_window/pages/` | Keyboard shortcuts, with key pairs | [keyboard shortcuts](docs/keyboard-shortcuts.md) |
-| `src/chrono/message_box/` | CMessageBox | [message box](docs/message-box.md) |
+| `src/chrono/dialog/` | CDialogBox and CDialogWindow | [dialog box](docs/dialog-box.md), [dialog window](docs/dialog-window.md) |
+| `src/chrono/message_box/` | CMessageBox, for programs that have it | [message box](docs/message-box.md) |
 | `src/chrono/about_box/` | CAboutBox | [about box](docs/about-box.md) |
 | `src/chrono/icon_button/` | CIconButton | [icon button](docs/icon-button.md) |
 | `src/chrono/look/` | The colour table and per-window colours, their painting, UI scaling, exact font sizes, window places, Alt underlines | [look and scaling](docs/look-and-scaling.md) |
@@ -136,7 +137,7 @@ The changelist for the switch has these items, in this order. Each one names the
    (`QStyleHints::colorSchemeChanged`). The example in `example/main.cpp` shows how.
    Last in `main()`, after `QApplication::exec()`, `CProgramRestart::run()` ([restart](docs/restart.md)).
 3. **Each own copy, group by group**, in this order, because the later groups build on the earlier ones: look and
-   scaling, message box, pop-up placement, restart, About box, regional formats, the Settings window with its General
+   scaling, dialog box, pop-up placement, restart, About box, regional formats, the Settings window with its General
    page, keyboard shortcuts, updates. For each group: include the library's header (`#include
    "chrono/<folder>/<file>.h"`), make the program's calls the library's (the group's page in `docs/` shows them),
    give the group what the table above says, and delete the program's own files of that group. The program's own
@@ -191,6 +192,21 @@ shortcuts pages: when a step is unclear, it shows how the parts fit together. Re
 currency and the long date. Its Language list has the 13 languages of the Chrono programs (da, de, en_GB, en_US, es,
 fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
 library's translation, and the names of days and months) and kept for the next start.
+
+## Moving to library 5.1.75 (the dialog box and the dialog window)
+
+New: [`CDialogBox`](docs/dialog-box.md) and [`CDialogWindow`](docs/dialog-window.md) (D-070). A program that names none of the classes below builds
+unchanged. `CMessageBox` is as it was, and may stay; new code uses `CDialogBox`.
+
+1. `FixedDialog` is gone, with `chrono/look/fixed_dialog.h`: a box on it becomes a `CDialogBox` with a part of its own (`setPart`).
+   `chrono::centreOnMainWindow(window)` is unchanged, in `chrono/look/main_window.h`.
+2. `CKeyDialog` and `CReassignQuestion` are gone: `CKeyQuestion::newKey` and `CKeyQuestion::reassign` ask as before.
+3. The boxes of the Settings window and of Keyboard Shortcuts open centred on the main application window, not on the Settings window. A Settings window
+   without a parent names it: `chrono::setMainWindowOf(settingsWindow, mainWindow)`; without that they open on the Settings window.
+4. `CAboutBox` is a `CDialogWindow`. `about->keepPlace(settings, "about-window")` keeps its place and size; a program that made a `WindowPlace` for it
+   may keep that.
+5. The box in which a new key is pressed has a fixed size, and both boxes of the shortcuts have the spacing of every dialog box.
+6. The program's tests that look for a `CMessageBox` from the Settings window look for a `CDialogBox`.
 
 ## Moving to library 5.0.72 (new built-in themes)
 
@@ -336,7 +352,7 @@ A program on library 3.0 builds on 3.1 unchanged; nothing on screen changes. Wha
 The library is built and tested only on Linux, by Chrono Text. It has never been built or tested on Windows. Its code
 has these Windows parts, all of them untested:
 
-1. Look and scaling, message box, About box, pop-up placement, regional formats, sections and Settings windows, keyboard
+1. Look and scaling, dialog box, message box, About box, pop-up placement, regional formats, sections and Settings windows, keyboard
    shortcuts: the same code as on Linux. On Windows the OK, Apply and Cancel buttons of the Settings window have no
    icons.
 2. Restart (`CProgramRestart`): the program is started again by a hidden PowerShell helper, which waits until the old

@@ -17,7 +17,7 @@
 
 #include "chrono/look/window_place.h"
 
-#include "chrono/look/fixed_dialog.h"
+#include "chrono/look/main_window.h"
 #include "chrono/look/program_scale.h"
 
 #include <QEvent>
@@ -30,9 +30,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// window_place.cpp 4.0.68
+// window_place.cpp 5.1.75
 
 // --- Version history ----------------------------------------------------
+// v5.1.75: openOnMainApplicationWindow(), for a CDialogWindow (D-070)
 // v4.0.68: leaveOut(): a width that comes and goes with a page is not kept (D-061)
 // v3.1.15: Sized when made, before its parts get their first size, so an open preview panel opens inside the kept size
 // v3.1.14: setFirstPlace: where a window opens the first time, in place of the middle of the main window
@@ -190,6 +191,8 @@ void WindowPlace::place()
         // It is the place of the frame. The window exists already here, and move() then places its content until the size of
         // the title bar is known: on X11 it would open a title bar higher each time.
         m_window->windowHandle()->setFramePosition(where);
+    } else if (m_onMainApplicationWindow) {
+        centreOnMainWindow(m_window, mainWindowOf(m_window));
     } else {
         centreOnMainWindow(m_window);
     }

@@ -11,8 +11,9 @@ commands with their keys, and lets the user add, change and remove keys. A progr
    `editOwn`, `removeOwn` for commands the user makes.
 
 The pages go into a Settings window with `CKeyboardShortcutsSection::addTo(window, program)`, or into a window of their
-own, `CShortcutsWindow` (`c_shortcuts_window.h`). Asking for a key is `CKeyDialog`; a key that is already in use is
-asked about by `CKeyQuestion` and `CReassignQuestion`.
+own, `CShortcutsWindow` (`c_shortcuts_window.h`). `CKeyQuestion` asks for a key (`newKey`)
+and asks about a key that is already in use (`reassign`), each in a [`CDialogBox`](dialog-box.md) with a part of its own,
+`CKeyCatcher` and `CReassignWords`.
 
 Key pairs: a key may be two keys in a row (Ctrl+K, Ctrl+C). `CKeyPairs` (`c_key_pairs.h`) runs them in one window:
 after the first key it waits, and the next key goes to nothing else; Esc, a click or another window ends it. Before a

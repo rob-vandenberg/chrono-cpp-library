@@ -26,11 +26,13 @@
 #include <QIcon>
 #include <QLabel>
 #include <QPointer>
+#include <QSettings>
 
 // --- Version ------------------------------------------------------------
-// editor_about.cpp 4.0.55
+// editor_about.cpp 5.1.75
 
 // --- Version history ----------------------------------------------------
+// v5.1.75: The About window keeps its size and place (D-070)
 // v4.0.55: Initial release: the About window of the editor (D-048)
 
 using chrono::BaseColour;
@@ -97,7 +99,7 @@ CAboutBox::Program editorProgram(QWidget* window)
     return program;
 }
 
-void showEditorAbout(QWidget* editor)
+void showEditorAbout(QWidget* editor, QSettings* settings)
 {
     CAboutBox* box = openAbout(editor);
     if (box == nullptr) {
@@ -113,6 +115,8 @@ void showEditorAbout(QWidget* editor)
                 new IconInWindowColours(label);
         }
         chrono::whenScaled(box, [box] { box->rescale(); });
+        if (settings != nullptr)
+            box->keepPlace(*settings, QStringLiteral("about-window"));
         box->show();
     }
     box->raise();

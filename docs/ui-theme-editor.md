@@ -38,7 +38,7 @@ The colour editor has a menu bar (D-047). The keys work in its window only, and 
 and leaves the sample main window as it is (D-057). **Preferences** and the cogwheel open the
 editor's settings. **Factory reset** is the one of those settings, with the same warning. Closing the colour editor closes
 the program; with changes not saved it first asks "Save the changes to the UI theme?" (OK, Discard, Cancel), and Cancel
-keeps it open. **About...** opens the About window of the editor, in the editor's own colours (D-048).
+keeps it open. **About...** opens the About window of the editor, in the editor's own colours (D-048), where and as large as it was left (D-070).
 
 At the first start the colour editor opens at the left of the screen, the sample Settings window at the top right,
 and the sample main window in front of it, lower and further left. Each of the three windows keeps its size and place

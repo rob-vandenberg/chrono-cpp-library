@@ -17,7 +17,7 @@
 
 #include "chrono/sections_window/pages/c_general_section.h"
 
-#include "chrono/message_box/c_message_box.h"
+#include "chrono/dialog/c_dialog_box.h"
 #include "chrono/sections_window/c_scale_slider.h"
 #include "chrono/sections_window/c_window_look.h"
 #include "chrono/updates/c_updater.h"
@@ -38,9 +38,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_general_section.cpp 4.0.54
+// c_general_section.cpp 5.1.75
 
 // --- Version history ----------------------------------------------------
+// v5.1.75: The question of the factory reset is a CDialogBox (D-070)
 // v4.0.54: askFactoryReset over a window of the program (D-047)
 // v1.1.0: Check for updates: how often, Check Now and its answer, when the program has an updater
 // v1.0.0: Moved into the Chrono C++ library
@@ -359,20 +360,16 @@ void CGeneralSection::askFactoryReset(QWidget *owner)
 {
     // An export comes back to the question.
     for (;;) {
-        CMessageBox ask(CMessageBox::Warning, tr("Factory reset"), m_program.factoryResetText(),
-                        CMessageBox::NoButton, owner);
-        QPushButton *reset = ask.addButton(tr("Reset"), CMessageBox::ResetRole);  // aligned left
-        QPushButton *first = ask.addButton(tr("Export First..."), CMessageBox::ActionRole);
-        QPushButton *cancel = ask.addButton(CMessageBox::Cancel);
-        ask.setDefaultButton(cancel);
-        ask.setEscapeButton(cancel);
-        ask.exec();
-        if (ask.clickedButton() == first) {
+        const CDialogBox::Button reset(tr("Reset"));
+        const CDialogBox::Button first(tr("Export First..."));
+        const CDialogBox::Button clicked = CDialogBox::ask(tr("Factory reset"), m_program.factoryResetText(), CDialogBox::Type::Warning,
+                                                           {{reset}, {first, CDialogBox::Cancel}}, owner, CDialogBox::Cancel);
+        if (clicked == first) {
             if (!m_program.exportFirst(owner))
                 emit exportAsked();
             continue;
         }
-        if (ask.clickedButton() == reset)
+        if (clicked == reset)
             m_program.factoryReset();
         return;
     }

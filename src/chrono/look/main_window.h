@@ -17,35 +17,25 @@
 
 #pragma once
 
-#include <QDialog>
+class QWidget;
 
 // --- Version ------------------------------------------------------------
-// fixed_dialog.h 1.0.0
+// main_window.h 5.1.75
 
 // --- Version history ----------------------------------------------------
-// v1.0.0: Moved into the Chrono C++ library
-// v0.0.7: Copied from Chrono IP Scanner 0.0.22
+// v5.1.75: New: the main application window of a window; centreOnMainWindow comes from fixed_dialog.h
 
 namespace chrono {
 
-// Centres a window or dialog box on the main window (the window of its parent), or on the desktop when that is not
-// visible (application-requirements.md, section 2.5).
+// The main application window, which every dialog box opens centred on: the last window that is reached from parent to
+// parent, so also from a box that Settings opened. Null when the window has no parent.
+QWidget* mainWindowOf(const QWidget* window);
+// Names it for a window that has no parent, and for every window opened from that one.
+void setMainWindowOf(QWidget* window, QWidget* mainWindow);
+
+// A window centred on its parent, or on the screen while that is not visible.
 void centreOnMainWindow(QWidget* shown);
-
-// A dialog box (application-requirements.md, section 2.5): a fixed size that follows the UI scaling up and down, only a
-// close button, and centred on the main window, or on the desktop when that is not visible.
-class FixedDialog : public QDialog
-{
-    Q_OBJECT
-
-public:
-    explicit FixedDialog(QWidget* parent = nullptr);
-
-protected:
-    void showEvent(QShowEvent* event) override;
-
-private:
-    void fitAndCentre();
-};
+// The same on `main`, or on the screen when it is null or not visible.
+void centreOnMainWindow(QWidget* shown, const QWidget* main);
 
 } // namespace chrono

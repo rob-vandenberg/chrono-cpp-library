@@ -42,9 +42,10 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
    wraps Fusion and scales everything it draws: a program sets it with `QApplication::setStyle()`.
 6. **Exact font sizes** (`exact_font.h`): fonts whose size at a scaling is exact, also in small steps; it uses the
    library's Noto Sans fonts.
-7. **Windows** (`window_place.h`, `fixed_dialog.h`): a window keeps its size and place (`WindowPlace`; a place kept
-   the old way as Qt's geometry is taken over with `takeOverGeometry`); a dialog box has a fixed size that follows the
-   scaling (`FixedDialog`).
+7. **Windows** (`window_place.h`, `main_window.h`): a window keeps its size and place (`WindowPlace`; a place kept
+   the old way as Qt's geometry is taken over with `takeOverGeometry`); `centreOnMainWindow` puts a window in
+   the middle of its main window, and `mainWindowOf` finds the main application window (D-070). A dialog box is a
+   [`CDialogBox`](dialog-box.md), a window on `QDialog` a [`CDialogWindow`](dialog-window.md).
 8. **Icons** (`toolbar_icon.h`): `toolbarIcon(name)` is the program's `:/art/icons-dark|light/<name>.svg` for the
    theme in use, or the library's own of that name.
    An icon for a place on a widget is `toolbarIconFor(widget, ColourRole::ToolbarBackground, name)`: it chooses its dark or light

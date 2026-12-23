@@ -17,8 +17,9 @@
 
 #pragma once
 
+#include "chrono/dialog/c_dialog_window.h"
+
 #include <QColor>
-#include <QDialog>
 #include <QIcon>
 #include <QString>
 
@@ -31,9 +32,10 @@ class QPushButton;
 class QScrollBar;
 
 // --- Version ------------------------------------------------------------
-// c_about_box.h 5.0.72
+// c_about_box.h 5.1.75
 
 // --- Version history ----------------------------------------------------
+// v5.1.75: It stands on CDialogWindow: centred on the main application window the first time (D-070)
 // v5.0.72: Without setFrameColour the border is the theme's group border (D-068)
 // v4.0.55: An About window without Check for Update, and with a border colour of its own (D-048)
 // v1.0.0: Moved into the Chrono C++ library
@@ -41,11 +43,11 @@ class QScrollBar;
 
 // The About window of the application requirements, chapter 16: the program's icon, name and version, copyright and
 // repository link, the license in a field of its own with its scroll bar beside it, Check for Update and Close.
-// It is a window, not a dialog box: it can be resized, and the program keeps its size and place (section 2.3).
+// It is a window, not a dialog box: it can be resized, and the program lets it keep its size and place (keepPlace).
 // Every size is given at 100% and goes through the program's scaling (setScaling). The look of the scroll bar and the
 // buttons comes from the program's own style; the colours from the program's palette, and the license field's
 // border from setFrameColour. See README.md.
-class CAboutBox : public QDialog
+class CAboutBox : public CDialogWindow
 {
     Q_OBJECT
 

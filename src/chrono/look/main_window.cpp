@@ -15,28 +15,55 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-#include "chrono/look/fixed_dialog.h"
-
-#include "chrono/look/program_scale.h"
+#include "chrono/look/main_window.h"
 
 #include <QGuiApplication>
-#include <QLayout>
+#include <QPointer>
 #include <QScreen>
+#include <QVariant>
+#include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// fixed_dialog.cpp 1.0.0
+// main_window.cpp 5.1.75
 
 // --- Version history ----------------------------------------------------
-// v1.0.0: Moved into the Chrono C++ library
-// v0.0.7: Copied from Chrono IP Scanner 1.5.161
+// v5.1.75: New: the main application window of a window; centreOnMainWindow comes from fixed_dialog.cpp
 
 namespace chrono {
 
+namespace {
+
+constexpr const char* mainWindowName = "chronoMainWindow";
+
+} // namespace
+
+QWidget* mainWindowOf(const QWidget* window)
+{
+    QWidget* main = nullptr;
+    for (const QWidget* each = window; each != nullptr; each = main) {
+        if (const QVariant named = each->property(mainWindowName); named.isValid())
+            return named.value<QPointer<QWidget>>();
+        if (each->parentWidget() == nullptr)
+            break;
+        main = each->parentWidget()->window();
+    }
+    return main;
+}
+
+void setMainWindowOf(QWidget* window, QWidget* mainWindow)
+{
+    window->setProperty(mainWindowName, QVariant::fromValue(QPointer<QWidget>(mainWindow)));
+}
+
 void centreOnMainWindow(QWidget* shown)
+{
+    centreOnMainWindow(shown, shown->parentWidget() != nullptr ? shown->parentWidget()->window() : nullptr);
+}
+
+void centreOnMainWindow(QWidget* shown, const QWidget* main)
 {
     // Measured by the content only, never the title bar and frame, which the desktop's theme and settings change: the
     // window's content centred on the main window's content (the owner, changelist DN).
-    const QWidget* main = shown->parentWidget() != nullptr ? shown->parentWidget()->window() : nullptr;
     QRect over;
     if (main != nullptr && main->isVisible() && !main->isMinimized()) {
         over = main->geometry();
@@ -48,33 +75,6 @@ void centreOnMainWindow(QWidget* shown)
     }
     const QSize content = shown->size();
     shown->setGeometry(QRect(over.center() - QPoint(content.width() / 2, content.height() / 2), content));
-}
-
-FixedDialog::FixedDialog(QWidget* parent)
-    : QDialog(parent)
-{
-    setWindowFlags(Qt::Dialog | Qt::CustomizeWindowHint | Qt::WindowTitleHint | Qt::WindowCloseButtonHint);
-    // Its size is what its contents ask at the scale in use: larger when scaled up, smaller when scaled down.
-    whenScaled(this, [this] {
-        if (isVisible()) {
-            QMetaObject::invokeMethod(this, &FixedDialog::fitAndCentre, Qt::QueuedConnection);
-        }
-    });
-}
-
-void FixedDialog::showEvent(QShowEvent* event)
-{
-    fitAndCentre();
-    QDialog::showEvent(event);
-}
-
-void FixedDialog::fitAndCentre()
-{
-    if (layout() != nullptr) {
-        layout()->activate();
-    }
-    setFixedSize(sizeHint());
-    centreOnMainWindow(this);
 }
 
 } // namespace chrono

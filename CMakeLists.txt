@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 5.0.74 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 5.1.75 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 5.0.74
+# CMakeLists.txt 5.1.75
 
 # --- Version history ----------------------------------------------------
+# v5.1.75: CDialog, CDialogBox and CDialogWindow; CKeyDialog, CReassignQuestion and FixedDialog go
 # v5.0.74: In the built-in dark theme the list of sections follows Subdued in place of Background
 # v5.0.73: The UI Theme Editor: a section for each kind of part; a divider in the list of a sections window; three more sample settings pages
 # v5.0.72: New built-in UI themes; older UI theme files keep their look; text boxes of several lines have the border of fields
@@ -100,10 +101,13 @@ endif()
 add_library(chrono_cpp STATIC
     src/chrono/about_box/c_about_box.cpp
     src/chrono/regional_formats/c_regional_formats.cpp
+    src/chrono/dialog/c_dialog.cpp
+    src/chrono/dialog/c_dialog_box.cpp
+    src/chrono/dialog/c_dialog_window.cpp
     src/chrono/look/exact_font.cpp
-    src/chrono/look/fixed_dialog.cpp
     src/chrono/look/indented_menu_style.cpp
     src/chrono/look/library_look.cpp
+    src/chrono/look/main_window.cpp
     src/chrono/look/program_scale.cpp
     src/chrono/look/scaled_sizes.cpp
     src/chrono/look/scaled_style.cpp
@@ -140,10 +144,10 @@ add_library(chrono_cpp STATIC
     src/chrono/sections_window/c_window_look.cpp
     src/chrono/sections_window/pages/c_general_section.cpp
     src/chrono/sections_window/pages/c_keyboard_shortcuts_section.cpp
-    src/chrono/sections_window/pages/c_key_dialog.cpp
+    src/chrono/sections_window/pages/c_key_catcher.cpp
     src/chrono/sections_window/pages/c_key_question.cpp
     src/chrono/sections_window/pages/c_regional_formats_section.cpp
-    src/chrono/sections_window/pages/c_reassign_question.cpp
+    src/chrono/sections_window/pages/c_reassign_words.cpp
     src/chrono/sections_window/pages/c_shortcuts_window.cpp
     src/chrono/updates/c_update_check.cpp
     src/chrono/updates/c_update_dialog.cpp
@@ -172,6 +176,7 @@ qt_add_resources(chrono_cpp chrono_cpp_icons PREFIX "/chrono" BASE art
     art/icons-dark/message-critical.svg
     art/icons-dark/message-information.svg
     art/icons-dark/message-question.svg
+    art/icons-dark/message-success.svg
     art/icons-dark/message-warning.svg
     art/icons-dark/ok.svg
     art/icons-dark/search.svg
@@ -191,6 +196,7 @@ qt_add_resources(chrono_cpp chrono_cpp_icons PREFIX "/chrono" BASE art
     art/icons-light/message-critical.svg
     art/icons-light/message-information.svg
     art/icons-light/message-question.svg
+    art/icons-light/message-success.svg
     art/icons-light/message-warning.svg
     art/icons-light/ok.svg
     art/icons-light/search.svg

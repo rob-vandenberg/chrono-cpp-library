@@ -54,7 +54,7 @@
 #include "chrono/look/toolbar_icon.h"
 #include "chrono/look/window_colours.h"
 #include "../tests/themes_of_4071.h"
-#include "chrono/message_box/c_message_box.h"
+#include "chrono/dialog/c_dialog_box.h"
 #include "chrono/preview_panel/c_preview_panel.h"
 #include "chrono/sections_window/c_search_field.h"
 #include "chrono/sections_window/c_settings_window.h"
@@ -121,9 +121,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 5.0.73
+// test_ui_theme_editor.cpp 5.1.75
 
 // --- Version history ----------------------------------------------------
+// v5.1.75: The boxes are a CDialogBox; the editor's boxes and its About window open on the editor (D-070)
 // v5.0.73: The new sections; the divider and the pages of a program in the sample Settings window
 // v5.0.72: The numbers of a built-in theme are those of its file; named links are those of 4.0.71 (D-066)
 // v4.0.71: The seven shades, and files with Prominent (D-064)
@@ -744,7 +745,7 @@ void TestUiThemeEditor::aClickedButtonStillOpensItsMessageBox()
     QVERIFY(warning != nullptr);
     QTest::mouseClick(warning, Qt::LeftButton);
     // The message box opens, without blocking (D-027).
-    auto* opened = mainWindow.findChild<CMessageBox*>(QStringLiteral("sampleMessageWarning"));
+    auto* opened = mainWindow.findChild<CDialogBox*>(QStringLiteral("sampleMessageWarning"));
     QVERIFY(opened != nullptr);
     QCOMPARE(opened->windowTitle(), QStringLiteral("Sample message"));
     opened->close();
@@ -840,17 +841,13 @@ private:
             return;
         m_last = modal;
         const QString step = m_steps.takeFirst();
-        if (auto* box = qobject_cast<CMessageBox*>(modal)) {
+        if (auto* box = qobject_cast<CDialogBox*>(modal)) {
             asked.append(box->text());
             titles.append(box->windowTitle());
             // The question about changes not saved: OK saves, Discard (the button at the left) does not save.
-            QAbstractButton* button = box->button(step == QLatin1String("cancel") ? CMessageBox::Cancel : CMessageBox::Ok);
-            if (step == QLatin1String("dont-save")) {
-                for (QAbstractButton* one : box->buttons()) {
-                    if (box->buttonRole(one) == CMessageBox::ResetRole)
-                        button = one;
-                }
-            }
+            QAbstractButton* button = box->pushButton(step == QLatin1String("cancel")      ? CDialogBox::Cancel
+                                                      : step == QLatin1String("dont-save") ? CDialogBox::Discard
+                                                                                           : CDialogBox::Ok);
             // Queued, so that a window the answer opens is answered in turn.
             QMetaObject::invokeMethod(button, &QAbstractButton::click, Qt::QueuedConnection);
         } else if (auto* files = qobject_cast<QFileDialog*>(modal)) {
@@ -1277,7 +1274,7 @@ void TestUiThemeEditor::theEditorsOwnIconsFollowItsOwnColours()
         ThemeFileDialog open(ThemeFileDialog::Purpose::Open, ColourSpace::Rgb, &editor);
         open.setDirectory(m_folder.path());
         open.show();
-        CMessageBox box(CMessageBox::Question, QStringLiteral("Test"), QStringLiteral("Save?"), CMessageBox::Yes | CMessageBox::No, &editor);
+        CDialogBox box(QStringLiteral("Test"), QStringLiteral("Save?"), CDialogBox::Type::Confirmation, {CDialogBox::Yes, CDialogBox::No}, &editor);
         box.show();
         QVERIFY(QTest::qWaitForWindowExposed(&open));
         if (const QString folder = qEnvironmentVariable("CHRONO_TEST_PICTURES"); !folder.isEmpty()) {
@@ -1846,12 +1843,12 @@ void TestUiThemeEditor::theDialogsShowTheirIconsInTheMessagesColours()
     mainWindow.show();
     QVERIFY(QTest::qWaitForWindowExposed(&mainWindow));
     ColourTable colours = ColourTable::dark();
-    const QList<std::tuple<QString, CMessageBox::Icon, BaseColour, QColor>> kinds{
-        {QStringLiteral("&Information..."), CMessageBox::Information, BaseColour::Information, QColor(0x10, 0x20, 0x30)},
-        {QStringLiteral("&Question..."), CMessageBox::Question, BaseColour::Question, QColor(0x40, 0x50, 0x60)},
-        {QStringLiteral("&Discard..."), CMessageBox::Question, BaseColour::Question, QColor(0x40, 0x50, 0x60)},
-        {QStringLiteral("&Warning..."), CMessageBox::Warning, BaseColour::Warning, QColor(0x70, 0x80, 0x90)},
-        {QStringLiteral("&Critical..."), CMessageBox::Critical, BaseColour::Critical, QColor(0xa0, 0xb0, 0xc0)}};
+    const QList<std::tuple<QString, CDialogBox::Type, BaseColour, QColor>> kinds{
+        {QStringLiteral("&Information..."), CDialogBox::Type::Information, BaseColour::Information, QColor(0x10, 0x20, 0x30)},
+        {QStringLiteral("&Question..."), CDialogBox::Type::Confirmation, BaseColour::Question, QColor(0x40, 0x50, 0x60)},
+        {QStringLiteral("&Discard..."), CDialogBox::Type::Confirmation, BaseColour::Question, QColor(0x40, 0x50, 0x60)},
+        {QStringLiteral("&Warning..."), CDialogBox::Type::Warning, BaseColour::Warning, QColor(0x70, 0x80, 0x90)},
+        {QStringLiteral("&Critical..."), CDialogBox::Type::Critical, BaseColour::Critical, QColor(0xa0, 0xb0, 0xc0)}};
     for (const auto& [name, icon, base, colour] : kinds)
         colours.setBase(base, colour);
     chrono::useColours(colours);
@@ -1887,19 +1884,19 @@ void TestUiThemeEditor::theDialogsShowTheirIconsInTheMessagesColours()
                                QStringLiteral("sampleMessageCritical")};
     for (int i = 0; i < row.size(); ++i) {
         row.at(i)->click();
-        auto* box = mainWindow.findChild<CMessageBox*>(boxNames.at(i));
+        auto* box = mainWindow.findChild<CDialogBox*>(boxNames.at(i));
         QVERIFY(box != nullptr);
-        QCOMPARE(box->icon(), std::get<1>(kinds.at(i)));
+        QCOMPARE(box->type(), std::get<1>(kinds.at(i)));
         // Only Discard... asks with three buttons.
         QCOMPARE(box->buttons().size() == 3, i == 2);
-        const QPointer<CMessageBox> gone(box);
+        const QPointer<CDialogBox> gone(box);
         box->close();
         QTRY_VERIFY(gone.isNull());
     }
     for (const auto& [name, icon, base, colour] : kinds) {
         // Each opens a real message box of its kind, its icon in its Messages colour; a click on the icon opens
         // the base colours with that colour highlighted.
-        CMessageBox::Icon shownIcon = CMessageBox::NoIcon;
+        CDialogBox::Type shownIcon = CDialogBox::Type::Generic;
         QColor drawn;
         bool highlighted = false;
         for (QAction* action : dialogs->actions()) {
@@ -1907,13 +1904,13 @@ void TestUiThemeEditor::theDialogsShowTheirIconsInTheMessagesColours()
                 action->trigger();
         }
         {
-            CMessageBox* box = nullptr;
-            for (CMessageBox* open : mainWindow.findChildren<CMessageBox*>()) {
+            CDialogBox* box = nullptr;
+            for (CDialogBox* open : mainWindow.findChildren<CDialogBox*>()) {
                 if (open->isVisible())
                     box = open;
             }
             QVERIFY(box != nullptr);
-            shownIcon = box->icon();
+            shownIcon = box->type();
             auto* iconLabel = box->findChild<QLabel*>(QStringLiteral("qt_msgboxex_icon_label"));
             const QImage image = iconLabel->pixmap().toImage();
             // Inside the circle or the triangle, above the white mark.
@@ -1922,7 +1919,7 @@ void TestUiThemeEditor::theDialogsShowTheirIconsInTheMessagesColours()
             QTest::mouseClick(iconLabel, Qt::LeftButton, {}, iconLabel->rect().center());
             highlighted = editor.openGroup() == 0 && editor.baseLabel(base) != nullptr
                 && isFramed(editor.baseLabel(base));
-            const QPointer<CMessageBox> gone(box);
+            const QPointer<CDialogBox> gone(box);
             box->close();
             QTRY_VERIFY(gone.isNull());
         }
@@ -3100,7 +3097,7 @@ void TestUiThemeEditor::aSampleMenuClosesOnlyForAnItemThatDoesSomething()
     samples.clickBar(2);
     samples.clickItem(samples.menu(2), samples.menu(2)->actions().constFirst());
     QVERIFY(!samples.menu(2)->isVisible());
-    auto* box = samples.mainWindow.findChild<CMessageBox*>();
+    auto* box = samples.mainWindow.findChild<CDialogBox*>();
     QVERIFY(box != nullptr);
     box->close();
     // The right-click menu and the 3-dot menu: every item leaves them open.
@@ -3279,7 +3276,7 @@ void TestUiThemeEditor::theSampleIconsSwitchWithTheirBackground()
     OpenSamples samples(m_folder.filePath(QStringLiteral("sample-icons.ini")));
     ColourEditorWindow& editor = samples.editor;
     showSampleMessage(&samples.mainWindow, SampleMessage::Discard);
-    auto* box = samples.mainWindow.findChild<CMessageBox*>();
+    auto* box = samples.mainWindow.findChild<CDialogBox*>();
     auto* bar = samples.mainWindow.findChild<QToolBar*>();
     QMenu* right = samples.rightClick();
     samples.clickBar(0);
@@ -3303,8 +3300,8 @@ void TestUiThemeEditor::theSampleIconsSwitchWithTheirBackground()
             && isVersionFor(dark, make->icon(), "folder-new")
             && isVersionFor(dark, buttonOf(samples.settingsWindow, QDialogButtonBox::Ok)->icon(), "ok")
             && isVersionFor(dark, buttonOf(samples.settingsWindow, QDialogButtonBox::Cancel)->icon(), "cancel")
-            && isVersionFor(dark, buttonOf(*box, QDialogButtonBox::Ok)->icon(), "ok")
-            && isVersionFor(dark, buttonOf(*box, QDialogButtonBox::Cancel)->icon(), "cancel")
+            && isVersionFor(dark, box->pushButton(CDialogBox::Ok)->icon(), "ok")
+            && isVersionFor(dark, box->pushButton(CDialogBox::Cancel)->icon(), "cancel")
             && isVersionFor(dark, CWindowLook::iconOn(samples.settingsWindow.searchField(), QStringLiteral("search")), "search");
     };
     QVERIFY(toolbarIs(true) && othersAre(true));
@@ -4046,7 +4043,7 @@ void TestUiThemeEditor::theSampleMessageBoxesDoNotBlockAndStayOpen()
     }
     QVERIFY(information != nullptr);
     information->trigger();
-    auto* box = mainWindow.findChild<CMessageBox*>(QStringLiteral("sampleMessageInformation"));
+    auto* box = mainWindow.findChild<CDialogBox*>(QStringLiteral("sampleMessageInformation"));
     QVERIFY(box != nullptr);
     QVERIFY(QTest::qWaitForWindowExposed(box));
     QVERIFY(!box->isModal());
@@ -4055,7 +4052,7 @@ void TestUiThemeEditor::theSampleMessageBoxesDoNotBlockAndStayOpen()
     // The editor and the sample window go on: a click on the main window finds its colours.
     QVERIFY(editor.isEnabled() && mainWindow.isEnabled());
     // A click on its OK button shows the button colours, and the box stays open.
-    QAbstractButton* ok = box->button(CMessageBox::Ok);
+    QAbstractButton* ok = box->pushButton(CDialogBox::Ok);
     QVERIFY(ok != nullptr);
     QTest::mouseClick(ok, Qt::LeftButton, {}, ok->rect().center());
     QVERIFY(editor.showsClickedItem());
@@ -4067,15 +4064,15 @@ void TestUiThemeEditor::theSampleMessageBoxesDoNotBlockAndStayOpen()
     QVERIFY(box->isVisible());
     // Choosing it again opens no second box.
     information->trigger();
-    QCOMPARE(mainWindow.findChildren<CMessageBox*>(QStringLiteral("sampleMessageInformation")).size(), 1);
+    QCOMPARE(mainWindow.findChildren<CDialogBox*>(QStringLiteral("sampleMessageInformation")).size(), 1);
     // Each kind has its own box, with the buttons the program gives it.
     showSampleMessage(&mainWindow, SampleMessage::Discard);
-    auto* discard = mainWindow.findChild<CMessageBox*>(QStringLiteral("sampleMessageDiscard"));
+    auto* discard = mainWindow.findChild<CDialogBox*>(QStringLiteral("sampleMessageDiscard"));
     QVERIFY(discard != nullptr);
-    QVERIFY(discard->button(CMessageBox::Ok) != nullptr && discard->button(CMessageBox::Cancel) != nullptr);
+    QVERIFY(discard->pushButton(CDialogBox::Ok) != nullptr && discard->pushButton(CDialogBox::Cancel) != nullptr);
     QCOMPARE(discard->buttons().size(), 3);
     // The close button of its title bar closes it.
-    const QPointer<CMessageBox> gone(box);
+    const QPointer<CDialogBox> gone(box);
     QVERIFY(box->close());
     QTRY_VERIFY(gone.isNull());
     // It follows colour changes at once.
@@ -4085,7 +4082,7 @@ void TestUiThemeEditor::theSampleMessageBoxesDoNotBlockAndStayOpen()
     QCOMPARE(chrono::coloursOf(discard).colour(ColourRole::WindowBackground), QColor(0x12, 0x34, 0x56));
     chrono::useColours(ColourTable::dark());
     // It closes with the sample main window.
-    const QPointer<CMessageBox> second(discard);
+    const QPointer<CDialogBox> second(discard);
     mainWindow.close();
     QTRY_VERIFY(second.isNull());
 }
@@ -5931,7 +5928,7 @@ void TestUiThemeEditor::factoryResetInTheMenuIsThatOfTheSettings()
         QTimer answer;
         QPointer<QWidget> last;
         connect(&answer, &QTimer::timeout, [&] {
-            auto* box = qobject_cast<CMessageBox*>(QApplication::activeModalWidget());
+            auto* box = qobject_cast<CDialogBox*>(QApplication::activeModalWidget());
             if (box == nullptr || box == last || texts.isEmpty())
                 return;
             last = box;
@@ -5940,7 +5937,7 @@ void TestUiThemeEditor::factoryResetInTheMenuIsThatOfTheSettings()
                             && box->parentWidget() == &editor
                         ? 1
                         : 0;
-            for (QAbstractButton* one : box->buttons()) {
+            for (QAbstractButton* one : box->findChildren<QPushButton*>()) {
                 if (one->text().remove(QLatin1Char('&')) == text)
                     QMetaObject::invokeMethod(one, &QAbstractButton::click, Qt::QueuedConnection);
             }

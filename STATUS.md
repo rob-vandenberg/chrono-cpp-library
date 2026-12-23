@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 5.0.74 is pushed: in the built-in dark theme the list of sections at the left of a Settings window has the darker background
+Version 5.1.75 is pushed: a dialog box and a dialog window that every program can use. The questions and messages of the library and
+of the UI Theme Editor are such boxes, and open in the middle of the main window. The About window of the editor remembers its place.
+Before it, 5.0.74: in the built-in dark theme the list of sections at the left of a Settings window has the darker background
 Subdued. The light theme and UI theme files keep their look.
 Before it, 5.0.73: the UI Theme Editor has a section of its own for links, icon buttons, fields and lists, in a new order. The list of
 a sections window can have a divider, a thin line between two sections; the sample Settings window shows one, with three pages below it.

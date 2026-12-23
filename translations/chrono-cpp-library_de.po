@@ -116,29 +116,29 @@ msgctxt "CGeneralSection|"
 msgid "Export First..."
 msgstr "Zuerst exportieren..."
 
-#: ../src/chrono/sections_window/pages/c_key_dialog.cpp:74
-msgctxt "CKeyDialog|"
+#: ../src/chrono/sections_window/pages/c_key_catcher.cpp:74
+msgctxt "CKeyCatcher|"
 msgid "Press the new key"
 msgstr "Drücken Sie die neue Taste"
 
-#: ../src/chrono/sections_window/pages/c_key_dialog.cpp:86
-msgctxt "CKeyDialog|"
+#: ../src/chrono/sections_window/pages/c_key_catcher.cpp:86
+msgctxt "CKeyCatcher|"
 msgid "OK"
 msgstr "OK"
 
-#: ../src/chrono/sections_window/pages/c_key_dialog.cpp:87
-msgctxt "CKeyDialog|"
+#: ../src/chrono/sections_window/pages/c_key_catcher.cpp:87
+msgctxt "CKeyCatcher|"
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: ../src/chrono/sections_window/pages/c_key_dialog.cpp:98
+#: ../src/chrono/sections_window/pages/c_key_catcher.cpp:98
 #, qt-format
-msgctxt "CKeyDialog|"
+msgctxt "CKeyCatcher|"
 msgid "Press a key for \"%1\""
 msgstr "Drücken Sie eine Taste für \"%1\""
 
-#: ../src/chrono/sections_window/pages/c_key_dialog.cpp:100
-msgctxt "CKeyDialog|"
+#: ../src/chrono/sections_window/pages/c_key_catcher.cpp:100
+msgctxt "CKeyCatcher|"
 msgid "You can also press two keys in a row."
 msgstr "Sie können auch zwei Tasten nacheinander drücken."
 
@@ -197,54 +197,54 @@ msgctxt "CKeyboardShortcutsSection|"
 msgid "no key"
 msgstr "keine Taste"
 
-#: ../src/chrono/sections_window/pages/c_reassign_question.cpp:87
+#: ../src/chrono/sections_window/pages/c_reassign_words.cpp:87
 #, qt-format
-msgctxt "CReassignQuestion|"
+msgctxt "CReassignWords|"
 msgid "Are you sure you want to re-assign it to %1?"
 msgstr "Möchten Sie sie wirklich %1 neu zuweisen?"
 
-#: ../src/chrono/sections_window/pages/c_reassign_question.cpp:100
+#: ../src/chrono/sections_window/pages/c_reassign_words.cpp:100
 #, qt-format
-msgctxt "CReassignQuestion|"
+msgctxt "CReassignWords|"
 msgid "This key has already been assigned to %1!"
 msgstr "Diese Taste ist bereits %1 zugewiesen!"
 
-#: ../src/chrono/sections_window/pages/c_reassign_question.cpp:100
+#: ../src/chrono/sections_window/pages/c_reassign_words.cpp:100
 #, qt-format
-msgctxt "CReassignQuestion|"
+msgctxt "CReassignWords|"
 msgid "%1 has already been assigned to %2!"
 msgstr "%1 ist bereits %2 zugewiesen!"
 
-#: ../src/chrono/sections_window/pages/c_reassign_question.cpp:103
+#: ../src/chrono/sections_window/pages/c_reassign_words.cpp:103
 #, qt-format
-msgctxt "CReassignQuestion|"
+msgctxt "CReassignWords|"
 msgid "Multiple keys that start with %1 have been assigned to"
 msgstr "Mehrere Tasten, die mit %1 beginnen, sind zugewiesen an"
 
-#: ../src/chrono/sections_window/pages/c_reassign_question.cpp:104
-msgctxt "CReassignQuestion|"
+#: ../src/chrono/sections_window/pages/c_reassign_words.cpp:104
+msgctxt "CReassignWords|"
 msgid "This key has already been assigned to"
 msgstr "Diese Taste ist bereits zugewiesen an"
 
-#: ../src/chrono/sections_window/pages/c_reassign_question.cpp:105
+#: ../src/chrono/sections_window/pages/c_reassign_words.cpp:105
 #, qt-format
-msgctxt "CReassignQuestion|"
+msgctxt "CReassignWords|"
 msgid "%1 has already been assigned to"
 msgstr "%1 ist bereits zugewiesen an"
 
-#: ../src/chrono/sections_window/pages/c_reassign_question.cpp:107
+#: ../src/chrono/sections_window/pages/c_reassign_words.cpp:107
 #, qt-format
-msgctxt "CReassignQuestion|"
+msgctxt "CReassignWords|"
 msgid "Are you sure you want to re-assign %1 to %2?"
 msgstr "Möchten Sie %1 wirklich %2 neu zuweisen?"
 
-#: ../src/chrono/sections_window/pages/c_reassign_question.cpp:122
-msgctxt "CReassignQuestion|"
+#: ../src/chrono/sections_window/pages/c_reassign_words.cpp:122
+msgctxt "CReassignWords|"
 msgid "OK"
 msgstr "OK"
 
-#: ../src/chrono/sections_window/pages/c_reassign_question.cpp:123
-msgctxt "CReassignQuestion|"
+#: ../src/chrono/sections_window/pages/c_reassign_words.cpp:123
+msgctxt "CReassignWords|"
 msgid "Cancel"
 msgstr "Abbrechen"
 

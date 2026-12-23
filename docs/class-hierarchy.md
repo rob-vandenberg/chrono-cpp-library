@@ -13,15 +13,17 @@ QWidget
 │   ├── CGeneralSection                General (with Check for updates)
 │   ├── CRegionalFormatsSection        Regional Formats
 │   └── CKeyboardShortcutsSection      the shortcuts page
-└── CScaleSlider                       the UI scaling slider
+├── CScaleSlider                       the UI scaling slider
+├── CKeyCatcher                        in a CDialogBox: enter a shortcut
+└── CReassignWords                     in a CDialogBox: "already used, reassign?"
 
 QDialog
-├── CAboutBox
-├── CMessageBox
-├── CUpdateDialog
-├── CKeyDialog                         enter a shortcut
-├── CReassignQuestion                  "already used, reassign?"
-└── FixedDialog                        a dialog of fixed size
+├── CDialog                            what dialog boxes and windows share: scaling, spacing, the main window
+│   ├── CDialogBox                     a box that tells or asks something
+│   └── CDialogWindow                  a window that can be resized and keeps its place
+│       └── CAboutBox
+├── CMessageBox                        of before CDialogBox
+└── CUpdateDialog
 
 QObject
 ├── CPreviewPanel                       a list's preview panel: open, close, outward, kept
