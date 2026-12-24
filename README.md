@@ -414,18 +414,17 @@ A program on library 3.0 builds on 3.1 unchanged; nothing on screen changes. Wha
 
 ## Windows
 
-The library is developed on Linux. Version 5.1.80 was built on Windows too, with Microsoft's compiler and Qt 6.10.2, and eight of its tests ran there:
-the blocking of windows, the dialog box, the dialog window, the sections and Preferences windows, the About box, the steps of an update and the keyboard
-shortcuts. In a command window of the Visual Studio build tools (after `vcvars64.bat`), in the folder of the library:
+The library is developed on Linux. It builds on Windows too, with Microsoft's compiler and Qt 6.10.2: the library, its tests, the example and the UI Theme
+Editor. All its tests run there (7.0.94), without a window of Windows itself: no user has tried it yet. In a command window of the Visual Studio build tools (after `vcvars64.bat`), in the folder of the library:
 
 ```
 cmake -S . -B build-windows -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=C:\Qt\6.10.2\msvc2022_64
 cmake --build build-windows
 set PATH=C:\Qt\6.10.2\msvc2022_64\bin;%PATH%
-ctest --test-dir build-windows --output-on-failure -R "window_blocker|dialog_box|dialog_window|sections_window|settings_window|about_box|update_steps|keyboard_shortcuts"
+ctest --test-dir build-windows --output-on-failure
 ```
 
-No Chrono program has run on Windows with it yet. Its code has these Windows parts, which no user has tried:
+Chrono Text 1.2.172 is the first program that starts on Windows with it. The code has these Windows parts, which no user has tried:
 
 1. Look and scaling, dialog box, message box, About box, pop-up placement, regional formats, sections and Preferences windows, keyboard
    shortcuts: the same code as on Linux. On Windows the OK, Apply and Cancel buttons of the Preferences window have no
@@ -442,7 +441,7 @@ No Chrono program has run on Windows with it yet. Its code has these Windows par
    with the Schannel backend (`qschannelbackend.dll`); and a release on GitHub with the setup as a file whose name
    ends in `-x64-setup.exe`. The package also carries `fonts/OFL.txt`, as on Linux.
 
-What fails in the first Windows build of a program with the library is a fault of the library, and goes to the owner
+What fails on Windows in a program with the library is a fault of the library, and goes to the owner
 (rule 5).
 
 ## License

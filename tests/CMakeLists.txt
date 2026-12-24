@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# tests/CMakeLists.txt 7.0.85
+# tests/CMakeLists.txt 7.0.94
 
 # --- Version history ----------------------------------------------------
+# v7.0.94: All tests run on Windows too
 # v7.0.85: The window is called Preferences (D-079)
 # v7.0.84: test_colours_in_code
 # v7.0.83: The test of the UI Theme Editor stands here; the test screens named by what they are
@@ -49,10 +50,12 @@ chrono_cpp_test(test_window_blocker)
 chrono_cpp_test(test_about_box)
 chrono_cpp_test(test_icon_button)
 # Its symbols with the fonts of the library alone: an empty list of the computer's fonts.
-file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/no-fonts.conf "<?xml version=\"1.0\"?>\n<!DOCTYPE fontconfig SYSTEM \"fonts.dtd\">\n<fontconfig/>\n")
-add_test(NAME test_icon_button_our_fonts COMMAND test_icon_button)
-set_tests_properties(test_icon_button_our_fonts PROPERTIES TIMEOUT 20 ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen;CHRONO_ONLY_OUR_FONTS=1;FONTCONFIG_FILE=${CMAKE_CURRENT_BINARY_DIR}/no-fonts.conf")
+if(NOT WIN32)  # Windows has no list of its fonts to leave empty
+    file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/no-fonts.conf "<?xml version=\"1.0\"?>\n<!DOCTYPE fontconfig SYSTEM \"fonts.dtd\">\n<fontconfig/>\n")
+    add_test(NAME test_icon_button_our_fonts COMMAND test_icon_button)
+    set_tests_properties(test_icon_button_our_fonts PROPERTIES TIMEOUT 20 ENVIRONMENT
+        "QT_QPA_PLATFORM=offscreen;CHRONO_ONLY_OUR_FONTS=1;FONTCONFIG_FILE=${CMAKE_CURRENT_BINARY_DIR}/no-fonts.conf")
+endif()
 chrono_cpp_test(test_program_restart)
 chrono_cpp_test(test_popup_placement)
 chrono_cpp_test(test_look)
@@ -87,5 +90,24 @@ if(TARGET Qt6::DBus AND UNIX AND NOT APPLE)
     foreach(kind x11 wayland)
         add_test(NAME test_title_bar_${kind} COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/under_kwin.sh ${kind} $<TARGET_FILE:test_title_bar>)
         set_tests_properties(test_title_bar_${kind} PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+    endforeach()
+endif()
+
+# On Windows the folders of the user follow from USERPROFILE and TMP: each test gets its own, so none writes in those of whoever runs it.
+if(WIN32)
+    file(COPY screen_1920x1080_with_title_bars.json screen_1920x1080_without_title_bars.json DESTINATION ${CMAKE_CURRENT_BINARY_DIR})
+    get_property(all_tests DIRECTORY PROPERTY TESTS)
+    foreach(test ${all_tests})
+        # A colon in a file name ends it there, so the file with the screen is named from the build folder; and Qt has no fonts of its own there
+        get_property(environment TEST ${test} PROPERTY ENVIRONMENT)
+        string(REPLACE "configfile=${CMAKE_CURRENT_SOURCE_DIR}/" "configfile=" environment "${environment}")
+        set(home "${CMAKE_BINARY_DIR}/test-home/${test}")
+        file(MAKE_DIRECTORY "${home}/AppData/Local/Temp" "${home}/AppData/Roaming")
+        set_property(TEST ${test} PROPERTY ENVIRONMENT "${environment}" "QT_QPA_FONTDIR=$ENV{SystemRoot}/Fonts" "USERPROFILE=${home}"
+            "TMP=${home}/AppData/Local/Temp" "TEMP=${home}/AppData/Local/Temp")
+        # Making a window takes several times as long there
+        get_property(limit TEST ${test} PROPERTY TIMEOUT)
+        math(EXPR limit "${limit} * 4")
+        set_property(TEST ${test} PROPERTY TIMEOUT ${limit})
     endforeach()
 endif()

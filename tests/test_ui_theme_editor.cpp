@@ -122,9 +122,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 7.0.92
+// test_ui_theme_editor.cpp 7.0.94
 
 // --- Version history ----------------------------------------------------
+// v7.0.94: A name is typed into the window in use; the rights of folders are not tried on Windows
 // v7.0.92: The title says what is loaded (D-083)
 // v7.0.90: The line below the sections says only what is true there (D-082)
 // v7.0.89: The theme of an application (D-082)
@@ -854,6 +855,10 @@ private:
         QWidget* modal = CWindowBlocker::current();
         if (modal == nullptr || modal == m_last || m_steps.isEmpty())
             return;
+        if (!modal->isActiveWindow()) {
+            modal->activateWindow();  // a name is typed into the window in use
+            return;
+        }
         m_last = modal;
         const QString step = m_steps.takeFirst();
         if (auto* box = qobject_cast<CDialogBox*>(modal)) {
@@ -882,8 +887,10 @@ private:
             const qsizetype file = step.indexOf(QLatin1String("file:"));
             if (file == 0 || file == 4) {
                 // Typed into its name field, as a person does.
-                if (auto* name = files->findChild<QLineEdit*>(QStringLiteral("fileNameEdit")))
+                if (auto* name = files->findChild<QLineEdit*>(QStringLiteral("fileNameEdit"))) {
+                    name->setFocus();
                     name->setText(step.mid(file + 5));
+                }
                 QMetaObject::invokeMethod(files, "accept", Qt::QueuedConnection);
             } else {
                 QMetaObject::invokeMethod(files, &QDialog::reject, Qt::QueuedConnection);
@@ -1661,6 +1668,7 @@ void TestUiThemeEditor::changesNotSavedAreAskedAboutOnClosing()
         QCOMPARE(answers.asked, QStringList({question, QStringLiteral("file dialog")}));
         QVERIFY(editor.isVisible() && mainWindow.isVisible());
     }
+#ifndef Q_OS_WIN  // the rights of folders are other ones on Windows
     {
         // Save, and the save fails (a folder that cannot be written to): told why, and stays open.
         const QString locked = m_folder.filePath(QStringLiteral("locked"));
@@ -1673,6 +1681,7 @@ void TestUiThemeEditor::changesNotSavedAreAskedAboutOnClosing()
         QVERIFY(editor.isVisible() && mainWindow.isVisible());
         QVERIFY(editor.hasUnsavedChanges());
     }
+#endif
     {
         // Save, and saved: the program closes, the file holds the theme.
         const QString file = m_folder.filePath(QStringLiteral("saved-theme.json"));
@@ -5743,6 +5752,7 @@ void TestUiThemeEditor::saveWritesAtOnceToTheOpenedFile()
     }
     // A file that cannot be written: told why, and the changes stay unsaved.
     enter(basePatch(editor, BaseColour::Shadow), "value", 100);
+#ifndef Q_OS_WIN  // the rights of folders are other ones on Windows
     QVERIFY(QFile::setPermissions(folder.path(), QFileDevice::ReadOwner | QFileDevice::ExeOwner));
     {
         Answers answers({QStringLiteral("ok")});
@@ -5750,6 +5760,7 @@ void TestUiThemeEditor::saveWritesAtOnceToTheOpenedFile()
         QCOMPARE(answers.titles, QStringList({QStringLiteral("Save the UI theme")}));
     }
     QVERIFY(QFile::setPermissions(folder.path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+#endif
     QVERIFY(editor.hasUnsavedChanges());
     // Save as: the name and folder of the opened file; the file saved is the opened one from then on.
     const QString other = folder.filePath(QStringLiteral("other.json"));
@@ -6967,7 +6978,7 @@ void TestUiThemeEditor::anApplicationWithoutItsThemeFilesIsTold()
     changeFirstRole(editor);
     const ColourTable shown = editor.colours();
     const QStringList before = sectionsOf(editor);
-    const QString message = QStringLiteral("The theme files were not found in %1/src/ui-themes. This application may not have been converted yet.").arg(program);
+    const QString message = QStringLiteral("The theme files were not found in %1. This application may not have been converted yet.").arg(QDir::toNativeSeparators(program + QStringLiteral("/src/ui-themes")));
     const auto load = [&editor](const QStringList& steps) {
         Answers answers(steps);
         menuItem(editor, "Load application theme...")->trigger();

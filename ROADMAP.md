@@ -59,8 +59,8 @@
 4.AX. Done: the window is called Preferences, messages in the space above the buttons of a window with fields, and icons with words of a program's own
      (7.0.85).
 5. Waiting for the owner: column resizing in the sample lists, which the owner reports not working.
-6. Later: the Windows twin of the library, set up together with Chrono Text's. The library builds on Windows, and eight of its tests ran
-   there with 5.1.80 (README.md, "Windows").
+6. Later: the Windows twin of the library, set up together with Chrono Text's. The library builds on Windows, and all its tests run
+   there since 7.0.94 (README.md, "Windows").
 7. Done: Chrono Text takes the library, the UI theme feature included, with FetchContent.
 8. The rule for symbols in Icon buttons: a symbol the library colours comes from Noto Sans; a coloured symbol is the program's own
    choice and depends on the computer (D-056).
