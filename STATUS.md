@@ -1,6 +1,7 @@
 # Status of Chrono Cpp Library
 
-Version 7.0.92: the title bar of the UI Theme Editor says what is loaded, and on the page Regional Formats the dates are as high as the legend beside them.
+Version 7.0.93: the list of sections of a window is exactly as wide as its longest name, and at least 160 at 100%.
+Before it, 7.0.92: the title bar of the UI Theme Editor says what is loaded, and on the page Regional Formats the dates are as high as the legend beside them.
 Before it, 7.0.91: on the page Regional Formats the same small gap stands above "Short date" as above "Long date".
 Before it, 7.0.90: on the page Regional Formats the fields of both dates start at the same place, and the frame around them keeps its height.
 In the UI Theme Editor the line below the sections fits the theme of an application.

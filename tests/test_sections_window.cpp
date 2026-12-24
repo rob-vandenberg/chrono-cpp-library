@@ -25,6 +25,7 @@
 #include <QApplication>
 #include <QLabel>
 #include <QListWidget>
+#include <QScopeGuard>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QVBoxLayout>
@@ -33,9 +34,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_sections_window.cpp 5.0.73
+// test_sections_window.cpp 7.0.93
 
 // --- Version history ----------------------------------------------------
+// v7.0.93: The list is as wide as its longest name, with no margin after it
 // v5.0.73: The divider
 // v3.1.35: The sidebar in its own background
 // v1.1.1: Initial release: the search and the keys of the sections window, in a window of its own
@@ -67,6 +69,7 @@ private slots:
     void theSearchKeyGoesToTheField();
     void aPairOfKeysRunsItsCommand();
     void theSidebarIsInItsOwnBackground();
+    void theListIsAsWideAsItsLongestName();
     void aDividerIsNoSection();
     void aDividerNeedsASectionAboveAndBelow();
     void aDividerFollowsTheScaling();
@@ -199,6 +202,34 @@ void TestSectionsWindow::theSidebarIsInItsOwnBackground()
     const chrono::ColourTable &colours = chrono::coloursOf(list);
     QCOMPARE(shown, colours.colour(chrono::ColourRole::SidebarBackground));
     QVERIFY(colours.colour(chrono::ColourRole::SidebarBackground) != colours.colour(chrono::ColourRole::ListRowBackground));
+}
+
+void TestSectionsWindow::theListIsAsWideAsItsLongestName()
+{
+    const auto back = qScopeGuard([] { chrono::setProgramScale(100); });
+    QListWidget *list = m_window->sectionList();
+    m_window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
+    // The room a row needs for its whole name, as the style measures it.
+    const auto needed = [list](int row, bool isSubSection) {
+        return list->sizeHintForIndex(list->model()->index(row, 0)).width() + (isSubSection ? chrono::scaledSize(18) : 0);
+    };
+    // Short names: 160 at 100%, once the list has its height and knows that it needs no scroll bar.
+    QTRY_COMPARE(list->width(), 160);
+    // The longest name is once that of a section and once that of a sub-section.
+    for (const bool isSubSection : {false, true}) {
+        m_window->addSection(isSubSection ? QStringLiteral("A sub-section with a much longer name than that") : QStringLiteral("A section with a long name"),
+                             pageWith(QStringLiteral("Words")), isSubSection ? m_colours : -1);
+        const int row = isSubSection ? 3 : list->count() - 1;
+        for (const int scale : {100, 125, 150}) {
+            chrono::setProgramScale(scale);
+            QCoreApplication::sendPostedEvents();
+            QCoreApplication::processEvents();
+            // Nothing is cut off, and no room is left over.
+            QTRY_COMPARE(list->viewport()->width(), needed(row, isSubSection));
+        }
+        chrono::setProgramScale(100);
+    }
 }
 
 void TestSectionsWindow::aDividerIsNoSection()

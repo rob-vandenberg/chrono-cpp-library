@@ -190,3 +190,5 @@ Append-only: one entry per finished task.
 93. 2026-12-24, 7.0.91: the gap above "Long date" on the page Regional Formats also stands above "Short date" (D-081); a heading now brings its own gap.
 94. 2026-12-24, 7.0.92: the gaps above the headings of Regional Formats are 12, which makes the dates as high as the legend, so no room is kept for it any more (D-081).
     Every row rounds its height for itself, which gave 4 pixels at 125%, so the rows of the legend now divide the height of the dates among them. The title bar of the UI Theme Editor says what is loaded (D-083).
+95. 2026-12-24, 7.0.93: no margin of 12 after the longest name in the list of sections. The width of a name is rounded up now, because a name that is a part of a pixel
+    wider than its room is cut off.

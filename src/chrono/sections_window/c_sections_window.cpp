@@ -26,6 +26,7 @@
 #include <QApplication>
 #include <QCloseEvent>
 #include <QEvent>
+#include <QFontMetricsF>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QKeyEvent>
@@ -42,14 +43,16 @@
 #include <QStyleOptionViewItem>
 #include <QStyledItemDelegate>
 #include <QStyleOptionFrame>
+#include <QtMath>
 
 #include <algorithm>
 #include <numeric>
 
 // --- Version ------------------------------------------------------------
-// c_sections_window.cpp 5.1.79
+// c_sections_window.cpp 7.0.93
 
 // --- Version history ----------------------------------------------------
+// v7.0.93: The list is as wide as its longest name, with no margin after it
 // v5.1.79: It stands on CDialogWindow: no minimize button (D-073)
 // v5.0.73: addDivider: a thin line between two sections in the list
 // v3.1.35: The sidebar in the sidebar background
@@ -80,7 +83,6 @@ constexpr int besideList = 18;        // between the list and the page
 constexpr int aboveButtons = 24;      // above the row of buttons
 constexpr int betweenButtons = 6;     // between two buttons
 constexpr int listWidth = 160;        // the list at least
-constexpr int afterLongestName = 12;  // room after the longest name
 constexpr int indent = 18;            // a sub-section under its section
 
 constexpr int underSearch = 12;       // between the search field and the list
@@ -945,14 +947,15 @@ void CSectionsWindow::fitList()
     // Of every section, also those a search hides: the list keeps its width while the user types.
     for (const Section &section : m_sections) {
         const int extra = section.parent >= 0 ? CWindowLook::scaledSize(indent) : 0;
-        longest = std::max(longest, m_list->fontMetrics().horizontalAdvance(section.name) + extra);
+        // Rounded up: a name that is a part of a pixel wider than its room is cut off.
+        longest = std::max(longest, qCeil(QFontMetricsF(m_list->font(), m_list).horizontalAdvance(section.name)) + extra);
     }
     // The room the style puts around a row's words, both sides, as the list measures it.
     QStyleOptionViewItem option;
     option.initFrom(m_list);
     const int padding = 2 * (m_list->style()->pixelMetric(QStyle::PM_FocusFrameHMargin, &option, m_list) + 1);
     const int frame = 2 * m_list->frameWidth();
-    int least = std::max(CWindowLook::scaledSize(listWidth), longest + padding + CWindowLook::scaledSize(afterLongestName) + frame);
+    int least = std::max(CWindowLook::scaledSize(listWidth), longest + padding + frame);
     if (m_ends != nullptr) {
         m_ends->measure(sectionCount());
         least = CWindowLook::scaledSize(listWidth) + m_ends->width() + frame;

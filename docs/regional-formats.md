@@ -28,7 +28,7 @@ Without the long date the first part is the same. While there is a date format t
 a legend right of the Date group shows the letters with what they give. With the gaps of 12 above both headings the two dates are
 exactly as high as the legend, whose rows divide the height of the dates among them, so the frame has one height with and without it; no room is kept for a hidden legend. A program without the long date shows the legend
 only with Custom, and its frame is higher then. In every program
-and all fields of both dates start at the same place, in every language and at every scale. The examples use the fixed date
+all fields of both dates start at the same place, in every language and at every scale. The examples use the fixed date
 25 April 2026, never today's date.
 
 The Regional Formats page, `CRegionalFormatsSection`
