@@ -33,9 +33,10 @@ class QLineEdit;
 class QSettings;
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats_section.h 7.0.90
+// c_regional_formats_section.h 7.0.91
 
 // --- Version history ----------------------------------------------------
+// v7.0.91: The same gap above both headings of the dates (D-081)
 // v7.0.90: The fields of both dates start at one place; the frame keeps its height
 // v7.0.88: One Follow the system for the short and the long date (D-081)
 // v7.0.85: The window is called Preferences (D-079)
@@ -116,7 +117,8 @@ private:
     void addDate(QVBoxLayout *inside, Parts &parts);
     void addLongDate(QGridLayout *grid, int row, const Parts &date);
     QWidget *addLegend();
-    static QLabel *addPartHeading(QGridLayout *grid, int row);
+    // A heading in `row`, with the gap above it in the row before.
+    QLabel *addPartHeading(QGridLayout *grid, int row);
     static QLabel *newExample();
     void showDateParts();
     void addNumbers(QVBoxLayout *inside);

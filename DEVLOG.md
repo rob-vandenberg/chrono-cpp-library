@@ -187,3 +187,4 @@ Append-only: one entry per finished task.
     application's colours stand in the text of a file and replaces only the changed ones: written again as a whole, Qt would put the names of the file in another order.
 92. 2026-12-24, 7.0.90: both dates of Regional Formats stand in one grid, so their fields start at the same place; two grids each had labels of their own width.
     The legend keeps its room while it is hidden, so the frame keeps its height. The line below the sections of the UI Theme Editor says only what is true there (D-082).
+93. 2026-12-24, 7.0.91: the gap above "Long date" on the page Regional Formats also stands above "Short date" (D-081); a heading now brings its own gap.

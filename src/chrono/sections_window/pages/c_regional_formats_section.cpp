@@ -42,9 +42,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats_section.cpp 7.0.90
+// c_regional_formats_section.cpp 7.0.91
 
 // --- Version history ----------------------------------------------------
+// v7.0.91: The same gap above both headings of the dates (D-081)
 // v7.0.90: The fields of both dates start at one place; the frame keeps its height
 // v7.0.88: One Follow the system for the short and the long date (D-081)
 // v7.0.85: The window is called Preferences (D-079)
@@ -66,7 +67,7 @@ using Kind = CRegionalFormats::Group;
 
 constexpr int betweenChoices = 18;  // between two round buttons in one row
 constexpr int betweenControls = 6;
-constexpr int aboveLongDate = 6;
+constexpr int aboveHeading = 6;
 constexpr int separatorWidth = 48;
 constexpr int currencyWidth = 72;
 constexpr int formatWidth = 160;
@@ -342,9 +343,9 @@ void CRegionalFormatsSection::addDate(QVBoxLayout *inside, Parts &parts)
     inside->addLayout(grid);
     CWindowLook::whenScaled(this, [grid] { grid->setSpacing(CWindowLook::scaledSize(betweenControls)); });
     grid->setColumnStretch(2, 1);
-    m_shortDateHeading = addPartHeading(grid, 0);
+    m_shortDateHeading = addPartHeading(grid, 1);
     // With Custom the format takes the place of the separator. The label that is hidden keeps its room, so the fields never move.
-    m_dateLabels = {addLabel(grid, 1), addLabel(grid, 2), addLabel(grid, 2)};
+    m_dateLabels = {addLabel(grid, 2), addLabel(grid, 3), addLabel(grid, 3)};
     for (QLabel *label : {m_dateLabels[1], m_dateLabels[2]}) {
         QSizePolicy policy = label->sizePolicy();
         policy.setRetainSizeWhenHidden(true);
@@ -356,7 +357,7 @@ void CRegionalFormatsSection::addDate(QVBoxLayout *inside, Parts &parts)
     m_dateOrder->addItem(QString(), static_cast<int>(CRegionalFormats::DateOrder::MonthDayYear));
     m_dateOrder->addItem(QString(), static_cast<int>(CRegionalFormats::DateOrder::YearMonthDay));
     m_dateOrder->addItem(QString(), static_cast<int>(CRegionalFormats::DateOrder::Custom));
-    grid->addWidget(m_dateOrder, 1, 1, Qt::AlignLeft);
+    grid->addWidget(m_dateOrder, 2, 1, Qt::AlignLeft);
     connect(m_dateOrder, &QComboBox::activated, this, [this](int index) {
         const auto order = static_cast<CRegionalFormats::DateOrder>(m_dateOrder->itemData(index).toInt());
         change([order](CRegionalFormats::Values &values) {
@@ -367,13 +368,13 @@ void CRegionalFormatsSection::addDate(QVBoxLayout *inside, Parts &parts)
         });
         m_dateFormat->setText(m_regionalFormats.values().dateFormat);
     });
-    m_dateSeparator = addField(grid, 2, separatorWidth, &CRegionalFormats::Values::dateSeparator, false);
-    m_dateFormat = addField(grid, 2, formatWidth, &CRegionalFormats::Values::dateFormat, false);
+    m_dateSeparator = addField(grid, 3, separatorWidth, &CRegionalFormats::Values::dateSeparator, false);
+    m_dateFormat = addField(grid, 3, formatWidth, &CRegionalFormats::Values::dateFormat, false);
     parts.fields = {m_dateLabels[0], m_dateLabels[1], m_dateLabels[2], m_dateOrder, m_dateSeparator, m_dateFormat};
     parts.example = newExample();
-    grid->addWidget(parts.example, 3, 0, 1, 3);
+    grid->addWidget(parts.example, 4, 0, 1, 3);
     if (m_shown.hasLongDate)
-        addLongDate(grid, 4, parts);
+        addLongDate(grid, 5, parts);
 }
 
 void CRegionalFormatsSection::addLongDate(QGridLayout *grid, int row, const Parts &date)
@@ -381,8 +382,6 @@ void CRegionalFormatsSection::addLongDate(QGridLayout *grid, int row, const Part
     Parts parts;
     parts.frame = date.frame;
     parts.controls = date.controls;
-    // A little more room above the second heading than between the lines.
-    CWindowLook::whenScaled(this, [grid, row] { grid->setRowMinimumHeight(row, CWindowLook::scaledSize(aboveLongDate)); });
     m_longDateHeading = addPartHeading(grid, row + 1);
     m_longDateLabel = addLabel(grid, row + 2);
     m_longDateFormat = addField(grid, row + 2, formatWidth, &CRegionalFormats::Values::longDateFormat, false);
@@ -402,6 +401,8 @@ QLabel *CRegionalFormatsSection::newExample()
 
 QLabel *CRegionalFormatsSection::addPartHeading(QGridLayout *grid, int row)
 {
+    // A little more room above a heading than between the lines, the same above both.
+    CWindowLook::whenScaled(this, [grid, row] { grid->setRowMinimumHeight(row - 1, CWindowLook::scaledSize(aboveHeading)); });
     auto *heading = new QLabel;
     QFont bold = heading->font();
     bold.setBold(true);

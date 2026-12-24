@@ -38,9 +38,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_regional_formats.cpp 7.0.90
+// test_regional_formats.cpp 7.0.91
 
 // --- Version history ----------------------------------------------------
+// v7.0.91: The same gap above both headings of the dates (D-081)
 // v7.0.90: The fields of both dates start at one place; the frame keeps its height
 // v7.0.88: One Follow the system for the short and the long date (D-081)
 // v2.2.8: The names in the program's language on a computer in another language, in Dutch, German and Japanese,
@@ -86,6 +87,7 @@ private slots:
     void aDateWithItsOwnFormatOfBeforeIsKept();
     void theDatesStandInTheirOrder();
     void theFieldsOfTheDatesStartAtOnePlaceAndTheFrameKeepsItsHeight();
+    void theGapsAboveTheHeadingsOfTheDatesAreTheSame();
     void theNamesAreInTheProgramsLanguage();
     void theNamesInDutchGermanAndJapanese();
     void aChangeOfLanguageIsShownAtOnce();
@@ -690,6 +692,42 @@ void TestRegionalFormats::theFieldsOfTheDatesStartAtOnePlaceAndTheFrameKeepsItsH
     }
 }
 
+void TestRegionalFormats::theGapsAboveTheHeadingsOfTheDatesAreTheSame()
+{
+    const auto back = qScopeGuard([] { chrono::setProgramScale(100); });
+    QList<int> gaps;
+    // With the long date, and in a program without it.
+    for (const bool hasLongDate : {true, false}) {
+        chrono::setProgramScale(100);
+        open({Group::Date}, true, hasLongDate);
+        m_section->resize(1000, 1200);
+        m_section->show();
+        QVERIFY(QTest::qWaitForWindowExposed(m_section.get()));
+        const auto top = [this](const QWidget *part) { return part->mapTo(m_section.get(), QPoint()).y(); };
+        const auto label = [this](const QString &start) {
+            for (QLabel *one : m_section->findChildren<QLabel *>()) {
+                if (one->text().startsWith(start))
+                    return one;  // the short date stands first
+            }
+            return static_cast<QLabel *>(nullptr);
+        };
+        for (const int scale : {100, 125, 150, 200}) {
+            chrono::setProgramScale(scale);
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+            QCoreApplication::processEvents();
+            const QWidget *follow = m_section->followSystem(Group::Date);
+            const int above = top(label(QStringLiteral("Short date"))) - top(follow) - follow->height();
+            if (hasLongDate) {
+                const QLabel *example = label(QStringLiteral("Example"));
+                QCOMPARE(above, top(label(QStringLiteral("Long date"))) - top(example) - example->height());
+                gaps.append(above);
+            } else {
+                QCOMPARE(above, gaps.takeFirst());
+            }
+        }
+    }
+}
+
 void TestRegionalFormats::theNamesAreInTheProgramsLanguage()
 {
     // A Dutch computer, a program in English.
@@ -760,11 +798,11 @@ void TestRegionalFormats::theDateStaysTogetherBesideTheLegend()
     m_section->show();
     QVERIFY(QTest::qWaitForWindowExposed(m_section.get()));
     QVERIFY(m_section->legend()->isVisible());
-    // The heading and the Order come right under Follow the system, though the legend beside them is taller.
+    // The gap, the heading and the Order come right under Follow the system, though the legend beside them is taller.
     const QWidget *follow = m_section->followSystem(Group::Date);
     const int followBottom = follow->mapTo(m_section.get(), QPoint(0, follow->height())).y();
     const int orderTop = m_section->dateOrder()->mapTo(m_section.get(), QPoint(0, 0)).y();
-    QVERIFY2(orderTop - followBottom < 2 * follow->height(), qPrintable(QString::number(orderTop - followBottom)));
+    QVERIFY2(orderTop - followBottom < 3 * follow->height(), qPrintable(QString::number(orderTop - followBottom)));
     QVERIFY(m_section->legend()->height() > orderTop - follow->mapTo(m_section.get(), QPoint(0, 0)).y());
 }
 
