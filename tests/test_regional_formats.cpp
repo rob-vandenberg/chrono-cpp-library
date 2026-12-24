@@ -17,6 +17,7 @@
 
 #include "chrono/look/library_look.h"
 #include "chrono/look/program_scale.h"
+#include "chrono/look/scaled_style.h"
 #include "chrono/regional_formats/c_regional_formats.h"
 #include "chrono/sections_window/c_settings_file.h"
 #include "chrono/sections_window/pages/c_regional_formats_section.h"
@@ -28,6 +29,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QRadioButton>
+#include <QStyleFactory>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTime>
@@ -38,9 +40,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_regional_formats.cpp 7.0.91
+// test_regional_formats.cpp 7.0.92
 
 // --- Version history ----------------------------------------------------
+// v7.0.92: The dates are as high as the legend (D-081)
 // v7.0.91: The same gap above both headings of the dates (D-081)
 // v7.0.90: The fields of both dates start at one place; the frame keeps its height
 // v7.0.88: One Follow the system for the short and the long date (D-081)
@@ -61,7 +64,12 @@ class TestRegionalFormats : public QObject
     Q_OBJECT
 
 private slots:
-    void initTestCase() { chrono::useLibraryLook(); }
+    void initTestCase()
+    {
+        // As in every program.
+        QApplication::setStyle(new chrono::ScaledStyle(QStyleFactory::create(QStringLiteral("Fusion"))));
+        chrono::useLibraryLook();
+    }
     void init();
 
     void theComputersSettingsAreRead();
@@ -654,8 +662,9 @@ void TestRegionalFormats::theFieldsOfTheDatesStartAtOnePlaceAndTheFrameKeepsItsH
         m_section->dateOrder()->setCurrentIndex(order);
         emit m_section->dateOrder()->activated(order);
     };
-    const auto settled = [this] {
-        QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+    const auto settled = [] {
+        // In the order they were posted: a new scale first lets every part measure itself again, then the layouts follow.
+        QCoreApplication::sendPostedEvents();
         QCoreApplication::processEvents();
     };
     QLabel *format = nullptr;
@@ -664,7 +673,7 @@ void TestRegionalFormats::theFieldsOfTheDatesStartAtOnePlaceAndTheFrameKeepsItsH
             format = label;
     }
     QVERIFY(format != nullptr);
-    for (const int scale : {100, 150}) {
+    for (const int scale : {100, 125, 150}) {
         chrono::setProgramScale(scale);
         // A long word for Format, as another language may have.
         for (const QString word : {"Format", "A much longer word"}) {
@@ -676,6 +685,15 @@ void TestRegionalFormats::theFieldsOfTheDatesStartAtOnePlaceAndTheFrameKeepsItsH
             m_section->followSystem(Group::Date)->click();  // no longer following
             settled();
             QVERIFY(m_section->legend()->isVisible());
+            // Both sides are equally high; no room is kept for the hidden legend.
+            const QLabel *last = nullptr;
+            for (const QLabel *label : m_section->findChildren<QLabel *>()) {
+                if (label->text().startsWith(QStringLiteral("Example")) && place(label).y() < below)
+                    last = last == nullptr || place(label).y() > place(last).y() ? label : last;
+            }
+            QCOMPARE(place(last).y() + last->height() - place(m_section->followSystem(Group::Date)).y(), m_section->legend()->height());
+            for (const QLabel *letters : m_section->legend()->findChildren<QLabel *>())
+                QVERIFY(letters->height() == letters->sizeHint().height() && letters->geometry().bottom() < m_section->legend()->height());
             QCOMPARE(place(m_section->dateSeparator()).x(), left);
             QCOMPARE(place(m_section->followSystem(Group::Time)).y(), below);
             choose(3);  // Custom
@@ -713,7 +731,7 @@ void TestRegionalFormats::theGapsAboveTheHeadingsOfTheDatesAreTheSame()
         };
         for (const int scale : {100, 125, 150, 200}) {
             chrono::setProgramScale(scale);
-            QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+            QCoreApplication::sendPostedEvents();
             QCoreApplication::processEvents();
             const QWidget *follow = m_section->followSystem(Group::Date);
             const int above = top(label(QStringLiteral("Short date"))) - top(follow) - follow->height();

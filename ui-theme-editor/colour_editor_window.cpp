@@ -66,9 +66,10 @@
 #include <array>
 
 // --- Version ------------------------------------------------------------
-// colour_editor_window.cpp 7.0.90
+// colour_editor_window.cpp 7.0.92
 
 // --- Version history ----------------------------------------------------
+// v7.0.92: The title says what is loaded (D-083)
 // v7.0.90: The line below the sections says only what is true there (D-082)
 // v7.0.89: The theme of an application (D-082)
 // v7.0.85: The window is called Preferences (D-079)
@@ -730,7 +731,7 @@ void ColourEditorWindow::askResetDefaults()
 
 CDialogBox::Button ColourEditorWindow::askToSave(const QString& question)
 {
-    return CDialogBox::ask(QStringLiteral("Colours - UI Theme Editor"), question, CDialogBox::Type::Confirmation,
+    return CDialogBox::ask(QStringLiteral("UI Theme Editor"), question, CDialogBox::Type::Confirmation,
                            {{CDialogBox::Discard}, {CDialogBox::Ok, CDialogBox::Cancel}}, this, CDialogBox::Ok);
 }
 
@@ -1689,8 +1690,14 @@ void ColourEditorWindow::showCodeNames(bool shown)
 void ColourEditorWindow::updateTitle()
 {
     const QString file = QFileInfo(openedFile()).fileName();
-    const QString theme = !file.isEmpty() ? file
-                          : m_isDark      ? QStringLiteral("Built-in dark theme")
-                                          : QStringLiteral("Built-in light theme");
-    setWindowTitle(theme + QStringLiteral(" - Colours - UI Theme Editor"));
+    QString theme = file;
+    if (editsApplication()) {
+        QStringList names;
+        for (const QString& application : std::as_const(m_applications))
+            names.append(applicationInWords(application));
+        theme = QStringLiteral("%1 (%2)").arg(file, names.join(QStringLiteral(", ")));
+    } else if (file.isEmpty()) {
+        theme = m_isDark ? QStringLiteral("ui-theme-dark.json (Library)") : QStringLiteral("ui-theme-light.json (Library)");
+    }
+    setWindowTitle(theme + QStringLiteral(" - UI Theme Editor"));
 }

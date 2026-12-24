@@ -42,9 +42,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_regional_formats_section.cpp 7.0.91
+// c_regional_formats_section.cpp 7.0.92
 
 // --- Version history ----------------------------------------------------
+// v7.0.92: The dates are as high as the legend (D-081)
 // v7.0.91: The same gap above both headings of the dates (D-081)
 // v7.0.90: The fields of both dates start at one place; the frame keeps its height
 // v7.0.88: One Follow the system for the short and the long date (D-081)
@@ -67,7 +68,8 @@ using Kind = CRegionalFormats::Group;
 
 constexpr int betweenChoices = 18;  // between two round buttons in one row
 constexpr int betweenControls = 6;
-constexpr int aboveHeading = 6;
+// With this gap above both headings the two dates are exactly as high as the legend beside them, so the frame has one height (D-081).
+constexpr int aboveHeading = 12;
 constexpr int separatorWidth = 48;
 constexpr int currencyWidth = 72;
 constexpr int formatWidth = 160;
@@ -110,7 +112,7 @@ CRegionalFormatsSection::CRegionalFormatsSection(const Shown &shown, QSettings &
             beside->setAlignment(parts.frame, Qt::AlignTop);  // the legend beside it never stretches the date
             beside->addSpacing(CWindowLook::scaledSize(betweenChoices));
             beside->addStretch();  // the legend stands against the right edge of the group
-            beside->addWidget(addLegend(), 0, Qt::AlignTop);
+            beside->addWidget(addLegend(), 0, m_shown.hasLongDate ? Qt::Alignment() : Qt::AlignTop);
         }
         if (CRegionalFormats::isSupplied(group)) {
             parts.follow = new QCheckBox;
@@ -414,12 +416,9 @@ QLabel *CRegionalFormatsSection::addPartHeading(QGridLayout *grid, int row)
 QWidget *CRegionalFormatsSection::addLegend()
 {
     m_legend = new QWidget;
-    // Hidden it keeps its room, so the frame has one height and nothing below it jumps.
-    QSizePolicy policy = m_legend->sizePolicy();
-    policy.setRetainSizeWhenHidden(true);
-    m_legend->setSizePolicy(policy);
     auto *grid = new QGridLayout(m_legend);
     grid->setContentsMargins(0, 0, 0, 0);
+    grid->setVerticalSpacing(0);  // between the rows stand rows of their own
     CWindowLook::whenScaled(m_legend, [grid] { grid->setHorizontalSpacing(CWindowLook::scaledSize(betweenChoices)); });
     // Fixed values, never those of today. The names are written in showTexts(), in the language of the program.
     const QList<std::pair<QString, QString>> rows{
@@ -435,8 +434,14 @@ QWidget *CRegionalFormatsSection::addLegend()
             label->setTextFormat(Qt::PlainText);
             CPageSearch::leaveOut(label);
         }
-        grid->addWidget(letters, row, 0);
-        grid->addWidget(value, row, 1);
+        grid->addWidget(letters, 2 * row, 0);
+        grid->addWidget(value, 2 * row, 1);
+        // Exactly as high as the two dates beside it: the gaps between the rows divide what is left of that height. With a fixed gap
+        // every row would round its height for itself, and the two sides would differ by some pixels (D-081).
+        if (row > 0 && m_shown.hasLongDate)
+            grid->setRowStretch(2 * row - 1, 1);
+        else if (row > 0)
+            CWindowLook::whenScaled(letters, [grid, row] { grid->setRowMinimumHeight(2 * row - 1, CWindowLook::scaledSize(betweenControls)); });
         if (rows[row].second.isEmpty())
             m_legendNames.append(value);
     }

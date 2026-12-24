@@ -168,8 +168,9 @@ stays as it is. With changes not saved it first asks "Save the changes to the UI
 file: it counts as saved, Undo starts afresh, and the file that was open is not changed. While a theme belongs to no file, Save and
 Save as... open with an empty file name, also when the question about changes leads there; Cancel there stops the whole action.
 
-The title bar names the file of the theme being edited, e.g. "my-dark-ui-theme.json - Colours - UI Theme Editor", or
-"Built-in dark theme" or "Built-in light theme" when its colours come from no file. Dark and Light each remember
+The title bar names the file of the theme being edited, e.g. "my-dark-ui-theme.json - UI Theme Editor". For
+the theme of an application its name follows, "ui-theme-dark.json (Chrono Text) - UI Theme Editor", and for the library's theme "ui-theme-dark.json (Library) - UI Theme
+Editor"; the same for light (D-083). Dark and Light each remember
 their own file: Open and Save set it.
 
 ## The theme of an application

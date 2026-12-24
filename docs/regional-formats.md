@@ -23,9 +23,11 @@ page show its legend and examples again. The example program offers the 13 langu
 
 The page shows the long date only when the program asks for it (`Shown.hasLongDate`). The Date group starts with one tick box,
 "Follow the system", which holds for both dates; `followSystem(Group::LongDate)` is null. Below it stand the heading Short date with its fields and
-example, and the heading Long date with its format and example, each with the same little more room above it. Ticked, all fields are gray and show the computer's values.
+example, and the heading Long date with its format and example, each with the same gap above it: 12 at 100%, on top of the room between the lines. Ticked, all fields are gray and show the computer's values.
 Without the long date the first part is the same. While there is a date format to type (Custom, or the long date),
-a legend right of the Date group shows the letters with what they give. The frame has room for the legend also when it is hidden, so it always has one height,
+a legend right of the Date group shows the letters with what they give. With the gaps of 12 above both headings the two dates are
+exactly as high as the legend, whose rows divide the height of the dates among them, so the frame has one height with and without it; no room is kept for a hidden legend. A program without the long date shows the legend
+only with Custom, and its frame is higher then. In every program
 and all fields of both dates start at the same place, in every language and at every scale. The examples use the fixed date
 25 April 2026, never today's date.
 

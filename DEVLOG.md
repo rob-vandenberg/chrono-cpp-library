@@ -188,3 +188,5 @@ Append-only: one entry per finished task.
 92. 2026-12-24, 7.0.90: both dates of Regional Formats stand in one grid, so their fields start at the same place; two grids each had labels of their own width.
     The legend keeps its room while it is hidden, so the frame keeps its height. The line below the sections of the UI Theme Editor says only what is true there (D-082).
 93. 2026-12-24, 7.0.91: the gap above "Long date" on the page Regional Formats also stands above "Short date" (D-081); a heading now brings its own gap.
+94. 2026-12-24, 7.0.92: the gaps above the headings of Regional Formats are 12, which makes the dates as high as the legend, so no room is kept for it any more (D-081).
+    Every row rounds its height for itself, which gave 4 pixels at 125%, so the rows of the legend now divide the height of the dates among them. The title bar of the UI Theme Editor says what is loaded (D-083).
