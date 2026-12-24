@@ -539,12 +539,12 @@ msgstr "Gem"
 #, qt-format
 msgctxt "CPreferencesWindow|"
 msgid "%1 - Preferences"
-msgstr "%1 - Indstillinger"
+msgstr "%1 - Præferencer"
 
 #: ../src/chrono/sections_window/c_preferences_window.cpp:450
 msgctxt "CPreferencesWindow|"
 msgid "Save the changes you made in Preferences?"
-msgstr "Gem de ændringer, du har foretaget i Indstillinger?"
+msgstr "Gem de ændringer, du har foretaget i Præferencer?"
 
 #: ../src/chrono/sections_window/c_preferences_window.cpp:455
 msgctxt "CPreferencesWindow|"

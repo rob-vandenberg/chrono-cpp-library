@@ -472,7 +472,7 @@ msgstr "Alle bestanden (*)"
 #: ../src/chrono/sections_window/c_settings_window.cpp:220
 msgctxt "CSettingsWindow|"
 msgid "Restore defaults"
-msgstr "Standaardwaarden herstellen"
+msgstr "Standaard herstellen"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:220
 msgctxt "CSettingsWindow|"

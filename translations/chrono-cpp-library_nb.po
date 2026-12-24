@@ -472,7 +472,7 @@ msgstr "Alle filer (*)"
 #: ../src/chrono/sections_window/c_settings_window.cpp:220
 msgctxt "CSettingsWindow|"
 msgid "Restore defaults"
-msgstr "Gjenopprett standarder"
+msgstr "Gjenopprett standard"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:220
 msgctxt "CSettingsWindow|"
@@ -539,12 +539,12 @@ msgstr "Lagre"
 #, qt-format
 msgctxt "CPreferencesWindow|"
 msgid "%1 - Preferences"
-msgstr "%1 - Innstillinger"
+msgstr "%1 - Preferanser"
 
 #: ../src/chrono/sections_window/c_preferences_window.cpp:450
 msgctxt "CPreferencesWindow|"
 msgid "Save the changes you made in Preferences?"
-msgstr "Lagre endringene du har gjort i Innstillinger?"
+msgstr "Lagre endringene du har gjort i Preferanser?"
 
 #: ../src/chrono/sections_window/c_preferences_window.cpp:455
 msgctxt "CPreferencesWindow|"

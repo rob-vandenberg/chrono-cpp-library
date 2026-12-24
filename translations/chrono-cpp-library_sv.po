@@ -392,7 +392,7 @@ msgstr "Efter"
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:632
 msgctxt "CRegionalFormatsSection|"
 msgid "Space between currency and number"
-msgstr "Mellanslag mellan valuta och tal"
+msgstr "Blanksteg mellan valuta och tal"
 
 #: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:635
 msgctxt "CRegionalFormatsSection|"
@@ -472,7 +472,7 @@ msgstr "Alla filer (*)"
 #: ../src/chrono/sections_window/c_settings_window.cpp:220
 msgctxt "CSettingsWindow|"
 msgid "Restore defaults"
-msgstr "Återställ standard"
+msgstr "Återställ standardvärden"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:220
 msgctxt "CSettingsWindow|"
@@ -884,7 +884,7 @@ msgstr "<h3>Om Qt</h3><p>Detta program använder Qt version %1.</p>"
 #, qt-format
 msgctxt "QMessageBox|"
 msgid "<p>Qt is a C++ toolkit for cross-platform application development.</p><p>Qt provides single-source portability across all major desktop operating systems. It is also available for embedded Linux and other embedded and mobile operating systems.</p><p>Qt is available under multiple licensing options designed to accommodate the needs of our various users.</p><p>Qt licensed under our commercial license agreement is appropriate for development of proprietary/commercial software where you do not want to share any source code with third parties or otherwise cannot comply with the terms of GNU (L)GPL.</p><p>Qt licensed under GNU (L)GPL is appropriate for the development of Qt&nbsp;applications provided you can comply with the terms and conditions of the respective licenses.</p><p>Please see <a href=\"https://%2/\">%2</a> for an overview of Qt licensing.</p><p>Copyright (C) The Qt Company Ltd. and other contributors.</p><p>Qt and the Qt logo are trademarks of The Qt Company Ltd.</p><p>Qt is The Qt Company Ltd. product developed as an open source project. See <a href=\"https://%3/\">%3</a> for more information.</p>"
-msgstr "<p>Qt is a C++ toolkit for cross-platform application development.</p><p>Qt provides single-source portability across all major desktop operating systems. It is also available for embedded Linux and other embedded and mobile operating systems.</p><p>Qt is available under multiple licensing options designed to accommodate the needs of our various users.</p><p>Qt licensed under our commercial license agreement is appropriate for development of proprietary/commercial software where you do not want to share any source code with third parties or otherwise cannot comply with the terms of GNU (L)GPL.</p><p>Qt licensed under GNU (L)GPL is appropriate for the development of Qt&nbsp;applications provided you can comply with the terms and conditions of the respective licenses.</p><p>Please see <a href=\"https://%2/\">%2</a> for an overview of Qt licensing.</p><p>Copyright (C) The Qt Company Ltd. and other contributors.</p><p>Qt and the Qt logo are trademarks of The Qt Company Ltd.</p><p>Qt is The Qt Company Ltd. product developed as an open source project. See <a href=\"https://%3/\">%3</a> for more information.</p>"
+msgstr "<p>Qt är en C++-verktygslåda för utveckling av program för flera plattformar.</p><p>Med Qt fungerar en och samma källkod på alla större operativsystem för datorer. Qt finns också för inbäddat Linux och andra inbäddade och mobila operativsystem.</p><p>Qt finns under flera licenser för att passa våra olika användares behov.</p><p>Qt under vårt kommersiella licensavtal passar för utveckling av proprietär/kommersiell programvara när du inte vill dela källkod med tredje part eller av andra skäl inte kan följa villkoren i GNU (L)GPL.</p><p>Qt under GNU (L)GPL passar för utveckling av Qt&nbsp;program, förutsatt att du kan följa villkoren i respektive licens.</p><p>En översikt över Qt:s licenser finns på <a href=\"https://%2/\">%2</a>.</p><p>Copyright (C) The Qt Company Ltd. och andra bidragsgivare.</p><p>Qt och Qt-logotypen är varumärken som tillhör The Qt Company Ltd.</p><p>Qt är en produkt från The Qt Company Ltd. som utvecklas som ett projekt med öppen källkod. Mer information finns på <a href=\"https://%3/\">%3</a>.</p>"
 
 #: ../src/chrono/message_box/c_message_box.cpp:1011
 msgctxt "QMessageBox|"

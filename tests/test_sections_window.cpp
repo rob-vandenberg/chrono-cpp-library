@@ -34,9 +34,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_sections_window.cpp 7.0.95
+// test_sections_window.cpp 7.1.98
 
 // --- Version history ----------------------------------------------------
+// v7.1.98: The window is as wide as its widest page needs, so no page gets a horizontal scroll bar
 // v7.0.95: The list of sections is at least 180 wide
 // v7.0.93: The list is as wide as its longest name, with no margin after it
 // v5.0.73: The divider
@@ -71,6 +72,7 @@ private slots:
     void aPairOfKeysRunsItsCommand();
     void theSidebarIsInItsOwnBackground();
     void theListIsAsWideAsItsLongestName();
+    void theWindowIsAsWideAsItsWidestPageNeeds();
     void aDividerIsNoSection();
     void aDividerNeedsASectionAboveAndBelow();
     void aDividerFollowsTheScaling();
@@ -231,6 +233,21 @@ void TestSectionsWindow::theListIsAsWideAsItsLongestName()
         }
         chrono::setProgramScale(100);
     }
+}
+
+// At its smallest, no page gets a horizontal scroll bar; not either when a page gets wider while the window is open.
+void TestSectionsWindow::theWindowIsAsWideAsItsWidestPageNeeds()
+{
+    auto *wide = new QWidget;
+    wide->setMinimumWidth(480);
+    const int section = m_window->addSection(QStringLiteral("Wide"), wide);
+    m_window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
+    m_window->setCurrentSection(section);
+    m_window->resize(m_window->minimumSize());
+    QTRY_VERIFY(wide->visibleRegion().boundingRect().width() >= 480);
+    wide->setMinimumWidth(540);
+    QTRY_VERIFY(wide->visibleRegion().boundingRect().width() >= 540);
 }
 
 void TestSectionsWindow::aDividerIsNoSection()

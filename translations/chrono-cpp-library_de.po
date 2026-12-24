@@ -145,7 +145,7 @@ msgstr "Sie können auch zwei Tasten nacheinander drücken."
 #: ../src/chrono/sections_window/pages/c_key_question.cpp:58
 msgctxt "CKeyQuestion|"
 msgid "Keyboard shortcuts"
-msgstr "Tastenkürzel"
+msgstr "Tastenkombinationen"
 
 #: ../src/chrono/sections_window/pages/c_key_question.cpp:102 ../src/chrono/sections_window/pages/c_key_question.cpp:108
 #, qt-format
@@ -180,7 +180,7 @@ msgstr "%1 ist die erste Taste von %2."
 #: ../src/chrono/sections_window/pages/c_keyboard_shortcuts_section.cpp:435
 msgctxt "CKeyboardShortcutsSection|"
 msgid "Keyboard shortcuts"
-msgstr "Tastenkürzel"
+msgstr "Tastenkombinationen"
 
 #: ../src/chrono/sections_window/pages/c_keyboard_shortcuts_section.cpp:527
 msgctxt "CKeyboardShortcutsSection|"
@@ -472,7 +472,7 @@ msgstr "Alle Dateien (*)"
 #: ../src/chrono/sections_window/c_settings_window.cpp:220
 msgctxt "CSettingsWindow|"
 msgid "Restore defaults"
-msgstr "Standardwerte wiederherstellen"
+msgstr "Standard wiederherstellen"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:220
 msgctxt "CSettingsWindow|"
@@ -884,7 +884,7 @@ msgstr "<h3>Über Qt</h3><p>Dieses Programm verwendet Qt Version %1.</p>"
 #, qt-format
 msgctxt "QMessageBox|"
 msgid "<p>Qt is a C++ toolkit for cross-platform application development.</p><p>Qt provides single-source portability across all major desktop operating systems. It is also available for embedded Linux and other embedded and mobile operating systems.</p><p>Qt is available under multiple licensing options designed to accommodate the needs of our various users.</p><p>Qt licensed under our commercial license agreement is appropriate for development of proprietary/commercial software where you do not want to share any source code with third parties or otherwise cannot comply with the terms of GNU (L)GPL.</p><p>Qt licensed under GNU (L)GPL is appropriate for the development of Qt&nbsp;applications provided you can comply with the terms and conditions of the respective licenses.</p><p>Please see <a href=\"https://%2/\">%2</a> for an overview of Qt licensing.</p><p>Copyright (C) The Qt Company Ltd. and other contributors.</p><p>Qt and the Qt logo are trademarks of The Qt Company Ltd.</p><p>Qt is The Qt Company Ltd. product developed as an open source project. See <a href=\"https://%3/\">%3</a> for more information.</p>"
-msgstr "<p>Qt is a C++ toolkit for cross-platform application development.</p><p>Qt provides single-source portability across all major desktop operating systems. It is also available for embedded Linux and other embedded and mobile operating systems.</p><p>Qt is available under multiple licensing options designed to accommodate the needs of our various users.</p><p>Qt licensed under our commercial license agreement is appropriate for development of proprietary/commercial software where you do not want to share any source code with third parties or otherwise cannot comply with the terms of GNU (L)GPL.</p><p>Qt licensed under GNU (L)GPL is appropriate for the development of Qt&nbsp;applications provided you can comply with the terms and conditions of the respective licenses.</p><p>Please see <a href=\"https://%2/\">%2</a> for an overview of Qt licensing.</p><p>Copyright (C) The Qt Company Ltd. and other contributors.</p><p>Qt and the Qt logo are trademarks of The Qt Company Ltd.</p><p>Qt is The Qt Company Ltd. product developed as an open source project. See <a href=\"https://%3/\">%3</a> for more information.</p>"
+msgstr "<p>Qt ist ein C++-Toolkit für die plattformübergreifende Anwendungsentwicklung.</p><p>Qt ermöglicht es, mit einem einzigen Quelltext alle wichtigen Desktop-Betriebssysteme zu bedienen. Es ist auch für eingebettetes Linux und andere eingebettete und mobile Betriebssysteme verfügbar.</p><p>Qt ist unter mehreren Lizenzen verfügbar, um den Bedürfnissen unserer verschiedenen Benutzer gerecht zu werden.</p><p>Qt unter unserer kommerziellen Lizenzvereinbarung eignet sich für die Entwicklung proprietärer/kommerzieller Software, wenn Sie keinen Quelltext mit Dritten teilen möchten oder die Bedingungen der GNU (L)GPL aus anderen Gründen nicht erfüllen können.</p><p>Qt unter der GNU (L)GPL eignet sich für die Entwicklung von Qt&nbsp;Anwendungen, sofern Sie die Bedingungen der jeweiligen Lizenzen erfüllen können.</p><p>Einen Überblick über die Lizenzen von Qt finden Sie unter <a href=\"https://%2/\">%2</a>.</p><p>Copyright (C) The Qt Company Ltd. und andere Mitwirkende.</p><p>Qt und das Qt-Logo sind Marken von The Qt Company Ltd.</p><p>Qt ist ein Produkt von The Qt Company Ltd., das als Open-Source-Projekt entwickelt wird. Weitere Informationen finden Sie unter <a href=\"https://%3/\">%3</a>.</p>"
 
 #: ../src/chrono/message_box/c_message_box.cpp:1011
 msgctxt "QMessageBox|"

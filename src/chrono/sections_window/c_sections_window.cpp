@@ -49,9 +49,10 @@
 #include <numeric>
 
 // --- Version ------------------------------------------------------------
-// c_sections_window.cpp 7.0.95
+// c_sections_window.cpp 7.1.98
 
 // --- Version history ----------------------------------------------------
+// v7.1.98: The window is as wide as its widest page needs, so no page gets a horizontal scroll bar
 // v7.0.95: The list of sections is at least 180 wide
 // v7.0.93: The list is as wide as its longest name, with no margin after it
 // v5.1.79: It stands on CDialogWindow: no minimize button (D-073)
@@ -525,7 +526,17 @@ bool CSectionsWindow::eventFilter(QObject *watched, QEvent *event)
 
 QSize CSectionsWindow::smallestContent() const
 {
-    return (m_smallest * scaleFactor()).expandedTo(QSize(leastWidth(), 0));
+    return (m_smallest * scaleFactor()).expandedTo(QSize(std::max(leastWidth(), widthOfPages()), 0));
+}
+
+// So wide that no page needs a horizontal scroll bar, also when it has a vertical one.
+int CSectionsWindow::widthOfPages() const
+{
+    int widest = 0;
+    for (const Section &section : m_sections)
+        widest = std::max(widest, std::max(section.page->minimumSizeHint().width(), section.page->minimumWidth()) + section.scroll->verticalScrollBar()->sizeHint().width());
+    const int list = std::max(m_list->minimumWidth(), m_listButtons->minimumSize().width());
+    return 2 * CWindowLook::scaledSize(edge) + list + CWindowLook::scaledSize(besideList) + widest;
 }
 
 int CSectionsWindow::leastWidth() const

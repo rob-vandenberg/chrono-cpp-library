@@ -437,12 +437,12 @@ msgstr "Kelvin"
 #: ../src/chrono/sections_window/c_search_field.cpp:48 ../src/chrono/sections_window/c_search_field.cpp:83
 msgctxt "CSearchField|"
 msgid "Search"
-msgstr "Procurar"
+msgstr "Pesquisar"
 
 #: ../src/chrono/sections_window/c_search_field.cpp:76
 msgctxt "CSearchField|"
 msgid "Search..."
-msgstr "Procurar..."
+msgstr "Pesquisar..."
 
 #: ../src/chrono/sections_window/c_sections_window.cpp:726
 msgctxt "CSectionsWindow|"
@@ -472,7 +472,7 @@ msgstr "Todos os ficheiros (*)"
 #: ../src/chrono/sections_window/c_settings_window.cpp:220
 msgctxt "CSettingsWindow|"
 msgid "Restore defaults"
-msgstr "Restaurar predefinições"
+msgstr "Repor predefinições"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:220
 msgctxt "CSettingsWindow|"

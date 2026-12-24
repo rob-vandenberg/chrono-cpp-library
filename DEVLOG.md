@@ -198,3 +198,4 @@ Append-only: one entry per finished task.
 98. 2026-12-24, 7.0.96: CSaveFileDialog says when no file can have the typed name, such as "a:b" or "NUL" on Windows, and stays open; `chrono::canBeFileName()`.
 99. 2026-12-24, 7.1.97: on Windows the step of an update stays "Update downloaded" while the program closes for its setup. "Installing update" refused every close, so the program could not end. The minor version goes
     up with Chrono Text 1.3, which has a setup for Windows.
+100. 2026-12-24, 7.1.98: a window with sections is as wide as its widest page needs, also beside a scroll bar at the right. A longer language gave some pages a horizontal scroll bar. A few texts of the translations are corrected: one word for one thing in Danish, German, Italian, Dutch, Norwegian, Portuguese and Swedish.

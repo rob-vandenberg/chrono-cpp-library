@@ -40,9 +40,10 @@ class QSettings;
 class QStackedWidget;
 
 // --- Version ------------------------------------------------------------
-// c_sections_window.h 7.0.85
+// c_sections_window.h 7.1.98
 
 // --- Version history ----------------------------------------------------
+// v7.1.98: The window is as wide as its widest page needs, so no page gets a horizontal scroll bar
 // v7.0.85: The window is called Preferences (D-079)
 // v5.1.79: It stands on CDialogWindow: no minimize button (D-073)
 // v5.0.73: addDivider
@@ -190,6 +191,7 @@ private:
     void fitTo(QSize content, int least);
     // What the rows of buttons need, with the room between them; narrower than this they would touch, whatever the screen.
     int leastWidth() const;
+    int widthOfPages() const;
     // Whether the list shows the section: always without a search.
     bool isShown(int section) const;
     void removeOne(int section);
