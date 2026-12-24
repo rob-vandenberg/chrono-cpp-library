@@ -194,3 +194,4 @@ Append-only: one entry per finished task.
     wider than its room is cut off.
 96. 2026-12-24, 7.0.94: the library, its tests, the example and the UI Theme Editor build on Windows (Chrono Text's step 38, part A), and all tests run there. Only the tests
     changed: each gets a home folder and a Temp folder of its own, and the test of the editor types a name into the window in use, as a person does.
+97. 2026-12-24, 7.0.95: the list of sections is at least 180 wide at 100%, in place of 160.

@@ -47,9 +47,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 7.0.85
+// test_settings_window.cpp 7.0.95
 
 // --- Version history ----------------------------------------------------
+// v7.0.95: The list of sections is at least 180 wide
 // v7.0.85: The window is called Preferences (D-079)
 // v7.0.83: Files with clear names and places (D-076)
 // v6.0.82: The window Settings is a CPreferencesWindow (D-075)
@@ -209,7 +210,7 @@ void TestSettingsWindow::theTitleNamesTheProgramAndGeneralComesFirst()
     QCOMPARE(m_window->cancelButton()->text(), QString("Cancel"));
     // Restore Defaults stands left, at the page's edge; OK, Apply and Cancel at the right.
     QVERIFY(m_window->restoreDefaultsButton()->mapTo(m_window.get(), QPoint()).x() < m_window->okButton()->mapTo(m_window.get(), QPoint()).x());
-    QVERIFY(m_window->sectionList()->width() >= 160);
+    QVERIFY(m_window->sectionList()->width() >= 180);
     // 6 px between two buttons, whatever order the desktop gives them.
     std::vector<QPushButton *> buttons{m_window->okButton(), m_window->applyButton(), m_window->cancelButton()};
     std::sort(buttons.begin(), buttons.end(), [](const QPushButton *a, const QPushButton *b) { return a->x() < b->x(); });

@@ -1,6 +1,7 @@
 # Status of Chrono Cpp Library
 
-Version 7.0.94: all tests run on Windows too, and the code is that of 7.0.93.
+Version 7.0.95: the list of sections of a window is at least 180 wide at 100%, in place of 160.
+Before it, 7.0.94: all tests run on Windows too, and the code is that of 7.0.93.
 Before it, 7.0.93: the list of sections of a window is exactly as wide as its longest name, and at least 160 at 100%.
 Before it, 7.0.92: the title bar of the UI Theme Editor says what is loaded, and on the page Regional Formats the dates are as high as the legend beside them.
 Before it, 7.0.91: on the page Regional Formats the same small gap stands above "Short date" as above "Long date".

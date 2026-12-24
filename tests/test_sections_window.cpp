@@ -34,9 +34,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_sections_window.cpp 7.0.93
+// test_sections_window.cpp 7.0.95
 
 // --- Version history ----------------------------------------------------
+// v7.0.95: The list of sections is at least 180 wide
 // v7.0.93: The list is as wide as its longest name, with no margin after it
 // v5.0.73: The divider
 // v3.1.35: The sidebar in its own background
@@ -214,8 +215,8 @@ void TestSectionsWindow::theListIsAsWideAsItsLongestName()
     const auto needed = [list](int row, bool isSubSection) {
         return list->sizeHintForIndex(list->model()->index(row, 0)).width() + (isSubSection ? chrono::scaledSize(18) : 0);
     };
-    // Short names: 160 at 100%, once the list has its height and knows that it needs no scroll bar.
-    QTRY_COMPARE(list->width(), 160);
+    // Short names: 180 at 100%, once the list has its height and knows that it needs no scroll bar.
+    QTRY_COMPARE(list->width(), 180);
     // The longest name is once that of a section and once that of a sub-section.
     for (const bool isSubSection : {false, true}) {
         m_window->addSection(isSubSection ? QStringLiteral("A sub-section with a much longer name than that") : QStringLiteral("A section with a long name"),
@@ -225,8 +226,8 @@ void TestSectionsWindow::theListIsAsWideAsItsLongestName()
             chrono::setProgramScale(scale);
             QCoreApplication::sendPostedEvents();
             QCoreApplication::processEvents();
-            // Nothing is cut off, and no room is left over.
-            QTRY_COMPARE(list->viewport()->width(), needed(row, isSubSection));
+            // Nothing is cut off, and no room is left over beyond the least width.
+            QTRY_COMPARE(list->width(), std::max(chrono::scaledSize(180), needed(row, isSubSection) + list->width() - list->viewport()->width()));
         }
         chrono::setProgramScale(100);
     }

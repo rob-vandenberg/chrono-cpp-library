@@ -49,9 +49,10 @@
 #include <numeric>
 
 // --- Version ------------------------------------------------------------
-// c_sections_window.cpp 7.0.93
+// c_sections_window.cpp 7.0.95
 
 // --- Version history ----------------------------------------------------
+// v7.0.95: The list of sections is at least 180 wide
 // v7.0.93: The list is as wide as its longest name, with no margin after it
 // v5.1.79: It stands on CDialogWindow: no minimize button (D-073)
 // v5.0.73: addDivider: a thin line between two sections in the list
@@ -82,7 +83,7 @@ constexpr int edge = 12;              // between the window edge and the content
 constexpr int besideList = 18;        // between the list and the page
 constexpr int aboveButtons = 24;      // above the row of buttons
 constexpr int betweenButtons = 6;     // between two buttons
-constexpr int listWidth = 160;        // the list at least
+constexpr int listWidth = 180;        // the list at least
 constexpr int indent = 18;            // a sub-section under its section
 
 constexpr int underSearch = 12;       // between the search field and the list

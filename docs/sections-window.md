@@ -32,7 +32,7 @@ What the window takes from the look comes through `CWindowLook` (`c_window_look.
 the icons and the keeping of its place. `chrono::useLibraryLook()` fills it in; a program may set its own parts with
 `CWindowLook::setParts()`.
 
-The list of sections is as wide as its longest name needs, with no margin after it, and at least 160 at 100%.
+The list of sections is as wide as its longest name needs, with no margin after it, and at least 180 at 100%.
 
 The list of sections at the left is painted in the role `SidebarBackground`, not in the background of every
 other list (`ListRowBackground`). The groups of a settings page are filled with `GroupBackground` inside their
