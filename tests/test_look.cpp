@@ -32,6 +32,7 @@
 #include <QToolButton>
 #include <QLabel>
 #include <QCheckBox>
+#include <QDialog>
 #include <QAbstractItemView>
 #include <QComboBox>
 #include <QGroupBox>
@@ -66,12 +67,15 @@
 #include <QWidget>
 #include <QtTest>
 
+#include <functional>
 #include <memory>
+#include <vector>
 
 // --- Version ------------------------------------------------------------
-// test_look.cpp 7.0.83
+// test_look.cpp 7.1.99
 
 // --- Version history ----------------------------------------------------
+// v7.1.99: A window for a file keeps its size and place with keepPlaceOfDialog()
 // v7.0.83: Files with clear names and places (D-076)
 // v5.0.72: A text box of several lines has the border and the focus outline of a field (D-067)
 // v4.0.71: A text box of several lines is in the field background (D-065)
@@ -109,6 +113,8 @@ private slots:
     void aThemeIsKeptByItsName();
     void theLibraryHasItsOwnIcons();
     void aWindowOpensWhereItWasLeftAtItsSize();
+    void aDialogKeepsItsPlaceHoweverItCloses();
+    void aDialogOpensWholeOnTheScreen();
     void theKeptSizeIsAt100Percent();
     void theUnderlinesShowOnlyWhileAltIsHeld();
     void theNewBackgroundsAndFlatPartsAreDrawnInTheirRoles();
@@ -262,6 +268,71 @@ void TestLook::aWindowOpensWhereItWasLeftAtItsSize()
     QVERIFY(QTest::qWaitForWindowExposed(&again));
     QCOMPARE(again.size(), QSize(320, 240));
     QCOMPARE(again.pos(), left);
+}
+
+void TestLook::aDialogKeepsItsPlaceHoweverItCloses()
+{
+    QSettings settings(m_folder.filePath(QStringLiteral("dialog.ini")), QSettings::IniFormat);
+    QWidget main;
+    main.setGeometry(300, 200, 700, 500);
+    main.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&main));
+    QWidget other(&main, Qt::Window);
+    other.setGeometry(20, 20, 200, 100);
+    other.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&other));
+    const std::vector<std::function<void(QDialog&)>> ways{[](QDialog& dialog) { dialog.accept(); }, [](QDialog& dialog) { dialog.reject(); },
+                                                           [](QDialog& dialog) { dialog.close(); }, [](QDialog& dialog) { QTest::keyClick(&dialog, Qt::Key_Escape); }};
+    QRect left;
+    for (std::size_t way = 0; way < ways.size(); ++way) {
+        QDialog dialog(&other);
+        dialog.resize(300, 200);
+        keepPlaceOfDialog(&dialog, settings, QStringLiteral("dialog"));
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        if (way == 0) {
+            // The first time in the middle of the main window, not of the window it was opened from.
+            QCOMPARE(dialog.size(), QSize(300, 200));
+            QVERIFY((dialog.geometry().center() - main.geometry().center()).manhattanLength() <= 2);
+        } else {
+            QCOMPARE(dialog.size(), left.size());
+            QCOMPARE(dialog.pos(), left.topLeft());
+        }
+        const int step = 10 * (static_cast<int>(way) + 1);
+        dialog.resize(320 + step, 240 + step);
+        dialog.move(100 + step, 80 + step);
+        QCoreApplication::processEvents();
+        left = QRect(dialog.pos(), dialog.size());
+        ways[way](dialog);
+        QVERIFY(!dialog.isVisible());
+    }
+}
+
+void TestLook::aDialogOpensWholeOnTheScreen()
+{
+    const QRect screen = QGuiApplication::primaryScreen()->availableGeometry();
+    QSettings settings(m_folder.filePath(QStringLiteral("screens.ini")), QSettings::IniFormat);
+    const auto opensAt = [&settings](const QPoint& kept, const QSizeF& size) {
+        settings.setValue(QStringLiteral("dialog-size"), size);
+        settings.setValue(QStringLiteral("dialog-position"), kept);
+        QDialog dialog;
+        keepPlaceOfDialog(&dialog, settings, QStringLiteral("dialog"));
+        dialog.show();
+        const bool isShown = QTest::qWaitForWindowExposed(&dialog);
+        QCoreApplication::processEvents();
+        return isShown ? dialog.frameGeometry() : QRect();
+    };
+    const QSizeF size(300, 200);
+    QCOMPARE(opensAt(screen.topLeft() + QPoint(50, 60), size).topLeft(), screen.topLeft() + QPoint(50, 60));
+    // Of a screen that is gone: in the middle, as the first time. Then half beside this one, and larger than this one.
+    const QRect gone = opensAt(screen.bottomRight() + QPoint(2000, 1000), size);
+    QVERIFY(screen.contains(gone));
+    QVERIFY((gone.center() - screen.center()).manhattanLength() <= 20);
+    const QRect beside = opensAt(screen.bottomRight() - QPoint(100, 50), size);
+    QVERIFY(screen.contains(beside));
+    QCOMPARE(beside.bottomRight(), screen.bottomRight());
+    QCOMPARE(opensAt(screen.topLeft() - QPoint(100, 50), size).topLeft(), screen.topLeft());
+    QVERIFY(screen.contains(opensAt(screen.center(), QSizeF(5000, 4000))));
 }
 
 void TestLook::theKeptSizeIsAt100Percent()

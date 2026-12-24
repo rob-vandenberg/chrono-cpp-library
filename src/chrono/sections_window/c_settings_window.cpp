@@ -24,6 +24,7 @@
 #include "chrono/dialog/c_dialog_box.h"
 #include "chrono/dialog/c_save_file_dialog.h"
 #include "chrono/dialog/c_window_blocker.h"
+#include "chrono/look/window_place.h"
 #include "chrono/sections_window/c_settings_section.h"
 
 #include <QBoxLayout>
@@ -39,9 +40,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_settings_window.cpp 7.0.85
+// c_settings_window.cpp 7.1.99
 
 // --- Version history ----------------------------------------------------
+// v7.1.99: A window for a file keeps its size and place with keepPlaceOfDialog()
 // v7.0.85: The window is called Preferences (D-079)
 // v6.0.82: What only the window Settings has is in CPreferencesWindow (D-075)
 // v5.1.80: Export asks with our own box whether a file may be replaced
@@ -85,7 +87,7 @@ QString withAllFiles(const QString &filter)
 void keepFilePlace(QFileDialog &dialog, QSettings *settings, const QString &key)
 {
     if (settings != nullptr)
-        CWindowLook::keepPlace(&dialog, *settings, key, QSize(), QSize());
+        chrono::keepPlaceOfDialog(&dialog, *settings, key);
 }
 
 } // namespace
@@ -100,23 +102,25 @@ CSettingsWindow::CSettingsWindow(const QString &programName, QSettings *settings
     , m_restoreDefaults(new QPushButton)
     , m_buttons(new CSettingsButtons)
 {
-    m_dialogs.chooseImport = [this](QWidget *owner, const QString &folder) {
+    // Beside the place of the window itself, so each window with these buttons has its own.
+    const QString places = placeKey.left(placeKey.lastIndexOf(QLatin1Char('/')) + 1);
+    m_dialogs.chooseImport = [this, places](QWidget *owner, const QString &folder) {
         const FileTexts texts = fileTexts();
         QFileDialog dialog(owner, texts.importTitle, folder, withAllFiles(texts.importFilter));
         dialog.setOption(QFileDialog::DontUseNativeDialog);
         dialog.setFileMode(QFileDialog::ExistingFile);
         if (m_setUpImport)
             m_setUpImport(dialog);
-        keepFilePlace(dialog, m_settings, QStringLiteral("settings-window/import-place"));
+        keepFilePlace(dialog, m_settings, places + QStringLiteral("import-place"));
         return CWindowBlocker::ask(&dialog) == QDialog::Accepted ? dialog.selectedFiles().value(0) : QString();
     };
-    m_dialogs.chooseExport = [this](QWidget *owner, const QString &proposed) {
+    m_dialogs.chooseExport = [this, places](QWidget *owner, const QString &proposed) {
         const FileTexts texts = fileTexts();
         CSaveFileDialog dialog(owner, texts.exportTitle);
         dialog.setNameFilter(withAllFiles(texts.exportFilter));
         dialog.setDefaultSuffix(extension.mid(1));
         dialog.selectFile(proposed);
-        keepFilePlace(dialog, m_settings, QStringLiteral("settings-window/export-place"));
+        keepFilePlace(dialog, m_settings, places + QStringLiteral("export-place"));
         return CWindowBlocker::ask(&dialog) == QDialog::Accepted ? dialog.selectedFiles().value(0) : QString();
     };
     // Enter never presses a button here; Restore Defaults is never the default.

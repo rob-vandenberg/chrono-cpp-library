@@ -333,7 +333,7 @@ the RGB table and leaves the rest alone. A program that has parts of its own to 
 as `added`.
 
 The file windows of Import and Export keep their place and size in the settings given to `CSettingsWindow`, under
-`settings-window/import-place` and `settings-window/export-place` (D-047). A program has nothing to do for it.
+`settings-window/import-place` and `settings-window/export-place` (D-047); since 7.1.99 those of Keyboard Shortcuts have places of their own, beside that of their window. A program has nothing to do for it.
 
 ## Moving to library 3 (the colour table)
 
@@ -411,6 +411,8 @@ A program on library 3.0 builds on 3.1 unchanged; nothing on screen changes. Wha
    `followSection()` for a Settings page, the handle bar right of the list. Its constructor takes the section that
    holds the list and the button; `splitter()` replaces `widget()`. `WindowPlace` sizes a window when it is made, so
    an open panel opens inside the kept or first size.
+8. Since 7.1.99: `chrono::keepPlaceOfDialog(&dialog, settings, "windows/open")`, for a window for a file, a folder, a color or printing, called right before it shows. It opens at the size and
+   place where the user left it, the first time in the middle of the main window, and always whole on the screens. Give each kind of window a key of its own.
 
 ## Windows
 

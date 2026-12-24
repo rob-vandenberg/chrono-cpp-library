@@ -25,9 +25,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// window_place.h 7.0.85
+// window_place.h 7.1.99
 
 // --- Version history ----------------------------------------------------
+// v7.1.99: A window for a file keeps its size and place with keepPlaceOfDialog()
 // v7.0.85: The window is called Preferences (D-079)
 // v5.1.75: openOnMainApplicationWindow(), for a CDialogWindow (D-070)
 // v4.0.68: leaveOut(): a width that comes and goes with a page is not kept (D-061)
@@ -54,6 +55,8 @@ public:
 
     // The first time it opens in the middle of the main application window, also from another window: a CDialogWindow.
     void openOnMainApplicationWindow() { m_onMainApplicationWindow = true; }
+    // A kept place where the window isn't whole on the screens any more, as after another screen, becomes the nearest one where it is.
+    void openWholeOnScreen() { m_isWhole = true; }
     // The place of now is kept, and from then on none until the pause ends: for a mode of the window that isn't kept.
     static void pause(QWidget* window, bool isPaused);
     // So many pixels of the window's width come and go with one of its pages (a preview panel), and are not in the size kept (D-061).
@@ -70,6 +73,8 @@ protected:
 private:
     void fitSize();
     void place();
+    void bringWhole();
+    void moveFrameTo(const QPoint& where);
     void keep();
     QWidget* m_window;
     QSettings& m_settings;
@@ -78,8 +83,14 @@ private:
     QSize m_smallest;
     bool m_placed = false;
     bool m_onMainApplicationWindow = false;
+    bool m_isWhole = false;
     std::optional<QPoint> m_wanted;
 };
+
+// A window for a file, a folder, a color or printing keeps its size and place under `key`, however it is closed. The first time it opens in the middle of the main
+// application window, also from another window, and again when its screen is gone; later always whole on the screens. Called when everything else of the window is set up, before it shows:
+// Qt gives such a window its size while it is made.
+void keepPlaceOfDialog(QWidget* window, QSettings& settings, const QString& key);
 
 // A size and place kept the old way, as Qt's geometry in screen pixels under `oldKey`, becomes the size at 100% and the
 // place a WindowPlace with `key` reads; the old value is removed. Nothing happens when there is none.

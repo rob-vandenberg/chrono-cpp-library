@@ -22,6 +22,7 @@
 
 #include <QEvent>
 #include <QGuiApplication>
+#include <QRegion>
 #include <QScreen>
 #include <QSettings>
 #include <QWidget>
@@ -30,9 +31,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// window_place.cpp 7.0.85
+// window_place.cpp 7.1.99
 
 // --- Version history ----------------------------------------------------
+// v7.1.99: A window for a file keeps its size and place with keepPlaceOfDialog()
 // v7.0.85: The window is called Preferences (D-079)
 // v7.0.83: Files with clear names and places (D-076)
 // v5.1.75: openOnMainApplicationWindow(), for a CDialogWindow (D-070)
@@ -58,12 +60,46 @@ QSize leftOut(const QWidget* window)
     return {window->property(leftOutName).toInt(), 0};
 }
 
+// The corner of the frame at which the window is whole on the screens: `where` itself when it is whole there. Its borders beside and under the content don't
+// count, because on Windows they can't be seen and stand beside the screen when a window touches its edge. None when it is on no screen at all.
+std::optional<QPoint> wholeOnScreens(const QPoint& where, const QRect& content, const QRect& frame)
+{
+    const QPoint edge(content.left() - frame.left(), 0);
+    const QRect seen(where + edge, QSize(content.width(), content.bottom() - frame.top() + 1));
+    QRegion room;
+    QRect nearest;
+    int most = 0;
+    for (const QScreen* screen : QGuiApplication::screens()) {
+        const QRect available = screen->availableGeometry();
+        room += available;
+        const QRect common = available.intersected(seen);
+        if (const int size = common.width() * common.height(); !common.isEmpty() && size > most) {
+            most = size;
+            nearest = available;
+        }
+    }
+    if (nearest.isEmpty())
+        return std::nullopt;
+    if (QRegion(seen).subtracted(room).isEmpty())
+        return where;
+    // One larger than the screen shows its title bar and its left side.
+    return QPoint(std::max(nearest.left(), std::min(where.x(), nearest.right() + 1 - frame.width())),
+                  std::max(nearest.top(), std::min(where.y(), nearest.bottom() + 1 - frame.height())));
+}
+
 QSize scaled(const QSize& atFullSize)
 {
     return {scaledSize(atFullSize.width()), scaledSize(atFullSize.height())};
 }
 
 } // namespace
+
+void keepPlaceOfDialog(QWidget* window, QSettings& settings, const QString& key)
+{
+    auto* place = new WindowPlace(window, settings, key);
+    place->openOnMainApplicationWindow();
+    place->openWholeOnScreen();
+}
 
 void takeOverGeometry(QWidget* window, QSettings& settings, const QString& oldKey, const QString& key)
 {
@@ -105,7 +141,11 @@ bool WindowPlace::eventFilter(QObject* watched, QEvent* event)
         fitSize();
         place();
         // Some desktops tell the title bar's size only once the window is on screen: its size is fitted again then.
-        QMetaObject::invokeMethod(this, &WindowPlace::fitSize, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(this, [this] {
+            fitSize();
+            if (m_isWhole && m_window->isVisible() && !m_window->isMaximized())
+                bringWhole();
+        }, Qt::QueuedConnection);
     }
     if (watched == m_window && event->type() == QEvent::Hide && m_placed) {
         if (!m_window->property(pausedName).toBool())
@@ -183,16 +223,17 @@ void WindowPlace::place()
             where.setX(std::clamp(where.x(), room.left(), room.right() + 1 - size.width()));
             where.setY(std::clamp(where.y(), room.top(), room.bottom() + 1 - size.height()));
         }
-        m_window->move(where);
-        m_window->windowHandle()->setFramePosition(where);
+        moveFrameTo(where);
         return;
     }
-    const QPoint where = m_settings.value(m_key + QStringLiteral("-position")).toPoint();
-    if (m_settings.contains(m_key + QStringLiteral("-position")) && QGuiApplication::screenAt(where + QPoint(1, 1)) != nullptr) {
-        m_window->move(where);
-        // It is the place of the frame. The window exists already here, and move() then places its content until the size of
-        // the title bar is known: on X11 it would open a title bar higher each time.
-        m_window->windowHandle()->setFramePosition(where);
+    const QPoint kept = m_settings.value(m_key + QStringLiteral("-position")).toPoint();
+    const bool isKept = m_settings.contains(m_key + QStringLiteral("-position"));
+    const std::optional<QPoint> where = !isKept ? std::nullopt
+                                        : m_isWhole ? wholeOnScreens(kept, m_window->geometry(), m_window->frameGeometry())
+                                        : QGuiApplication::screenAt(kept + QPoint(1, 1)) != nullptr ? std::optional(kept)
+                                                                                                    : std::nullopt;
+    if (where.has_value()) {
+        moveFrameTo(*where);
     } else if (m_onMainApplicationWindow) {
         centreOnMainWindow(m_window, mainWindowOf(m_window));
     } else {
@@ -201,6 +242,22 @@ void WindowPlace::place()
     if (m_settings.value(m_key + QStringLiteral("-maximized")).toBool() && !m_window->isMaximized()) {
         m_window->setWindowState(m_window->windowState() | Qt::WindowMaximized);
     }
+}
+
+// Once the size of the title bar is known.
+void WindowPlace::bringWhole()
+{
+    const QPoint now = m_window->pos();
+    if (const std::optional<QPoint> where = wholeOnScreens(now, m_window->geometry(), m_window->frameGeometry()); where.has_value() && *where != now)
+        moveFrameTo(*where);
+}
+
+// `where` is the corner of the frame. The window exists already here, and move() then places its content until the size of the title bar is known: on X11 it
+// would open a title bar higher each time.
+void WindowPlace::moveFrameTo(const QPoint& where)
+{
+    m_window->move(where);
+    m_window->windowHandle()->setFramePosition(where);
 }
 
 } // namespace chrono
