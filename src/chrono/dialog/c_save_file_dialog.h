@@ -20,14 +20,15 @@
 #include <QFileDialog>
 
 // --- Version ------------------------------------------------------------
-// c_save_file_dialog.h 5.1.80
+// c_save_file_dialog.h 7.0.96
 
 // --- Version history ----------------------------------------------------
+// v7.0.96: A name that no file can have is refused in the window for saving
 // v5.1.80: New: Qt's window for saving, with our own question about a file that exists (D-073)
 
 // Qt's window for saving a file. Qt asks by itself whether a file may be replaced, with a box that is modal for Qt: the
 // program's other windows then can't refuse a drop, and the box looks like no other of the program. This one asks the same,
-// at the same moment, with a CDialogBox. No goes back to the window, with the name still in it. Shown with
+// at the same moment, with a CDialogBox, and first whether a file of this system can have the name. No goes back to the window, with the name still in it. Shown with
 // CWindowBlocker::ask(&dialog).
 class CSaveFileDialog : public QFileDialog
 {

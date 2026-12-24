@@ -248,7 +248,7 @@ No window of the library is modal for Qt any more, `CMessageBox` excepted: [our 
    it what they did.
 5. `CDialogWindow::setStaysOnTop` is gone: every one stands on top of its own program.
 6. A program that drags something of its own between instances uses `CDropSender` and `chrono::drop_answer` (D-074).
-7. A window that saves a file is a `CSaveFileDialog`: it asks with a `CDialogBox` whether a file may be replaced, where Qt would ask with a box that is
+7. A window that saves a file is a `CSaveFileDialog`: it says when no file can have the typed name (`chrono::canBeFileName()`), and asks with a `CDialogBox` whether a file may be replaced, where Qt would ask with a box that is
    modal for Qt.
 8. A label for a message is a `CWrappedLabel` where a long word may stand in it.
 

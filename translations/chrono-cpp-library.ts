@@ -328,7 +328,7 @@
 <context>
     <name>CRegionalFormats</name>
     <message>
-        <location filename="../src/chrono/regional_formats/c_regional_formats.cpp" line="+413"/>
+        <location filename="../src/chrono/regional_formats/c_regional_formats.cpp" line="+425"/>
         <source>AM</source>
         <translation type="unfinished"></translation>
     </message>
@@ -341,12 +341,12 @@
 <context>
     <name>CRegionalFormatsSection</name>
     <message>
-        <location filename="../src/chrono/sections_window/pages/c_regional_formats_section.cpp" line="+176"/>
+        <location filename="../src/chrono/sections_window/pages/c_regional_formats_section.cpp" line="+178"/>
         <source>Regional Formats</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+396"/>
+        <location line="+411"/>
         <source>Example: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -518,6 +518,14 @@
     </message>
 </context>
 <context>
+    <name>CSaveFileDialog</name>
+    <message>
+        <location filename="../src/chrono/dialog/c_save_file_dialog.cpp" line="+54"/>
+        <source>A file can&apos;t have this name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>CSearchField</name>
     <message>
         <location filename="../src/chrono/sections_window/c_search_field.cpp" line="+49"/>
@@ -534,7 +542,7 @@
 <context>
     <name>CSectionsWindow</name>
     <message>
-        <location filename="../src/chrono/sections_window/c_sections_window.cpp" line="+808"/>
+        <location filename="../src/chrono/sections_window/c_sections_window.cpp" line="+811"/>
         <source>Nothing found</source>
         <translation type="unfinished"></translation>
     </message>
@@ -670,7 +678,7 @@
 <context>
     <name>CUpdateSteps</name>
     <message>
-        <location filename="../src/chrono/updates/c_update_steps.cpp" line="+386"/>
+        <location filename="../src/chrono/updates/c_update_steps.cpp" line="+387"/>
         <source>Skip This Update</source>
         <translation type="unfinished"></translation>
     </message>

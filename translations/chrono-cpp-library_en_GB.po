@@ -920,3 +920,8 @@ msgstr "About Qt"
 msgctxt "CPreviewHandleBar|"
 msgid "Details"
 msgstr "Details"
+
+#: ../src/chrono/dialog/c_save_file_dialog.cpp:55
+msgctxt "CSaveFileDialog|"
+msgid "A file can't have this name."
+msgstr "A file can't have this name."

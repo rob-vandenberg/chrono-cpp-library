@@ -330,191 +330,196 @@ msgctxt "CReassignWords|"
 msgid "Cancel"
 msgstr ""
 
-#: ../src/chrono/regional_formats/c_regional_formats.cpp:413
+#: ../src/chrono/regional_formats/c_regional_formats.cpp:425
 msgctxt "CRegionalFormats|"
 msgid "AM"
 msgstr ""
 
-#: ../src/chrono/regional_formats/c_regional_formats.cpp:413
+#: ../src/chrono/regional_formats/c_regional_formats.cpp:425
 msgctxt "CRegionalFormats|"
 msgid "PM"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:176
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:178
 msgctxt "CRegionalFormatsSection|"
 msgid "Regional Formats"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:572
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:589
 #, qt-format
 msgctxt "CRegionalFormatsSection|"
 msgid "Example: %1"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:586
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:603
 msgctxt "CRegionalFormatsSection|"
 msgid "Date"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:587
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:604
 msgctxt "CRegionalFormatsSection|"
 msgid "Time"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:588
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:605
 msgctxt "CRegionalFormatsSection|"
 msgid "Numbers"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:589
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:606
 msgctxt "CRegionalFormatsSection|"
 msgid "First day of the week"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:590
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:607
 msgctxt "CRegionalFormatsSection|"
 msgid "Measurement system"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:591
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:608
 msgctxt "CRegionalFormatsSection|"
 msgid "Temperature"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:597
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:614
 msgctxt "CRegionalFormatsSection|"
 msgid "Follow the system"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:600
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:617
 msgctxt "CRegionalFormatsSection|"
 msgid "Order"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:601
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:618
 msgctxt "CRegionalFormatsSection|"
 msgid "Separator"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:602
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:619
 msgctxt "CRegionalFormatsSection|"
 msgid "DD-MM-YYYY"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:603
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:620
 msgctxt "CRegionalFormatsSection|"
 msgid "MM-DD-YYYY"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:604
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:621
 msgctxt "CRegionalFormatsSection|"
 msgid "YYYY-MM-DD"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:605
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:622
 msgctxt "CRegionalFormatsSection|"
 msgid "Custom"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:606
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:618
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:623
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:635
 msgctxt "CRegionalFormatsSection|"
 msgid "Format"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:615
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:632
 msgctxt "CRegionalFormatsSection|"
 msgid "Short date"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:617
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:634
 msgctxt "CRegionalFormatsSection|"
 msgid "Long date"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:621
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:638
 msgctxt "CRegionalFormatsSection|"
 msgid "12-hour clock"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:622
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:639
 msgctxt "CRegionalFormatsSection|"
 msgid "24-hour clock"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:625
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:642
 msgctxt "CRegionalFormatsSection|"
 msgid "Thousands separator"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:626
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:643
 msgctxt "CRegionalFormatsSection|"
 msgid "Decimal separator"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:629
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:646
 msgctxt "CRegionalFormatsSection|"
 msgid "Currency"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:630
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:647
 msgctxt "CRegionalFormatsSection|"
 msgid "Currency position"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:631
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:648
 msgctxt "CRegionalFormatsSection|"
 msgid "Before"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:632
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:649
 msgctxt "CRegionalFormatsSection|"
 msgid "After"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:633
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:650
 msgctxt "CRegionalFormatsSection|"
 msgid "Space between currency and number"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:636
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:653
 msgctxt "CRegionalFormatsSection|"
 msgid "Saturday"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:637
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:654
 msgctxt "CRegionalFormatsSection|"
 msgid "Sunday"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:638
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:655
 msgctxt "CRegionalFormatsSection|"
 msgid "Monday"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:641
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:658
 msgctxt "CRegionalFormatsSection|"
 msgid "Metric system"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:642
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:659
 msgctxt "CRegionalFormatsSection|"
 msgid "Imperial system"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:645
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:662
 msgctxt "CRegionalFormatsSection|"
 msgid "Celsius"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:646
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:663
 msgctxt "CRegionalFormatsSection|"
 msgid "Fahrenheit"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:647
+#: ../src/chrono/sections_window/pages/c_regional_formats_section.cpp:664
 msgctxt "CRegionalFormatsSection|"
 msgid "Kelvin"
+msgstr ""
+
+#: ../src/chrono/dialog/c_save_file_dialog.cpp:54
+msgctxt "CSaveFileDialog|"
+msgid "A file can't have this name."
 msgstr ""
 
 #: ../src/chrono/sections_window/c_search_field.cpp:49
@@ -528,7 +533,7 @@ msgctxt "CSearchField|"
 msgid "Search..."
 msgstr ""
 
-#: ../src/chrono/sections_window/c_sections_window.cpp:808
+#: ../src/chrono/sections_window/c_sections_window.cpp:811
 msgctxt "CSectionsWindow|"
 msgid "Nothing found"
 msgstr ""
@@ -658,102 +663,102 @@ msgid ""
 "isn't allowed."
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:386
+#: ../src/chrono/updates/c_update_steps.cpp:387
 msgctxt "CUpdateSteps|"
 msgid "Skip This Update"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:387
+#: ../src/chrono/updates/c_update_steps.cpp:388
 msgctxt "CUpdateSteps|"
 msgid "Update"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:365
+#: ../src/chrono/updates/c_update_steps.cpp:366
 msgctxt "CUpdateSteps|"
 msgid "Stop"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:369
+#: ../src/chrono/updates/c_update_steps.cpp:370
 msgctxt "CUpdateSteps|"
 msgid "Install"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:380
+#: ../src/chrono/updates/c_update_steps.cpp:381
 msgctxt "CUpdateSteps|"
 msgid "Restart"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:374
+#: ../src/chrono/updates/c_update_steps.cpp:375
 msgctxt "CUpdateSteps|"
 msgid "Cancel"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:380
+#: ../src/chrono/updates/c_update_steps.cpp:381
 msgctxt "CUpdateSteps|"
 msgid "Update complete"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:374
+#: ../src/chrono/updates/c_update_steps.cpp:375
 msgctxt "CUpdateSteps|"
 msgid "Installing update"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:369
+#: ../src/chrono/updates/c_update_steps.cpp:370
 msgctxt "CUpdateSteps|"
 msgid "Update downloaded"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:386
+#: ../src/chrono/updates/c_update_steps.cpp:387
 msgctxt "CUpdateSteps|"
 msgid "Update available"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:123
+#: ../src/chrono/updates/c_update_steps.cpp:124
 #, qt-format
 msgctxt "CUpdateSteps|"
 msgid "What is new in version %1 (on GitHub)"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:125
+#: ../src/chrono/updates/c_update_steps.cpp:126
 #, qt-format
 msgctxt "CUpdateSteps|"
 msgid "Saved in %1"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:381
+#: ../src/chrono/updates/c_update_steps.cpp:382
 msgctxt "CUpdateSteps|"
 msgid "Later"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:370
-#: ../src/chrono/updates/c_update_steps.cpp:388
+#: ../src/chrono/updates/c_update_steps.cpp:371
+#: ../src/chrono/updates/c_update_steps.cpp:389
 msgctxt "CUpdateSteps|"
 msgid "Close"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:365
+#: ../src/chrono/updates/c_update_steps.cpp:366
 msgctxt "CUpdateSteps|"
 msgid "Downloading update"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:429
+#: ../src/chrono/updates/c_update_steps.cpp:430
 msgctxt "CUpdateSteps|"
 msgid "Download stopped"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:429
+#: ../src/chrono/updates/c_update_steps.cpp:430
 msgctxt "CUpdateSteps|"
 msgid ""
 "The download has been stopped.\n"
 "The partially downloaded file has been removed."
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:439
+#: ../src/chrono/updates/c_update_steps.cpp:440
 msgctxt "CUpdateSteps|"
 msgid "Installation cancelled"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:439
+#: ../src/chrono/updates/c_update_steps.cpp:440
 msgctxt "CUpdateSteps|"
 msgid ""
 "The installation has been cancelled.\n"

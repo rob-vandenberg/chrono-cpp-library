@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 7.0.95 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 7.0.96 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 7.0.95
+# CMakeLists.txt 7.0.96
 
 # --- Version history ----------------------------------------------------
+# v7.0.96: src/chrono/dialog: file_name
 # v7.0.95: The list of sections is at least 180 wide
 # v7.0.94: All tests run on Windows too
 # v7.0.93: Only the version
@@ -125,6 +126,7 @@ add_library(chrono_cpp STATIC
     src/chrono/dialog/c_dialog_box.cpp
     src/chrono/dialog/c_dialog_window.cpp
     src/chrono/dialog/c_save_file_dialog.cpp
+    src/chrono/dialog/file_name.cpp
     src/chrono/dialog/c_window_blocker.cpp
     src/chrono/dialog/c_wrapped_label.cpp
     src/chrono/dialog/title_bar_buttons.cpp

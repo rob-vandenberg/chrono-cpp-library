@@ -16,7 +16,9 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "chrono/dialog/c_dialog_box.h"
+#include "chrono/dialog/c_save_file_dialog.h"
 #include "chrono/dialog/c_window_blocker.h"
+#include "chrono/dialog/file_name.h"
 #include "chrono/look/colour_table.h"
 #include "chrono/look/library_look.h"
 #include "chrono/look/window_centring.h"
@@ -36,6 +38,7 @@
 #include <QScopeGuard>
 #include <QScreen>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
 
@@ -44,9 +47,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_dialog_box.cpp 7.0.83
+// test_dialog_box.cpp 7.0.96
 
 // --- Version history ----------------------------------------------------
+// v7.0.96: A name that no file can have is refused in the window for saving
 // v7.0.83: Files with clear names and places (D-076)
 // v6.0.82: The least width of a dialog box (D-075)
 // v5.1.79: Modal without Qt, and a long word (D-073)
@@ -92,6 +96,7 @@ private slots:
     void aGrayEscapeButtonKeepsTheBoxOpen();
     void eachTypeHasItsIconInItsColour();
     void itIsAtLeastAsWideAsSaid();
+    void aNameThatNoFileCanHave();
     void itLooksAsAMessageBox_data();
     void itLooksAsAMessageBox();
     void itIsModalWithoutQt();
@@ -440,6 +445,33 @@ void TestDialogBox::itOpensCentredOnTheMainWindow()
     CDialogBox onScreen(QStringLiteral("Title"), QStringLiteral("A text"), Type::Information, {CDialogBox::Ok}, &alone);
     onScreen.show();
     QVERIFY(isCentredOn(onScreen, QGuiApplication::primaryScreen()->availableGeometry()));
+}
+
+// The window for saving says so and stays open; elsewhere than on Windows such names are as good as any.
+void TestDialogBox::aNameThatNoFileCanHave()
+{
+#ifdef Q_OS_WIN
+    for (const char* name : {"a:b", "what?", "a|b", "nul", "COM1.txt", "a.", "a "})
+        QVERIFY2(!chrono::canBeFileName(QLatin1String(name)), name);
+    QVERIFY(chrono::canBeFileName(QStringLiteral("Console.txt")));
+    const QTemporaryDir folder;
+    CSaveFileDialog dialog(m_main.get(), QStringLiteral("Save"));
+    dialog.setDirectory(folder.path());
+    dialog.show();
+    dialog.findChild<QLineEdit*>(QStringLiteral("fileNameEdit"))->setText(QStringLiteral("NUL.txt"));
+    QString said;
+    QTimer::singleShot(200, this, [&said] {
+        auto* box = qobject_cast<CDialogBox*>(CWindowBlocker::current());
+        QVERIFY(box != nullptr);
+        said = box->text();
+        box->pushButton(CDialogBox::Ok)->click();
+    });
+    QMetaObject::invokeMethod(&dialog, "accept");
+    QCOMPARE(said, QStringLiteral("A file can't have this name."));
+    QVERIFY(dialog.isVisible());
+#else
+    QVERIFY(chrono::canBeFileName(QStringLiteral("a:b")));
+#endif
 }
 
 QTEST_MAIN(TestDialogBox)

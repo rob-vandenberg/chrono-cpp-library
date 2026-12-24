@@ -18,14 +18,16 @@
 #include "chrono/dialog/c_save_file_dialog.h"
 
 #include "chrono/dialog/c_dialog_box.h"
+#include "chrono/dialog/file_name.h"
 
 #include <QCoreApplication>
 #include <QFileInfo>
 
 // --- Version ------------------------------------------------------------
-// c_save_file_dialog.cpp 5.1.80
+// c_save_file_dialog.cpp 7.0.96
 
 // --- Version history ----------------------------------------------------
+// v7.0.96: A name that no file can have is refused in the window for saving
 // v5.1.80: New: Qt's window for saving, with our own question about a file that exists (D-073)
 
 namespace {
@@ -47,7 +49,12 @@ CSaveFileDialog::CSaveFileDialog(QWidget* parent, const QString& title)
 void CSaveFileDialog::done(int result)
 {
     // Here the name is complete, with its extension, and a folder has been opened instead.
-    const QFileInfo file(result == QDialog::Accepted ? selectedFiles().value(0) : QString());
+    const QString path = result == QDialog::Accepted ? selectedFiles().value(0) : QString();
+    if (!chrono::canBeFileName(path.section(QLatin1Char('/'), -1))) {
+        CDialogBox::ask(windowTitle(), tr("A file can't have this name."), CDialogBox::Type::Warning, CDialogBox::Ok, this);
+        return;
+    }
+    const QFileInfo file(path);
     if (file.isFile()) {
         const QString question = QCoreApplication::translate("QFileDialog", alreadyExists).arg(file.fileName());
         if (CDialogBox::ask(windowTitle(), question, CDialogBox::Type::Warning, {CDialogBox::Yes, CDialogBox::No}, this, CDialogBox::No) != CDialogBox::Button(CDialogBox::Yes))

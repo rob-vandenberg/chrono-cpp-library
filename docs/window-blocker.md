@@ -24,7 +24,7 @@ if (CWindowBlocker::ask(&files) == QDialog::Accepted)  // in place of files.exec
    for Qt too, such as a [`CMessageBox`](message-box.md).
 7. **A program that closes a window by itself** while another may stand in front of it calls `CWindowBlocker::close(window)`: Qt tells the program's own
    `close()` as the user's, which is refused for a blocked window. `closeFrom(window)` closes what was opened from it. Quitting the program needs nothing.
-8. A window that saves a file is a `CSaveFileDialog`: Qt's own question whether to overwrite is modal for Qt, this one's is a `CDialogBox`. Qt's print
+8. A window that saves a file is a `CSaveFileDialog`: Qt's own question whether to overwrite is modal for Qt, this one's is a `CDialogBox`, as is its message about a name that no file of this system can have. Qt's print
    window still asks by itself. The dialog of the desktop itself (a native one) is
    another program's window, and gets no keyboard this way: use Qt's.
 9. Not for `QPrintDialog` on Windows: open it with its own `exec()` there. Tried with real input on Windows on 23 December 2026: Qt's windows for files,
