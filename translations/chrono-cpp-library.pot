@@ -765,63 +765,63 @@ msgid ""
 "The update has not been installed."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:185
+#: ../src/chrono/updates/c_updater.cpp:186
 #, qt-format
 msgctxt "CUpdater|"
 msgid "Version %1 is available. You have version %2."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:191
+#: ../src/chrono/updates/c_updater.cpp:192
 #, qt-format
 msgctxt "CUpdater|"
 msgid "Version %1 was downloaded and verified."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:211
-#: ../src/chrono/updates/c_updater.cpp:233
-#: ../src/chrono/updates/c_updater.cpp:247
+#: ../src/chrono/updates/c_updater.cpp:212
+#: ../src/chrono/updates/c_updater.cpp:234
+#: ../src/chrono/updates/c_updater.cpp:248
 msgctxt "CUpdater|"
 msgid "Looking for a newer version…"
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:262
+#: ../src/chrono/updates/c_updater.cpp:263
 #, qt-format
 msgctxt "CUpdater|"
 msgid "GitHub did not answer the question (error %1). Try again later."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:263
+#: ../src/chrono/updates/c_updater.cpp:264
 msgctxt "CUpdater|"
 msgid ""
 "GitHub could not be reached: the answer was not GitHub's. Try again later."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:264
+#: ../src/chrono/updates/c_updater.cpp:265
 msgctxt "CUpdater|"
 msgid ""
 "GitHub could not be reached. Is this computer connected to the internet?"
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:306
+#: ../src/chrono/updates/c_updater.cpp:307
 #, qt-format
 msgctxt "CUpdater|"
 msgid "You have the newest version, %1."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:346
+#: ../src/chrono/updates/c_updater.cpp:347
 #, qt-format
 msgctxt "CUpdater|"
 msgid "The update could not be saved in %1. Choose Update to try again."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:353
-#: ../src/chrono/updates/c_updater.cpp:430
+#: ../src/chrono/updates/c_updater.cpp:354
+#: ../src/chrono/updates/c_updater.cpp:431
 #, qt-format
 msgctxt "CUpdater|"
 msgid "Downloading version %1"
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:400
+#: ../src/chrono/updates/c_updater.cpp:401
 msgctxt "CUpdater|"
 msgid ""
 "The download did not complete: the update could not be written, so check the "
@@ -829,46 +829,40 @@ msgid ""
 "try again."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:402
-#: ../src/chrono/updates/c_updater.cpp:438
+#: ../src/chrono/updates/c_updater.cpp:403
+#: ../src/chrono/updates/c_updater.cpp:439
 msgctxt "CUpdater|"
 msgid ""
 "The download did not complete. Nothing was installed. Choose Update to try "
 "again."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:411
+#: ../src/chrono/updates/c_updater.cpp:412
 msgctxt "CUpdater|"
 msgid ""
 "The downloaded file does not match GitHub's fingerprint, so it was not kept "
 "and nothing was installed."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:420
+#: ../src/chrono/updates/c_updater.cpp:421
 msgctxt "CUpdater|"
 msgid ""
 "The update could not be saved. Nothing was installed. Choose Update to try "
 "again."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:462
+#: ../src/chrono/updates/c_updater.cpp:463
 msgctxt "CUpdater|"
 msgid ""
 "The update has changed since it was checked, so it was not installed. Choose "
 "Update to download it again."
 msgstr ""
 
-#: ../src/chrono/updates/c_updater.cpp:474
+#: ../src/chrono/updates/c_updater.cpp:475
 msgctxt "CUpdater|"
 msgid ""
 "The setup could not be started. It is still in its folder; choose Install to "
 "try again."
-msgstr ""
-
-#: ../src/chrono/updates/c_updater.cpp:480
-#, qt-format
-msgctxt "CUpdater|"
-msgid "The program closes so that the setup of version %1 can install it…"
 msgstr ""
 
 #: ../src/chrono/updates/c_updater.cpp:490

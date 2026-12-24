@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 7.0.96 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 7.1.97 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 7.0.96
+# CMakeLists.txt 7.1.97
 
 # --- Version history ----------------------------------------------------
+# v7.1.97: Version 7.1.97
 # v7.0.96: src/chrono/dialog: file_name
 # v7.0.95: The list of sections is at least 180 wide
 # v7.0.94: All tests run on Windows too

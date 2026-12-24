@@ -435,7 +435,8 @@ Chrono Text 1.2.172 is the first program that starts on Windows with it. The cod
    by the setup when `unins000.exe` stands beside the program file. The offer is the release's file that ends in
    `-x64-setup.exe`, checked against GitHub's SHA-256 fingerprint like the Linux packages. Install starts that setup
    through Windows itself, and `CUpdater` emits `quitRequested()`: the program then closes, so that the setup can
-   replace it. Starting the new version afterwards is the setup's work, not the library's. A program connects
+   replace it. The step stays "Update downloaded", so when the program doesn't close, because the person cancelled a
+   question about unsaved work, Install can be chosen again. Starting the new version afterwards is the setup's work, not the library's. A program connects
    `quitRequested()` to its own closing, as it connects `restartRequested()` on Linux ([updates](docs/updates.md)).
 4. What a Windows package needs for the update: Qt's TLS plugins beside the program, in `tls/` of its plugins folder,
    with the Schannel backend (`qschannelbackend.dll`); and a release on GitHub with the setup as a file whose name

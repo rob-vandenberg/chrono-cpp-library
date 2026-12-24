@@ -827,12 +827,6 @@ msgctxt "CUpdater|"
 msgid "The setup could not be started. It is still in its folder; choose Install to try again."
 msgstr "Asennusohjelmaa ei voitu käynnistää. Se on yhä kansiossaan; yritä uudelleen valitsemalla Asenna."
 
-#: ../src/chrono/updates/c_updater.cpp:464
-#, qt-format
-msgctxt "CUpdater|"
-msgid "The program closes so that the setup of version %1 can install it…"
-msgstr "Ohjelma sulkeutuu, jotta version %1 asennusohjelma voi asentaa sen…"
-
 #: ../src/chrono/updates/c_updater.cpp:474
 #, qt-format
 msgctxt "CUpdater|"

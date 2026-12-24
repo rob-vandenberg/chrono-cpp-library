@@ -196,3 +196,5 @@ Append-only: one entry per finished task.
     changed: each gets a home folder and a Temp folder of its own, and the test of the editor types a name into the window in use, as a person does.
 97. 2026-12-24, 7.0.95: the list of sections is at least 180 wide at 100%, in place of 160.
 98. 2026-12-24, 7.0.96: CSaveFileDialog says when no file can have the typed name, such as "a:b" or "NUL" on Windows, and stays open; `chrono::canBeFileName()`.
+99. 2026-12-24, 7.1.97: on Windows the step of an update stays "Update downloaded" while the program closes for its setup. "Installing update" refused every close, so the program could not end. The minor version goes
+    up with Chrono Text 1.3, which has a setup for Windows.

@@ -1,6 +1,6 @@
 # Status of Chrono Cpp Library
 
-Version 7.0.96: the window for saving says when no file can have the typed name, such as "a:b" or "NUL" on Windows, and stays open.
+Version 7.1.97: on Windows a program can close for the setup of its update. The window for saving says when no file can have the typed name, such as "a:b" or "NUL" on Windows, and stays open.
 Before it, 7.0.94: all tests run on Windows too, and the code is that of 7.0.93.
 Before it, 7.0.93: the list of sections of a window is exactly as wide as its longest name, and at least 160 at 100%.
 Before it, 7.0.92: the title bar of the UI Theme Editor says what is loaded, and on the page Regional Formats the dates are as high as the legend beside them.

@@ -22,18 +22,22 @@
 #include "chrono/updates/c_updater.h"
 
 #include <QApplication>
+#include <QCryptographicHash>
 #include <QDateTime>
+#include <QDesktopServices>
 #include <QDir>
 #include <QFile>
 #include <QLabel>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QScopeGuard>
 #include <QSettings>
 #include <QMainWindow>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
+#include <QUrl>
 #include <QWindow>
 
 #include <algorithm>
@@ -42,9 +46,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_update_steps.cpp 5.1.79
+// test_update_steps.cpp 7.1.97
 
 // --- Version history ----------------------------------------------------
+// v7.1.97: On Windows the program closes for the setup, and Install stays when it doesn't
 // v5.1.79: The library's own modal (D-073); the download folder as Windows writes it
 // v5.1.76: A dialog box for each step (D-071)
 // v1.1.0: Initial release in the library: the tests of the update window
@@ -109,6 +114,18 @@ bool leavesTheKeyboard(const QWidget *box)
 
 } // namespace
 
+// Stands for Windows, which starts the setup: the screen of the tests can't.
+class SetupStarter : public QObject
+{
+    Q_OBJECT
+
+public:
+    QList<QUrl> started;
+
+public slots:
+    void start(const QUrl &setup) { started << setup; }
+};
+
 class TestUpdateSteps : public QObject
 {
     Q_OBJECT
@@ -128,6 +145,9 @@ private slots:
     void laterClosesItAndRestartAsksForTheRestart();
     void cancelIsGrayWhileTheInstallCannotBeCancelled();
     void checkForUpdateInTheAboutBox();
+#ifdef Q_OS_WIN
+    void theProgramClosesForTheSetup();
+#endif
 
 private:
     CDialogBox *box() const { return m_steps->box(); }
@@ -351,6 +371,42 @@ void TestUpdateSteps::aClosedBoxDoesNotComeBackByItself()
     m_updater->checkNow();
     QVERIFY(box() != nullptr && box()->isVisible());
 }
+
+#ifdef Q_OS_WIN
+void TestUpdateSteps::theProgramClosesForTheSetup()
+{
+    SetupStarter windows;
+    QDesktopServices::setUrlHandler(QStringLiteral("file"), &windows, "start");
+    const auto putBack = qScopeGuard([] { QDesktopServices::unsetUrlHandler(QStringLiteral("file")); });
+    const QByteArray content("the setup");
+    const QString setup = m_folder->filePath(QStringLiteral("chrono-example-setup.exe"));
+    QFile file(setup);
+    QVERIFY(file.open(QIODevice::WriteOnly) && file.write(content) == content.size());
+    file.close();
+    m_updater->setInstallKindForTests(InstallKind::Setup);
+    m_updater->answerForTests(aNewerRelease().replace("amd64.deb", "x64-setup.exe")
+                                  .replace(kSomeFingerprint.toLatin1(), QCryptographicHash::hash(content, QCryptographicHash::Sha256).toHex()), true);
+    m_updater->downloadedForTests(setup);
+    // The person keeps the program open: the box of this step is still there, with Install.
+    QSignalSpy quit(m_updater.get(), &CUpdater::quitRequested);
+    buttonOf(box(), QStringLiteral("Install"))->click();
+    QTRY_COMPARE(quit.count(), 1);
+    QCOMPARE(windows.started, QList<QUrl>{QUrl::fromLocalFile(setup)});
+    QVERIFY(box() != nullptr && box()->isVisible());
+    QCOMPARE(box()->windowTitle(), QStringLiteral("Update downloaded"));
+    // The program closes: every window goes, the box too, and it ends.
+    connect(m_updater.get(), &CUpdater::quitRequested, m_main.get(), [this] {
+        QVERIFY(CWindowBlocker::close(m_main.get()));
+        QApplication::quit();
+    });
+    QSignalSpy ends(qApp, &QCoreApplication::aboutToQuit);
+    buttonOf(box(), QStringLiteral("Install"))->click();
+    QTimer::singleShot(8000, qApp, [] { QCoreApplication::exit(1); });
+    QCOMPARE(QCoreApplication::exec(), 0);
+    QVERIFY(box() == nullptr);
+    QVERIFY(!m_main->isVisible());
+}
+#endif
 
 void TestUpdateSteps::laterClosesItAndRestartAsksForTheRestart()
 {

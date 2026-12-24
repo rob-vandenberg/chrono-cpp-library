@@ -827,12 +827,6 @@ msgctxt "CUpdater|"
 msgid "The setup could not be started. It is still in its folder; choose Install to try again."
 msgstr "No se pudo iniciar el instalador. Sigue en su carpeta; elija Instalar para intentarlo de nuevo."
 
-#: ../src/chrono/updates/c_updater.cpp:464
-#, qt-format
-msgctxt "CUpdater|"
-msgid "The program closes so that the setup of version %1 can install it…"
-msgstr "El programa se cierra para que el instalador de la versión %1 pueda instalarla…"
-
 #: ../src/chrono/updates/c_updater.cpp:474
 #, qt-format
 msgctxt "CUpdater|"

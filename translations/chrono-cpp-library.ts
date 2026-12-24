@@ -779,7 +779,7 @@ The update has not been installed.</source>
 <context>
     <name>CUpdater</name>
     <message>
-        <location filename="../src/chrono/updates/c_updater.cpp" line="+185"/>
+        <location filename="../src/chrono/updates/c_updater.cpp" line="+186"/>
         <source>Version %1 is available. You have version %2.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -858,12 +858,7 @@ The update has not been installed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
-        <source>The program closes so that the setup of version %1 can install it…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+10"/>
+        <location line="+15"/>
         <source>This system&apos;s software installer could not be reached: %1. Choose Install to try again.</source>
         <translation type="unfinished"></translation>
     </message>

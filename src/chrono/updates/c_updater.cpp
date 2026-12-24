@@ -44,9 +44,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_updater.cpp 7.0.85
+// c_updater.cpp 7.1.97
 
 // --- Version history ----------------------------------------------------
+// v7.1.97: On Windows the step stays Downloaded while the program closes for its setup, so nothing keeps it open
 // v7.0.85: The window is called Preferences (D-079)
 // v5.1.76: canCancelInstall(): Cancel follows AllowCancel of PackageKit, and a refused click (D-071)
 // v1.1.0: Initial release in the library: the update of every Chrono program
@@ -475,9 +476,8 @@ void CUpdater::installTheCheckedFile()
         });
         return;
     }
-    forgetTheInstaller();
-    setState(State::Installing,
-             [this] { return tr("The program closes so that the setup of version %1 can install it…").arg(newVersion()); });
+    // **The step stays Downloaded**: its box can be closed, so the program can. When the person keeps the program open,
+    // with Cancel on a question about unsaved work, Install is there to be chosen again.
     emit quitRequested();
 #else
     QDBusInterface service(kPackageKit, QStringLiteral("/org/freedesktop/PackageKit"), kPackageKit,
