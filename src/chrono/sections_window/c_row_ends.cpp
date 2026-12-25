@@ -31,9 +31,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_row_ends.cpp 5.0.73
+// c_row_ends.cpp 7.1.102
 
 // --- Version history ----------------------------------------------------
+// v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v5.0.73: A divider between the sections has no ends
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.110: Initial release
@@ -179,7 +180,8 @@ void CRowEnds::paint(QPainter *painter, const QStyleOptionViewItem &option, cons
     name.rect = found.name;
     name.text = found.shown;
     m_list->style()->drawControl(QStyle::CE_ItemViewItem, &name, painter, m_list);
-    const bool isChosen = (option.state & QStyle::State_Selected) != 0;
+    // A chosen row without the focus is gray, with the text of the list (ScaledStyle).
+    const bool isChosen = (option.state & QStyle::State_Selected) != 0 && (option.state & QStyle::State_HasFocus) != 0;
     const bool isGray = index.data(isGrayRole).toBool();
     const QPalette::ColorGroup group = (option.state & QStyle::State_Active) != 0 ? QPalette::Active : QPalette::Inactive;
     painter->save();

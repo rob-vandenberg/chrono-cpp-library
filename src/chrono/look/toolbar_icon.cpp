@@ -32,9 +32,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// toolbar_icon.cpp 4.0.63
+// toolbar_icon.cpp 7.1.102
 
 // --- Version history ----------------------------------------------------
+// v7.1.102: Two kinds of high contrast and Custom (D-084)
 // v4.0.63: An icon that follows the background it stands on (D-055)
 // v3.1.32: A disabled icon is its shape in the disabled text colour, also a message box icon
 // v3.1.28: An icon in a colour of choice, drawn sharp at every size
@@ -194,7 +195,21 @@ QIcon toolbarIconFor(const QWidget* widget, ColourRole background, const QString
     return QIcon(new FollowingIconEngine(widget, background, name, backgroundWhenOn));
 }
 
-QIcon toolbarIconIn(const QString& name, const QColor& colour)
+QIcon messageIcon(MessageKind kind, const ColourTable& colours)
+{
+    const QColor sign = colours.isHighContrast() ? colours.colour(ColourRole::WindowBackground) : QColor();
+    const auto drawn = [&](const char* name, BaseColour colour) { return toolbarIconIn(QLatin1String(name), colours.base(colour), sign); };
+    switch (kind) {
+    case MessageKind::Information: return drawn("message-information", BaseColour::Information);
+    case MessageKind::Question: return drawn("message-question", BaseColour::Question);
+    case MessageKind::Success: return drawn("message-success", BaseColour::Success);
+    case MessageKind::Warning: return drawn("message-warning", BaseColour::Warning);
+    case MessageKind::Critical: return drawn("message-critical", BaseColour::Critical);
+    }
+    return {};
+}
+
+QIcon toolbarIconIn(const QString& name, const QColor& colour, const QColor& sign)
 {
     QFile file(iconFile(QApplication::palette().color(QPalette::Window), name));
     if (!file.open(QIODevice::ReadOnly))
@@ -206,6 +221,10 @@ QIcon toolbarIconIn(const QString& name, const QColor& colour)
         return {};
     svg.replace(match.capturedStart(), match.capturedLength(),
                 QStringLiteral("fill=\"%1\" fill-opacity=\"%2\"").arg(colour.name(QColor::HexRgb)).arg(colour.alphaF()));
+    if (sign.isValid()) {
+        static const QRegularExpression stroke(QStringLiteral("stroke=\"#[0-9a-fA-F]{6}\""));
+        svg.replace(stroke, QStringLiteral("stroke=\"%1\"").arg(sign.name(QColor::HexRgb)));
+    }
     return QIcon(new SvgTextIconEngine(svg.toUtf8()));
 }
 

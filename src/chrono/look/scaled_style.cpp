@@ -51,12 +51,14 @@
 #include <QTransform>
 #include <QWidget>
 
+#include <array>
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 7.0.85
+// scaled_style.cpp 7.1.102
 
 // --- Version history ----------------------------------------------------
+// v7.1.102: Two kinds of high contrast and Custom (D-084)
 // v7.0.85: The window is called Preferences (D-079)
 // v4.0.70: An editable dropdown is painted from the colour table (D-063)
 // v4.0.63: The standard icons follow the background they stand on, in the colours of their own window (D-055)
@@ -957,7 +959,10 @@ void ScaledStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* op
     if (element == PE_FrameFocusRect && isRowTarget(listPaintedOn(widget, painter))) {
         return;
     }
-    if (element == PE_PanelItemViewRow && paintSelectedRow(m_colours, option, painter)) {
+    if (paintClearArrow(m_colours, element, option, painter)) {
+        return;
+    }
+    if (element == PE_PanelItemViewRow && paintSelectedRow(m_colours, option, painter, widget)) {
         return;
     }
     if (paintThemedPrimitive(m_colours, element, option, painter, widget)) {
@@ -1069,7 +1074,7 @@ void ScaledStyle::drawStyledControl(ControlElement element, const QStyleOption* 
         option = &row;
     }
     QStyleOptionViewItem unselected;
-    if (element == CE_ItemViewItem && paintSelectedRow(m_colours, option, painter)) {
+    if (element == CE_ItemViewItem && paintSelectedRow(m_colours, option, painter, widget)) {
         unselected = *qstyleoption_cast<const QStyleOptionViewItem*>(option);
         unselected.state &= ~State_Selected;
         option = &unselected;
@@ -1147,6 +1152,18 @@ void ScaledStyle::drawComplexControl(ComplexControl control, const QStyleOptionC
         group.palette.setColor(QPalette::WindowText, group.textColor);
         option = &group;
     }
+    // In high contrast a closed dropdown is drawn without its pale arrow, and gets a clear one.
+    QStyleOptionComboBox closed;
+    if (const auto* box = qstyleoption_cast<const QStyleOptionComboBox*>(option);
+        control == CC_ComboBox && box != nullptr && m_colours.isHighContrast() && (box->subControls & SC_ComboBoxArrow) != 0) {
+        closed = *box;
+        closed.subControls &= ~SC_ComboBoxArrow;
+        drawComplexControl(control, &closed, painter, widget);
+        QStyleOption arrow = *box;
+        arrow.rect = subControlRect(CC_ComboBox, box, SC_ComboBoxArrow, widget);
+        paintClearArrow(m_colours, PE_IndicatorArrowDown, &arrow, painter);
+        return;
+    }
     const double factor = scaleFactor();
     if (factor == 1.0 || measuringAtFullSize || control == CC_GroupBox) {
         QProxyStyle::drawComplexControl(control, option, painter, widget);
@@ -1201,6 +1218,16 @@ QIcon ScaledStyle::standardIcon(StandardPixmap icon, const QStyleOption* option,
     }
     // The message boxes and the file dialogs carry the program's own icons too, never the desktop's
     // (cpp-application-requirements.md, section 9.4).
+    if (m_colours.isHighContrast()) {
+        const std::array<std::pair<StandardPixmap, MessageKind>, 4> signs{{{SP_MessageBoxInformation, MessageKind::Information},
+                                                                            {SP_MessageBoxWarning, MessageKind::Warning},
+                                                                            {SP_MessageBoxCritical, MessageKind::Critical},
+                                                                            {SP_MessageBoxQuestion, MessageKind::Question}}};
+        for (const auto& [wanted, kind] : signs) {
+            if (icon == wanted)
+                return messageIcon(kind, m_colours);
+        }
+    }
     switch (icon) {
     case SP_MessageBoxInformation:
         return toolbarIcon(QStringLiteral("message-information"), ColourRole::WindowBackground);

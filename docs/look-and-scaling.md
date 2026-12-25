@@ -3,8 +3,8 @@
 Everything in `src/chrono/look/`, in namespace `chrono`.
 
 1. **The colour table** (`colour_table.h`): `ColourTable`, the same in every Chrono program, with a dark
-   (`ColourTable::dark()`) and a light (`ColourTable::light()`) table, read from the UI theme files
-   `src/ui-themes/ui-theme-dark.json` and `src/ui-themes/ui-theme-light.json` built into the library. Each has links of its own.
+   (`ColourTable::dark()`), a light (`ColourTable::light()`) and two high contrast (`ColourTable::highContrastDark()`, `ColourTable::highContrastLight()`) tables, read from the UI theme files
+   `src/ui-themes/ui-theme-dark.json`, `ui-theme-light.json`, `ui-theme-high-contrast-dark.json` and `ui-theme-high-contrast-light.json` built into the library. Each has links of its own.
    **To replace the built-in themes**: put two files saved by the UI Theme Editor in their place and raise the version. Nothing else changes:
    the tests read the colours from the themes. The two files `ui-theme-dark-4.0.71.json` and `ui-theme-light-4.0.71.json` beside them never change: every UI theme file is read onto
    them, so older files keep their look (D-066).
@@ -38,6 +38,8 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
       Both files name the same colours. A UI theme that names one itself wins, and saving a theme keeps what it gives to every application,
       also to the ones the program that saves it knows nothing of. The library's `tests/colours_in_code.h` finds the colours that are still
       written in code, for a test of the application.
+      An application with colours of its own for high contrast gives two more files: `useApplicationColours(darkPath, lightPath, highContrastDarkPath, highContrastLightPath)`; without them those of dark and light count there.
+      In high contrast `ScaledStyle` draws an outline in the accent colour around a selected row and an active tab, clear arrows in dropdowns and submenus, and `messageIcon()` (`toolbar_icon.h`) message icons with a dark sign.
    5. `palette()` and `menuPalette()` are the Qt palettes of a window and of its menus and dropdown lists;
       `lightPalette()` and `darkPalette()` in `theme.h` are those of the two tables.
 2. **The theme** (`theme.h`): `useTheme(Theme)` shows a theme: it gives the program's style (`ScaledStyle`) the
@@ -46,6 +48,12 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
    desktop switches (`QStyleHints::colorSchemeChanged`). `useColours(table)` does the same for any table, such as
    one read from a UI theme file with `loadUiTheme` (`ui_theme_file.h`); `saveUiTheme` writes one
    ([UI Theme Editor](ui-theme-editor.md)).
+   1. `Theme::HighContrast` is light text on black for people who see little (D-084): every text has a contrast of at least 7:1 with what is behind it,
+      which `tests/test_contrast.cpp` calculates over all roles, and the focus has a line of 2 pixels.
+   2. `Theme::Custom` shows the colours a program took from elsewhere and gave with `setCustomColours(table)`; without them it is as `System`. The program keeps
+      the file of them itself (`saveUiTheme`). `isDark(theme)` says what a choice comes to now, for the icons and for a theme of the program's own.
+   3. `contrast.h`: `contrast(a, b)`, `textsOnBackgrounds()` (which text stands on which backgrounds) and `makeTextsReadable(table, least)`, which corrects
+      the texts of a table from elsewhere.
 3. **Per-window colours** (`window_colours.h`): every `ScaledStyle` holds its own table (`colours()`,
    `setColours()`). `giveOwnColours(window, table)` gives a window a style of its own with that table, for the window,
    its palette, its menus and dropdown lists, and its children, also those added later; a change of theme leaves it

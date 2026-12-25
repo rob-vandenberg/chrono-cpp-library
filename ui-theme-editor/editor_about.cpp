@@ -29,9 +29,10 @@
 #include <QSettings>
 
 // --- Version ------------------------------------------------------------
-// editor_about.cpp 5.1.75
+// editor_about.cpp 7.1.102
 
 // --- Version history ----------------------------------------------------
+// v7.1.102: Two kinds of high contrast and Custom (D-084)
 // v5.1.75: The About window keeps its size and place (D-070)
 // v4.0.55: Initial release: the About window of the editor (D-048)
 
@@ -43,9 +44,9 @@ namespace {
 
 const QString aboutName = QStringLiteral("editorAbout");
 
-QIcon informationIcon(const QColor& colour)
+QIcon informationIcon(const QWidget* window)
 {
-    return chrono::toolbarIconIn(QStringLiteral("message-information"), colour);
+    return chrono::messageIcon(chrono::MessageKind::Information, coloursOf(window));
 }
 
 // The icon is a picture: drawn again when the editor got other colours, or the window another scale.
@@ -65,7 +66,7 @@ protected:
         const QColor colour = coloursOf(m_icon).base(BaseColour::Information);
         if (event->type() == QEvent::Paint && (colour != m_colour || m_icon->pixmap().cacheKey() != m_shown)) {
             m_colour = colour;
-            m_icon->setPixmap(informationIcon(colour).pixmap(m_icon->size(), m_icon->devicePixelRatioF()));
+            m_icon->setPixmap(informationIcon(m_icon).pixmap(m_icon->size(), m_icon->devicePixelRatioF()));
             m_shown = m_icon->pixmap().cacheKey();
         }
         return QObject::eventFilter(watched, event);
@@ -93,7 +94,7 @@ CAboutBox::Program editorProgram(QWidget* window)
     program.repositoryUrl = QStringLiteral("https://github.com/rob-vandenberg/chrono-cpp-library");
     program.licenseFile = QStringLiteral(":/ui-theme-editor/LICENSE");
     // Until the editor has an icon of its own (D-038).
-    program.icon = informationIcon(coloursOf(window).base(BaseColour::Information));
+    program.icon = informationIcon(window);
     const QPointer<QWidget> owner(window);
     program.frameColour = [owner] { return coloursOf(owner).colour(ColourRole::GroupBorder); };
     return program;

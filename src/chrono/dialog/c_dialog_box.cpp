@@ -41,9 +41,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_dialog_box.cpp 7.0.83
+// c_dialog_box.cpp 7.1.102
 
 // --- Version history ----------------------------------------------------
+// v7.1.102: Two kinds of high contrast and Custom (D-084)
 // v7.0.83: Files with clear names and places (D-076)
 // v6.0.82: At least 420 pixels wide, and the whole title in the font of the title bar (D-075)
 // v5.1.79: Modal without Qt (CWindowBlocker); the buttons moved to CDialog; a long word wraps too (D-073)
@@ -51,7 +52,6 @@
 // v5.1.76: The room between the text and a part stays 6 beside an icon (D-071)
 // v5.1.75: New: the dialog box of every Chrono program, with the behaviour of CMessageBox (D-070)
 
-using chrono::BaseColour;
 
 namespace {
 
@@ -148,17 +148,16 @@ void CDialogBox::setTextWidth(int pixelsAtFullSize)
 
 QPixmap CDialogBox::icon() const
 {
-    const auto drawn = [this](const char* name, BaseColour colour) {
+    const auto drawn = [this](chrono::MessageKind kind) {
         const int side = scaled(iconSize);
-        return chrono::toolbarIconIn(QLatin1String(name), chrono::coloursOf(this).base(colour))
-            .pixmap(QSize(side, side), devicePixelRatioF());
+        return chrono::messageIcon(kind, chrono::coloursOf(this)).pixmap(QSize(side, side), devicePixelRatioF());
     };
     switch (m_type) {
-    case Type::Information: return drawn("message-information", BaseColour::Information);
-    case Type::Confirmation: return drawn("message-question", BaseColour::Question);
-    case Type::Success: return drawn("message-success", BaseColour::Success);
-    case Type::Warning: return drawn("message-warning", BaseColour::Warning);
-    case Type::Critical: return drawn("message-critical", BaseColour::Critical);
+    case Type::Information: return drawn(chrono::MessageKind::Information);
+    case Type::Confirmation: return drawn(chrono::MessageKind::Question);
+    case Type::Success: return drawn(chrono::MessageKind::Success);
+    case Type::Warning: return drawn(chrono::MessageKind::Warning);
+    case Type::Critical: return drawn(chrono::MessageKind::Critical);
     case Type::Generic: break;
     }
     return {};

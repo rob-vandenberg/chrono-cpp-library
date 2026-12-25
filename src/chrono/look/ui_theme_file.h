@@ -26,9 +26,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.h 7.0.84
+// ui_theme_file.h 7.1.102
 
 // --- Version history ----------------------------------------------------
+// v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v7.0.84: useApplicationColours (D-077)
 // v5.0.72: What a file leaves out is that of 4.0.71 (D-066)
 // v4.0.71: Prominent is a shade of older files only (D-064)
@@ -112,9 +113,11 @@ std::optional<ColourTable> loadUiTheme(const QString& path, QString* problem);
 // The colours of the application's own parts, which come with it: two UI theme files, usually in its resources, with "theme" and
 // "applications". Called once, before the first window; ColourTable::colour(application, name) finds them in every theme, and a theme that
 // gives one itself wins. Both files name the same colours; a fault in them is the application's own and ends it with a message.
-void useApplicationColours(const QString& darkPath, const QString& lightPath);
+// Two more files have those for high contrast, dark and light; without them they are those of the first two.
+void useApplicationColours(const QString& darkPath, const QString& lightPath, const QString& highContrastDarkPath = {}, const QString& highContrastLightPath = {});
 // Those that came with the application, for the dark or for the light theme, by "application/name".
 const QHash<QString, ApplicationColour>& standardApplicationColours(bool dark);
+const QHash<QString, ApplicationColour>& highContrastApplicationColours(bool dark);
 
 // Saves the table as the file's UI theme, in JSON, keeping the other sections of a JSON file. False, with the reason in words, when it
 // cannot be written; the file is then as it was.

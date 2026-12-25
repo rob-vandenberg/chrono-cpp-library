@@ -26,9 +26,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// theme.cpp 4.0.71
+// theme.cpp 7.1.102
 
 // --- Version history ----------------------------------------------------
+// v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v4.0.71: A text box of several lines has the background of fields (D-065)
 // v3.1.44: A list, a tree or a table has the text colour of lists, ListText (D-033)
 // v3.1.13: useColours: a table of the program's choosing, painted again at once
@@ -39,24 +40,64 @@
 
 namespace chrono {
 
+namespace {
+
+std::optional<ColourTable>& keptCustomColours()
+{
+    static std::optional<ColourTable> colours;
+    return colours;
+}
+
+} // namespace
+
 QString themeName(Theme theme)
 {
     return theme == Theme::Light ? QStringLiteral("light")
          : theme == Theme::Dark  ? QStringLiteral("dark")
-                                 : QStringLiteral("system");
+         : theme == Theme::HighContrastLight ? QStringLiteral("high-contrast-light")
+         : theme == Theme::HighContrastDark  ? QStringLiteral("high-contrast-dark")
+         : theme == Theme::Custom       ? QStringLiteral("custom")
+                                        : QStringLiteral("system");
 }
 
 Theme themeFromName(const QString& name)
 {
     return name == QLatin1String("light") ? Theme::Light
          : name == QLatin1String("dark")  ? Theme::Dark
-                                          : Theme::System;
+         : name == QLatin1String("high-contrast-light") ? Theme::HighContrastLight
+         : name == QLatin1String("high-contrast-dark")  ? Theme::HighContrastDark
+         : name == QLatin1String("custom")        ? Theme::Custom
+                                                  : Theme::System;
 }
 
 bool isDark(Theme theme)
 {
-    return theme == Theme::System ? QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark
-                                  : theme == Theme::Dark;
+    if (theme == Theme::Custom && customColours())
+        return customColours()->isDark();
+    if (theme == Theme::System || theme == Theme::Custom)
+        return QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
+    return theme != Theme::Light && theme != Theme::HighContrastLight;
+}
+
+ColourTable coloursOf(Theme theme)
+{
+    if (theme == Theme::HighContrastLight)
+        return ColourTable::highContrastLight();
+    if (theme == Theme::HighContrastDark)
+        return ColourTable::highContrastDark();
+    if (theme == Theme::Custom && customColours())
+        return *customColours();
+    return isDark(theme) ? ColourTable::dark() : ColourTable::light();
+}
+
+void setCustomColours(const std::optional<ColourTable>& colours)
+{
+    keptCustomColours() = colours;
+}
+
+const std::optional<ColourTable>& customColours()
+{
+    return keptCustomColours();
 }
 
 QPalette lightPalette()
@@ -71,7 +112,7 @@ QPalette darkPalette()
 
 void useTheme(Theme theme)
 {
-    useColours(isDark(theme) ? ColourTable::dark() : ColourTable::light());
+    useColours(coloursOf(theme));
 }
 
 void useColours(const ColourTable& colours)

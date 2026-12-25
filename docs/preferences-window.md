@@ -17,7 +17,8 @@ window.show();
 
 A page of a program's own derives from `CSettingsSection`: it adds its groups with `addGroup` (a heading over a rounded
 frame), and implements `title`, `hasChanges`, `save`, `revert`, `restoreDefaults`, and for Export and Import `write`
-and `load`. `CGeneralSection` takes a program's own General settings with `insertGroup`.
+and `load`. `CGeneralSection` takes a program's own General settings with `insertGroup`. Its themes stand in two columns: Light, Dark and Follow the system, and High-contrast light, High-contrast dark and Custom, all but the last for every program;
+Custom only shows when `CGeneralProgram::customTheme()` says that the program can import colours, and is gray while there are none (D-084).
 
 Export and Import write and read one settings file of every page (`CSettingsFile`); each of their file windows keeps its
 place and size in the window's settings (D-047). `example/main.cpp` is a complete

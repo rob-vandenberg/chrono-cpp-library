@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# tests/CMakeLists.txt 7.0.94
+# tests/CMakeLists.txt 7.1.102
 
 # --- Version history ----------------------------------------------------
+# v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 # v7.0.94: All tests run on Windows too
 # v7.0.85: The window is called Preferences (D-079)
 # v7.0.84: test_colours_in_code
@@ -59,6 +60,8 @@ endif()
 chrono_cpp_test(test_program_restart)
 chrono_cpp_test(test_popup_placement)
 chrono_cpp_test(test_look)
+chrono_cpp_test(test_contrast)
+chrono_cpp_test(test_general_theme)
 chrono_cpp_test(test_colour_table)
 chrono_cpp_test(test_ui_theme_file)
 chrono_cpp_test(test_window_colours)

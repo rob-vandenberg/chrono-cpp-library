@@ -30,11 +30,13 @@
 
 #include <algorithm>
 #include <array>
+#include <utility>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.cpp 7.0.84
+// ui_theme_file.cpp 7.1.102
 
 // --- Version history ----------------------------------------------------
+// v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v7.0.84: No colour of the interface in the code (D-077)
 // v7.0.83: The built-in themes in src/ui-themes
 // v5.0.72: What a file leaves out is that of 4.0.71, not of the built-in themes now (D-066)
@@ -538,6 +540,8 @@ namespace {
 struct StandardApplicationColours {
     QHash<QString, ApplicationColour> dark;
     QHash<QString, ApplicationColour> light;
+    QHash<QString, ApplicationColour> highContrastDark;
+    QHash<QString, ApplicationColour> highContrastLight;
 };
 
 StandardApplicationColours& standardColours()
@@ -548,7 +552,7 @@ StandardApplicationColours& standardColours()
 
 } // namespace
 
-void useApplicationColours(const QString& darkPath, const QString& lightPath)
+void useApplicationColours(const QString& darkPath, const QString& lightPath, const QString& highContrastDarkPath, const QString& highContrastLightPath)
 {
     const auto read = [](const QString& path, bool isDark) {
         QString problem;
@@ -561,15 +565,29 @@ void useApplicationColours(const QString& darkPath, const QString& lightPath)
     };
     const QHash<QString, ApplicationColour> dark = read(darkPath, true);
     const QHash<QString, ApplicationColour> light = read(lightPath, false);
-    if (QSet<QString>(dark.keyBegin(), dark.keyEnd()) != QSet<QString>(light.keyBegin(), light.keyEnd()))
+    const QHash<QString, ApplicationColour> highContrastDark = highContrastDarkPath.isEmpty() ? dark : read(highContrastDarkPath, true);
+    const QHash<QString, ApplicationColour> highContrastLight = highContrastLightPath.isEmpty() ? light : read(highContrastLightPath, false);
+    const auto names = [](const QHash<QString, ApplicationColour>& colours) { return QSet<QString>(colours.keyBegin(), colours.keyEnd()); };
+    if (names(dark) != names(light))
         qFatal("%s and %s name different colours.", qPrintable(darkPath), qPrintable(lightPath));
+    for (const auto& [path, colours] : {std::pair(highContrastDarkPath, &highContrastDark), std::pair(highContrastLightPath, &highContrastLight)}) {
+        if (names(dark) != names(*colours))
+            qFatal("%s and %s name different colours.", qPrintable(darkPath), qPrintable(path));
+    }
     standardColours().dark.insert(dark);
     standardColours().light.insert(light);
+    standardColours().highContrastDark.insert(highContrastDark);
+    standardColours().highContrastLight.insert(highContrastLight);
 }
 
 const QHash<QString, ApplicationColour>& standardApplicationColours(bool dark)
 {
     return dark ? standardColours().dark : standardColours().light;
+}
+
+const QHash<QString, ApplicationColour>& highContrastApplicationColours(bool dark)
+{
+    return dark ? standardColours().highContrastDark : standardColours().highContrastLight;
 }
 
 bool saveUiTheme(const QString& path, const ColourTable& table, const QString& program, const QString& version,

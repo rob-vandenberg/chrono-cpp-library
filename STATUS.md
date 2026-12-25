@@ -1,6 +1,7 @@
 # Status of Chrono Cpp Library
 
-Version 7.1.101: a list or a table on a page of a window with sections keeps Page Up and Page Down.
+Version 7.1.102: Preferences > General has High-contrast light and High-contrast dark, and Custom for programs that can import the colours of their interface.
+Before it, 7.1.101: a list or a table on a page of a window with sections keeps Page Up and Page Down.
 Before it, 7.1.99: a program can let its windows for files, folders, colors and printing open where the user left them; Import and Export of Preferences open whole on the screen, the first time in the middle of the main window.
 Before it, 7.1.98: a window with sections is as wide as its widest page needs.
 Before it, 7.1.97: on Windows a program can close for the setup of its update. The window for saving says when no file can have the typed name, such as "a:b" or "NUL" on Windows, and stays open.

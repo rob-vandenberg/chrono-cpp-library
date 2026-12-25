@@ -45,9 +45,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// main.cpp 7.0.88
+// main.cpp 7.1.102
 
 // --- Version history ----------------------------------------------------
+// v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v7.0.88: One Follow the system for the short and the long date (D-081)
 // v7.0.85: The window is called Preferences (D-079)
 // v6.0.82: The window Settings is a CPreferencesWindow (D-075)
@@ -73,6 +74,11 @@ chrono::Theme lookOf(CGeneralProgram::Theme theme)
         return chrono::Theme::Light;
     case CGeneralProgram::Theme::Dark:
         return chrono::Theme::Dark;
+    case CGeneralProgram::Theme::HighContrastLight:
+        return chrono::Theme::HighContrastLight;
+    case CGeneralProgram::Theme::HighContrastDark:
+        return chrono::Theme::HighContrastDark;
+    case CGeneralProgram::Theme::Custom:  // not offered here
     case CGeneralProgram::Theme::System:
         break;
     }
@@ -87,7 +93,8 @@ public:
         : m_settings(settings)
     {
         const int kept = m_settings.value(QStringLiteral("general/theme"), static_cast<int>(Theme::System)).toInt();
-        if (kept == static_cast<int>(Theme::Light) || kept == static_cast<int>(Theme::Dark))
+        if (kept == static_cast<int>(Theme::Light) || kept == static_cast<int>(Theme::Dark) || kept == static_cast<int>(Theme::HighContrastLight)
+            || kept == static_cast<int>(Theme::HighContrastDark))
             m_theme = static_cast<Theme>(kept);
         chrono::useTheme(lookOf(m_theme));
         setScale(m_settings.value(QStringLiteral("general/scale"), m_scale).toInt());

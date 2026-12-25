@@ -32,9 +32,10 @@ class CScaleSlider;
 class CUpdater;
 
 // --- Version ------------------------------------------------------------
-// c_general_section.h 7.0.85
+// c_general_section.h 7.1.102
 
 // --- Version history ----------------------------------------------------
+// v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v7.0.85: The window is called Preferences (D-079)
 // v4.0.54: askFactoryReset over a window of the program (D-047)
 // v1.1.0: Check for updates: how often, Check Now and its answer, when the program has an updater
@@ -55,7 +56,11 @@ public:
         QString code;
         QString name;  // in the language itself, never translated
     };
-    enum class Theme { Light, Dark, System };
+    // The numbers are kept in settings: a new one comes last.
+    enum class Theme { Light, Dark, System, HighContrastLight, HighContrastDark, Custom };
+    // Whether the program can import the colours of its interface (chrono::setCustomColours), and whether it has them now. Without that the
+    // section has no Custom; without colours it is gray.
+    enum class CustomTheme { NotOffered, Empty, There };
 
     virtual ~CGeneralProgram() = default;
 
@@ -66,6 +71,11 @@ public:
     virtual void setLanguage(const QString &code) = 0;
     virtual Theme theme() const = 0;
     virtual void setTheme(Theme theme) = 0;
+    virtual CustomTheme customTheme() const { return CustomTheme::NotOffered; }
+    // Whether the colours of Custom are others than those that were saved, by an import; save() keeps them, and putBackCustomTheme() brings the
+    // former ones back, before the section sets the former theme.
+    virtual bool isCustomThemeNew() const { return false; }
+    virtual void putBackCustomTheme() {}
     // A whole percentage.
     virtual int scale() const = 0;
     virtual void setScale(int percent) = 0;
@@ -121,6 +131,9 @@ public:
 
     // The warning of Factory reset, over `owner`, and the reset: what the button does, for a program that offers it elsewhere too.
     void askFactoryReset(QWidget *owner);
+
+    // The program changed its theme or the colours of Custom itself, by an import: shows it, as a change to save or put back.
+    void showTheme();
 
     // For a program with keys for the UI scaling: what the slider does, one step down (-1) or up (1), or back to 100% (0).
     void stepScale(int direction);

@@ -23,10 +23,13 @@
 #include <QColor>
 #include <QPalette>
 
+#include <optional>
+
 // --- Version ------------------------------------------------------------
-// theme.h 3.1.13
+// theme.h 7.1.102
 
 // --- Version history ----------------------------------------------------
+// v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v3.1.13: useColours
 // v3.0.12: The named colours (ThemeColour, themeColour, useDarkColours, usesDarkColours) gave way to the colour table
 //          (colour_table.h) of each style; useTheme gives the program's style its table
@@ -36,17 +39,26 @@
 
 namespace chrono {
 
-enum class Theme { System, Light, Dark };
+// HighContrastLight and HighContrastDark: black text on white and light text on black, for people who see little. Custom: the colours of setCustomColours.
+enum class Theme { System, Light, Dark, HighContrastLight, HighContrastDark, Custom };
 
 QString themeName(Theme theme);
 Theme themeFromName(const QString& name);
 
-// What the choice comes to now. A system that does not say counts as light.
+// What the choice comes to now. A system that does not say counts as light; so does Custom without colours as the system.
 bool isDark(Theme theme);
 
 // The colours of every window, from the colour table of each theme (colour_table.h).
 QPalette lightPalette();
 QPalette darkPalette();
+
+// The colours that this choice shows now.
+ColourTable coloursOf(Theme theme);
+
+// The one place for colours from elsewhere, such as an imported theme: Theme::Custom shows them. None takes them away; Custom is then as
+// System. It only keeps them: useTheme(Theme::Custom) shows them. Every program keeps its own file of them (saveUiTheme).
+void setCustomColours(const std::optional<ColourTable>& colours);
+const std::optional<ColourTable>& customColours();
 
 // Shows the theme: the program's style gets the theme's colour table, every window its palette, and every menu and
 // dropdown list the menu background. The two always go together: what the library paints itself (theme_painter) takes

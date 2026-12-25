@@ -206,3 +206,6 @@ Append-only: one entry per finished task.
     That room is now the splitter's width less what the window grew by.
 103. 2026-12-25, 7.1.101: a list or a table on a page of a window with sections keeps Page Up and Page Down, as a dropdown and a number field do; they went to another section. At its end nothing happens: Qt then offers the key to what
     the list stands in, and there it stops (`CSectionKeys`). In the list of sections itself they still go through the sections, and other keys for the previous and the next section work from a list too.
+104. 2026-12-25, 7.1.102: the themes High-contrast light, High-contrast dark and Custom (D-084). `contrast.h` calculates which text stands on which background, for the test of the built-in high contrast theme and to correct
+    the texts of a table from elsewhere. There a background can lie behind several texts that pull it to different sides; those get one colour together, so that the correction comes to an end. In high contrast a selected row and an active tab get an outline
+    (`paintSelectedOutline` in `theme_painter.cpp`), the arrows of dropdowns and submenus are drawn anew, and `messageIcon()` gives the message icons black signs.

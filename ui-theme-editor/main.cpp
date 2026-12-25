@@ -46,9 +46,10 @@
 
 
 // --- Version ------------------------------------------------------------
-// main.cpp 7.0.85
+// main.cpp 7.1.102
 
 // --- Version history ----------------------------------------------------
+// v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v7.0.85: The window is called Preferences (D-079)
 // v7.0.84: The custom colours of the colour picker are remembered (D-078)
 // v7.0.83: Files with clear names and places (D-076)
@@ -97,8 +98,7 @@ int main(int argc, char* argv[])
         // readable, whatever is being edited.
         EditorGeneral general(settings,
                               {.showTheme =
-                                   [&editor, &editorSettings](bool dark) {
-                                       const chrono::ColourTable colours = dark ? chrono::ColourTable::dark() : chrono::ColourTable::light();
+                                   [&editor, &editorSettings](const chrono::ColourTable& colours) {
                                        chrono::giveOwnColours(&editor, colours);
                                        if (editorSettings)
                                            chrono::giveOwnColours(editorSettings.get(), colours);

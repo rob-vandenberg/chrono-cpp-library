@@ -28,9 +28,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// colour_table.h 7.0.84
+// colour_table.h 7.1.102
 
 // --- Version history ----------------------------------------------------
+// v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v7.0.84: The colours of applications (D-077); addColourGroup is gone
 // v5.0.72: The built-in themes have links of their own (D-066)
 // v4.0.71: Seven shades, without Prominent (D-064); a palette for text boxes of several lines (D-065)
@@ -265,11 +266,16 @@ public:
     // The built-in themes, read from their UI theme files (ui_theme_file.h).
     static ColourTable dark();
     static ColourTable light();
+    // Light text on black and black text on white, every text at least 7:1.
+    static ColourTable highContrastDark();
+    static ColourTable highContrastLight();
 
     // A table with every base black and every role on its standard link, to be filled from a UI theme file.
     explicit ColourTable(bool dark);
 
     bool isDark() const;
+    // Whether this is one of the two built-in themes of high contrast: the focus has a thicker line there, and applications can have colours for it.
+    bool isHighContrast() const { return m_isHighContrast; }
 
     QColor base(BaseColour base) const;
     // Every role that follows this base follows, except a role with an own colour.
@@ -304,7 +310,10 @@ public:
     bool operator==(const ColourTable& other) const = default;
 
 private:
+    static ColourTable builtInHighContrast(bool dark);
+
     bool m_dark;
+    bool m_isHighContrast = false;
     std::array<QColor, baseColourCount> m_bases;
     std::array<QColor, colourRoleCount> m_ownColours;
     std::array<BaseColour, colourRoleCount> m_followed;

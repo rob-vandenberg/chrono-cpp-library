@@ -59,6 +59,7 @@
 #include <QStyleOptionSlider>
 #include <QStyleOptionSpinBox>
 #include <QStyleFactory>
+#include <QTabBar>
 #include <QTableWidget>
 #include <QTemporaryDir>
 #include <QTextBrowser>
@@ -72,9 +73,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// test_look.cpp 7.1.99
+// test_look.cpp 7.1.102
 
 // --- Version history ----------------------------------------------------
+// v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v7.1.99: A window for a file keeps its size and place with keepPlaceOfDialog()
 // v7.0.83: Files with clear names and places (D-076)
 // v5.0.72: A text box of several lines has the border and the focus outline of a field (D-067)
@@ -110,7 +112,10 @@ private slots:
     void theStyleScalesWhatItDraws();
     void darkAndLightGiveTheirOwnColours();
     void anEnabledDropdownInTheDarkLookIsDark();
+    void whatIsSelectedInHighContrastHasAnOutline();
+    void theArrowsAndSignsOfHighContrastAreClear();
     void aThemeIsKeptByItsName();
+    void customShowsTheColoursItWasGiven();
     void theLibraryHasItsOwnIcons();
     void aWindowOpensWhereItWasLeftAtItsSize();
     void aDialogKeepsItsPlaceHoweverItCloses();
@@ -234,12 +239,116 @@ void TestLook::anEnabledDropdownInTheDarkLookIsDark()
     QCOMPARE(after.view()->palette().color(QPalette::Base), before.color(QPalette::Base));
 }
 
+void TestLook::whatIsSelectedInHighContrastHasAnOutline()
+{
+    const auto count = [](const QImage& image, const QRect& place, const QColor& line) {
+        int found = 0;
+        for (int y = place.top(); y <= place.bottom(); ++y) {
+            for (int x = place.left(); x <= place.right(); ++x)
+                found += image.pixelColor(x, y) == line ? 1 : 0;
+        }
+        return found;
+    };
+    for (const ColourTable& colours : {ColourTable::highContrastDark(), ColourTable::highContrastLight(), ColourTable::dark()}) {
+        const bool isHighContrast = colours.isHighContrast();
+        const ColourRole line = ColourRole::IconButtonActiveBorder;
+        QTreeWidget tree;
+        tree.setColumnCount(2);
+        tree.header()->setStretchLastSection(true);
+        giveOwnColours(&tree, colours);
+        for (const char* name : {"one", "two", "three"})
+            tree.addTopLevelItem(new QTreeWidgetItem({QString::fromLatin1(name), QStringLiteral("a")}));
+        tree.resize(300, 200);
+        tree.topLevelItem(1)->setSelected(true);
+        const QImage image = tree.viewport()->grab().toImage();
+        const QRect row = tree.visualItemRect(tree.topLevelItem(1));
+        const QRect whole(0, row.top(), image.width(), row.height());
+        const auto isLine = [&](int x, int y) { return image.pixelColor(x, y) == colours.colour(line); };
+        // On its four sides, and nowhere between the cells.
+        QCOMPARE(isLine(0, whole.center().y()), isHighContrast);
+        QCOMPARE(isLine(whole.right(), whole.center().y()), isHighContrast);
+        QCOMPARE(isLine(whole.center().x(), whole.top()), isHighContrast);
+        QCOMPARE(isLine(whole.center().x(), whole.bottom()), isHighContrast);
+        if (isHighContrast) {
+            QCOMPARE(count(image, QRect(4, whole.center().y(), whole.width() - 8, 1), colours.colour(line)), 0);
+            QCOMPARE(count(image, tree.visualItemRect(tree.topLevelItem(0)), colours.colour(line)), 0);
+        }
+        QTabBar tabs;
+        giveOwnColours(&tabs, colours);
+        tabs.addTab(QStringLiteral("First"));
+        tabs.addTab(QStringLiteral("Second"));
+        tabs.resize(tabs.sizeHint());
+        const QImage drawn = tabs.grab().toImage();
+        const QRect front = tabs.tabRect(0);
+        const QColor outline = colours.colour(isHighContrast ? line : ColourRole::GroupBorder);
+        QCOMPARE(drawn.pixelColor(front.center().x(), front.top()), outline);
+        QCOMPARE(drawn.pixelColor(front.left(), front.center().y()), outline);
+        QCOMPARE(drawn.pixelColor(tabs.tabRect(1).center().x(), tabs.tabRect(1).top() + 2), colours.colour(ColourRole::GroupBorder));
+    }
+}
+
+void TestLook::theArrowsAndSignsOfHighContrastAreClear()
+{
+    const ColourTable colours = ColourTable::highContrastDark();
+    QComboBox dropdown;
+    giveOwnColours(&dropdown, colours);
+    dropdown.resize(120, dropdown.sizeHint().height());
+    // No text in it: right of the middle there is only the arrow.
+    const QImage box = dropdown.grab().toImage();
+    int clear = 0;
+    for (int y = 6; y < box.height() - 6; ++y) {
+        for (int x = box.width() / 2; x < box.width() - 4; ++x)
+            clear += box.pixelColor(x, y) == colours.colour(ColourRole::ButtonText) ? 1 : 0;
+    }
+    QVERIFY2(clear >= 6, qPrintable(QString::number(clear)));
+
+    QMenu menu;
+    giveOwnColours(&menu, colours);
+    menu.addMenu(QStringLiteral("More"))->addAction(QStringLiteral("One"));
+    menu.setActiveAction(menu.actions().constFirst());
+    const QRect row = menu.actionGeometry(menu.actions().constFirst());
+    const QImage open = menu.grab().toImage();
+    int black = 0;
+    for (int y = row.top(); y <= row.bottom(); ++y) {
+        for (int x = row.right() - 24; x <= row.right(); ++x)
+            black += open.pixelColor(x, y).lightness() < 60 ? 1 : 0;
+    }
+    QVERIFY2(black >= 6, qPrintable(QString::number(black)));
+
+    // The sign in the middle of the red icon.
+    const auto middle = [](const ColourTable& table) { return messageIcon(MessageKind::Critical, table).pixmap(48, 48).toImage().pixelColor(24, 24); };
+    QCOMPARE(middle(colours), colours.colour(ColourRole::WindowBackground));
+    QCOMPARE(middle(ColourTable::dark()), QColor(255, 255, 255));
+}
+
 void TestLook::aThemeIsKeptByItsName()
 {
-    for (const Theme theme : {Theme::System, Theme::Light, Theme::Dark})
+    for (const Theme theme : {Theme::System, Theme::Light, Theme::Dark, Theme::HighContrastLight, Theme::HighContrastDark, Theme::Custom})
         QCOMPARE(themeFromName(themeName(theme)), theme);
     QVERIFY(isDark(Theme::Dark));
     QVERIFY(!isDark(Theme::Light));
+    QVERIFY(isDark(Theme::HighContrastDark) && !isDark(Theme::HighContrastLight));
+}
+
+void TestLook::customShowsTheColoursItWasGiven()
+{
+    const auto restore = qScopeGuard([] {
+        setCustomColours(std::nullopt);
+        useTheme(Theme::Light);
+    });
+    // Without any it is as the system.
+    QCOMPARE(coloursOf(Theme::Custom), coloursOf(Theme::System));
+    ColourTable own = ColourTable::dark();
+    own.setBase(BaseColour::Background, QColor(1, 2, 3));
+    setCustomColours(own);
+    QVERIFY(isDark(Theme::Custom));
+    useTheme(Theme::Custom);
+    QCOMPARE(coloursOf(nullptr), own);
+    setCustomColours(ColourTable::light());
+    QVERIFY(!isDark(Theme::Custom));
+    useTheme(Theme::HighContrastLight);
+    QVERIFY(coloursOf(nullptr).isHighContrast());
+    QCOMPARE(QApplication::palette().color(QPalette::Window), ColourTable::highContrastLight().colour(ColourRole::WindowBackground));
 }
 
 void TestLook::theLibraryHasItsOwnIcons()

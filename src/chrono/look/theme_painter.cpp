@@ -25,6 +25,8 @@
 
 #include <QAbstractItemView>
 #include <QFrame>
+#include <QHash>
+#include <QHeaderView>
 #include <QLinearGradient>
 #include <QPainter>
 #include <QPainterPath>
@@ -32,6 +34,8 @@
 #include <QSlider>
 #include <QTransform>
 #include <QTabBar>
+#include <QTableView>
+#include <QTreeView>
 #include <QTextEdit>
 #include <QVariant>
 #include <QStyleOption>
@@ -43,9 +47,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// theme_painter.cpp 7.0.85
+// theme_painter.cpp 7.1.102
 
 // --- Version history ----------------------------------------------------
+// v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v7.0.85: The window is called Preferences (D-079)
 // v5.0.72: A text box of several lines has the border and the focus outline of a field (D-067)
 // v4.0.70: A number box and an editable dropdown are wholly in the field background, their text part included (D-063)
@@ -127,11 +132,58 @@ private:
     QTransform m_mapping;
 };
 
-void fillAndOutline(QPainter& painter, const QRectF& outline, qreal rounding, const QBrush& fill, const QColor& line)
+// The line of the focus: one pixel, in high contrast two or more, so that it is found at once.
+int focusWidth(const ColourTable& colours)
 {
-    painter.setPen(QPen(line, 1));
+    return colours.isHighContrast() ? std::max(2, scaledSize(2)) : 1;
+}
+
+constexpr int leastClearArrow = 4;  // half its width: the place that Qt gives the arrow of a submenu is small
+
+// In high contrast no background can be seen well beside black and carry white text too, or beside white and carry black text, so what is selected has an outline: these sides of it.
+void paintSelectedOutline(const ColourTable& colours, QPainter& painter, const QRect& shape, Qt::Edges sides)
+{
+    const QColor line = colours.colour(ColourRole::IconButtonActiveBorder);
+    const int width = focusWidth(colours);
+    if (sides.testFlag(Qt::TopEdge))
+        painter.fillRect(QRect(shape.left(), shape.top(), shape.width(), width), line);
+    if (sides.testFlag(Qt::BottomEdge))
+        painter.fillRect(QRect(shape.left(), shape.bottom() + 1 - width, shape.width(), width), line);
+    if (sides.testFlag(Qt::LeftEdge))
+        painter.fillRect(QRect(shape.left(), shape.top(), width, shape.height()), line);
+    if (sides.testFlag(Qt::RightEdge))
+        painter.fillRect(QRect(shape.right() + 1 - width, shape.top(), width, shape.height()), line);
+}
+
+// The sides of a selected row that this part of it has: a row of a table or a tree is painted cell by cell.
+Qt::Edges sidesOf(const QStyleOptionViewItem& item, const QWidget* widget)
+{
+    const Qt::Edges across = Qt::TopEdge | Qt::BottomEdge;
+    const auto* tree = qobject_cast<const QTreeView*>(widget);
+    const auto* table = qobject_cast<const QTableView*>(widget);
+    const QHeaderView* header = tree != nullptr ? tree->header() : table != nullptr ? table->horizontalHeader() : nullptr;
+    if (header == nullptr)
+        return across | Qt::LeftEdge | Qt::RightEdge;
+    if (!item.index.isValid())
+        return across | Qt::LeftEdge;  // under the branches of a tree
+    const int section = item.index.column();
+    const int left = header->sectionViewportPosition(section);
+    Qt::Edges sides = across;
+    // Right of the branches the row has begun already.
+    if (left + header->offset() == 0 && (tree == nullptr || item.rect.left() <= left))
+        sides |= Qt::LeftEdge;
+    if (left + header->offset() + header->sectionSize(section) >= header->length())
+        sides |= Qt::RightEdge;
+    return sides;
+}
+
+// The outline is that of a line of one pixel; a wider one goes further inside.
+void fillAndOutline(QPainter& painter, const QRectF& outline, qreal rounding, const QBrush& fill, const QColor& line, int width = 1)
+{
+    const qreal inside = (width - 1) / 2.0;
+    painter.setPen(QPen(line, width));
     painter.setBrush(fill);
-    painter.drawRoundedRect(outline, rounding, rounding);
+    painter.drawRoundedRect(outline.adjusted(inside, inside, -inside, -inside), rounding, rounding);
 }
 
 void paintButton(const ColourTable& colours, const QStyleOption& option, QPainter& painter)
@@ -153,18 +205,19 @@ void paintButton(const ColourTable& colours, const QStyleOption& option, QPainte
     const QColor line = hasFocusOrHover(option) ? colours.colour(ColourRole::FocusRing)
                         : enabled(option)       ? colours.colour(ColourRole::ButtonBorder)
                                                 : colours.colour(ColourRole::DisabledBorder);
-    fillAndOutline(painter, outline, scaledSize(buttonRounding), fill, line);
+    fillAndOutline(painter, outline, scaledSize(buttonRounding), fill, line, hasFocusOrHover(option) ? focusWidth(colours) : 1);
 }
 
 // A field: its background and its border; the border of a disabled editable dropdown is the disabled border (D-026).
 void paintField(const ColourTable& colours, const QStyleOption& option, QPainter& painter, bool withFill, bool dropdown = false)
 {
     const RealPixels real(painter, option.rect);
-    const QColor line = (option.state & QStyle::State_HasFocus) != 0 && enabled(option) ? colours.colour(ColourRole::FocusRing)
-                        : dropdown && !enabled(option)                                   ? colours.colour(ColourRole::DisabledBorder)
-                                                                                         : colours.colour(ColourRole::FieldBorder);
+    const bool hasFocus = (option.state & QStyle::State_HasFocus) != 0 && enabled(option);
+    const QColor line = hasFocus                       ? colours.colour(ColourRole::FocusRing)
+                        : dropdown && !enabled(option) ? colours.colour(ColourRole::DisabledBorder)
+                                                       : colours.colour(ColourRole::FieldBorder);
     fillAndOutline(painter, real.outline(), scaledSize(fieldRounding),
-                   withFill ? QBrush(colours.colour(ColourRole::FieldBackground)) : QBrush(Qt::NoBrush), line);
+                   withFill ? QBrush(colours.colour(ColourRole::FieldBackground)) : QBrush(Qt::NoBrush), line, hasFocus ? focusWidth(colours) : 1);
 }
 
 // The border of a frame: of a list, of a text box of several lines, which has that of a field, the focus outline included (D-067), or of
@@ -182,9 +235,11 @@ void paintFrame(const ColourTable& colours, const QStyleOption& option, QPainter
                 QBrush fill = Qt::NoBrush)
 {
     const RealPixels real(painter, option.rect);
-    painter.setPen(QPen(colours.colour(name), 1));
+    const int width = name == ColourRole::FocusRing ? focusWidth(colours) : 1;
+    const qreal inside = (width - 1) / 2.0;
+    painter.setPen(QPen(colours.colour(name), width));
     painter.setBrush(fill);
-    painter.drawRect(real.outline());
+    painter.drawRect(real.outline().adjusted(inside, inside, -inside, -inside));
 }
 
 // The toolbar flat in its own colour, with a line in the window separator colour on the side of the window's content.
@@ -219,6 +274,10 @@ bool paintTabShape(const ColourTable& colours, const QStyleOption& option, QPain
         shape.setTop(shape.top() + 2);
     painter.fillRect(shape, colours.colour(selected ? ColourRole::SelectedTab : ColourRole::Tab));
     const QColor outline = colours.colour(ColourRole::GroupBorder);
+    if (selected && colours.isHighContrast()) {
+        paintSelectedOutline(colours, painter, shape, Qt::TopEdge | Qt::LeftEdge | Qt::RightEdge);
+        return true;
+    }
     painter.fillRect(QRect(shape.left(), shape.top(), shape.width(), 1), outline);
     // Where two tabs meet the line is drawn once: by the selected tab, else by the tab on the left.
     const bool first = tab->position == QStyleOptionTab::Beginning || tab->position == QStyleOptionTab::OnlyOneTab;
@@ -371,9 +430,9 @@ void paintMenuSeparator(const ColourTable& colours, const QStyleOption& option, 
     painter.drawLine(QPointF(area.left() + scaledSize(6), middle), QPointF(area.right() - scaledSize(6), middle));
 }
 
-void paintArrow(QPainter& painter, const QRectF& area, Qt::ArrowType direction, const QColor& colour)
+void paintArrow(QPainter& painter, const QRectF& area, Qt::ArrowType direction, const QColor& colour, qreal least = 0)
 {
-    const qreal size = qMin(area.width(), area.height()) * 0.3;
+    const qreal size = qMax(qMin(area.width(), area.height()) * 0.3, least);
     const QPointF centre = area.center();
     QPolygonF arrow;
     switch (direction) {
@@ -502,7 +561,8 @@ void paintSlider(const ColourTable& colours, const QStyle& style, const QStyleOp
                        colours.colour(isEnabled ? SliderHandle : SliderHandleDisabled),
                        colours.colour(hasFocusOrHover(slider) ? FocusRing
                                       : isEnabled             ? SliderHandleBorder
-                                                              : SliderHandleBorderDisabled));
+                                                              : SliderHandleBorderDisabled),
+                       hasFocusOrHover(slider) ? focusWidth(colours) : 1);
     }
 }
 
@@ -789,7 +849,22 @@ bool paintThemedControl(const ColourTable& colours, QStyle::ControlElement eleme
     return false;
 }
 
-bool paintSelectedRow(const ColourTable& colours, const QStyleOption* option, QPainter* painter)
+bool paintClearArrow(const ColourTable& colours, QStyle::PrimitiveElement element, const QStyleOption* option, QPainter* painter)
+{
+    static const QHash<QStyle::PrimitiveElement, Qt::ArrowType> arrows{{QStyle::PE_IndicatorArrowUp, Qt::UpArrow},
+                                                                       {QStyle::PE_IndicatorArrowDown, Qt::DownArrow},
+                                                                       {QStyle::PE_IndicatorArrowLeft, Qt::LeftArrow},
+                                                                       {QStyle::PE_IndicatorArrowRight, Qt::RightArrow}};
+    const auto arrow = arrows.constFind(element);
+    if (!colours.isHighContrast() || arrow == arrows.constEnd() || option == nullptr || painter == nullptr)
+        return false;
+    const RealPixels real(*painter, option->rect);
+    paintArrow(*painter, QRectF(real.rect()), arrow.value(),
+               option->palette.color(enabled(*option) ? QPalette::Active : QPalette::Disabled, QPalette::ButtonText), scaledSize(leastClearArrow));
+    return true;
+}
+
+bool paintSelectedRow(const ColourTable& colours, const QStyleOption* option, QPainter* painter, const QWidget* widget)
 {
     // The state is the one given: in row mode the caller gave every cell of the row the state of the row.
     const auto* item = qstyleoption_cast<const QStyleOptionViewItem*>(option);
@@ -797,10 +872,12 @@ bool paintSelectedRow(const ColourTable& colours, const QStyleOption* option, QP
         || (item->state & QStyle::State_HasFocus) != 0) {
         return false;
     }
-    // Flat, without a border; under the mouse the slightly lighter grey of Hover.
+    // Flat, without a border but in high contrast; under the mouse the slightly lighter grey of Hover.
     const bool hovered = (item->state & QStyle::State_MouseOver) != 0;
     const RealPixels real(*painter, item->rect);
     painter->fillRect(real.rect(), colours.colour(hovered ? ColourRole::HoverFill : ColourRole::SelectedFill));
+    if (colours.isHighContrast())
+        paintSelectedOutline(colours, *painter, real.rect(), sidesOf(*item, widget));
     return true;
 }
 

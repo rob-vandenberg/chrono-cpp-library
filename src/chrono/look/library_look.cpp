@@ -30,9 +30,10 @@
 #include <QLineEdit>
 
 // --- Version ------------------------------------------------------------
-// library_look.cpp 4.0.63
+// library_look.cpp 7.1.102
 
 // --- Version history ----------------------------------------------------
+// v7.1.102: Two kinds of high contrast and Custom (D-084)
 // v4.0.63: The icons of the Settings windows follow the background they stand on (D-055)
 // v3.1.28: A message box's icon in its Messages colour, of the colours of its window
 // v3.0.12: The settings group border comes from the colours of its window
@@ -55,13 +56,13 @@ void useLibraryLook()
         const ColourTable& colours = coloursOf(box);
         switch (icon) {
         case CMessageBox::Information:
-            return toolbarIconIn(QStringLiteral("message-information"), colours.base(BaseColour::Information));
+            return messageIcon(MessageKind::Information, colours);
         case CMessageBox::Warning:
-            return toolbarIconIn(QStringLiteral("message-warning"), colours.base(BaseColour::Warning));
+            return messageIcon(MessageKind::Warning, colours);
         case CMessageBox::Critical:
-            return toolbarIconIn(QStringLiteral("message-critical"), colours.base(BaseColour::Critical));
+            return messageIcon(MessageKind::Critical, colours);
         case CMessageBox::Question:
-            return toolbarIconIn(QStringLiteral("message-question"), colours.base(BaseColour::Question));
+            return messageIcon(MessageKind::Question, colours);
         case CMessageBox::NoIcon:
             break;
         }

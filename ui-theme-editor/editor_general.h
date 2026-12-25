@@ -19,6 +19,7 @@
 #pragma once
 
 #include "hsv_colour.h"
+#include "chrono/look/colour_table.h"
 #include "chrono/sections_window/pages/c_general_section.h"
 
 #include <QObject>
@@ -29,9 +30,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// editor_general.h 7.0.85
+// editor_general.h 7.1.102
 
 // --- Version history ----------------------------------------------------
+// v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v7.0.85: The window is called Preferences (D-079)
 // v7.0.83: Its hooks may be left out one by one
 // v4.0.57: No setting for "follows …" any more (D-050)
@@ -48,8 +50,8 @@ class EditorGeneral : public CGeneralProgram
 {
 public:
     struct Hooks {
-        // Gives the editor's own windows their colours, dark or light.
-        std::function<void(bool dark)> showTheme{};
+        // Gives the editor's own windows their colours.
+        std::function<void(const chrono::ColourTable& colours)> showTheme{};
         // Settles unsaved changes to the UI themes first; false when the user wants to go on as it was.
         std::function<bool()> mayReset{};
         // Ends the program, to start it again without its settings.

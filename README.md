@@ -196,6 +196,12 @@ currency and the long date. Its Language list has the 13 languages of the Chrono
 fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
 library's translation, and the names of days and months) and kept for the next start.
 
+## Moving to library 7.1.102 (high contrast and Custom)
+
+1. The page General shows High-contrast light and High-contrast dark by itself (D-084). Where the program turns the theme of the page into `chrono::Theme`, it adds `HighContrastLight` and `HighContrastDark`, and `Custom` when it can
+   import colours. A theme of the program's own for dark and light asks `chrono::isDark(theme)`.
+2. A program with colours of its own can give two more UI theme files for high contrast: `chrono::useApplicationColours(darkPath, lightPath, highContrastDarkPath, highContrastLightPath)`.
+
 ## Moving to library 7.0.89 (the place of an application's UI theme files)
 
 1. An application with colours of its own keeps its two UI theme files in one fixed place below its root folder: `src/ui-themes/ui-theme-dark.json` and

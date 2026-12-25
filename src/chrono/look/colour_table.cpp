@@ -22,9 +22,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// colour_table.cpp 7.0.87
+// colour_table.cpp 7.1.102
 
 // --- Version history ----------------------------------------------------
+// v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v7.0.87: A comment says why this colour stands in the code
 // v7.0.84: No colour of the interface in the code (D-077)
 // v7.0.83: The built-in themes in src/ui-themes
@@ -320,9 +321,9 @@ constexpr std::array<BaseColour, colourRoleCount> roleBases{
 };
 
 // A built-in theme from its file; the file is part of the library, so a fault in it is the library's.
-ColourTable builtIn(bool dark)
+ColourTable builtIn(bool dark, const QString& name)
 {
-    const QString path = dark ? QStringLiteral(":/chrono/ui-themes/ui-theme-dark.json") : QStringLiteral(":/chrono/ui-themes/ui-theme-light.json");
+    const QString path = QStringLiteral(":/chrono/ui-themes/ui-theme-%1.json").arg(name);
     ColourTable table(dark);
     QString problem;
     if (!readUiTheme(path, table, &problem))
@@ -412,13 +413,32 @@ ColourTable::ColourTable(bool dark)
 
 ColourTable ColourTable::dark()
 {
-    static const ColourTable table = builtIn(true);
+    static const ColourTable table = builtIn(true, QStringLiteral("dark"));
     return table;
 }
 
 ColourTable ColourTable::light()
 {
-    static const ColourTable table = builtIn(false);
+    static const ColourTable table = builtIn(false, QStringLiteral("light"));
+    return table;
+}
+
+ColourTable ColourTable::highContrastDark()
+{
+    static const ColourTable table = builtInHighContrast(true);
+    return table;
+}
+
+ColourTable ColourTable::highContrastLight()
+{
+    static const ColourTable table = builtInHighContrast(false);
+    return table;
+}
+
+ColourTable ColourTable::builtInHighContrast(bool dark)
+{
+    ColourTable table = builtIn(dark, dark ? QStringLiteral("high-contrast-dark") : QStringLiteral("high-contrast-light"));
+    table.m_isHighContrast = true;
     return table;
 }
 
@@ -469,7 +489,7 @@ void ColourTable::setColour(ColourRole role, const QColor& colour)
 QColor ColourTable::colour(const QString& application, const QString& name) const
 {
     const QString key = applicationKey(application, name);
-    const QHash<QString, ApplicationColour>& standard = standardApplicationColours(m_dark);
+    const QHash<QString, ApplicationColour>& standard = m_isHighContrast ? highContrastApplicationColours(m_dark) : standardApplicationColours(m_dark);
     auto found = m_applicationColours.constFind(key);
     if (found == m_applicationColours.constEnd()) {
         found = standard.constFind(key);

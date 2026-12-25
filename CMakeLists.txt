@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 7.1.101 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 7.1.102 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 7.1.101
+# CMakeLists.txt 7.1.102
 
 # --- Version history ----------------------------------------------------
+# v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 # v7.1.101: Only the version
 # v7.1.100: Only the version
 # v7.1.99: A window for a file keeps its size and place with keepPlaceOfDialog()
@@ -148,6 +149,7 @@ add_library(chrono_cpp STATIC
     src/chrono/look/toolbar_icon.cpp
     src/chrono/look/underlined_letters.cpp
     src/chrono/look/colour_table.cpp
+    src/chrono/look/contrast.cpp
     src/chrono/look/ui_theme_file.cpp
     src/chrono/look/ui_theme_ini.cpp
     src/chrono/look/ui_theme_json.cpp
@@ -238,7 +240,7 @@ qt_add_resources(chrono_cpp chrono_cpp_icons PREFIX "/chrono" BASE art
     art/icons-light/view-list.svg)
 # The built-in UI themes, as UI theme files; and those of 4.0.71, which every file is read onto (D-066)
 qt_add_resources(chrono_cpp chrono_cpp_ui_themes PREFIX "/chrono" BASE src
-    FILES src/ui-themes/ui-theme-dark.json src/ui-themes/ui-theme-light.json
+    FILES src/ui-themes/ui-theme-dark.json src/ui-themes/ui-theme-light.json src/ui-themes/ui-theme-high-contrast-dark.json src/ui-themes/ui-theme-high-contrast-light.json
     src/ui-themes/ui-theme-dark-4.0.71.json src/ui-themes/ui-theme-light-4.0.71.json)
 qt_add_resources(chrono_cpp chrono_cpp_fonts PREFIX "/"
     FILES fonts/NotoSans-Regular.ttf fonts/NotoSans-Bold.ttf fonts/NotoSansMono-Regular.ttf)

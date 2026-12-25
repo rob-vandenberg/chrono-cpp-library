@@ -21,93 +21,108 @@ msgctxt "CAboutBox|"
 msgid "Close"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:222
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:234
 msgctxt "CGeneralSection|"
 msgid "General"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:339
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:367
 msgctxt "CGeneralSection|"
 msgid "Language"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:340
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:368
 msgctxt "CGeneralSection|"
 msgid "User-interface theme"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:341
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:369
 msgctxt "CGeneralSection|"
 msgid "User-interface scaling"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:342
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:366
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:370
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:398
 msgctxt "CGeneralSection|"
 msgid "Factory reset"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:344
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:372
 msgctxt "CGeneralSection|"
 msgid "Check for updates"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:345
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:373
 msgctxt "CGeneralSection|"
 msgid "Daily"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:345
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:373
 msgctxt "CGeneralSection|"
 msgid "Weekly"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:345
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:373
 msgctxt "CGeneralSection|"
 msgid "Monthly"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:345
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:373
 msgctxt "CGeneralSection|"
 msgid "Quarterly"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:345
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:373
 msgctxt "CGeneralSection|"
 msgid "Never"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:348
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:376
 msgctxt "CGeneralSection|"
 msgid "Check Now"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:354
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:382
 msgctxt "CGeneralSection|"
 msgid "Light"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:355
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:383
 msgctxt "CGeneralSection|"
 msgid "Dark"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:356
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:384
 msgctxt "CGeneralSection|"
 msgid "Follow the system"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:357
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:385
+msgctxt "CGeneralSection|"
+msgid "High-contrast light"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:386
+msgctxt "CGeneralSection|"
+msgid "High-contrast dark"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:388
+msgctxt "CGeneralSection|"
+msgid "Custom"
+msgstr ""
+
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:389
 msgctxt "CGeneralSection|"
 msgid "Delete All Settings"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:364
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:396
 msgctxt "CGeneralSection|"
 msgid "Reset"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:365
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:397
 msgctxt "CGeneralSection|"
 msgid "Export First..."
 msgstr ""
@@ -133,7 +148,7 @@ msgctxt "CKeyCatcher|"
 msgid "Press a key for \"%1\""
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_key_catcher.cpp:88
+#: ../src/chrono/sections_window/pages/c_key_catcher.cpp:91
 msgctxt "CKeyCatcher|"
 msgid "You can also press two keys in a row."
 msgstr ""
@@ -273,8 +288,8 @@ msgid ""
 "isn't allowed."
 msgstr ""
 
-#: ../src/chrono/preview_panel/c_preview_panel.cpp:109
-#: ../src/chrono/preview_panel/c_preview_panel.cpp:177
+#: ../src/chrono/preview_panel/c_preview_panel.cpp:110
+#: ../src/chrono/preview_panel/c_preview_panel.cpp:178
 msgctxt "CPreviewHandleBar|"
 msgid "Details"
 msgstr ""
@@ -533,7 +548,7 @@ msgctxt "CSearchField|"
 msgid "Search..."
 msgstr ""
 
-#: ../src/chrono/sections_window/c_sections_window.cpp:811
+#: ../src/chrono/sections_window/c_sections_window.cpp:823
 msgctxt "CSectionsWindow|"
 msgid "Nothing found"
 msgstr ""
@@ -553,28 +568,28 @@ msgctxt "CSettingsButtons|"
 msgid "Cancel"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:81
+#: ../src/chrono/sections_window/c_settings_window.cpp:83
 msgctxt "CSettingsWindow|"
 msgid "All files (*)"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:230
+#: ../src/chrono/sections_window/c_settings_window.cpp:234
 msgctxt "CSettingsWindow|"
 msgid "Restore defaults"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:230
+#: ../src/chrono/sections_window/c_settings_window.cpp:234
 msgctxt "CSettingsWindow|"
 msgid "Restore the default values on this page?"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:228
-#: ../src/chrono/sections_window/c_settings_window.cpp:419
+#: ../src/chrono/sections_window/c_settings_window.cpp:232
+#: ../src/chrono/sections_window/c_settings_window.cpp:423
 msgctxt "CSettingsWindow|"
 msgid "Restore Defaults"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:288
+#: ../src/chrono/sections_window/c_settings_window.cpp:292
 #, qt-format
 msgctxt "CSettingsWindow|"
 msgid ""
@@ -583,27 +598,27 @@ msgid ""
 "%1"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:381
+#: ../src/chrono/sections_window/c_settings_window.cpp:385
 msgctxt "CSettingsWindow|"
 msgid "Unsaved changes"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:379
+#: ../src/chrono/sections_window/c_settings_window.cpp:383
 msgctxt "CSettingsWindow|"
 msgid "Discard"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:380
+#: ../src/chrono/sections_window/c_settings_window.cpp:384
 msgctxt "CSettingsWindow|"
 msgid "Save"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:420
+#: ../src/chrono/sections_window/c_settings_window.cpp:424
 msgctxt "CSettingsWindow|"
 msgid "Import..."
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:421
+#: ../src/chrono/sections_window/c_settings_window.cpp:425
 msgctxt "CSettingsWindow|"
 msgid "Export..."
 msgstr ""

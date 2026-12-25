@@ -33,9 +33,10 @@
 #include <QScreen>
 
 // --- Version ------------------------------------------------------------
-// sample_about.cpp 4.0.65
+// sample_about.cpp 7.1.102
 
 // --- Version history ----------------------------------------------------
+// v7.1.102: Two kinds of high contrast and Custom (D-084)
 // v4.0.65: It can stand on its own, for the button About box (D-057)
 // v4.0.55: What it says comes from editor_about; its border colour is its own (D-048)
 // v3.1.49: New: the sample About window (D-038)
@@ -43,7 +44,6 @@
 using chrono::BaseColour;
 using chrono::ColourRole;
 using chrono::coloursOf;
-using chrono::toolbarIconIn;
 
 namespace {
 
@@ -73,17 +73,17 @@ protected:
         if (event->type() == QEvent::Paint && coloursOf(this).base(BaseColour::Information) != m_iconColour) {
             m_iconColour = coloursOf(this).base(BaseColour::Information);
             auto* icon = findChild<QLabel*>(QStringLiteral("sampleAboutIcon"));
-            icon->setPixmap(iconIn(m_iconColour).pixmap(icon->size(), devicePixelRatioF()));
+            icon->setPixmap(iconIn(this).pixmap(icon->size(), devicePixelRatioF()));
         }
         return SampleDialog<CAboutBox>::event(event);
     }
 
 private:
-    static QIcon iconIn(const QColor& colour) { return toolbarIconIn(QStringLiteral("message-information"), colour); }
+    static QIcon iconIn(const QWidget* window) { return chrono::messageIcon(chrono::MessageKind::Information, coloursOf(window)); }
     static CAboutBox::Program withIcon(QWidget* window)
     {
         CAboutBox::Program program = editorProgram(window);
-        program.icon = iconIn(coloursOf(window).base(BaseColour::Information));
+        program.icon = iconIn(window);
         return program;
     }
 

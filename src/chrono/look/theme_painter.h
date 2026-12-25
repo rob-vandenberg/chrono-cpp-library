@@ -27,9 +27,10 @@ class QStyleOptionComplex;
 class QWidget;
 
 // --- Version ------------------------------------------------------------
-// theme_painter.h 7.0.85
+// theme_painter.h 7.1.102
 
 // --- Version history ----------------------------------------------------
+// v7.1.102: Two kinds of high contrast and Custom (D-084)
 // v7.0.85: The window is called Preferences (D-079)
 // v4.0.70: An editable dropdown is painted as a whole (D-063)
 // v3.1.45: paintSelectedRow draws a flat row, without a border (D-034)
@@ -58,9 +59,12 @@ bool paintThemedPrimitive(const ColourTable& colours, QStyle::PrimitiveElement e
 bool paintThemedControl(const ColourTable& colours, QStyle::ControlElement element, const QStyleOption* option, QPainter* painter,
                         const QWidget* widget);
 // The background of a selected item that is not focused (State_Selected without State_HasFocus in the option), also
-// the panel under a tree row's branches: flat grey, Hover's under the mouse. A focused item keeps the
+// the panel under a tree row's branches: flat grey, Hover's under the mouse; in high contrast with an outline. A focused item keeps the
 // selection blue. False for an item this does not draw; after true the caller draws the item as not selected.
-bool paintSelectedRow(const ColourTable& colours, const QStyleOption* option, QPainter* painter);
+bool paintSelectedRow(const ColourTable& colours, const QStyleOption* option, QPainter* painter, const QWidget* widget);
+// In high contrast an arrow of a dropdown, a menu or a button wholly in the colour of the text beside it; Qt's own is a pale one. False when it
+// is not drawn.
+bool paintClearArrow(const ColourTable& colours, QStyle::PrimitiveElement element, const QStyleOption* option, QPainter* painter);
 // The scroll bar, the slider, the number box and the editable dropdown, each as a whole.
 bool paintThemedComplex(const ColourTable& colours, const QStyle* style, QStyle::ComplexControl control, const QStyleOptionComplex* option,
                         QPainter* painter, const QWidget* widget);

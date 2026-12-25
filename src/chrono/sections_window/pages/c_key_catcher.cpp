@@ -17,6 +17,8 @@
 
 #include "chrono/sections_window/pages/c_key_catcher.h"
 
+#include "chrono/look/colour_table.h"
+#include "chrono/look/window_colours.h"
 #include "chrono/sections_window/c_key_pairs.h"
 #include "chrono/sections_window/c_window_look.h"
 
@@ -32,9 +34,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_key_catcher.cpp 5.1.75
+// c_key_catcher.cpp 7.1.102
 
 // --- Version history ----------------------------------------------------
+// v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v5.1.75: The part of a CDialogBox, in place of the window CKeyDialog; 6 between its parts, 24 above the buttons (D-070)
 // v4.0.63: Its icons follow the background they stand on (D-055)
 // v1.0.0: Moved into the Chrono C++ library
@@ -157,9 +160,13 @@ void CKeyCatcher::showKeys()
 
 void CKeyCatcher::colourTheProblem()
 {
+    const chrono::ColourTable &table = chrono::coloursOf(this);
     const bool isDark = palette().color(QPalette::Window).lightness() < middleLightness;
+    QColor colour = QColor::fromRgba(m_canBeUsed ? (isDark ? orangeOnDark : orangeOnLight) : (isDark ? redOnDark : redOnLight));
+    if (table.isHighContrast())
+        colour = m_canBeUsed ? table.base(chrono::BaseColour::Warning) : table.colour(chrono::ColourRole::TextAlarm);
     QPalette colours;
-    colours.setColor(QPalette::WindowText, QColor::fromRgba(m_canBeUsed ? (isDark ? orangeOnDark : orangeOnLight) : (isDark ? redOnDark : redOnLight)));
+    colours.setColor(QPalette::WindowText, colour);
     m_problem->setPalette(colours);
 }
 

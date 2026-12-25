@@ -29,9 +29,10 @@
 class QWidget;
 
 // --- Version ------------------------------------------------------------
-// toolbar_icon.h 4.0.63
+// toolbar_icon.h 7.1.102
 
 // --- Version history ----------------------------------------------------
+// v7.1.102: Two kinds of high contrast and Custom (D-084)
 // v4.0.63: An icon that follows the background it stands on (D-055)
 // v3.1.32: disabledIconPixmap
 // v3.1.28: An icon in a colour of choice
@@ -54,8 +55,12 @@ QIcon toolbarIconOn(const QColor& background, const QString& name, const QColor&
 // one after every change of those colours by itself, also in a window with colours of its own (D-055). `backgroundWhenOn` is the
 // colour under the icon of a button that is switched on. While the widget is gone, or its style has no colours, as toolbarIcon.
 QIcon toolbarIconFor(const QWidget* widget, ColourRole background, const QString& name, std::optional<ColourRole> backgroundWhenOn = {});
-// The one of the theme in use, its first filled shape in `colour`: a message box's icon in its Messages colour.
-QIcon toolbarIconIn(const QString& name, const QColor& colour);
+// The one of the theme in use, its first filled shape in `colour`: a message box's icon in its Messages colour. With `sign` its lines,
+// such as the sign of a message, in that colour.
+QIcon toolbarIconIn(const QString& name, const QColor& colour, const QColor& sign = {});
+// The icon of a message in the Messages colours of this table; its sign is white, in high contrast it has the colour of the window.
+enum class MessageKind { Information, Question, Success, Warning, Critical };
+QIcon messageIcon(MessageKind kind, const ColourTable& colours);
 // A disabled icon: its shape in one colour, the theme's disabled text, instead of a shade Qt calculates.
 QPixmap disabledIconPixmap(const QPixmap& pixmap, const QColor& colour);
 

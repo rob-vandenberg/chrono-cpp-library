@@ -33,9 +33,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// editor_general.cpp 6.0.82
+// editor_general.cpp 7.1.102
 
 // --- Version history ----------------------------------------------------
+// v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v6.0.82: The window Settings is a CPreferencesWindow (D-075)
 // v4.0.57: No setting for "follows …" any more; a kept one is left alone (D-050)
 // v4.0.54: The export before a factory reset, over the window that asks (D-047)
@@ -52,7 +53,8 @@ EditorGeneral::EditorGeneral(QSettings& settings, Hooks hooks)
     // as "General/...": never found again, and one more such section at every save. Those sections go.
     m_settings.remove(QStringLiteral("General"));
     const int kept = m_settings.value(QStringLiteral("editor/theme"), static_cast<int>(Theme::System)).toInt();
-    if (kept == static_cast<int>(Theme::Light) || kept == static_cast<int>(Theme::Dark))
+    if (kept == static_cast<int>(Theme::Light) || kept == static_cast<int>(Theme::Dark) || kept == static_cast<int>(Theme::HighContrastLight)
+        || kept == static_cast<int>(Theme::HighContrastDark))
         m_theme = static_cast<Theme>(kept);
     showTheme();
     setScale(m_settings.value(QStringLiteral("editor/scale"), m_scale).toInt());
@@ -174,10 +176,12 @@ void EditorGeneral::showTheme() const
 {
     if (!m_hooks.showTheme)
         return;
-    const chrono::Theme look = m_theme == Theme::Light ? chrono::Theme::Light
-                               : m_theme == Theme::Dark ? chrono::Theme::Dark
-                                                        : chrono::Theme::System;
-    m_hooks.showTheme(chrono::isDark(look));
+    const chrono::Theme look = m_theme == Theme::Light          ? chrono::Theme::Light
+                               : m_theme == Theme::Dark         ? chrono::Theme::Dark
+                               : m_theme == Theme::HighContrastLight ? chrono::Theme::HighContrastLight
+                               : m_theme == Theme::HighContrastDark  ? chrono::Theme::HighContrastDark
+                                                                : chrono::Theme::System;
+    m_hooks.showTheme(chrono::coloursOf(look));
 }
 
 void askFactoryReset(const CSettingsWindow& editorSettings, QWidget* owner)

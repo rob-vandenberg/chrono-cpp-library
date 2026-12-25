@@ -22,12 +22,12 @@
 <context>
     <name>CGeneralSection</name>
     <message>
-        <location filename="../src/chrono/sections_window/pages/c_general_section.cpp" line="+222"/>
+        <location filename="../src/chrono/sections_window/pages/c_general_section.cpp" line="+234"/>
         <source>General</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+117"/>
+        <location line="+133"/>
         <source>Language</source>
         <translation type="unfinished"></translation>
     </message>
@@ -43,12 +43,12 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+24"/>
+        <location line="+28"/>
         <source>Factory reset</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-22"/>
+        <location line="-26"/>
         <source>Check for updates</source>
         <translation type="unfinished"></translation>
     </message>
@@ -99,6 +99,21 @@
     </message>
     <message>
         <location line="+1"/>
+        <source>High-contrast light</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>High-contrast dark</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Custom</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Delete All Settings</source>
         <translation type="unfinished"></translation>
     </message>
@@ -136,7 +151,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/chrono/sections_window/pages/c_key_catcher.cpp" line="+88"/>
+        <location filename="../src/chrono/sections_window/pages/c_key_catcher.cpp" line="+91"/>
         <source>You can also press two keys in a row.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -271,7 +286,7 @@
 <context>
     <name>CPreviewHandleBar</name>
     <message>
-        <location filename="../src/chrono/preview_panel/c_preview_panel.cpp" line="+109"/>
+        <location filename="../src/chrono/preview_panel/c_preview_panel.cpp" line="+110"/>
         <location line="+68"/>
         <source>Details</source>
         <translation type="unfinished"></translation>
@@ -542,7 +557,7 @@
 <context>
     <name>CSectionsWindow</name>
     <message>
-        <location filename="../src/chrono/sections_window/c_sections_window.cpp" line="+811"/>
+        <location filename="../src/chrono/sections_window/c_sections_window.cpp" line="+823"/>
         <source>Nothing found</source>
         <translation type="unfinished"></translation>
     </message>
@@ -568,12 +583,12 @@
 <context>
     <name>CSettingsWindow</name>
     <message>
-        <location filename="../src/chrono/sections_window/c_settings_window.cpp" line="+81"/>
+        <location filename="../src/chrono/sections_window/c_settings_window.cpp" line="+83"/>
         <source>All files (*)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+149"/>
+        <location line="+151"/>
         <source>Restore defaults</source>
         <translation type="unfinished"></translation>
     </message>
