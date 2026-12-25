@@ -45,7 +45,8 @@ programs, and what the user sees tells you where it is when the names differ.
 | Group | Your own copy: what to look for | What your program gives it |
 |---|---|---|
 | Preferences window | A preferences or settings dialog with a list of sections on the left and pages on the right, OK, Apply, Cancel, Restore Defaults, Import and Export (`settings_window`, `preferences_dialog`, `SettingsDialog`, `settings_pages/`) | A `QSettings`, the window's title, its first and smallest size at 100%; each own page as a `CSettingsSection` |
-| General page | The page with language, theme, UI scaling and factory reset | A `CGeneralProgram`: its languages, theme, scaling, `save`, the factory reset text and action; `updater()` for Check for updates |
+| General page | The page with language, theme, UI scaling and factory reset | A `CGeneralProgram`: its languages, theme, scaling, `save`, the factory reset text and action; `updater()` for Check for updates, `customTheme()` for the colours of Custom |
+| Import and export | The items Import and Export of the File menu, their windows, and the code that reads and writes their files | A `CImportExport` with a `CWindowParts` ([import and export](docs/import-and-export.md)); nothing when the program has only Preferences |
 | Regional Formats page | A Localization (or Regional Formats) page: short and long date, time, number, first day, measurement and temperature formats | The groups it shows (`CRegionalFormatsSection::Shown`), the `QSettings`, a `use` function |
 | Keyboard shortcuts | A shortcuts page or window with Add and Remove per command, a "key in use" question, key pairs (Ctrl+K, Ctrl+C) | A `CShortcutProgram`: its commands (id, group, name), their keys and default keys, `setKeys`, `saveKeys`; optional reserved keys |
 | Dialog box | Uses of `QMessageBox`, or an own message window with icon, text and buttons | Nothing: `useLibraryLook()` gives it the scaling and icons. `CMessageBox`, from before it, is only for a program that has it already |
@@ -161,7 +162,7 @@ The changelist for the switch has these items, in this order. Each one names the
       the same copy once where the program had its own names.
    4. The General values, the keyboard shortcuts and the program's own pages are read and written by the program
       itself (`CGeneralProgram`, `CShortcutProgram`, `CSettingsSection::save`), so their keys and files stay as they
-      are. Export and Import write and read one settings file of every page (`CSettingsFile`).
+      are. Export and Import write and read one file for the whole program ([import and export](docs/import-and-export.md)).
 5. **Translations.** The library's texts are in `tr()` of their own classes (`CDialogBox`, `CAboutBox`,
    `CPreferencesWindow`, ...), and the library ships them translated in 13 languages (US English in the code, and da, de,
    en_GB, es, fr, it, nl, nb, pt_PT, fi, sv and ja in `translations/chrono-cpp-library_<language>.po`), as Qt ships
@@ -195,6 +196,18 @@ shortcuts pages: when a step is unclear, it shows how the parts fit together. Re
 currency and the long date. Its Language list has the 13 languages of the Chrono programs (da, de, en_GB, en_US, es,
 fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
 library's translation, and the names of days and months) and kept for the next start.
+
+## Moving to library 7.1.103 (one import and one export)
+
+The interface of the library changes in these places (D-085, [import and export](docs/import-and-export.md)):
+
+1. `CGeneralProgram::customTheme()` must be there: it returns the program's one `CCustomUiTheme(file, programName)`. `CustomTheme`, `isCustomThemeNew()` and `putBackCustomTheme()` are gone. `setTheme(Theme::Custom)` shows
+   the colours again each time, and `save()` doesn't keep Custom while `customTheme().isNew()`: its colours could not be kept then.
+2. A program with more than a window Preferences makes one `CImportExport`, gives it to each window with `setImportExport()`, and calls it from its File menu. Its windows no longer have `setFileDialogs()`, `setFileReader()`,
+   `setImportDialogSetup()`, `setMayImport()`, `exportSettingsOver()`, `proposedFileName()`, `lastFolder()` and `keepFolder()`; what they did is in `CImportExport` and `CProgramParts`.
+3. `CShortcutsWindow::OwnFile` has `exported` in the place of `parts`, and its `read` gets the part of the file in the place of a path. `fileParts()` is `exported()`.
+4. `CSettingsFile` only turns settings into a part of a file and back; `ExportFile` reads and writes the file, also those of older versions.
+5. New for a program's own use: `CSaveFileDialog::setQuestion()`, `uiThemeIn()`, and the themes for VS Code in `src/chrono/vs_code_themes/`.
 
 ## Moving to library 7.1.102 (high contrast and Custom)
 
@@ -339,7 +352,7 @@ the RGB table and leaves the rest alone. A program that has parts of its own to 
 as `added`.
 
 The file windows of Import and Export keep their place and size in the settings given to `CSettingsWindow`, under
-`settings-window/import-place` and `settings-window/export-place` (D-047); since 7.1.99 those of Keyboard Shortcuts have places of their own, beside that of their window. A program has nothing to do for it.
+`settings-window/import-place` and `settings-window/export-place` (D-047); since 7.1.103 every window of a program, and its File menu, uses these two. A program has nothing to do for it.
 
 ## Moving to library 3 (the colour table)
 

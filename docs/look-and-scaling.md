@@ -50,8 +50,8 @@ Everything in `src/chrono/look/`, in namespace `chrono`.
    ([UI Theme Editor](ui-theme-editor.md)).
    1. `Theme::HighContrast` is light text on black for people who see little (D-084): every text has a contrast of at least 7:1 with what is behind it,
       which `tests/test_contrast.cpp` calculates over all roles, and the focus has a line of 2 pixels.
-   2. `Theme::Custom` shows the colours a program took from elsewhere and gave with `setCustomColours(table)`; without them it is as `System`. The program keeps
-      the file of them itself (`saveUiTheme`). `isDark(theme)` says what a choice comes to now, for the icons and for a theme of the program's own.
+   2. `Theme::Custom` shows the colours a program took from elsewhere and gave with `setCustomColours(table)`; without them it is as `System`. `CCustomUiTheme`
+      (`c_custom_ui_theme.h`) does that and keeps the file of them. `isDark(theme)` says what a choice comes to now, for the icons and for a theme of the program's own.
    3. `contrast.h`: `contrast(a, b)`, `textsOnBackgrounds()` (which text stands on which backgrounds) and `makeTextsReadable(table, least)`, which corrects
       the texts of a table from elsewhere.
 3. **Per-window colours** (`window_colours.h`): every `ScaledStyle` holds its own table (`colours()`,

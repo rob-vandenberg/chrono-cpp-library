@@ -28,6 +28,7 @@
 #include "sample_settings_window.h"
 #include "window_layout.h"
 
+#include "chrono/import_export/c_import_export.h"
 #include "chrono/look/library_look.h"
 #include "chrono/look/window_centring.h"
 #include "chrono/look/scaled_style.h"
@@ -46,9 +47,10 @@
 
 
 // --- Version ------------------------------------------------------------
-// main.cpp 7.1.102
+// main.cpp 7.1.103
 
 // --- Version history ----------------------------------------------------
+// v7.1.103: One import and one export for every Chrono program
 // v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v7.0.85: The window is called Preferences (D-079)
 // v7.0.84: The custom colours of the colour picker are remembered (D-078)
@@ -111,7 +113,7 @@ int main(int argc, char* argv[])
                                    },
                                .showCodeNames = [&editor](bool shown) { editor.showCodeNames(shown); },
                                .useColourSpace = [&editor](ColourSpace space) { editor.setColourSpace(space); },
-                               .exportOver = [&editorSettings](QWidget* owner) { editorSettings->exportSettingsOver(owner); }});
+                               .exportOver = [&editorSettings](QWidget* owner) { editorSettings->importExport().exportFile(owner); }});
         editorSettings.reset(makeEditorSettings(&settings, general));
         chrono::giveOwnColours(editorSettings.get(), chrono::coloursOf(&editor));
         editor.setEditorSettings(editorSettings.get());

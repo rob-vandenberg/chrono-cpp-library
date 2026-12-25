@@ -25,9 +25,10 @@
 #include <QVariantMap>
 
 // --- Version ------------------------------------------------------------
-// c_settings_file.h 7.0.85
+// c_settings_file.h 7.1.103
 
 // --- Version history ----------------------------------------------------
+// v7.1.103: One import and one export for every Chrono program
 // v7.0.85: The window is called Preferences (D-079)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.104: An import can be cancelled while the file is read
@@ -48,40 +49,18 @@ private:
 
 // What Import takes out of a file for one window.
 struct CImportedSettings {
-    bool isCancelled = false;  // by the user; then nothing happens
-    QString refusal;      // why nothing is taken, as a sentence for the user; empty when something is
     QVariantMap values;   // as CSettingsPart::load() knows them
     int skipped = 0;      // what the file has and nothing can use
     QStringList notes;    // what the user has to know, each a paragraph
 };
 
-// The files of Export and Import: a part of the settings of one program, as JSON text. They hold values only; nothing in them can make a program do
-// something. At the top stand Application, Backup and the parts, such as Settings; a file of an older version has all settings under "settings".
+// The settings of a program as a part of a file of Export and Import (import_export/export_file.h).
 namespace CSettingsFile {
 
-enum class Problem { None, Unreadable, NoSettings, OtherProgram };
-
-struct Content {
-    Problem problem = Problem::None;
-    QString program;     // whose settings they are
-    QDateTime created;   // not valid in a file of an older version
-    bool isOld = false;  // by an older version: all settings are under settingsPart
-    QJsonObject parts;   // by their names
-};
-
-extern const QString settingsPart;
-
-Content read(const QString &path, const QString &programName);
-// The same from the text of a file.
-Content parse(const QByteArray &text, const QString &programName);
-// The values of one part: texts, lists of texts, numbers, and yes or no. Adds to `skipped` the values of another kind.
+// Its values: texts, lists of texts, numbers, and yes or no. Adds to `skipped` the values of another kind.
 QVariantMap values(const QJsonObject &part, int &skipped);
 // The other way around.
 QJsonObject part(const QSettings &settings);
-// The text of a file with these parts, made now.
-QByteArray text(const QString &programName, const QJsonObject &parts);
-// The new file replaces an old one when it is whole. Returns why it can't be written, and then the old one stays; empty when it is.
-QString write(const QString &path, const QByteArray &text);
 // How many of the settings `given` are not, or not with that value, in `taken`.
 int countMissing(const QSettings &given, const QSettings &taken);
 

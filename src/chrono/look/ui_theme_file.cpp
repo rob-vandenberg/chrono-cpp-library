@@ -33,9 +33,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.cpp 7.1.102
+// ui_theme_file.cpp 7.1.103
 
 // --- Version history ----------------------------------------------------
+// v7.1.103: One import and one export for every Chrono program
 // v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v7.0.84: No colour of the interface in the code (D-077)
 // v7.0.83: The built-in themes in src/ui-themes
@@ -70,25 +71,27 @@ std::optional<QByteArray> contentOf(const QString& path, QString* problem)
         *problem = QStringLiteral("%1 cannot be read: %2").arg(path, file.errorString());
         return std::nullopt;
     }
-    QByteArray content = file.readAll();
-    // Some editors put a mark in front of UTF-8 text.
-    if (content.startsWith("\xEF\xBB\xBF"))
-        content.remove(0, 3);
-    return content;
+    return file.readAll();
 }
 
 // The entries of the file's UI theme. The content says what the file is, whatever its name.
+std::optional<QList<UiThemeEntry>> entriesIn(const QString& path, QByteArray content, QString* problem)
+{
+    // Some editors put a mark in front of UTF-8 text.
+    if (content.startsWith("\xEF\xBB\xBF"))
+        content.remove(0, 3);
+    const QByteArray start = content.trimmed().first(qMin<qsizetype>(1, content.trimmed().size()));
+    if (start == "{")
+        return readUiThemeJson(path, content, problem);
+    if (start == "<")
+        return readUiThemeXml(path, content, problem);
+    return readUiThemeIni(path, content, problem);
+}
+
 std::optional<QList<UiThemeEntry>> entriesOf(const QString& path, QString* problem)
 {
     const std::optional<QByteArray> content = contentOf(path, problem);
-    if (!content)
-        return std::nullopt;
-    const QByteArray start = content->trimmed().first(qMin<qsizetype>(1, content->trimmed().size()));
-    if (start == "{")
-        return readUiThemeJson(path, *content, problem);
-    if (start == "<")
-        return readUiThemeXml(path, *content, problem);
-    return readUiThemeIni(path, *content, problem);
+    return content ? entriesIn(path, *content, problem) : std::nullopt;
 }
 
 // "#rrggbb", or "#rrggbbaa" with the opacity last (Qt's own order is #aarrggbb).
@@ -517,7 +520,13 @@ bool readUiTheme(const QString& path, ColourTable& table, QString* problem)
 
 std::optional<ColourTable> loadUiTheme(const QString& path, QString* problem)
 {
-    const std::optional<QList<UiThemeEntry>> entries = entriesOf(path, problem);
+    const std::optional<QByteArray> content = contentOf(path, problem);
+    return content ? uiThemeIn(*content, path, problem) : std::nullopt;
+}
+
+std::optional<ColourTable> uiThemeIn(const QByteArray& content, const QString& path, QString* problem)
+{
+    const std::optional<QList<UiThemeEntry>> entries = entriesIn(path, content, problem);
     if (!entries)
         return std::nullopt;
     std::optional<bool> dark;

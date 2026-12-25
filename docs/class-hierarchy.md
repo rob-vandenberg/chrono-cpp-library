@@ -19,6 +19,8 @@ QDialog
 │   ├── CDialogBox                     a box that tells or asks something
 │   └── CDialogWindow                  a window that can be resized, beside the main window or blocking it
 │       ├── CAboutBox
+│       ├── CPartsDialog               a tick box for each part to import or export
+│       ├── CExistingFileDialog        an export to a file that exists: overwrite, merge or rename
 │       └── CSectionsWindow            the window with sections on the left
 │           └── CSettingsWindow        what the two below share: OK / Cancel / Apply, unsaved changes, Import and Export
 │               ├── CPreferencesWindow Preferences
@@ -60,6 +62,12 @@ Stand-alone (no base class)
 ├── CKeyQuestion
 ├── CPassingSettings
 ├── CSettingsPart                      settings saved, put back, exported and imported as one
+├── CImportExport                      the one import and export of a program
+├── CProgramParts                      what a program tells them
+│   └── CWindowParts                   the settings, UI theme and shortcuts, from the program's windows
+├── ExportFile                         the file of Export and Import
+├── CCustomUiTheme                     the colours of the theme Custom, and their file
+├── VsCodeColours                      every colour VS Code shows with a theme
 ├── CGeneralProgram                    what a program tells General
 └── CShortcutProgram                   what a program tells Keyboard Shortcuts
 
@@ -67,13 +75,16 @@ Functions only (no class)
 ├── chrono::drop_answer                the receiver's side of a drop
 ├── CSectionDivider                    the thin line between two sections in a sections window
 ├── CUpdateCheck                       when to check, versions, package names
-├── CSettingsFile                      Export and Import of the settings file
+├── CSettingsFile                      the settings as a part of a file of Export
+├── vs_code_theme, vs_code_ui_colours  themes for VS Code, and the colours of the windows in them
 └── chrono:: look functions            exact fonts, theme painting, per-window colours, UI theme files,
                                        useLibraryLook()
 
 Plain data (struct)
 ├── CImportedSettings                  what an Import read
-├── CSettingsFileDialogs               the titles and filter of Export and Import
+├── CSettingsFileDialogs               the windows that ask for the files of Export and Import
+├── CFoundFile, CChosenParts           what a file holds, and what the user chose of it
+├── VsCodeTheme, VsCodeTokenRow        a theme for VS Code
 ├── CRowEnd                            what stands at the right of a row
 ├── ApplicationColour                  a colour that only one application has: a base colour it follows, or its own
 └── CUpdateCheck::Release, ReleaseFile, Offer

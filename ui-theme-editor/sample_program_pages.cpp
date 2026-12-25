@@ -28,9 +28,10 @@
 #include <QPushButton>
 
 // --- Version ------------------------------------------------------------
-// sample_program_pages.cpp 5.0.73
+// sample_program_pages.cpp 7.1.103
 
 // --- Version history ----------------------------------------------------
+// v7.1.103: One import and one export for every Chrono program
 // v5.0.73: Initial release (D-069)
 
 namespace {
@@ -55,6 +56,7 @@ public:
     void setLanguage(const QString& code) override { m_language = code; }
     Theme theme() const override { return m_theme; }
     void setTheme(Theme theme) override { m_theme = theme; }
+    CCustomUiTheme& customTheme() override { return m_custom; }
     int scale() const override { return m_scale; }
     void setScale(int percent) override { m_scale = percent; }
     void save() override {}
@@ -65,6 +67,7 @@ public:
 private:
     QString m_language = QStringLiteral("en");
     Theme m_theme = Theme::System;
+    CCustomUiTheme m_custom;
     int m_scale = 100;
 };
 

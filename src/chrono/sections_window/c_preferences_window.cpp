@@ -17,57 +17,44 @@
 
 #include "chrono/sections_window/c_preferences_window.h"
 
+#include "chrono/import_export/c_import_export.h"
+#include "chrono/import_export/c_window_parts.h"
 #include "chrono/sections_window/c_settings_file.h"
 #include "chrono/sections_window/c_settings_section.h"
-
-#include <QDate>
-
+#include "chrono/sections_window/pages/c_general_section.h"
 // --- Version ------------------------------------------------------------
-// c_preferences_window.cpp 7.0.85
+// c_preferences_window.cpp 7.1.103
 
 // --- Version history ----------------------------------------------------
+// v7.1.103: One import and one export for every Chrono program
 // v7.0.85: The window is called Preferences (D-079)
 // v6.0.82: Initial release: what only the window Settings has, from CSettingsWindow (D-075)
 
 CPreferencesWindow::CPreferencesWindow(const QString &programName, QSettings *settings, QSize firstSize, QSize smallestSize, QWidget *parent)
     : CSettingsWindow(programName, settings, QStringLiteral("settings-window/place"), firstSize, smallestSize, Files::ImportAndExport, parent)
 {
-    setFileReader([this](const QString &path) { return readOwnFile(path); });
     showTexts();
 }
 
-QJsonObject CPreferencesWindow::fileParts() const
+QJsonObject CPreferencesWindow::exported() const
 {
     CPassingSettings shown;
     for (const CSettingsPart *part : all()) {
         if (part->isExported())
             part->write(shown.settings());
     }
-    return {{CSettingsFile::settingsPart, CSettingsFile::part(shown.settings())}};
+    return CSettingsFile::part(shown.settings());
 }
 
-CImportedSettings CPreferencesWindow::readOwnFile(const QString &path) const
+std::unique_ptr<CImportExport> CPreferencesWindow::ownImportExport()
 {
-    const CSettingsFile::Content file = CSettingsFile::read(path, programName());
-    CImportedSettings imported;
-    switch (file.problem) {
-    case CSettingsFile::Problem::None:
-        if (file.parts.value(CSettingsFile::settingsPart).isObject()) {
-            imported.values = CSettingsFile::values(file.parts.value(CSettingsFile::settingsPart).toObject(), imported.skipped);
-            break;
-        }
-        [[fallthrough]];
-    case CSettingsFile::Problem::NoSettings:
-        imported.refusal = tr("This file has no settings of %1, or it is damaged. Nothing was changed.\n\n%2").arg(programName(), path);
-        break;
-    case CSettingsFile::Problem::Unreadable:
-        imported.refusal = tr("The file can't be read. Nothing was changed.\n\n%1").arg(path);
-        break;
-    case CSettingsFile::Problem::OtherProgram:
-        imported.refusal = tr("This file has the settings of %1, not those of %2. Nothing was changed.\n\n%3").arg(file.program, programName(), path);
-        break;
+    CGeneralProgram *program = nullptr;
+    for (int index = 0; index < sectionCount(); ++index) {
+        if (const auto *general = qobject_cast<CGeneralSection *>(section(index)))
+            program = &general->program();
     }
-    return imported;
+    auto parts = std::make_unique<CWindowParts>(programName(), settings(), program, CWindowParts::Window{.open = [this] { return this; }}, CWindowParts::Window());
+    return std::make_unique<CImportExport>(std::move(parts), settings());
 }
 
 QString CPreferencesWindow::titleText() const
@@ -82,14 +69,8 @@ QString CPreferencesWindow::closeQuestion() const
 
 CSettingsWindow::FileTexts CPreferencesWindow::fileTexts(int skipped) const
 {
-    const QString filter = tr("Settings (*.json)");
-    return {.importTitle = tr("Import Settings"),
-            .exportTitle = tr("Export Settings"),
-            .importTip = tr("Import all settings from a file"),
+    return {.importTip = tr("Import all settings from a file"),
             .exportTip = tr("Export all settings to a file"),
-            .fileName = tr("%1 settings %2", "the name of a file: program and date").arg(programName(), QDate::currentDate().toString(Qt::ISODate)),
-            .importFilter = filter,
-            .exportFilter = filter,
             .skipped = tr("Skipped settings: %1. This version of %2 doesn't know them, or their value isn't allowed.").arg(skipped).arg(programName())};
 }
 

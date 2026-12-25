@@ -20,24 +20,91 @@
     </message>
 </context>
 <context>
+    <name>CExistingFileDialog</name>
+    <message>
+        <location filename="../src/chrono/import_export/c_existing_file_dialog.cpp" line="+44"/>
+        <source>Settings of %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Keyboard shortcuts of %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Export</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>There is already a file &quot;%1&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The file has:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>It isn&apos;t a file of a Chrono program, or it can&apos;t be read, so nothing can be added to it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>You export:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Merge adds what you export to the file, in the place of the same parts. Everything else in the file stays.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+16"/>
+        <source>Overwrite</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-15"/>
+        <location line="+15"/>
+        <source>Merge</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-14"/>
+        <location line="+14"/>
+        <source>Rename</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>CGeneralSection</name>
     <message>
-        <location filename="../src/chrono/sections_window/pages/c_general_section.cpp" line="+234"/>
+        <location filename="../src/chrono/sections_window/pages/c_general_section.cpp" line="+245"/>
         <source>General</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+133"/>
+        <location line="+152"/>
         <source>Language</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-133"/>
+        <location line="+134"/>
         <source>User-interface theme</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-133"/>
+        <source>The imported colors can&apos;t be saved in the file %1. They are still shown.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+134"/>
         <source>User-interface scaling</source>
         <translation type="unfinished"></translation>
     </message>
@@ -108,8 +175,13 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+1"/>
         <source>Custom</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Import Theme...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -125,6 +197,195 @@
     <message>
         <location line="+1"/>
         <source>Export First...</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>CImportExport</name>
+    <message>
+        <location filename="../src/chrono/import_export/c_import_export.cpp" line="+100"/>
+        <location line="+101"/>
+        <location line="+41"/>
+        <location line="+29"/>
+        <source>Import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-171"/>
+        <source>Settings, themes and shortcuts (*.json *.jsonc *.xml)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location line="+8"/>
+        <source>All files (*)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <location line="+196"/>
+        <location line="+34"/>
+        <location line="+4"/>
+        <source>Export</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-233"/>
+        <source>Export files (*.json)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>User-interface theme</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Editor theme</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Editor themes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Keyboard shortcuts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+72"/>
+        <source>The file can&apos;t be read.
+
+%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>This file has nothing that %1 can import, or it is damaged.
+
+%2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <source>%1 You can import these parts:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Not imported:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <source>Choose what you want to export:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Export...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>%1 %2</source>
+        <extracomment>The name of a file: program and date.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>The file can&apos;t be written.
+
+%1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/chrono/import_export/c_window_parts.cpp" line="+48"/>
+        <source>%1: the file %2 can&apos;t be written</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/chrono/import_export/import_sentences.cpp" line="+40"/>
+        <source>%1 and %2</source>
+        <comment>names of programs</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>This is a theme for VS Code.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This is a theme for another text editor.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This file has the keyboard shortcuts of another program.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>This file was made by a Chrono program.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>This file was made by %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>The settings and keyboard shortcuts of %1 in it can&apos;t be used in %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+16"/>
+        <source>Its editor themes can&apos;t be used in %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-13"/>
+        <source>Its settings, keyboard shortcuts and editor themes can&apos;t be used in %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Its settings and keyboard shortcuts can&apos;t be used in %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Its settings and editor themes can&apos;t be used in %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Its keyboard shortcuts and editor themes can&apos;t be used in %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Its settings can&apos;t be used in %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Its keyboard shortcuts can&apos;t be used in %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Its editor theme can&apos;t be used in %1.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -217,27 +478,6 @@
     <name>CPreferencesWindow</name>
     <message>
         <location filename="../src/chrono/sections_window/c_preferences_window.cpp" line="+61"/>
-        <source>This file has no settings of %1, or it is damaged. Nothing was changed.
-
-%2</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>The file can&apos;t be read. Nothing was changed.
-
-%1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>This file has the settings of %1, not those of %2. Nothing was changed.
-
-%3</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+8"/>
         <source>%1 - Preferences</source>
         <translation type="unfinished"></translation>
     </message>
@@ -248,21 +488,6 @@
     </message>
     <message>
         <location line="+5"/>
-        <source>Settings (*.json)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Import Settings</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Export Settings</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
         <source>Import all settings from a file</source>
         <translation type="unfinished"></translation>
     </message>
@@ -273,12 +498,6 @@
     </message>
     <message>
         <location line="+1"/>
-        <source>%1 settings %2</source>
-        <comment>the name of a file: program and date</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+3"/>
         <source>Skipped settings: %1. This version of %2 doesn&apos;t know them, or their value isn&apos;t allowed.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -583,12 +802,7 @@
 <context>
     <name>CSettingsWindow</name>
     <message>
-        <location filename="../src/chrono/sections_window/c_settings_window.cpp" line="+83"/>
-        <source>All files (*)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+151"/>
+        <location filename="../src/chrono/sections_window/c_settings_window.cpp" line="+195"/>
         <source>Restore defaults</source>
         <translation type="unfinished"></translation>
     </message>
@@ -599,19 +813,12 @@
     </message>
     <message>
         <location line="-2"/>
-        <location line="+191"/>
+        <location line="+143"/>
         <source>Restore Defaults</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-131"/>
-        <source>The file can&apos;t be written.
-
-%1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+93"/>
+        <location line="-38"/>
         <source>Unsaved changes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -639,7 +846,7 @@
 <context>
     <name>CShortcutsWindow</name>
     <message>
-        <location filename="../src/chrono/sections_window/pages/c_shortcuts_window.cpp" line="+80"/>
+        <location filename="../src/chrono/sections_window/pages/c_shortcuts_window.cpp" line="+95"/>
         <source>%1 - Keyboard Shortcuts</source>
         <translation type="unfinished"></translation>
     </message>
@@ -650,38 +857,12 @@
     </message>
     <message>
         <location line="+5"/>
-        <source>Import Keyboard Shortcuts</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Export Keyboard Shortcuts</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
         <source>Import keyboard shortcuts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Export all keyboard shortcuts to a file</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>%1 shortcuts %2</source>
-        <comment>the name of a file: program and date</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Keyboard shortcuts (*.json *.xml)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Keyboard shortcuts (*.json)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

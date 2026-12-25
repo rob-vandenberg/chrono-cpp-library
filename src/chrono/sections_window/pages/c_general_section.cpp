@@ -24,7 +24,9 @@
 
 #include <QButtonGroup>
 #include <QComboBox>
+#include <QDir>
 #include <QEvent>
+#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
@@ -39,9 +41,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_general_section.cpp 7.1.102
+// c_general_section.cpp 7.1.103
 
 // --- Version history ----------------------------------------------------
+// v7.1.103: One import and one export for every Chrono program
 // v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v7.0.85: The window is called Preferences (D-079)
 // v5.1.75: The question of the factory reset is a CDialogBox (D-070)
@@ -107,6 +110,7 @@ CGeneralSection::CGeneralSection(CGeneralProgram &program, QWidget *parent)
     , m_program(program)
     , m_language(new QComboBox)
     , m_theme(new QButtonGroup(this))
+    , m_importTheme(new QPushButton)
     , m_scaleRow(new CScaleSlider(smallestScale / step, largestScale / step, betweenTicks / step, [](int value) { return percentage(value * step); }))
     , m_scale(m_scaleRow->slider())
     , m_percentage(m_scaleRow->valueLabel())
@@ -116,22 +120,28 @@ CGeneralSection::CGeneralSection(CGeneralProgram &program, QWidget *parent)
     m_language->setMaxVisibleItems(languagesShown);
     addGroup(QString())->addWidget(m_language, 0, Qt::AlignLeft);
 
-    // Two columns of the same width.
-    auto *themes = new QHBoxLayout;
+    // Two columns of the same width, with their rows beside each other.
+    auto *themes = new QGridLayout;
+    themes->setColumnStretch(0, 1);
+    themes->setColumnStretch(1, 1);
     addGroup(QString())->addLayout(themes);
-    QList<CGeneralProgram::Theme> right{CGeneralProgram::Theme::HighContrastLight, CGeneralProgram::Theme::HighContrastDark};
-    if (m_program.customTheme() != CGeneralProgram::CustomTheme::NotOffered)
-        right.append(CGeneralProgram::Theme::Custom);
-    for (const QList<CGeneralProgram::Theme> &column : {QList<CGeneralProgram::Theme>{CGeneralProgram::Theme::Light, CGeneralProgram::Theme::Dark, CGeneralProgram::Theme::System}, right}) {
-        auto *below = new QVBoxLayout;
-        themes->addLayout(below, 1);
-        for (const CGeneralProgram::Theme theme : column) {
+    using Theme = CGeneralProgram::Theme;
+    int column = 0;
+    for (const QList<Theme> &each : {QList<Theme>{Theme::Light, Theme::Dark, Theme::System}, QList<Theme>{Theme::HighContrastLight, Theme::HighContrastDark, Theme::Custom}}) {
+        for (int place = 0; place < each.size(); ++place) {
             auto *button = new QRadioButton;
-            m_theme->addButton(button, static_cast<int>(theme));
-            addChoice(below, button);
+            m_theme->addButton(button, static_cast<int>(each[place]));
+            auto *row = new QHBoxLayout;
+            themes->addLayout(row, place, column);
+            addChoice(row, button);
+            if (each[place] == Theme::Custom)
+                row->addWidget(m_importTheme);
+            row->addStretch();
         }
-        below->addStretch();
+        ++column;
     }
+    m_importTheme->setAutoDefault(false);
+    connect(m_importTheme, &QPushButton::clicked, this, &CSettingsSection::importThemeAsked);
 
     // Nothing is scaled while the slider is dragged: the value changes when it is released.
     m_scale->setTracking(false);
@@ -236,24 +246,29 @@ QString CGeneralSection::title() const
 
 bool CGeneralSection::hasChanges() const
 {
-    return inUse() != m_saved || m_program.isCustomThemeNew();
+    return inUse() != m_saved || m_program.customTheme().isNew();
 }
 
 void CGeneralSection::save()
 {
     if (m_howOften != nullptr)
         m_program.updater()->setHowOften(inUse().howOften);
+    const bool isKept = m_program.customTheme().keep();
     m_program.save();
     const CGeneralProgram::Theme before = m_saved.theme;
     m_saved = inUse();
-    if (m_program.isCustomThemeNew())
-        m_saved.theme = before;  // its colours could not be kept: the theme still waits to be saved or put back
+    if (isKept)
+        return;
+    m_saved.theme = before;  // it still waits to be saved or put back
+    CDialogBox::ask(tr("User-interface theme"),
+                    tr("The imported colors can't be saved in the file %1. They are still shown.").arg(QDir::toNativeSeparators(m_program.customTheme().file())),
+                    CDialogBox::Type::Critical, CDialogBox::Ok, this);
 }
 
 void CGeneralSection::revert()
 {
-    if (m_program.isCustomThemeNew()) {
-        m_program.putBackCustomTheme();
+    if (m_program.customTheme().isNew()) {
+        m_program.customTheme().putBack();
         // The same choice shows the former colours again.
         m_program.setTheme(m_saved.theme);
     }
@@ -294,6 +309,21 @@ void CGeneralSection::showTheme()
 {
     showValues();
     emit changed();
+}
+
+void CGeneralSection::showImportedTheme(const chrono::ColourTable &colours)
+{
+    m_program.customTheme().use(colours);
+    m_program.setTheme(CGeneralProgram::Theme::Custom);
+    showTheme();
+}
+
+void CGeneralSection::load(const QSettings &settings)
+{
+    Values values = m_program.read(settings);
+    if (values.theme == CGeneralProgram::Theme::Custom && !m_program.customTheme().isThere())
+        values.theme = CGeneralProgram::Theme::System;
+    use(values);
 }
 
 void CGeneralSection::stepScale(int direction)
@@ -356,8 +386,7 @@ void CGeneralSection::showValues()
     m_language->setCurrentIndex(m_language->findData(current));
     if (QAbstractButton *button = m_theme->button(static_cast<int>(m_program.theme())); button != nullptr)
         button->setChecked(true);
-    if (QAbstractButton *custom = m_theme->button(static_cast<int>(CGeneralProgram::Theme::Custom)); custom != nullptr)
-        custom->setEnabled(m_program.customTheme() == CGeneralProgram::CustomTheme::There);
+    m_theme->button(static_cast<int>(CGeneralProgram::Theme::Custom))->setEnabled(m_program.customTheme().isThere());
     m_scale->setValue(m_program.scale() / step);
     m_scaleRow->showValue();
 }
@@ -384,8 +413,8 @@ void CGeneralSection::showTexts()
     m_theme->button(static_cast<int>(CGeneralProgram::Theme::System))->setText(tr("Follow the system"));
     m_theme->button(static_cast<int>(CGeneralProgram::Theme::HighContrastLight))->setText(tr("High-contrast light"));
     m_theme->button(static_cast<int>(CGeneralProgram::Theme::HighContrastDark))->setText(tr("High-contrast dark"));
-    if (QAbstractButton *custom = m_theme->button(static_cast<int>(CGeneralProgram::Theme::Custom)); custom != nullptr)
-        custom->setText(tr("Custom"));
+    m_theme->button(static_cast<int>(CGeneralProgram::Theme::Custom))->setText(tr("Custom"));
+    m_importTheme->setText(tr("Import Theme..."));
     m_reset->setText(tr("Delete All Settings"));
 }
 

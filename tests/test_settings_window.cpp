@@ -50,9 +50,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 7.1.101
+// test_settings_window.cpp 7.1.103
 
 // --- Version history ----------------------------------------------------
+// v7.1.103: One import and one export for every Chrono program
 // v7.1.101: A list or a table on a page keeps PgUp and PgDn
 // v7.0.95: The list of sections is at least 180 wide
 // v7.0.85: The window is called Preferences (D-079)
@@ -557,10 +558,9 @@ void TestSettingsWindow::theFileWindowsRememberTheirPlaceAndSize()
     opened(m_window->exportButton(), exportPlace);
     QCOMPARE(opened(m_window->importButton()), importPlace);
     QCOMPARE(opened(m_window->exportButton()), exportPlace);
-    // After a restart of the program, and with something of the program's own in the window.
+    // After a restart of the program.
     m_window->close();
     m_window = std::make_unique<CPreferencesWindow>("Program", m_settings.get(), QSize(800, 500), QSize(760, 0));
-    m_window->setImportDialogSetup([](QFileDialog &dialog) { dialog.layout()->addWidget(new QLabel("Own line")); });
     bool unused = false;
     m_window->addSection(new TickSection("General", unused));
     m_window->show();

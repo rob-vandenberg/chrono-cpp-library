@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include "chrono/look/c_custom_ui_theme.h"
 #include "chrono/sections_window/c_settings_section.h"
 #include "chrono/updates/c_update_check.h"
 
@@ -32,9 +33,10 @@ class CScaleSlider;
 class CUpdater;
 
 // --- Version ------------------------------------------------------------
-// c_general_section.h 7.1.102
+// c_general_section.h 7.1.103
 
 // --- Version history ----------------------------------------------------
+// v7.1.103: One import and one export for every Chrono program
 // v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v7.0.85: The window is called Preferences (D-079)
 // v4.0.54: askFactoryReset over a window of the program (D-047)
@@ -58,10 +60,6 @@ public:
     };
     // The numbers are kept in settings: a new one comes last.
     enum class Theme { Light, Dark, System, HighContrastLight, HighContrastDark, Custom };
-    // Whether the program can import the colours of its interface (chrono::setCustomColours), and whether it has them now. Without that the
-    // section has no Custom; without colours it is gray.
-    enum class CustomTheme { NotOffered, Empty, There };
-
     virtual ~CGeneralProgram() = default;
 
     // The languages the program carries.
@@ -71,15 +69,13 @@ public:
     virtual void setLanguage(const QString &code) = 0;
     virtual Theme theme() const = 0;
     virtual void setTheme(Theme theme) = 0;
-    virtual CustomTheme customTheme() const { return CustomTheme::NotOffered; }
-    // Whether the colours of Custom are others than those that were saved, by an import; save() keeps them, and putBackCustomTheme() brings the
-    // former ones back, before the section sets the former theme.
-    virtual bool isCustomThemeNew() const { return false; }
-    virtual void putBackCustomTheme() {}
+    // The colours of Theme::Custom, one object for as long as the program runs, made before the kept theme is shown. setTheme(Custom) shows them again
+    // each time: they can have changed.
+    virtual CCustomUiTheme &customTheme() = 0;
     // A whole percentage.
     virtual int scale() const = 0;
     virtual void setScale(int percent) = 0;
-    // Keeps the language, the theme and the scaling in use for the next start.
+    // Keeps the language, the theme and the scaling in use for the next start; not Custom while its colours could not be kept (isNew).
     virtual void save() = 0;
     // What the factory reset deletes and what it keeps, in the language in use: the text of its warning.
     virtual QString factoryResetText() const = 0;
@@ -117,10 +113,11 @@ public:
     void revert() override;
     void restoreDefaults() override;
     void write(QSettings &settings) const override { m_program.write(settings); }
-    void load(const QSettings &settings) override { use(m_program.read(settings)); }
-
+    void load(const QSettings &settings) override;
+    CGeneralProgram &program() const { return m_program; }
     QComboBox *languageList() const;
     QButtonGroup *themeButtons() const;  // the numbers are CGeneralProgram::Theme
+    QPushButton *importThemeButton() const { return m_importTheme; }
     QSlider *scaleSlider() const;        // in steps of 5%: 10 is 50%, 40 is 200%
     QLabel *scaleText() const;
     QPushButton *factoryResetButton() const;
@@ -132,9 +129,10 @@ public:
     // The warning of Factory reset, over `owner`, and the reset: what the button does, for a program that offers it elsewhere too.
     void askFactoryReset(QWidget *owner);
 
-    // The program changed its theme or the colours of Custom itself, by an import: shows it, as a change to save or put back.
+    // An import changed the theme in use or the colours of Custom: shows it, as a change to save or put back.
     void showTheme();
-
+    // Puts these colours in use as the theme Custom, without saving them.
+    void showImportedTheme(const chrono::ColourTable &colours);
     // For a program with keys for the UI scaling: what the slider does, one step down (-1) or up (1), or back to 100% (0).
     void stepScale(int direction);
 
@@ -156,6 +154,7 @@ private:
     Values m_saved;
     QComboBox *m_language;
     QButtonGroup *m_theme;
+    QPushButton *m_importTheme;
     CScaleSlider *m_scaleRow;
     QSlider *m_scale;
     QLabel *m_percentage;

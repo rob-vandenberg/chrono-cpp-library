@@ -38,6 +38,8 @@
 #include "qt_platform.h"
 #include "sample_main_window.h"
 #include "sample_menus.h"
+#include "chrono/import_export/c_import_export.h"
+#include "chrono/import_export/c_parts_dialog.h"
 #include "chrono/dialog/c_window_blocker.h"
 #include "chrono/icon_button/c_icon_button.h"
 #include "chrono/sections_window/c_window_look.h"
@@ -122,9 +124,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_ui_theme_editor.cpp 7.0.94
+// test_ui_theme_editor.cpp 7.1.103
 
 // --- Version history ----------------------------------------------------
+// v7.1.103: One import and one export for every Chrono program
 // v7.0.94: A name is typed into the window in use; the rights of folders are not tried on Windows
 // v7.0.92: The title says what is loaded (D-083)
 // v7.0.90: The line below the sections says only what is true there (D-082)
@@ -5969,7 +5972,7 @@ void TestUiThemeEditor::factoryResetInTheMenuIsThatOfTheSettings()
     std::unique_ptr<CSettingsWindow> window;
     EditorGeneral general(settings, {.mayReset = [&editor] { return editor.settleUnsavedChanges(); },
                                      .restart = [&restarts] { ++restarts; },
-                                     .exportOver = [&window](QWidget* owner) { window->exportSettingsOver(owner); }});
+                                     .exportOver = [&window](QWidget* owner) { window->importExport().exportFile(owner); }});
     window.reset(makeEditorSettings(&settings, general));
     editor.setEditorSettings(window.get());
     editor.setFactoryReset([&editor, &window] { askFactoryReset(*window, &editor); });
@@ -5977,16 +5980,23 @@ void TestUiThemeEditor::factoryResetInTheMenuIsThatOfTheSettings()
     QVERIFY(QTest::qWaitForWindowExposed(&editor));
     const QString exported = m_folder.filePath(QStringLiteral("exported.json"));
     QWidget* exportedOver = nullptr;
-    window->setFileDialogs({{}, [&exported, &exportedOver](QWidget* owner, const QString&) {
+    window->importExport().setFileDialogs({{}, [&exported, &exportedOver](QWidget* owner, const QString&, const CSaveFileDialog::Question&) {
                                 exportedOver = owner;
                                 return exported;
                             }});
     // The warning, once with each of its buttons: Cancel; Export First..., which comes back to it, and Cancel; Reset.
-    const auto reset = [&editor](QStringList texts) {
+    QWidget* exportedFrom = nullptr;
+    const auto reset = [&editor, &exportedFrom](QStringList texts) {
         int seen = 0;
         QTimer answer;
         QPointer<QWidget> last;
         connect(&answer, &QTimer::timeout, [&] {
+            if (auto* parts = qobject_cast<CPartsDialog*>(CWindowBlocker::current()); parts != nullptr && parts != last) {
+                last = parts;
+                exportedFrom = parts->parentWidget();
+                parts->actionButton()->click();
+                return;
+            }
             auto* box = qobject_cast<CDialogBox*>(CWindowBlocker::current());
             if (box == nullptr || box == last || texts.isEmpty())
                 return;
@@ -6008,7 +6018,7 @@ void TestUiThemeEditor::factoryResetInTheMenuIsThatOfTheSettings()
     QCOMPARE(reset({QStringLiteral("Cancel")}), 1);
     QCOMPARE(reset({QStringLiteral("Export First..."), QStringLiteral("Cancel")}), 2);
     QVERIFY(QFileInfo::exists(exported));
-    QVERIFY(exportedOver == &editor);
+    QVERIFY(exportedFrom == &editor);
     QCOMPARE(restarts, 0);
     QVERIFY(settings.contains(QStringLiteral("editor/kept")));
     QCOMPARE(reset({QStringLiteral("Reset")}), 1);

@@ -30,9 +30,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// editor_general.h 7.1.102
+// editor_general.h 7.1.103
 
 // --- Version history ----------------------------------------------------
+// v7.1.103: One import and one export for every Chrono program
 // v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v7.0.85: The window is called Preferences (D-079)
 // v7.0.83: Its hooks may be left out one by one
@@ -72,9 +73,15 @@ public:
     void setLanguage(const QString& code) override;
     Theme theme() const override { return m_theme; }
     void setTheme(Theme theme) override;
+    CCustomUiTheme& customTheme() override { return m_custom; }
     int scale() const override { return m_scale; }
     void setScale(int percent) override;
     void save() override;
+    // For Export and Import.
+    void write(QSettings& settings) const override;
+    Values read(const QSettings& settings) const override;
+    // The code names and the color space, which only this editor has.
+    void readColourEditor(const QSettings& settings);
     QString factoryResetText() const override;
     bool exportFirst(QWidget* owner) override;
     void factoryReset() override;
@@ -88,6 +95,8 @@ public:
     void setColourSpace(ColourSpace space);
 
 private:
+    // Whether it can be shown: Custom only with colours.
+    bool isTheme(int kept) const;
     bool isKnown(const QString& code) const;
     void showTheme() const;
 
@@ -100,6 +109,7 @@ private:
     bool m_showCodeNames = true;
     ColourSpace m_space = ColourSpace::Hsv;
     Theme m_theme = Theme::System;
+    CCustomUiTheme m_custom;
     int m_scale = 100;
 };
 

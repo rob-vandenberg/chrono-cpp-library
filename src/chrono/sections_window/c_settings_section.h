@@ -29,9 +29,10 @@ class QLabel;
 class QVBoxLayout;
 
 // --- Version ------------------------------------------------------------
-// c_settings_section.h 7.0.85
+// c_settings_section.h 7.1.103
 
 // --- Version history ----------------------------------------------------
+// v7.1.103: One import and one export for every Chrono program
 // v7.0.85: The window is called Preferences (D-079)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.125: A whole group can be left out
@@ -94,6 +95,8 @@ signals:
     void changed();
     // The user wants to export all settings from here; the window has done it, or has said why not, when the signal comes back.
     void exportAsked();
+    // Asks for a user-interface theme from a file.
+    void importThemeAsked();
     // title() gives another name, other than by a change of language alone.
     void titleChanged();
 

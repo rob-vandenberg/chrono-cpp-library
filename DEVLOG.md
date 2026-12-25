@@ -209,3 +209,6 @@ Append-only: one entry per finished task.
 104. 2026-12-25, 7.1.102: the themes High-contrast light, High-contrast dark and Custom (D-084). `contrast.h` calculates which text stands on which background, for the test of the built-in high contrast theme and to correct
     the texts of a table from elsewhere. There a background can lie behind several texts that pull it to different sides; those get one colour together, so that the correction comes to an end. In high contrast a selected row and an active tab get an outline
     (`paintSelectedOutline` in `theme_painter.cpp`), the arrows of dropdowns and submenus are drawn anew, and `messageIcon()` gives the message icons black signs.
+105. 2026-12-25, 7.1.103: one import and one export for every program (D-085), with the reading of VS Code themes and the keeping of Custom, which came from Chrono Text. `ExportFile` keeps the whole JSON of a file it read, so what it doesn't know
+    stays in it at a merge, and `write()` replaces the old file only when the new one is whole. `CWindowParts` does an import that counts at once in the window that is open, or in one that is made for a moment, so that the same code reads the values in both. When the
+    settings can't be written, it puts the values in use back.

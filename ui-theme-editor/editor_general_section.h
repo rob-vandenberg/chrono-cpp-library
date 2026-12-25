@@ -24,9 +24,10 @@ class QCheckBox;
 class QRadioButton;
 
 // --- Version ------------------------------------------------------------
-// editor_general_section.h 4.0.57
+// editor_general_section.h 7.1.103
 
 // --- Version history ----------------------------------------------------
+// v7.1.103: One import and one export for every Chrono program
 // v4.0.57: No tick box for "follows …" any more (D-050)
 // v4.0.53: The switch Color space (D-046)
 // v3.1.43: Initial release: the General page with the editor's own group, Colour editor (D-032)
@@ -45,7 +46,7 @@ public:
     void save() override;
     void revert() override;
     void restoreDefaults() override;
-
+    void load(const QSettings& settings) override;
     QCheckBox* codeNamesBox() const { return m_codeNames; }
     QRadioButton* spaceButton(ColourSpace space) const { return space == ColourSpace::Hsv ? m_hsv : m_rgb; }
 

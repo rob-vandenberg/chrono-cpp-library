@@ -26,9 +26,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// editor_general_section.cpp 4.0.57
+// editor_general_section.cpp 7.1.103
 
 // --- Version history ----------------------------------------------------
+// v7.1.103: One import and one export for every Chrono program
 // v4.0.57: No tick box for "follows …" any more (D-050)
 // v4.0.53: The switch Color space (D-046)
 // v3.1.43: Initial release: the General page with the editor's own group, Colour editor (D-032)
@@ -115,5 +116,14 @@ void EditorGeneralSection::restoreDefaults()
     m_general.setCodeNames(true);
     showSpace(ColourSpace::Hsv);
     m_general.setColourSpace(ColourSpace::Hsv);
+    emit changed();
+}
+
+void EditorGeneralSection::load(const QSettings& settings)
+{
+    CGeneralSection::load(settings);
+    m_general.readColourEditor(settings);
+    showCodeNamesBox(m_general.showsCodeNames());
+    showSpace(m_general.colourSpace());
     emit changed();
 }

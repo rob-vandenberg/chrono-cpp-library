@@ -16,20 +16,22 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "chrono/sections_window/pages/c_shortcuts_window.h"
+#include "chrono/import_export/c_import_export.h"
+#include "chrono/import_export/c_window_parts.h"
 #include "chrono/sections_window/c_settings_file.h"
 #include "chrono/sections_window/c_window_look.h"
 #include "chrono/sections_window/pages/c_keyboard_shortcuts_section.h"
 
 #include <QCloseEvent>
-#include <QDate>
 #include <QSettings>
 
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_shortcuts_window.cpp 7.0.85
+// c_shortcuts_window.cpp 7.1.103
 
 // --- Version history ----------------------------------------------------
+// v7.1.103: One import and one export for every Chrono program
 // v7.0.85: The program's name in the title (D-079)
 // v6.0.82: CSettingsWindow keeps the name of the program (D-075)
 // v1.0.0: Moved into the Chrono C++ library
@@ -48,11 +50,9 @@ const QString pageKey = QStringLiteral("shortcuts-window/page");
 CShortcutsWindow::CShortcutsWindow(const QString &programName, QSettings *settings, CShortcutProgram &program, File file, QSize firstSize, QSize smallestSize,
                                    QWidget *parent)
     : CSettingsWindow(programName, settings, QStringLiteral("shortcuts-window/place"), firstSize, smallestSize,
-                      file.parts && file.read ? Files::ImportAndExport : Files::None, parent)
+                      file.exported && file.read ? Files::ImportAndExport : Files::None, parent)
     , m_file(std::move(file))
 {
-    if (m_file.read)
-        setFileReader(m_file.read);
     CKeyboardShortcutsSection::addPagesTo(*this, program);
     showTexts();
     openLastPage();
@@ -75,6 +75,22 @@ void CShortcutsWindow::openLastPage()
     }
 }
 
+QJsonObject CShortcutsWindow::exported() const
+{
+    return m_file.exported ? m_file.exported() : QJsonObject();
+}
+
+CImportedSettings CShortcutsWindow::read(const QJsonObject &part) const
+{
+    return m_file.read ? m_file.read(part) : CSettingsWindow::read(part);
+}
+
+std::unique_ptr<CImportExport> CShortcutsWindow::ownImportExport()
+{
+    auto parts = std::make_unique<CWindowParts>(programName(), settings(), nullptr, CWindowParts::Window(), CWindowParts::Window{.open = [this] { return this; }});
+    return std::make_unique<CImportExport>(std::move(parts), settings());
+}
+
 QString CShortcutsWindow::titleText() const
 {
     return tr("%1 - Keyboard Shortcuts").arg(programName());
@@ -87,13 +103,8 @@ QString CShortcutsWindow::closeQuestion() const
 
 CSettingsWindow::FileTexts CShortcutsWindow::fileTexts(int skipped) const
 {
-    return {.importTitle = tr("Import Keyboard Shortcuts"),
-            .exportTitle = tr("Export Keyboard Shortcuts"),
-            .importTip = tr("Import keyboard shortcuts"),
+    return {.importTip = tr("Import keyboard shortcuts"),
             .exportTip = tr("Export all keyboard shortcuts to a file"),
-            .fileName = tr("%1 shortcuts %2", "the name of a file: program and date").arg(programName(), QDate::currentDate().toString(Qt::ISODate)),
-            .importFilter = tr("Keyboard shortcuts (*.json *.xml)"),
-            .exportFilter = tr("Keyboard shortcuts (*.json)"),
             .skipped = tr("Skipped shortcuts: %1. This version of %2 doesn't know them, or their key isn't allowed.").arg(skipped).arg(programName())};
 }
 

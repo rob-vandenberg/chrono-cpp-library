@@ -19,13 +19,16 @@
 
 #include "chrono/sections_window/c_settings_window.h"
 
+#include <functional>
+
 class CShortcutProgram;
 struct CImportedSettings;
 
 // --- Version ------------------------------------------------------------
-// c_shortcuts_window.h 7.0.85
+// c_shortcuts_window.h 7.1.103
 
 // --- Version history ----------------------------------------------------
+// v7.1.103: One import and one export for every Chrono program
 // v7.0.85: The window is called Preferences (D-079)
 // v6.0.82: CSettingsWindow keeps the name of the program (D-075)
 // v1.0.0: Moved into the Chrono C++ library
@@ -40,19 +43,22 @@ class CShortcutsWindow : public CSettingsWindow
     Q_OBJECT
 
 public:
-    // Its own file of Export and Import, which the program writes and reads; without them the window has no Import and Export.
+    // Its part of a file of Export and Import, which the program writes and reads; without them the window has no Import and Export.
     struct File {
-        std::function<QJsonObject()> parts;
-        FileReader read;
+        std::function<QJsonObject()> exported;
+        std::function<CImportedSettings(const QJsonObject &part)> read;
     };
     CShortcutsWindow(const QString &programName, QSettings *settings, CShortcutProgram &program, File file, QSize firstSize, QSize smallestSize,
                      QWidget *parent = nullptr);
 
-    QJsonObject fileParts() const override { return m_file.parts ? m_file.parts() : QJsonObject(); }
+    QJsonObject exported() const override;
+    CImportedSettings read(const QJsonObject &part) const override;
 
 protected:
     QString titleText() const override;
     QString closeQuestion() const override;
+    chrono::FilePart part() const override { return chrono::FilePart::Shortcuts; }
+    std::unique_ptr<CImportExport> ownImportExport() override;
     FileTexts fileTexts(int skipped = 0) const override;
     int smallestPageHeight() const override;
     void closeEvent(QCloseEvent *event) override;

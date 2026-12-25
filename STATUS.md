@@ -1,6 +1,8 @@
 # Status of Chrono Cpp Library
 
-Version 7.1.102: Preferences > General has High-contrast light and High-contrast dark, and Custom for programs that can import the colours of their interface.
+Version 7.1.103: one import and one export for every Chrono program: the program looks what a file holds and asks which parts to import, and an export puts the chosen parts in one file, also in one that exists. Every program can import a theme
+for its windows in Preferences > General.
+Before it, 7.1.102: Preferences > General has High-contrast light and High-contrast dark, and Custom for programs that can import the colours of their interface.
 Before it, 7.1.101: a list or a table on a page of a window with sections keeps Page Up and Page Down.
 Before it, 7.1.99: a program can let its windows for files, folders, colors and printing open where the user left them; Import and Export of Preferences open whole on the screen, the first time in the middle of the main window.
 Before it, 7.1.98: a window with sections is as wide as its widest page needs.

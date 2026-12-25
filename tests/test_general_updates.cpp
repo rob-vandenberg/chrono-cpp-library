@@ -26,9 +26,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_general_updates.cpp 1.1.0
+// test_general_updates.cpp 7.1.103
 
 // --- Version history ----------------------------------------------------
+// v7.1.103: One import and one export for every Chrono program
 // v1.1.0: Initial release: Check for updates in the General section; an answer belongs to one opening
 
 namespace {
@@ -44,6 +45,7 @@ public:
     void setLanguage(const QString &) override {}
     Theme theme() const override { return Theme::System; }
     void setTheme(Theme) override {}
+    CCustomUiTheme &customTheme() override { return m_custom; }
     int scale() const override { return 100; }
     void setScale(int) override {}
     void save() override {}
@@ -52,6 +54,7 @@ public:
     CUpdater *updater() const override { return m_updater; }
 
 private:
+    CCustomUiTheme m_custom;
     CUpdater *m_updater;
 };
 

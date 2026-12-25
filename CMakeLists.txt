@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 7.1.102 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 7.1.103 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 7.1.102
+# CMakeLists.txt 7.1.103
 
 # --- Version history ----------------------------------------------------
+# v7.1.103: One import and one export for every Chrono program
 # v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 # v7.1.101: Only the version
 # v7.1.100: Only the version
@@ -144,6 +145,7 @@ add_library(chrono_cpp STATIC
     src/chrono/look/program_scale.cpp
     src/chrono/look/scaled_sizes.cpp
     src/chrono/look/scaled_style.cpp
+    src/chrono/look/c_custom_ui_theme.cpp
     src/chrono/look/theme.cpp
     src/chrono/look/theme_painter.cpp
     src/chrono/look/toolbar_icon.cpp
@@ -175,6 +177,17 @@ add_library(chrono_cpp STATIC
     src/chrono/sections_window/c_settings_file.cpp
     src/chrono/sections_window/c_settings_section.cpp
     src/chrono/sections_window/c_preferences_window.cpp
+    src/chrono/import_export/c_existing_file_dialog.cpp
+    src/chrono/import_export/c_import_export.cpp
+    src/chrono/import_export/c_parts_dialog.cpp
+    src/chrono/import_export/c_window_parts.cpp
+    src/chrono/import_export/export_file.cpp
+    src/chrono/import_export/import_sentences.cpp
+    src/chrono/vs_code_themes/json_with_comments.cpp
+    src/chrono/vs_code_themes/vs_code_colours.cpp
+    src/chrono/vs_code_themes/vs_code_table.cpp
+    src/chrono/vs_code_themes/vs_code_theme.cpp
+    src/chrono/vs_code_themes/vs_code_ui_colours.cpp
     src/chrono/sections_window/c_settings_window.cpp
     src/chrono/sections_window/c_window_look.cpp
     src/chrono/sections_window/pages/c_general_section.cpp
@@ -242,6 +255,7 @@ qt_add_resources(chrono_cpp chrono_cpp_icons PREFIX "/chrono" BASE art
 qt_add_resources(chrono_cpp chrono_cpp_ui_themes PREFIX "/chrono" BASE src
     FILES src/ui-themes/ui-theme-dark.json src/ui-themes/ui-theme-light.json src/ui-themes/ui-theme-high-contrast-dark.json src/ui-themes/ui-theme-high-contrast-light.json
     src/ui-themes/ui-theme-dark-4.0.71.json src/ui-themes/ui-theme-light-4.0.71.json)
+qt_add_resources(chrono_cpp chrono_cpp_vs_code_themes PREFIX "/chrono" BASE src/chrono FILES src/chrono/vs_code_themes/vs-code-ui-colours.json)
 qt_add_resources(chrono_cpp chrono_cpp_fonts PREFIX "/"
     FILES fonts/NotoSans-Regular.ttf fonts/NotoSans-Bold.ttf fonts/NotoSansMono-Regular.ttf)
 

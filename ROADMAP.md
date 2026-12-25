@@ -58,6 +58,7 @@
 4.AW. Done: "Load library theme", the new name of "Load built-in theme", and "Load application theme..." in the menu File of the UI Theme Editor (7.0.89).
 4.AX. Done: the window is called Preferences, messages in the space above the buttons of a window with fields, and icons with words of a program's own
      (7.0.85).
+4.AY. Done: one import and one export for every Chrono program (7.1.103).
 5. Waiting for the owner: column resizing in the sample lists, which the owner reports not working.
 6. Later: the Windows twin of the library, set up together with Chrono Text's. The library builds on Windows, and all its tests run
    there since 7.0.94 (README.md, "Windows").

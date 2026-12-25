@@ -45,9 +45,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// main.cpp 7.1.102
+// main.cpp 7.1.103
 
 // --- Version history ----------------------------------------------------
+// v7.1.103: One import and one export for every Chrono program
 // v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v7.0.88: One Follow the system for the short and the long date (D-081)
 // v7.0.85: The window is called Preferences (D-079)
@@ -78,7 +79,8 @@ chrono::Theme lookOf(CGeneralProgram::Theme theme)
         return chrono::Theme::HighContrastLight;
     case CGeneralProgram::Theme::HighContrastDark:
         return chrono::Theme::HighContrastDark;
-    case CGeneralProgram::Theme::Custom:  // not offered here
+    case CGeneralProgram::Theme::Custom:
+        return chrono::Theme::Custom;
     case CGeneralProgram::Theme::System:
         break;
     }
@@ -91,10 +93,10 @@ class ExampleGeneral : public CGeneralProgram
 public:
     explicit ExampleGeneral(QSettings &settings)
         : m_settings(settings)
+        , m_custom(besideSettings(settings), QStringLiteral("Example"))
     {
         const int kept = m_settings.value(QStringLiteral("general/theme"), static_cast<int>(Theme::System)).toInt();
-        if (kept == static_cast<int>(Theme::Light) || kept == static_cast<int>(Theme::Dark) || kept == static_cast<int>(Theme::HighContrastLight)
-            || kept == static_cast<int>(Theme::HighContrastDark))
+        if (isTheme(kept))
             m_theme = static_cast<Theme>(kept);
         chrono::useTheme(lookOf(m_theme));
         setScale(m_settings.value(QStringLiteral("general/scale"), m_scale).toInt());
@@ -152,6 +154,7 @@ public:
         m_theme = theme;
         chrono::useTheme(lookOf(theme));
     }
+    CCustomUiTheme &customTheme() override { return m_custom; }
     int scale() const override { return m_scale; }
     void setScale(int percent) override
     {
@@ -159,16 +162,47 @@ public:
         chrono::setProgramScale(percent);
         m_scale = chrono::programScale();
     }
+    // For Export and Import.
+    void write(QSettings &settings) const override
+    {
+        settings.setValue(QStringLiteral("general/scale"), m_scale);
+        settings.setValue(QStringLiteral("general/theme"), static_cast<int>(m_theme));
+        settings.setValue(QStringLiteral("general/language"), m_language);
+    }
+    Values read(const QSettings &settings) const override
+    {
+        Values values{m_language, m_theme, m_scale};
+        if (const int theme = settings.value(QStringLiteral("general/theme"), static_cast<int>(m_theme)).toInt(); isTheme(theme))
+            values.theme = static_cast<Theme>(theme);
+        values.scale = settings.value(QStringLiteral("general/scale"), m_scale).toInt();
+        if (const QString language = settings.value(QStringLiteral("general/language")).toString(); isKnown(language))
+            values.language = language;
+        return values;
+    }
     void save() override
     {
-        m_settings.setValue(QStringLiteral("general/scale"), m_scale);
-        m_settings.setValue(QStringLiteral("general/theme"), static_cast<int>(m_theme));
-        m_settings.setValue(QStringLiteral("general/language"), m_language);
+        const QVariant before = m_settings.value(QStringLiteral("general/theme"));
+        write(m_settings);
+        if (m_custom.isNew())  // its colours could not be kept
+            m_settings.setValue(QStringLiteral("general/theme"), before);
     }
     QString factoryResetText() const override { return QStringLiteral("Every setting of the example is deleted."); }
     void factoryReset() override { m_settings.clear(); }
 
 private:
+    // The file of the theme Custom, named like that of the settings.
+    static QString besideSettings(const QSettings &settings)
+    {
+        const QFileInfo file(settings.fileName());
+        return file.dir().filePath(file.completeBaseName() + QStringLiteral("-custom-theme.json"));
+    }
+
+    // Custom only with colours.
+    bool isTheme(int kept) const
+    {
+        return kept >= static_cast<int>(Theme::Light) && (kept < static_cast<int>(Theme::Custom) || (kept == static_cast<int>(Theme::Custom) && m_custom.isThere()));
+    }
+
     bool isKnown(const QString &code) const
     {
         const QList<Language> known = languages();
@@ -176,6 +210,7 @@ private:
     }
 
     QSettings &m_settings;
+    CCustomUiTheme m_custom;
     QObject m_receiver;  // ends the following of the desktop with this object
     QTranslator m_libraryTexts;
     QTranslator m_qtTexts;

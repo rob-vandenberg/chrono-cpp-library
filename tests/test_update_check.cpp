@@ -26,9 +26,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_update_check.cpp 7.0.85
+// test_update_check.cpp 7.1.103
 
 // --- Version history ----------------------------------------------------
+// v7.1.103: One import and one export for every Chrono program
 // v7.0.85: The window is called Preferences (D-079)
 // v1.1.0: Initial release in the library: the tests of the update check
 #include <QTimeZone>
@@ -141,6 +142,7 @@ void TestUpdateCheck::versions_are_three_numbers_compared_number_by_number()
 {
     QCOMPARE(parseVersion(QStringLiteral("v0.0.10")), Version({0, 0, 10}));
     QVERIFY(*parseVersion(QStringLiteral("1.10.0")) > *parseVersion(QStringLiteral("1.9.0")));
+    QVERIFY(*parseVersion(QStringLiteral("2.0.187")) > *parseVersion(QStringLiteral("1.3.186")));
     QVERIFY(!parseVersion(QStringLiteral("1.0")));
     QVERIFY(!parseVersion(QStringLiteral("1.0.x")));
     QVERIFY(!parseVersion(QStringLiteral("1.2.3.4")));

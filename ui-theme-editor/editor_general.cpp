@@ -25,7 +25,9 @@
 #include "chrono/sections_window/c_preferences_window.h"
 
 #include <QApplication>
+#include <QDir>
 #include <QEvent>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QLibraryInfo>
 #include <QStyleHints>
@@ -33,9 +35,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// editor_general.cpp 7.1.102
+// editor_general.cpp 7.1.103
 
 // --- Version history ----------------------------------------------------
+// v7.1.103: One import and one export for every Chrono program
 // v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v6.0.82: The window Settings is a CPreferencesWindow (D-075)
 // v4.0.57: No setting for "follows …" any more; a kept one is left alone (D-050)
@@ -45,25 +48,40 @@
 // v3.1.24: Kept under "editor/": "general/" never came back from the INI file; its stale sections go
 // v3.1.20: Initial release: the UI Theme Editor's own Language, Theme, UI scaling and Factory reset
 
+namespace {
+
+const QString languageKey = QStringLiteral("editor/language");
+const QString themeKey = QStringLiteral("editor/theme");
+const QString scaleKey = QStringLiteral("editor/scale");
+const QString codeNamesKey = QStringLiteral("editor/show-code-names");
+const QString spaceKey = QStringLiteral("editor/color-space");
+
+// The file of the theme Custom, named like that of the settings.
+QString besideSettings(const QSettings& settings)
+{
+    const QFileInfo file(settings.fileName());
+    return file.dir().filePath(file.completeBaseName() + QStringLiteral("-custom-theme.json"));
+}
+
+} // namespace
+
 EditorGeneral::EditorGeneral(QSettings& settings, Hooks hooks)
     : m_settings(settings)
     , m_hooks(std::move(hooks))
+    , m_custom(besideSettings(settings), QStringLiteral("UI Theme Editor"))
 {
     // Before 3.1.24 these were kept as "general/...", which an INI file writes as a section "[%General]" and reads back
     // as "General/...": never found again, and one more such section at every save. Those sections go.
     m_settings.remove(QStringLiteral("General"));
-    const int kept = m_settings.value(QStringLiteral("editor/theme"), static_cast<int>(Theme::System)).toInt();
-    if (kept == static_cast<int>(Theme::Light) || kept == static_cast<int>(Theme::Dark) || kept == static_cast<int>(Theme::HighContrastLight)
-        || kept == static_cast<int>(Theme::HighContrastDark))
+    const int kept = m_settings.value(themeKey, static_cast<int>(Theme::System)).toInt();
+    if (isTheme(kept))
         m_theme = static_cast<Theme>(kept);
     showTheme();
-    setScale(m_settings.value(QStringLiteral("editor/scale"), m_scale).toInt());
-    const QString keptLanguage = m_settings.value(QStringLiteral("editor/language")).toString();
+    setScale(m_settings.value(scaleKey, m_scale).toInt());
+    const QString keptLanguage = m_settings.value(languageKey).toString();
     if (isKnown(keptLanguage) && keptLanguage != m_language)
         setLanguage(keptLanguage);
-    setCodeNames(m_settings.value(QStringLiteral("editor/show-code-names"), true).toBool());
-    setColourSpace(m_settings.value(QStringLiteral("editor/color-space")).toString() == QLatin1String("rgb") ? ColourSpace::Rgb
-                                                                                                           : ColourSpace::Hsv);
+    readColourEditor(m_settings);
     // With System the editor follows the desktop when it switches between light and dark.
     QObject::connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, &m_receiver, [this] {
         if (m_theme == Theme::System)
@@ -120,12 +138,41 @@ void EditorGeneral::setScale(int percent)
 
 void EditorGeneral::save()
 {
-    m_settings.setValue(QStringLiteral("editor/scale"), m_scale);
-    m_settings.setValue(QStringLiteral("editor/theme"), static_cast<int>(m_theme));
-    m_settings.setValue(QStringLiteral("editor/language"), m_language);
-    m_settings.setValue(QStringLiteral("editor/show-code-names"), m_showCodeNames);
-    m_settings.setValue(QStringLiteral("editor/color-space"),
-                        m_space == ColourSpace::Rgb ? QStringLiteral("rgb") : QStringLiteral("hsv"));
+    const QVariant before = m_settings.value(themeKey);
+    write(m_settings);
+    if (m_custom.isNew())  // its colours could not be kept
+        m_settings.setValue(themeKey, before);
+}
+
+void EditorGeneral::write(QSettings& settings) const
+{
+    settings.setValue(scaleKey, m_scale);
+    settings.setValue(themeKey, static_cast<int>(m_theme));
+    settings.setValue(languageKey, m_language);
+    settings.setValue(codeNamesKey, m_showCodeNames);
+    settings.setValue(spaceKey, m_space == ColourSpace::Rgb ? QStringLiteral("rgb") : QStringLiteral("hsv"));
+}
+
+CGeneralProgram::Values EditorGeneral::read(const QSettings& settings) const
+{
+    Values values{m_language, m_theme, settings.value(scaleKey, m_scale).toInt()};
+    if (const int theme = settings.value(themeKey, static_cast<int>(m_theme)).toInt(); isTheme(theme))
+        values.theme = static_cast<Theme>(theme);
+    if (const QString language = settings.value(languageKey).toString(); isKnown(language))
+        values.language = language;
+    return values;
+}
+
+void EditorGeneral::readColourEditor(const QSettings& settings)
+{
+    setCodeNames(settings.value(codeNamesKey, m_showCodeNames).toBool());
+    const QString space = settings.value(spaceKey).toString();
+    setColourSpace(space == QLatin1String("rgb") ? ColourSpace::Rgb : space == QLatin1String("hsv") ? ColourSpace::Hsv : m_space);
+}
+
+bool EditorGeneral::isTheme(int kept) const
+{
+    return kept >= static_cast<int>(Theme::Light) && (kept < static_cast<int>(Theme::Custom) || (kept == static_cast<int>(Theme::Custom) && m_custom.isThere()));
 }
 
 void EditorGeneral::setCodeNames(bool shown)
@@ -180,6 +227,7 @@ void EditorGeneral::showTheme() const
                                : m_theme == Theme::Dark         ? chrono::Theme::Dark
                                : m_theme == Theme::HighContrastLight ? chrono::Theme::HighContrastLight
                                : m_theme == Theme::HighContrastDark  ? chrono::Theme::HighContrastDark
+                               : m_theme == Theme::Custom            ? chrono::Theme::Custom
                                                                 : chrono::Theme::System;
     m_hooks.showTheme(chrono::coloursOf(look));
 }

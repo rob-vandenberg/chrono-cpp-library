@@ -19,10 +19,14 @@
 
 #include <QFileDialog>
 
+#include <functional>
+#include <utility>
+
 // --- Version ------------------------------------------------------------
-// c_save_file_dialog.h 7.0.96
+// c_save_file_dialog.h 7.1.103
 
 // --- Version history ----------------------------------------------------
+// v7.1.103: One import and one export for every Chrono program
 // v7.0.96: A name that no file can have is refused in the window for saving
 // v5.1.80: New: Qt's window for saving, with our own question about a file that exists (D-073)
 
@@ -37,6 +41,15 @@ class CSaveFileDialog : public QFileDialog
 public:
     explicit CSaveFileDialog(QWidget* parent, const QString& title);
 
+    // What happens with a file that is there already: it is taken, the window stays open for another name, or it closes without a file.
+    enum class Answer { Replace, Stay, Leave };
+    using Question = std::function<Answer(const QString& path, QWidget* over)>;
+    // Another question than whether the file may be replaced.
+    void setQuestion(Question question) { m_question = std::move(question); }
+
 protected:
     void done(int result) override;
+
+private:
+    Question m_question;
 };

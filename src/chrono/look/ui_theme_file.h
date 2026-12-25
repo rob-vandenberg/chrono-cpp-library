@@ -20,15 +20,17 @@
 
 #include "chrono/look/colour_table.h"
 
+#include <QByteArray>
 #include <QJsonObject>
 #include <QString>
 
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// ui_theme_file.h 7.1.102
+// ui_theme_file.h 7.1.103
 
 // --- Version history ----------------------------------------------------
+// v7.1.103: One import and one export for every Chrono program
 // v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v7.0.84: useApplicationColours (D-077)
 // v5.0.72: What a file leaves out is that of 4.0.71 (D-066)
@@ -110,6 +112,8 @@ bool readUiTheme(const QString& path, ColourTable& table, QString* problem);
 // the standard one (baseOf): so an older file keeps its look, whatever the built-in themes are now (D-066).
 std::optional<ColourTable> loadUiTheme(const QString& path, QString* problem);
 
+// The same from the content of a file; `path` is only for the reason.
+std::optional<ColourTable> uiThemeIn(const QByteArray& content, const QString& path, QString* problem);
 // The colours of the application's own parts, which come with it: two UI theme files, usually in its resources, with "theme" and
 // "applications". Called once, before the first window; ColourTable::colour(application, name) finds them in every theme, and a theme that
 // gives one itself wins. Both files name the same colours; a fault in them is the application's own and ends it with a message.
