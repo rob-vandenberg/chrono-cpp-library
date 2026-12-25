@@ -30,6 +30,7 @@
 #include <QImage>
 #include <QLabel>
 #include <QMap>
+#include <QScopeGuard>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSettings>
@@ -43,9 +44,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// test_preview_panel.cpp 7.0.85
+// test_preview_panel.cpp 7.1.100
 
 // --- Version history ----------------------------------------------------
+// v7.1.100: The panel's width when its window opens straight on its page
 // v7.0.85: The window is called Preferences (D-079)
 // v6.0.82: The window Settings is a CPreferencesWindow (D-075)
 // v4.0.68: A Settings window closed on the page of the panel (D-061)
@@ -185,6 +187,8 @@ private slots:
     void aPanelThatKeepsTheWindowTakesItsRoomFromTheList();
     void aSettingsWindowClosedOnThePanelsPageDoesNotGrow_data();
     void aSettingsWindowClosedOnThePanelsPageDoesNotGrow();
+    void theFirstOpeningHasTheKeptWidth_data();
+    void theFirstOpeningHasTheKeptWidth();
 
 private:
     QTemporaryDir m_folder;
@@ -567,6 +571,63 @@ void TestPreviewPanel::aSettingsWindowClosedOnThePanelsPageDoesNotGrow()
     QCOMPARE(withPanel, QList<int>(4, withPanel.first()));
     QVERIFY(withPanel.first() > 900);
     QCOMPARE(opened.first(), opensOnThePanelsPage ? withPanel.first() : withoutPanel);
+}
+
+void TestPreviewPanel::theFirstOpeningHasTheKeptWidth_data()
+{
+    QTest::addColumn<int>("scale");
+    QTest::addColumn<bool>("scrolls");
+    for (const int scale : {100, 150}) {
+        for (const bool scrolls : {false, true})
+            QTest::addRow("%d%%, %s", scale, scrolls ? "with a scroll bar" : "without a scroll bar") << scale << scrolls;
+    }
+}
+
+void TestPreviewPanel::theFirstOpeningHasTheKeptWidth()
+{
+    // A Preferences window that opens straight on the page of the open panel: the panel as wide as it is kept, and as after another page.
+    QFETCH(int, scale);
+    QFETCH(bool, scrolls);
+    chrono::useLibraryLook();
+    const auto back = qScopeGuard([] { chrono::setProgramScale(100); });
+    chrono::setProgramScale(scale);
+    QSettings settings(settingsFile(), QSettings::IniFormat);
+    const QString widthKey = QStringLiteral("preview-width");
+    CPreferencesWindow window(QStringLiteral("Chrono Test"), &settings, QSize(900, 500), QSize(700, 400));
+    const int kept = scaledSize(250);
+    const double keptLines = double(kept) / window.fontMetrics().height();
+    settings.setValue(widthKey, keptLines);
+    auto* other = new Page(QStringLiteral("General"));
+    other->addGroup(QStringLiteral("General"))->addWidget(new QLabel(QStringLiteral("Another page")));
+    auto* page = new Page(QStringLiteral("Services"));
+    CPreviewPanel* preview = addSection(page, page->addGroup(QStringLiteral("Services")), settings, true);
+    preview->followSection();
+    if (scrolls)
+        preview->splitter()->setMinimumHeight(scaledSize(900));
+    const int otherPage = window.addSection(other);
+    const int panelsPage = window.addSection(page);
+    window.setCurrentSection(panelsPage);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTest::qWait(50);
+    const auto* area = qobject_cast<QScrollArea*>(page->parentWidget()->parentWidget());
+    QVERIFY(area != nullptr);
+    QCOMPARE(area->verticalScrollBar()->isVisible(), scrolls);
+    const QWidget* panel = preview->splitter()->widget(1);
+    const int first = panel->width();
+    const int firstWindow = window.width();
+    const double firstLines = settings.value(widthKey).toDouble();
+    window.setCurrentSection(otherPage);
+    QTRY_VERIFY(!panel->isVisible());
+    QTest::qWait(50);
+    window.setCurrentSection(panelsPage);
+    QTRY_VERIFY(panel->isVisible());
+    QTest::qWait(50);
+    QCOMPARE(first, kept);
+    QCOMPARE(panel->width(), kept);
+    QCOMPARE(firstWindow, window.width());
+    QCOMPARE(firstLines, keptLines);
+    QCOMPARE(settings.value(widthKey).toDouble(), keptLines);
 }
 
 QTEST_MAIN(TestPreviewPanel)

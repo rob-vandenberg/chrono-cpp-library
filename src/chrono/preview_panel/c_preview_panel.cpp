@@ -41,9 +41,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_preview_panel.cpp 7.0.85
+// c_preview_panel.cpp 7.1.100
 
 // --- Version history ----------------------------------------------------
+// v7.1.100: The first time as wide as it is kept, also when the page gets wider or narrower while its window opens
 // v7.0.85: The window is called Preferences (D-079)
 // v4.0.68: The room of a panel that follows its page is not in the size its window keeps (D-061)
 // v4.0.67: keepWindowWidth(): a panel that leaves its window as wide as it is (D-059)
@@ -329,7 +330,9 @@ int CPreviewPanel::contentWidth() const
     const QWidget* window = m_section->window();
     if (!m_panel->isVisible() || m_keepsWindowWidth)
         return m_splitter->width();
-    return m_splitter->sizes().value(0) + (widensWindow(window) ? window->property(inwardProperty).toInt() : 0);
+    // What the window grew by is the panel's, all the rest the list's. Not the list's width now: a splitter that got wider or
+    // narrower since, for another reason, gave that to the panel.
+    return m_splitter->width() - extraWidth(window);
 }
 
 void CPreviewPanel::openOutward(int wanted)

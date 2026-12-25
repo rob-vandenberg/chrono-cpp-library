@@ -1,6 +1,7 @@
 # Status of Chrono Cpp Library
 
-Version 7.1.99: a program can let its windows for files, folders, colors and printing open where the user left them; Import and Export of Preferences open whole on the screen, the first time in the middle of the main window.
+Version 7.1.100: a preview panel has its kept width at once when its window opens straight on its page.
+Before it, 7.1.99: a program can let its windows for files, folders, colors and printing open where the user left them; Import and Export of Preferences open whole on the screen, the first time in the middle of the main window.
 Before it, 7.1.98: a window with sections is as wide as its widest page needs.
 Before it, 7.1.97: on Windows a program can close for the setup of its update. The window for saving says when no file can have the typed name, such as "a:b" or "NUL" on Windows, and stays open.
 Before it, 7.0.94: all tests run on Windows too, and the code is that of 7.0.93.
