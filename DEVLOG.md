@@ -204,3 +204,5 @@ Append-only: one entry per finished task.
 102. 2026-12-25, 7.1.100: a preview panel that follows its page (`followSection()`) is as wide as it is kept when its window opens straight on that page; it was 10 to 21 pixels wider until another page and back. While the window
     opens, the list of sections drops its room for a scroll bar, and the page gets wider. The panel took the width of the list beside it for the room without the panel, and then waited for a width of the splitter that never came.
     That room is now the splitter's width less what the window grew by.
+103. 2026-12-25, 7.1.101: a list or a table on a page of a window with sections keeps Page Up and Page Down, as a dropdown and a number field do; they went to another section. At its end nothing happens: Qt then offers the key to what
+    the list stands in, and there it stops (`CSectionKeys`). In the list of sections itself they still go through the sections, and other keys for the previous and the next section work from a list too.

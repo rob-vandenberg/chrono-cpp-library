@@ -49,9 +49,10 @@
 #include <numeric>
 
 // --- Version ------------------------------------------------------------
-// c_sections_window.cpp 7.1.98
+// c_sections_window.cpp 7.1.101
 
 // --- Version history ----------------------------------------------------
+// v7.1.101: The keys know the list of sections
 // v7.1.98: The window is as wide as its widest page needs, so no page gets a horizontal scroll bar
 // v7.0.95: The list of sections is at least 180 wide
 // v7.0.93: The list is as wide as its longest name, with no margin after it
@@ -574,7 +575,7 @@ void CSectionsWindow::goToSearch()
 void CSectionsWindow::setKeys(const CSectionKeys::Keys &keys, const QList<CKeyPairs::Pair> &others)
 {
     if (m_keys == nullptr) {
-        m_keys = new CSectionKeys(this);
+        m_keys = new CSectionKeys(this, m_list);
         connect(m_keys, &CSectionKeys::searchAsked, this, &CSectionsWindow::goToSearch);
         connect(m_keys, &CSectionKeys::stepAsked, this, &CSectionsWindow::step);
     }

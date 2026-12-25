@@ -25,7 +25,9 @@ list has a section above it and one below it, so a search can hide it.
 
 Every size is given at 100%; the window scales it. The search finds a page by its name and by the words on it
 (`CPageSearch`). `setKeys()` (`CSectionKeys`) gives the keyboard keys that go to the search field and move between sections (F3 and
-Ctrl+F, Page Up, Page Down); `CKeyPairs` (see
+Ctrl+F, Page Up, Page Down). They work from everywhere in the window, but a dropdown, a number field, and a list or table on a
+page keep Page Up and Page Down for themselves; at the end of a list nothing happens. Other keys for these commands work from there
+too. `CKeyPairs` (see
 [keyboard shortcuts](keyboard-shortcuts.md)) lets a window have shortcuts of two keys in a row.
 
 What the window takes from the look comes through `CWindowLook` (`c_window_look.h`): the scaling, the frame colour,

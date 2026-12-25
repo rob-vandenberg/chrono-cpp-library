@@ -27,16 +27,17 @@ class QKeyEvent;
 class QWidget;
 
 // --- Version ------------------------------------------------------------
-// c_section_keys.h 1.0.0
+// c_section_keys.h 7.1.101
 
 // --- Version history ----------------------------------------------------
+// v7.1.101: A list or a table on a page keeps PgUp and PgDn
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.103: Shortcuts of two keys in a row
 // v0.0.36: Initial release
 
 // The keys of a window with sections: to the search field, and to the previous and the next section. They work from
-// everywhere in the window, also from a field, except that a dropdown and a number field keep PgUp and PgDn. A program
-// may let the user change them, also to two keys in a row; none of them may start with a key that isReserved() names.
+// everywhere in the window, also from a field, except that a dropdown, a number field, and a list or table on a page keep
+// PgUp and PgDn. A program may let the user change them, also to two keys in a row; none of them may start with a key that isReserved() names.
 class CSectionKeys : public QObject
 {
     Q_OBJECT
@@ -48,8 +49,8 @@ public:
         QList<QKeySequence> next{QKeySequence(Qt::Key_PageDown)};
     };
 
-    // Works in `window`, and goes with it.
-    explicit CSectionKeys(QWidget *window);
+    // Works in `window`, and goes with it. `sidebar`: its list of sections, where PgUp and PgDn go through the sections.
+    explicit CSectionKeys(QWidget *window, const QWidget *sidebar = nullptr);
 
     // `others`: pairs of keys of the program that work in the window too.
     void setKeys(const Keys &keys, const QList<CKeyPairs::Pair> &others = {});
@@ -67,9 +68,11 @@ protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
+    bool keepsPageKeys(const QWidget *field) const;
     bool use(const QKeySequence &key);
 
     QWidget *m_window;
+    const QWidget *m_sidebar;
     CKeyPairs *m_pairs;
     Keys m_keys;
 };

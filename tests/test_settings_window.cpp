@@ -23,6 +23,7 @@
 #include "chrono/look/scaled_style.h"
 #include "chrono/sections_window/c_settings_section.h"
 #include "chrono/sections_window/c_search_field.h"
+#include "chrono/sections_window/c_section_keys.h"
 #include "chrono/sections_window/c_preferences_window.h"
 
 #include <QApplication>
@@ -33,9 +34,11 @@
 #include <QListWidget>
 #include <QMainWindow>
 #include <QPushButton>
+#include <QScrollBar>
 #include <QSettings>
 #include <QStyleFactory>
 #include <QSpinBox>
+#include <QTableWidget>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -47,9 +50,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 7.0.95
+// test_settings_window.cpp 7.1.101
 
 // --- Version history ----------------------------------------------------
+// v7.1.101: A list or a table on a page keeps PgUp and PgDn
 // v7.0.95: The list of sections is at least 180 wide
 // v7.0.85: The window is called Preferences (D-079)
 // v7.0.83: Files with clear names and places (D-076)
@@ -156,6 +160,8 @@ private slots:
     void enterNeverPressesOk();
     void pageUpAndPageDownChangeTheSection();
     void aNumberFieldKeepsPageUpAndPageDown();
+    void aListKeepsPageUpAndPageDown();
+    void otherKeysWorkFromAList();
     void theSizeIsRemembered();
     void itsBoxesOpenOnTheMainWindow();
     void theFileWindowsRememberTheirPlaceAndSize();
@@ -416,6 +422,77 @@ void TestSettingsWindow::aNumberFieldKeepsPageUpAndPageDown()
     QTest::keyClick(number, Qt::Key_PageUp);
     QCOMPARE(m_window->currentSection(), 0);
     QVERIFY(number->value() > 0);
+}
+
+void TestSettingsWindow::aListKeepsPageUpAndPageDown()
+{
+    auto *list = new QListWidget;
+    list->setFixedHeight(100);
+    for (int row = 0; row < 50; ++row)
+        list->addItem(QString::number(row));
+    auto *table = new QTableWidget(2, 1);  // all its rows fit
+    table->setFixedHeight(200);
+    QVBoxLayout *group = m_otherPage->addGroup("Lists");
+    group->addWidget(list);
+    group->addWidget(table);
+    m_window->setCurrentSection(1);
+    list->setFocus();
+    QCOMPARE(m_window->focusWidget(), list);
+    list->setCurrentRow(0);
+    // First to the last row that shows, and then a page on.
+    QTest::keyClick(list, Qt::Key_PageDown);
+    const int first = list->currentRow();
+    QVERIFY(first > 0);
+    QTest::keyClick(list, Qt::Key_PageDown);
+    QVERIFY(list->currentRow() > first && list->currentRow() < 49);
+    QVERIFY(list->verticalScrollBar()->value() > 0);
+    QTest::keyClick(list, Qt::Key_PageUp, Qt::KeypadModifier);
+    QTest::keyClick(list, Qt::Key_PageUp, Qt::KeypadModifier);
+    QCOMPARE(list->currentRow(), 0);
+    // At both ends nothing happens.
+    for (const auto &[key, row] : {std::pair(Qt::Key_PageUp, 0), std::pair(Qt::Key_PageDown, 49)}) {
+        list->setCurrentRow(row);
+        QTest::keyClick(list, key);
+        QTest::keyClick(list, key);
+        QCOMPARE(list->currentRow(), row);
+        QCOMPARE(m_window->currentSection(), 1);
+        QCOMPARE(m_window->focusWidget(), list);
+    }
+    table->setFocus();
+    for (const Qt::Key key : {Qt::Key_PageUp, Qt::Key_PageUp, Qt::Key_PageDown, Qt::Key_PageDown}) {
+        QTest::keyClick(table, key);
+        QCOMPARE(m_window->currentSection(), 1);
+        QCOMPARE(m_window->focusWidget(), table);
+    }
+    // In the sidebar they go through the sections, and the keyboard stays there.
+    QTest::keyClick(m_window->sectionList(), Qt::Key_PageUp);
+    QCOMPARE(m_window->currentSection(), 0);
+    QWidget *sidebar = m_window->focusWidget();
+    QVERIFY(sidebar == m_window->sectionList() || sidebar == m_window->searchField());
+    QTest::keyClick(sidebar, Qt::Key_PageDown);
+    QCOMPARE(m_window->currentSection(), 1);
+    QCOMPARE(m_window->focusWidget(), sidebar);
+}
+
+void TestSettingsWindow::otherKeysWorkFromAList()
+{
+    auto *list = new QListWidget;
+    list->addItems({"one", "two"});
+    m_generalPage->addGroup("List")->addWidget(list);
+    CSectionKeys::Keys keys;
+    keys.previous = {QKeySequence(QKeyCombination(Qt::ControlModifier, Qt::Key_PageUp))};
+    keys.next = {QKeySequence(QKeyCombination(Qt::ControlModifier, Qt::Key_PageDown)), QKeySequence(Qt::Key_F6)};
+    m_window->setKeys(keys);
+    for (const QKeyCombination &next : {QKeyCombination(Qt::ControlModifier, Qt::Key_PageDown), QKeyCombination(Qt::Key_F6)}) {
+        m_window->setCurrentSection(0);
+        list->setFocus();
+        QTest::keyClick(list, Qt::Key_PageDown);
+        QCOMPARE(m_window->currentSection(), 0);
+        QTest::keyClick(list, next.key(), next.keyboardModifiers());
+        QCOMPARE(m_window->currentSection(), 1);
+        QTest::keyClick(m_window->focusWidget(), Qt::Key_PageUp, Qt::ControlModifier);
+        QCOMPARE(m_window->currentSection(), 0);
+    }
 }
 
 void TestSettingsWindow::itsBoxesOpenOnTheMainWindow()

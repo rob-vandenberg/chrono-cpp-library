@@ -17,6 +17,7 @@
 
 #include "chrono/sections_window/c_section_keys.h"
 
+#include <QAbstractItemView>
 #include <QAbstractSpinBox>
 #include <QApplication>
 #include <QComboBox>
@@ -25,9 +26,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_section_keys.cpp 1.0.0
+// c_section_keys.cpp 7.1.101
 
 // --- Version history ----------------------------------------------------
+// v7.1.101: A list or a table on a page keeps PgUp and PgDn
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.103: Shortcuts of two keys in a row
 // v0.0.36: Initial release
@@ -42,17 +44,12 @@ bool isPageKey(int key)
     return key == Qt::Key_PageUp || key == Qt::Key_PageDown;
 }
 
-// A dropdown and a number field use PgUp and PgDn themselves.
-bool keepsPageKeys(const QWidget *field)
-{
-    return qobject_cast<const QComboBox *>(field) != nullptr || qobject_cast<const QAbstractSpinBox *>(field) != nullptr;
-}
-
 } // namespace
 
-CSectionKeys::CSectionKeys(QWidget *window)
+CSectionKeys::CSectionKeys(QWidget *window, const QWidget *sidebar)
     : QObject(window)
     , m_window(window)
+    , m_sidebar(sidebar)
     , m_pairs(new CKeyPairs(window, CKeyPairs::First::Window))
 {
     // Of the whole program, because a key goes to the field with the focus first.
@@ -63,18 +60,27 @@ void CSectionKeys::setKeys(const Keys &keys, const QList<CKeyPairs::Pair> &other
 {
     m_keys = keys;
     QList<CKeyPairs::Pair> pairs = others;
-    const auto add = [&pairs](const QList<QKeySequence> &all, const std::function<void()> &run) {
+    const auto add = [this, &pairs](const QList<QKeySequence> &all, const std::function<void()> &run) {
         for (const QKeySequence &each : all) {
             if (!CKeyPairs::isPair(each))
                 continue;
             const bool isPage = isPageKey(each[0].key()) && (each[0].keyboardModifiers() & ~Qt::KeypadModifier) == 0;
-            pairs.append({each, run, [isPage] { return !isPage || !keepsPageKeys(QApplication::focusWidget()); }});
+            pairs.append({each, run, [this, isPage] { return !isPage || !keepsPageKeys(QApplication::focusWidget()); }});
         }
     };
     add(keys.search, [this] { emit searchAsked(); });
     add(keys.previous, [this] { emit stepAsked(-1); });
     add(keys.next, [this] { emit stepAsked(1); });
     m_pairs->setPairs(pairs);
+}
+
+// A dropdown and a number field use PgUp and PgDn themselves, and so does a list or a table of a page.
+bool CSectionKeys::keepsPageKeys(const QWidget *field) const
+{
+    if (field == nullptr || field == m_sidebar)
+        return false;
+    return qobject_cast<const QComboBox *>(field) != nullptr || qobject_cast<const QAbstractSpinBox *>(field) != nullptr
+        || qobject_cast<const QAbstractItemView *>(field) != nullptr;
 }
 
 bool CSectionKeys::isReserved(const QKeySequence &keys)
@@ -127,8 +133,14 @@ bool CSectionKeys::eventFilter(QObject *watched, QEvent *event)
     const auto *press = static_cast<QKeyEvent *>(event);
     const Qt::KeyboardModifiers modifiers = press->modifiers() & modifiersOfAKey;
     const bool isPage = isPageKey(press->key());
-    if (isPage && (modifiers & ~Qt::KeypadModifier) == 0 && keepsPageKeys(field))
-        return false;
+    if (isPage && (modifiers & ~Qt::KeypadModifier) == 0) {
+        if (keepsPageKeys(field))
+            return false;
+        // At its end a list doesn't take the key, and Qt offers it to what the list stands in: there it stops.
+        const QWidget *list = m_window->focusWidget();
+        if (qobject_cast<const QAbstractItemView *>(list) != nullptr && list != m_sidebar && field->isAncestorOf(list))
+            return true;
+    }
     const auto key = static_cast<Qt::Key>(press->key());
     if (use(QKeySequence(QKeyCombination(modifiers, key))))
         return true;

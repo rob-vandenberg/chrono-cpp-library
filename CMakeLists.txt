@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 7.1.100 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 7.1.101 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 7.1.100
+# CMakeLists.txt 7.1.101
 
 # --- Version history ----------------------------------------------------
+# v7.1.101: Only the version
 # v7.1.100: Only the version
 # v7.1.99: A window for a file keeps its size and place with keepPlaceOfDialog()
 # v7.1.98: Only the version
