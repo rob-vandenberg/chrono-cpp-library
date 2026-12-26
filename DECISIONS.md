@@ -88,3 +88,4 @@ One short file per decision: `decisions/D-nnn.md`. Each says on its first line w
 84. [D-084](decisions/D-084.md) High contrast and Custom
 85. [D-085](decisions/D-085.md) One import and one export
 86. [D-086](decisions/D-086.md) Preview in the import
+87. [D-087](decisions/D-087.md) Activate theme after import

@@ -19,13 +19,16 @@
 
 #include "chrono/import_export/c_program_parts.h"
 
+#include "chrono/look/colour_table.h"
+
 #include <functional>
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// c_window_parts.h 7.1.104
+// c_window_parts.h 7.1.105
 
 // --- Version history ----------------------------------------------------
+// v7.1.105: Activate theme after import, from the File menu
 // v7.1.104: Preview in the import from the File menu
 // v7.1.103: New: one import and one export for every Chrono program (D-085)
 
@@ -57,6 +60,8 @@ public:
     bool prepare(CFoundFile &file, const CChosenParts &chosen) override;
     QStringList take(chrono::FilePart part, const CFoundFile &file, const CChosenParts &chosen, QStringList &failed) override;
 
+    void activate(QStringList &failed) override;
+
     // Does it with the open window, or with one that is there for this moment.
     static void with(const Window &window, const std::function<void(CSettingsWindow &window)> &action);
 
@@ -64,10 +69,14 @@ protected:
     const Window &preferences() const { return m_preferences; }
     const Window &shortcuts() const { return m_shortcuts; }
     QSettings *settings() const { return m_settings; }
-
+    // Whether the settings are in their file; if not, that is added to `failed`.
+    bool isKept(QStringList &failed) const;
+    // Of the UI theme in the file; none without one.
+    static std::optional<chrono::ColourTable> coloursOf(const CFoundFile &file);
 private:
     static bool isWritten(const QSettings &settings);
-    QStringList takeTheme(const QJsonObject &theme, bool isAtOnce, QStringList &failed);
+    QStringList takeTheme(const CFoundFile &file, const CChosenParts &chosen, QStringList &failed);
+    void chooseCustom();
 
     struct BeforePreview;
 
@@ -76,5 +85,6 @@ private:
     CGeneralProgram *m_general;
     Window m_preferences;
     Window m_shortcuts;
+    bool m_isToActivate = false;              // take() brought a UI theme that activate() puts in use
     std::unique_ptr<BeforePreview> m_before;  // while the UI theme of a file is shown
 };

@@ -29,9 +29,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// c_program_parts.h 7.1.104
+// c_program_parts.h 7.1.105
 
 // --- Version history ----------------------------------------------------
+// v7.1.105: Activate theme after import, from the File menu
 // v7.1.104: Preview in the import from the File menu
 // v7.1.103: New: one import and one export for every Chrono program (D-085)
 
@@ -58,6 +59,13 @@ struct CChosenParts {
     // The part of the window that asked: it waits there for Apply. Every other one counts at once.
     std::optional<chrono::FilePart> waiting{};
     QWidget *over = nullptr;
+    // What happens with themes that count at once.
+    enum class Themes {
+        Chosen,     // as a window does it: the UI theme becomes Custom, and a program can choose an editor theme by the kind of the file
+        Added,      // what is in use stays in use
+        Activated,  // CProgramParts::activate() puts them in use, after everything else
+    };
+    Themes themes = Themes::Chosen;
     // A file before this one, of the same import, brought that part too: its window has been settled.
     bool isNext = false;
     bool countsAtOnce(chrono::FilePart part) const { return parts.contains(part) && waiting != part; }
@@ -95,4 +103,7 @@ public:
     virtual bool prepare(CFoundFile &, const CChosenParts &) { return true; }
     // Takes one part over. Returns what the user has to know; adds to `failed` what could not be done, and then that is as it was.
     virtual QStringList take(chrono::FilePart part, const CFoundFile &file, const CChosenParts &chosen, QStringList &failed) = 0;
+    // Puts the themes in use that take() just took over with Themes::Activated, whatever settings of the same file say: those that preview() shows.
+    // Adds to `failed` as take() does.
+    virtual void activate(QStringList &) {}
 };

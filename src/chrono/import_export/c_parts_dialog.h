@@ -27,9 +27,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_parts_dialog.h 7.1.104
+// c_parts_dialog.h 7.1.105
 
 // --- Version history ----------------------------------------------------
+// v7.1.105: Activate theme after import, from the File menu
 // v7.1.104: Preview in the import from the File menu
 // v7.1.103: New: one import and one export for every Chrono program (D-085)
 
@@ -54,13 +55,17 @@ public:
         bool isTicked;
     };
 
-    CPartsDialog(const Texts &texts, const QList<Part> &parts, QWidget *parent);
-
+    // With `themes`, those of the parts that are themes, there is a tick box "Activate theme after import" below the parts, ticked. It is gray while none of
+    // them is ticked.
+    CPartsDialog(const Texts &texts, const QList<Part> &parts, QWidget *parent, const QList<chrono::FilePart> &themes = {});
     // What the button does; the window stays open when it gives false.
     void setAction(std::function<bool()> action) { m_action = std::move(action); }
-    // Shows a tick box "Preview" beside the buttons, for these of the parts. `show` gets those to show now, each time that this changes; none once the
-    // action starts, and again when the window stays open after it. Who calls exec() ends the preview after it. The tick box is gray while none is ticked.
-    void setPreview(const QList<chrono::FilePart> &parts, bool isOn, std::function<void(const QList<chrono::FilePart> &parts)> show);
+    // Shows a tick box "Preview" beside the buttons, for the themes. `show` gets those to show now, each time that this changes; none once the
+    // action starts, and again when the window stays open after it. Who calls exec() ends the preview after it. The tick box is gray like the other one.
+    void setPreview(bool isOn, std::function<void(const QList<chrono::FilePart> &parts)> show);
+    // Null without themes.
+    QCheckBox *activateBox() const { return m_activate; }
+    bool isActivating() const;
     // Null without a preview.
     QCheckBox *previewBox() const { return m_preview; }
 
@@ -73,11 +78,12 @@ protected:
     void accept() override;
 
 private:
+    QList<chrono::FilePart> chosenThemes() const;
     void showPreview();
-
     std::function<bool()> m_action;
     std::function<void(const QList<chrono::FilePart> &parts)> m_show;
-    QList<chrono::FilePart> m_toPreview;
+    QList<chrono::FilePart> m_themes;
+    QCheckBox *m_activate = nullptr;
     QCheckBox *m_preview = nullptr;
     QList<std::pair<chrono::FilePart, QCheckBox *>> m_boxes;
     QPushButton *m_button = nullptr;

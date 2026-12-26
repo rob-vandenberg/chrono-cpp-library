@@ -203,15 +203,15 @@
 <context>
     <name>CImportExport</name>
     <message>
-        <location filename="../src/chrono/import_export/c_import_export.cpp" line="+102"/>
+        <location filename="../src/chrono/import_export/c_import_export.cpp" line="+103"/>
         <location line="+101"/>
-        <location line="+41"/>
+        <location line="+50"/>
         <location line="+43"/>
         <source>Import</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-185"/>
+        <location line="-194"/>
         <source>Settings, themes and shortcuts (*.json *.jsonc *.xml)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -223,14 +223,14 @@
     </message>
     <message>
         <location line="-1"/>
-        <location line="+213"/>
+        <location line="+222"/>
         <location line="+33"/>
         <location line="+4"/>
         <source>Export</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-249"/>
+        <location line="-258"/>
         <source>Export files (*.json)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -274,7 +274,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+43"/>
         <source>%1 You can import these parts:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -307,7 +307,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/chrono/import_export/c_window_parts.cpp" line="+48"/>
+        <location filename="../src/chrono/import_export/c_window_parts.cpp" line="+49"/>
         <source>%1: the file %2 can&apos;t be written</source>
         <translation type="unfinished"></translation>
     </message>
@@ -477,7 +477,12 @@
 <context>
     <name>CPartsDialog</name>
     <message>
-        <location filename="../src/chrono/import_export/c_parts_dialog.cpp" line="+72"/>
+        <location filename="../src/chrono/import_export/c_parts_dialog.cpp" line="+62"/>
+        <source>Activate theme after import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
         <source>Preview</source>
         <translation type="unfinished"></translation>
     </message>

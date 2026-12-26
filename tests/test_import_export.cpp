@@ -38,9 +38,10 @@
 #include <QTimer>
 
 // --- Version ------------------------------------------------------------
-// test_import_export.cpp 7.1.104
+// test_import_export.cpp 7.1.105
 
 // --- Version history ----------------------------------------------------
+// v7.1.105: Activate theme after import, from the File menu
 // v7.1.104: Preview in the import from the File menu
 // v7.1.103: Initial release: one import and one export for every Chrono program (D-085)
 
@@ -152,6 +153,8 @@ private slots:
     void aPreviewPutsNewColoursBack();
     void anImportIsTheSameWithAPreview();
     void withoutAThemeThereIsNoPreview();
+    void activatingFollowsTheTickBoxes();
+    void aThemeThatIsOnlyAdded();
     void inAWindowItsOwnPartWaits();
     void theDialogIsSkippedForThePartOfTheWindowAlone();
     void whatIsForAnotherProgramIsNotOffered();
@@ -482,10 +485,61 @@ void TestImportExport::withoutAThemeThereIsNoPreview()
 {
     write("file.json", json({{"Programs", QJsonObject{{"Program", QJsonObject{{"Settings", QJsonObject{{"page/value", 7}}}}}}}}));
     answering({[](QWidget &window) {
-                  QVERIFY(dynamic_cast<CPartsDialog &>(window).previewBox() == nullptr);
+                  QVERIFY(dynamic_cast<CPartsDialog &>(window).previewBox() == nullptr && dynamic_cast<CPartsDialog &>(window).activateBox() == nullptr);
                   press(window, "Cancel");
               }},
               [this] { m_window->importExport().importFiles(m_window.get()); });
+}
+
+void TestImportExport::activatingFollowsTheTickBoxes()
+{
+    write("file.json", json({{"Programs", QJsonObject{{"Program", QJsonObject{{"Settings", QJsonObject{{"page/value", 7}}}}}}}, {"ui-theme", uiTheme(true)}}));
+    // Ticked each time, whatever it was before.
+    for (int time = 0; time < 2; ++time) {
+        answering({[](QWidget &window) {
+                      auto &dialog = dynamic_cast<CPartsDialog &>(window);
+                      QCheckBox *activate = dialog.activateBox();
+                      QVERIFY(activate != nullptr && activate->isChecked() && activate->isEnabled());
+                      QCOMPARE(activate->text(), QString("Activate theme after import"));
+                      // Below the parts and above Preview.
+                      const auto top = [&window](QWidget *box) { return box->mapTo(&window, QPoint()).y(); };
+                      QVERIFY(top(activate) > top(dialog.box(FilePart::UiTheme)) && top(activate) < top(dialog.previewBox()));
+                      dialog.box(FilePart::UiTheme)->click();
+                      QVERIFY(!activate->isEnabled() && activate->isChecked());
+                      dialog.box(FilePart::UiTheme)->click();
+                      QVERIFY(activate->isEnabled());
+                      activate->click();
+                      press(window, "Cancel");
+                  }},
+                  [this] { m_window->importExport().importFiles(m_window.get()); });
+    }
+}
+
+void TestImportExport::aThemeThatIsOnlyAdded()
+{
+    const auto import = [this](bool isActivated) {
+        answering({[isActivated](QWidget &window) {
+                      auto &dialog = dynamic_cast<CPartsDialog &>(window);
+                      dialog.activateBox()->setChecked(isActivated);
+                      dialog.actionButton()->click();
+                  }},
+                  [this] { m_window->importExport().importFiles(m_window.get()); });
+    };
+    write("file.json", json({{"ui-theme", uiTheme(true)}}));
+    import(false);
+    // The colours of Custom, which can be chosen now and isn't.
+    CCustomUiTheme &custom = m_general->customTheme();
+    QCOMPARE(m_general->theme(), Theme::Light);
+    QCOMPARE(m_general->saved, Theme::Light);
+    QVERIFY(custom.isThere() && custom.colours()->isDark() && !custom.isNew() && QFile::exists(custom.file()));
+    QVERIFY(!m_window->hasChanges());
+    // While Custom is in use its new colours show.
+    import(true);
+    QCOMPARE(m_general->theme(), Theme::Custom);
+    write("file.json", json({{"ui-theme", uiTheme(false)}}));
+    import(false);
+    QCOMPARE(m_general->theme(), Theme::Custom);
+    QVERIFY(!custom.colours()->isDark() && !custom.isNew() && !m_window->hasChanges());
 }
 
 void TestImportExport::inAWindowItsOwnPartWaits()
@@ -494,7 +548,7 @@ void TestImportExport::inAWindowItsOwnPartWaits()
     answering({[](QWidget &window) {
                   auto &dialog = dynamic_cast<CPartsDialog &>(window);
                   QCOMPARE(dialog.chosen(), QList<FilePart>{FilePart::Settings});
-                  QVERIFY(dialog.previewBox() == nullptr);
+                  QVERIFY(dialog.previewBox() == nullptr && dialog.activateBox() == nullptr);
                   dialog.actionButton()->click();
               }},
               [this] { m_window->importButton()->click(); });

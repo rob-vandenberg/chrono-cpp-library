@@ -210,64 +210,64 @@ msgctxt "CGeneralSection|"
 msgid "Export First..."
 msgstr "先にエクスポート..."
 
-#: ../src/chrono/import_export/c_import_export.cpp:102
-#: ../src/chrono/import_export/c_import_export.cpp:203
-#: ../src/chrono/import_export/c_import_export.cpp:244
-#: ../src/chrono/import_export/c_import_export.cpp:287
+#: ../src/chrono/import_export/c_import_export.cpp:103
+#: ../src/chrono/import_export/c_import_export.cpp:204
+#: ../src/chrono/import_export/c_import_export.cpp:254
+#: ../src/chrono/import_export/c_import_export.cpp:297
 msgctxt "CImportExport|"
 msgid "Import"
 msgstr "インポート"
 
-#: ../src/chrono/import_export/c_import_export.cpp:102
+#: ../src/chrono/import_export/c_import_export.cpp:103
 msgctxt "CImportExport|"
 msgid "Settings, themes and shortcuts (*.json *.jsonc *.xml)"
 msgstr "設定、テーマ、ショートカット (*.json *.jsonc *.xml)"
 
-#: ../src/chrono/import_export/c_import_export.cpp:102
-#: ../src/chrono/import_export/c_import_export.cpp:110
+#: ../src/chrono/import_export/c_import_export.cpp:103
+#: ../src/chrono/import_export/c_import_export.cpp:111
 msgctxt "CImportExport|"
 msgid "All files (*)"
 msgstr "すべてのファイル(*)"
 
-#: ../src/chrono/import_export/c_import_export.cpp:109
-#: ../src/chrono/import_export/c_import_export.cpp:322
-#: ../src/chrono/import_export/c_import_export.cpp:355
-#: ../src/chrono/import_export/c_import_export.cpp:359
+#: ../src/chrono/import_export/c_import_export.cpp:110
+#: ../src/chrono/import_export/c_import_export.cpp:332
+#: ../src/chrono/import_export/c_import_export.cpp:365
+#: ../src/chrono/import_export/c_import_export.cpp:369
 msgctxt "CImportExport|"
 msgid "Export"
 msgstr "エクスポート"
 
-#: ../src/chrono/import_export/c_import_export.cpp:110
+#: ../src/chrono/import_export/c_import_export.cpp:111
 msgctxt "CImportExport|"
 msgid "Export files (*.json)"
 msgstr "エクスポートファイル (*.json)"
 
-#: ../src/chrono/import_export/c_import_export.cpp:127
+#: ../src/chrono/import_export/c_import_export.cpp:128
 msgctxt "CImportExport|"
 msgid "User-interface theme"
 msgstr "ユーザーインターフェイスのテーマ"
 
-#: ../src/chrono/import_export/c_import_export.cpp:129
+#: ../src/chrono/import_export/c_import_export.cpp:130
 msgctxt "CImportExport|"
 msgid "Editor theme"
 msgstr "テキストのテーマ"
 
-#: ../src/chrono/import_export/c_import_export.cpp:129
+#: ../src/chrono/import_export/c_import_export.cpp:130
 msgctxt "CImportExport|"
 msgid "Editor themes"
 msgstr "テキストのテーマ"
 
-#: ../src/chrono/import_export/c_import_export.cpp:131
+#: ../src/chrono/import_export/c_import_export.cpp:132
 msgctxt "CImportExport|"
 msgid "Keyboard shortcuts"
 msgstr "キーボードショートカット"
 
-#: ../src/chrono/import_export/c_import_export.cpp:133
+#: ../src/chrono/import_export/c_import_export.cpp:134
 msgctxt "CImportExport|"
 msgid "Settings"
 msgstr "設定"
 
-#: ../src/chrono/import_export/c_import_export.cpp:205
+#: ../src/chrono/import_export/c_import_export.cpp:206
 #, qt-format
 msgctxt "CImportExport|"
 msgid ""
@@ -276,7 +276,7 @@ msgid ""
 "%1"
 msgstr "ファイルを読み取れません。\n\n%1"
 
-#: ../src/chrono/import_export/c_import_export.cpp:210
+#: ../src/chrono/import_export/c_import_export.cpp:211
 #, qt-format
 msgctxt "CImportExport|"
 msgid ""
@@ -285,35 +285,35 @@ msgid ""
 "%2"
 msgstr "このファイルには %1 がインポートできるものがないか、ファイルが壊れています。\n\n%2"
 
-#: ../src/chrono/import_export/c_import_export.cpp:244
+#: ../src/chrono/import_export/c_import_export.cpp:254
 #, qt-format
 msgctxt "CImportExport|"
 msgid "%1 You can import these parts:"
 msgstr "%1次の部分をインポートできます:"
 
-#: ../src/chrono/import_export/c_import_export.cpp:285
+#: ../src/chrono/import_export/c_import_export.cpp:295
 msgctxt "CImportExport|"
 msgid "Not imported:"
 msgstr "インポートされなかったもの:"
 
-#: ../src/chrono/import_export/c_import_export.cpp:322
+#: ../src/chrono/import_export/c_import_export.cpp:332
 msgctxt "CImportExport|"
 msgid "Choose what you want to export:"
 msgstr "エクスポートするものを選んでください:"
 
-#: ../src/chrono/import_export/c_import_export.cpp:322
+#: ../src/chrono/import_export/c_import_export.cpp:332
 msgctxt "CImportExport|"
 msgid "Export..."
 msgstr "エクスポート..."
 
-#: ../src/chrono/import_export/c_import_export.cpp:345
+#: ../src/chrono/import_export/c_import_export.cpp:355
 #. The name of a file: program and date.
 #, qt-format
 msgctxt "CImportExport|"
 msgid "%1 %2"
 msgstr "%1 %2"
 
-#: ../src/chrono/import_export/c_import_export.cpp:355
+#: ../src/chrono/import_export/c_import_export.cpp:365
 #, qt-format
 msgctxt "CImportExport|"
 msgid ""
@@ -322,7 +322,7 @@ msgid ""
 "%1: %2"
 msgstr "ファイルに書き込めません。\n\n%1: %2"
 
-#: ../src/chrono/import_export/c_window_parts.cpp:48
+#: ../src/chrono/import_export/c_window_parts.cpp:49
 #, qt-format
 msgctxt "CImportExport|"
 msgid "%1: the file %2 can't be written"
@@ -497,7 +497,12 @@ msgctxt "CKeyboardShortcutsSection|"
 msgid "no key"
 msgstr "キーなし"
 
-#: ../src/chrono/import_export/c_parts_dialog.cpp:72
+#: ../src/chrono/import_export/c_parts_dialog.cpp:62
+msgctxt "CPartsDialog|"
+msgid "Activate theme after import"
+msgstr "インポート後にテーマを有効にする"
+
+#: ../src/chrono/import_export/c_parts_dialog.cpp:82
 msgctxt "CPartsDialog|"
 msgid "Preview"
 msgstr "プレビュー"

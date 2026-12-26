@@ -24,9 +24,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// c_parts_dialog.cpp 7.1.104
+// c_parts_dialog.cpp 7.1.105
 
 // --- Version history ----------------------------------------------------
+// v7.1.105: Activate theme after import, from the File menu
 // v7.1.104: Preview in the import from the File menu
 // v7.1.103: New: one import and one export for every Chrono program (D-085)
 
@@ -43,8 +44,9 @@ CWrappedLabel *plainText(const QString &text)
 
 } // namespace
 
-CPartsDialog::CPartsDialog(const Texts &texts, const QList<Part> &parts, QWidget *parent)
+CPartsDialog::CPartsDialog(const Texts &texts, const QList<Part> &parts, QWidget *parent, const QList<chrono::FilePart> &themes)
     : CDialogWindow(parent)
+    , m_themes(themes)
 {
     setWindowTitle(texts.title);
     setBlocking(true);
@@ -57,6 +59,15 @@ CPartsDialog::CPartsDialog(const Texts &texts, const QList<Part> &parts, QWidget
         m_boxes.append({part.part, box});
         connect(box, &QCheckBox::toggled, this, [this] { m_button->setEnabled(!chosen().isEmpty()); });
     }
+    if (!m_themes.isEmpty()) {
+        m_activate = new QCheckBox(tr("Activate theme after import"));
+        m_activate->setChecked(true);
+        column->addWidget(m_activate);
+        const auto update = [this] { m_activate->setEnabled(!chosenThemes().isEmpty()); };
+        for (const auto &[part, box] : std::as_const(m_boxes))
+            connect(box, &QCheckBox::toggled, this, update);
+        update();
+    }
     if (!texts.below.isEmpty())
         column->addWidget(plainText(texts.below));
     const Button action(Ok, texts.action);
@@ -66,14 +77,13 @@ CPartsDialog::CPartsDialog(const Texts &texts, const QList<Part> &parts, QWidget
     m_button->setEnabled(!chosen().isEmpty());
 }
 
-void CPartsDialog::setPreview(const QList<chrono::FilePart> &parts, bool isOn, std::function<void(const QList<chrono::FilePart> &parts)> show)
+void CPartsDialog::setPreview(bool isOn, std::function<void(const QList<chrono::FilePart> &parts)> show)
 {
-    m_toPreview = parts;
     m_show = std::move(show);
     m_preview = new QCheckBox(tr("Preview"));
     m_preview->setChecked(isOn);
     qobject_cast<QHBoxLayout *>(buttonRow()->layout())->insertWidget(0, m_preview);
-    setTabOrder(m_boxes.last().second, m_preview);
+    setTabOrder(m_activate, m_preview);
     setTabOrder(m_preview, m_button);
     connect(m_preview, &QCheckBox::toggled, this, &CPartsDialog::showPreview);
     for (const auto &[part, box] : std::as_const(m_boxes))
@@ -81,12 +91,23 @@ void CPartsDialog::setPreview(const QList<chrono::FilePart> &parts, bool isOn, s
     showPreview();
 }
 
+QList<chrono::FilePart> CPartsDialog::chosenThemes() const
+{
+    QList<chrono::FilePart> parts = chosen();
+    parts.removeIf([this](chrono::FilePart part) { return !m_themes.contains(part); });
+    return parts;
+}
+
+bool CPartsDialog::isActivating() const
+{
+    return m_activate != nullptr && m_activate->isChecked();
+}
+
 void CPartsDialog::showPreview()
 {
     if (m_preview == nullptr)
         return;
-    QList<chrono::FilePart> parts = chosen();
-    parts.removeIf([this](chrono::FilePart part) { return !m_toPreview.contains(part); });
+    const QList<chrono::FilePart> parts = chosenThemes();
     m_preview->setEnabled(!parts.isEmpty());
     m_show(m_preview->isChecked() ? parts : QList<chrono::FilePart>());
 }

@@ -197,8 +197,12 @@ currency and the long date. Its Language list has the 13 languages of the Chrono
 fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
 library's translation, and the names of days and months) and kept for the next start.
 
-## Moving to library 7.1.104 (Preview in the import)
+## Moving to library 7.1.105 (Activate theme after import)
 
+Nothing has to change. The import from the File menu asks whether the themes are in use afterwards (D-087, [import and export](docs/import-and-export.md)). A program with editor themes gives its
+`CProgramParts` `activate()` and looks at `CChosenParts::themes`.
+
+## Moving to library 7.1.104 (Preview in the import)
 Nothing has to change. Import from the File menu can show the UI theme of a file before it is imported (D-086, [import and export](docs/import-and-export.md)). A program with editor themes gives its
 `CProgramParts` `canPreview()` and `preview()` to show those too.
 

@@ -42,9 +42,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_import_export.cpp 7.1.104
+// c_import_export.cpp 7.1.105
 
 // --- Version history ----------------------------------------------------
+// v7.1.105: Activate theme after import, from the File menu
 // v7.1.104: Preview in the import from the File menu
 // v7.1.103: New: one import and one export for every Chrono program (D-085)
 
@@ -238,26 +239,33 @@ bool CImportExport::importFile(const QString &path, QWidget *over, std::optional
         return true;
     }
     if (own && offered.size() == 1 && offered.first().part == *own && unusable.isEmpty()) {
-        const bool isDone = import(file, {{*own}, own, over, hasOwn});
+        CChosenParts chosen{{*own}, own, over};
+        chosen.isNext = hasOwn;
+        const bool isDone = import(file, chosen);
         hasOwn = hasOwn || isDone;
         return isDone;
     }
-    CPartsDialog dialog({title, tr("%1 You can import these parts:").arg(made), unusable, tr("Import")}, offered, over);
+    // From a menu everything counts at once, so what comes in can be looked at first, and the user says whether it is in use afterwards. A window shows
+    // its own part before Apply anyway.
+    QList<FilePart> themeParts;
+    for (const CPartsDialog::Part &each : std::as_const(offered)) {
+        if (!own && m_parts->canPreview(each.part))
+            themeParts.append(each.part);
+    }
+    CPartsDialog dialog({title, tr("%1 You can import these parts:").arg(made), unusable, tr("Import")}, offered, over, themeParts);
     dialog.setAction([&] {
-        const bool isDone = import(file, {dialog.chosen(), own, &dialog, hasOwn});
+        CChosenParts chosen{dialog.chosen(), own, &dialog};
+        chosen.isNext = hasOwn;
+        if (!own)
+            chosen.themes = dialog.isActivating() ? CChosenParts::Themes::Activated : CChosenParts::Themes::Added;
+        const bool isDone = import(file, chosen);
         hasOwn = hasOwn || (isDone && own && dialog.chosen().contains(*own));
         return isDone;
     });
-    // From a menu everything counts at once, so what comes in can be looked at first. A window shows its own part before Apply anyway.
-    QList<FilePart> toPreview;
-    for (const CPartsDialog::Part &each : std::as_const(offered)) {
-        if (!own && m_parts->canPreview(each.part))
-            toPreview.append(each.part);
-    }
-    if (toPreview.isEmpty())
+    if (themeParts.isEmpty())
         return dialog.exec() == QDialog::Accepted;
     const bool wasOn = m_settings != nullptr && m_settings->value(previewKey, false).toBool();
-    dialog.setPreview(toPreview, wasOn, [&](const QList<FilePart> &parts) { m_parts->preview(file, parts); });
+    dialog.setPreview(wasOn, [&](const QList<FilePart> &parts) { m_parts->preview(file, parts); });
     const bool isDone = dialog.exec() == QDialog::Accepted;
     m_parts->preview(file, {});
     if (const bool isOn = dialog.previewBox()->isChecked(); isOn != wasOn && m_settings != nullptr)
@@ -269,8 +277,8 @@ bool CImportExport::import(CFoundFile file, const CChosenParts &chosen)
 {
     if (!m_parts->prepare(file, chosen))
         return false;
-    // The themes come first: the settings choose among them, and have the last word about the one in use. What waits for Apply comes on top of what
-    // counts at once.
+    // The themes come first: the settings choose among them, and have the last word about the one in use, unless the user activates the themes. What waits
+    // for Apply comes on top of what counts at once.
     QList<FilePart> order;
     for (const bool isAtOnce : {true, false}) {
         for (const FilePart part : {FilePart::UiTheme, FilePart::EditorThemes, FilePart::Settings, FilePart::Shortcuts}) {
@@ -282,6 +290,8 @@ bool CImportExport::import(CFoundFile file, const CChosenParts &chosen)
     QStringList notes;
     for (const FilePart part : std::as_const(order))
         notes += m_parts->take(part, file, chosen, failed);
+    if (chosen.themes == CChosenParts::Themes::Activated)
+        m_parts->activate(failed);
     if (!failed.isEmpty())
         notes.prepend(tr("Not imported:") + QLatin1Char('\n') + failed.join(QLatin1Char('\n')));
     if (!notes.isEmpty())

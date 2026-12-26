@@ -34,9 +34,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_window_parts.cpp 7.1.104
+// c_window_parts.cpp 7.1.105
 
 // --- Version history ----------------------------------------------------
+// v7.1.105: Activate theme after import, from the File menu
 // v7.1.104: Preview in the import from the File menu
 // v7.1.103: New: one import and one export for every Chrono program (D-085)
 
@@ -58,14 +59,7 @@ CGeneralSection *generalOf(const CSettingsWindow &window)
     return nullptr;
 }
 
-std::optional<chrono::ColourTable> coloursOf(const QJsonObject &theme)
-{
-    QString problem;
-    return chrono::uiThemeIn(QJsonDocument(QJsonObject{{QLatin1String(chrono::uiThemeSection), theme}}).toJson(), QString(), &problem);
-}
-
 } // namespace
-
 struct CWindowParts::BeforePreview {
     CGeneralProgram::Theme theme;
     CCustomUiTheme::State custom;
@@ -73,6 +67,11 @@ struct CWindowParts::BeforePreview {
 
 CWindowParts::~CWindowParts() = default;
 
+std::optional<chrono::ColourTable> CWindowParts::coloursOf(const CFoundFile &file)
+{
+    QString problem;
+    return chrono::uiThemeIn(QJsonDocument(QJsonObject{{QLatin1String(chrono::uiThemeSection), file.content.uiTheme()}}).toJson(), QString(), &problem);
+}
 bool CWindowParts::isWritten(const QSettings &settings)
 {
     // Qt keeps the first error of a QSettings for good, so another one of the same file says how it is now.
@@ -154,7 +153,7 @@ void CWindowParts::preview(const CFoundFile &file, const QList<FilePart> &parts)
         m_general->setTheme(before->theme);
         return;
     }
-    const std::optional<chrono::ColourTable> colours = coloursOf(file.content.uiTheme());
+    const std::optional<chrono::ColourTable> colours = coloursOf(file);
     if (!colours)
         return;
     m_before = std::make_unique<BeforePreview>(m_general->theme(), custom.state());
@@ -186,7 +185,7 @@ QStringList CWindowParts::take(FilePart part, const CFoundFile &file, const CCho
         return {};
     }
     if (part == FilePart::UiTheme)
-        return takeTheme(file.content.uiTheme(), isAtOnce, failed);
+        return takeTheme(file, chosen, failed);
 
     const bool isSettings = part == FilePart::Settings;
     const auto given = [&](const CSettingsWindow &window) {
@@ -215,12 +214,12 @@ QStringList CWindowParts::take(FilePart part, const CFoundFile &file, const CCho
     return notes;
 }
 
-QStringList CWindowParts::takeTheme(const QJsonObject &theme, bool isAtOnce, QStringList &failed)
+QStringList CWindowParts::takeTheme(const CFoundFile &file, const CChosenParts &chosen, QStringList &failed)
 {
-    const std::optional<chrono::ColourTable> colours = coloursOf(theme);
+    const std::optional<chrono::ColourTable> colours = coloursOf(file);
     if (!colours)
         return {};
-    if (!isAtOnce) {
+    if (!chosen.countsAtOnce(FilePart::UiTheme)) {
         generalOf(*m_preferences.open())->showImportedTheme(*colours);
         return {};
     }
@@ -231,11 +230,37 @@ QStringList CWindowParts::takeTheme(const QJsonObject &theme, bool isAtOnce, QSt
         failed.append(notWritten(CImportExport::nameOf(FilePart::UiTheme), custom.file()));
         return {};
     }
+    m_isToActivate = chosen.themes == CChosenParts::Themes::Activated;
+    // There is one Custom: while it is in use its new colours show, however they came in.
+    if (chosen.themes == CChosenParts::Themes::Chosen || m_general->theme() == CGeneralProgram::Theme::Custom)
+        chooseCustom();
+    else if (CSettingsWindow *open = m_preferences.open ? m_preferences.open() : nullptr; open != nullptr && generalOf(*open) != nullptr)
+        generalOf(*open)->showTheme();  // Custom can be chosen from now on
+    return {};
+}
+
+bool CWindowParts::isKept(QStringList &failed) const
+{
+    m_settings->sync();
+    if (m_settings->isWritable() && isWritten(*m_settings))
+        return true;
+    if (const QString problem = notWritten(CImportExport::nameOf(FilePart::Settings), m_settings->fileName()); !failed.contains(problem))
+        failed.append(problem);
+    return false;
+}
+
+void CWindowParts::activate(QStringList &)
+{
+    if (std::exchange(m_isToActivate, false))
+        chooseCustom();
+}
+
+void CWindowParts::chooseCustom()
+{
     with(m_preferences, [this](CSettingsWindow &window) {
         m_general->setTheme(CGeneralProgram::Theme::Custom);
         if (CGeneralSection *general = generalOf(window))
             general->showTheme();
         window.apply();
     });
-    return {};
 }

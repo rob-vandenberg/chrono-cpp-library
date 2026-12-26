@@ -214,3 +214,5 @@ Append-only: one entry per finished task.
     settings can't be written, it puts the values in use back.
 106. 2026-12-26, 7.1.104: the tick box "Preview" in the import from the File menu (D-086). The preview uses the calls of a real change of theme, with the former theme and colours of Custom in memory, and
     ends before Import does its work, so that an import is the same with it and without it.
+107. 2026-12-26, 7.1.105: the tick box "Activate theme after import" (D-087). `take()` only takes over; `activate()` puts the themes in use after all parts, so that the settings of the same file can't
+    replace them.
