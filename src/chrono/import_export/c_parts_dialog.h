@@ -27,9 +27,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_parts_dialog.h 7.1.103
+// c_parts_dialog.h 7.1.104
 
 // --- Version history ----------------------------------------------------
+// v7.1.104: Preview in the import from the File menu
 // v7.1.103: New: one import and one export for every Chrono program (D-085)
 
 class QCheckBox;
@@ -57,6 +58,12 @@ public:
 
     // What the button does; the window stays open when it gives false.
     void setAction(std::function<bool()> action) { m_action = std::move(action); }
+    // Shows a tick box "Preview" beside the buttons, for these of the parts. `show` gets those to show now, each time that this changes; none once the
+    // action starts, and again when the window stays open after it. Who calls exec() ends the preview after it. The tick box is gray while none is ticked.
+    void setPreview(const QList<chrono::FilePart> &parts, bool isOn, std::function<void(const QList<chrono::FilePart> &parts)> show);
+    // Null without a preview.
+    QCheckBox *previewBox() const { return m_preview; }
+
     QList<chrono::FilePart> chosen() const;
     // Null when the part isn't offered.
     QCheckBox *box(chrono::FilePart part) const;
@@ -66,7 +73,12 @@ protected:
     void accept() override;
 
 private:
+    void showPreview();
+
     std::function<bool()> m_action;
+    std::function<void(const QList<chrono::FilePart> &parts)> m_show;
+    QList<chrono::FilePart> m_toPreview;
+    QCheckBox *m_preview = nullptr;
     QList<std::pair<chrono::FilePart, QCheckBox *>> m_boxes;
     QPushButton *m_button = nullptr;
 };

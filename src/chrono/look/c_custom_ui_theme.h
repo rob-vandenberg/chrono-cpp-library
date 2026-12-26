@@ -24,9 +24,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// c_custom_ui_theme.h 7.1.103
+// c_custom_ui_theme.h 7.1.104
 
 // --- Version history ----------------------------------------------------
+// v7.1.104: Preview in the import from the File menu
 // v7.1.103: New: keeps the colors of the theme Custom for every program (D-085)
 
 // The colours of the theme Custom, one set: those that the user imported last. They are kept in a file of their own, beside the settings of
@@ -50,6 +51,14 @@ public:
     // False when the file can't be written; the colours are still new then.
     bool keep();
     const std::optional<chrono::ColourTable> &colours() const { return m_colours; }
+
+    // The colours in use and whether they are new, to put them back after others were shown for a while.
+    struct State {
+        std::optional<chrono::ColourTable> colours;
+        bool isNew;
+    };
+    State state() const { return {m_colours, m_isNew}; }
+    void setState(const State &state);
 private:
     void setColours(const std::optional<chrono::ColourTable> &colours);
 

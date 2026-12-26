@@ -38,9 +38,10 @@
 #include <QTimer>
 
 // --- Version ------------------------------------------------------------
-// test_import_export.cpp 7.1.103
+// test_import_export.cpp 7.1.104
 
 // --- Version history ----------------------------------------------------
+// v7.1.104: Preview in the import from the File menu
 // v7.1.103: Initial release: one import and one export for every Chrono program (D-085)
 
 using chrono::ExportFile;
@@ -147,6 +148,10 @@ private slots:
     void aMarkBeforeTheTextChangesNothing();
     void afterAFullDiskTheNextImportCounts();
     void fromTheMenuEverythingIsTickedAndCountsAtOnce();
+    void aPreviewFollowsTheTickBoxes();
+    void aPreviewPutsNewColoursBack();
+    void anImportIsTheSameWithAPreview();
+    void withoutAThemeThereIsNoPreview();
     void inAWindowItsOwnPartWaits();
     void theDialogIsSkippedForThePartOfTheWindowAlone();
     void whatIsForAnotherProgramIsNotOffered();
@@ -371,12 +376,125 @@ void TestImportExport::fromTheMenuEverythingIsTickedAndCountsAtOnce()
     QVERIFY(QFile::exists(m_general->customTheme().file()) && !m_window->hasChanges());
 }
 
+void TestImportExport::aPreviewFollowsTheTickBoxes()
+{
+    write("file.json", json({{"Programs", QJsonObject{{"Program", QJsonObject{{"Settings", QJsonObject{{"page/value", 7}}}}}}}, {"ui-theme", uiTheme(true)}}));
+    const auto import = [this] { m_window->importExport().importFiles(m_window.get()); };
+    const auto isShown = [this] { return m_general->theme() == Theme::Custom && m_general->customTheme().isThere() && m_general->customTheme().colours()->isDark(); };
+    const auto isAsBefore = [this] {
+        return m_general->theme() == Theme::Light && !m_general->customTheme().isThere() && !m_general->customTheme().isNew() && !QFile::exists(m_general->customTheme().file());
+    };
+    answering({[&](QWidget &window) {
+                  auto &dialog = dynamic_cast<CPartsDialog &>(window);
+                  QCheckBox *preview = dialog.previewBox();
+                  QCheckBox *theme = dialog.box(FilePart::UiTheme);
+                  // Off the first time, at the left of the row with the buttons.
+                  QVERIFY(preview != nullptr && !preview->isChecked() && preview->isEnabled() && isAsBefore());
+                  QCOMPARE(preview->parentWidget(), dialog.actionButton()->parentWidget());
+                  QVERIFY(preview->x() < dialog.actionButton()->x());
+                  preview->click();
+                  QVERIFY(isShown() && !QFile::exists(m_general->customTheme().file()));
+                  // Settings can't be shown: they change nothing.
+                  dialog.box(FilePart::Settings)->click();
+                  QVERIFY(isShown());
+                  theme->click();
+                  QVERIFY(isAsBefore() && !preview->isEnabled() && preview->isChecked());
+                  dialog.box(FilePart::Settings)->click();
+                  QVERIFY(!preview->isEnabled());
+                  theme->click();
+                  QVERIFY(isShown() && preview->isEnabled());
+                  preview->click();
+                  QVERIFY(isAsBefore());
+                  preview->click();
+                  QVERIFY(isShown() && !m_settings->contains("settings-window/import-preview"));
+                  press(window, "Cancel");
+              }},
+              import);
+    QVERIFY(isAsBefore() && !m_window->hasChanges());
+    QCOMPARE(m_settings->value("page/value", 1).toInt(), 1);
+    QCOMPARE(m_general->saved, Theme::Light);
+    // It is on the next time, until the user takes it off.
+    answering({[&](QWidget &window) {
+                  QVERIFY(dynamic_cast<CPartsDialog &>(window).previewBox()->isChecked() && isShown());
+                  QTest::keyClick(&window, Qt::Key_Escape);
+              }},
+              import);
+    QVERIFY(isAsBefore());
+    answering({[&](QWidget &window) {
+                  QVERIFY(isShown());
+                  dynamic_cast<CPartsDialog &>(window).previewBox()->click();
+                  window.close();
+              }},
+              import);
+    QVERIFY(isAsBefore());
+    answering({[&](QWidget &window) {
+                  QVERIFY(!dynamic_cast<CPartsDialog &>(window).previewBox()->isChecked() && isAsBefore());
+                  window.close();
+              }},
+              import);
+}
+
+void TestImportExport::aPreviewPutsNewColoursBack()
+{
+    // Colours that wait for Apply, and Custom in use.
+    QString problem;
+    m_general->customTheme().use(*chrono::uiThemeIn(json({{"ui-theme", uiTheme(false)}}), QString(), &problem));
+    m_general->setTheme(Theme::Custom);
+    write("file.json", json({{"ui-theme", uiTheme(true)}}));
+    answering({[this](QWidget &window) {
+                  dynamic_cast<CPartsDialog &>(window).previewBox()->click();
+                  QVERIFY(m_general->customTheme().colours()->isDark());
+                  press(window, "Cancel");
+              }},
+              [this] { m_window->importExport().importFiles(m_window.get()); });
+    QCOMPARE(m_general->theme(), Theme::Custom);
+    QVERIFY(!m_general->customTheme().colours()->isDark() && m_general->customTheme().isNew());
+}
+
+void TestImportExport::anImportIsTheSameWithAPreview()
+{
+    write("file.json", json({{"Programs", QJsonObject{{"Program", QJsonObject{{"Settings", QJsonObject{{"page/value", 7}}}}}}}, {"ui-theme", uiTheme(true)}}));
+    QByteArray files[2];
+    for (const bool isPreviewed : {false, true}) {
+        cleanup();
+        init();
+        write("file.json", json({{"Programs", QJsonObject{{"Program", QJsonObject{{"Settings", QJsonObject{{"page/value", 7}}}}}}}, {"ui-theme", uiTheme(true)}}));
+        answering({[&](QWidget &window) {
+                      auto &dialog = dynamic_cast<CPartsDialog &>(window);
+                      if (isPreviewed)
+                          dialog.previewBox()->click();
+                      dialog.actionButton()->click();
+                  }},
+                  [this] { m_window->importExport().importFiles(m_window.get()); });
+        QCOMPARE(m_page->value, 7);
+        QCOMPARE(m_settings->value("page/value").toInt(), 7);
+        QCOMPARE(m_general->theme(), Theme::Custom);
+        QCOMPARE(m_general->saved, Theme::Custom);
+        QVERIFY(!m_general->customTheme().isNew() && !m_window->hasChanges());
+        QFile kept(m_general->customTheme().file());
+        QVERIFY(kept.open(QIODevice::ReadOnly));
+        files[isPreviewed ? 1 : 0] = kept.readAll();
+    }
+    QCOMPARE(files[0], files[1]);
+}
+
+void TestImportExport::withoutAThemeThereIsNoPreview()
+{
+    write("file.json", json({{"Programs", QJsonObject{{"Program", QJsonObject{{"Settings", QJsonObject{{"page/value", 7}}}}}}}}));
+    answering({[](QWidget &window) {
+                  QVERIFY(dynamic_cast<CPartsDialog &>(window).previewBox() == nullptr);
+                  press(window, "Cancel");
+              }},
+              [this] { m_window->importExport().importFiles(m_window.get()); });
+}
+
 void TestImportExport::inAWindowItsOwnPartWaits()
 {
     write("file.json", json({{"Programs", QJsonObject{{"Program", QJsonObject{{"Settings", QJsonObject{{"page/value", 7}}}}}}}, {"ui-theme", uiTheme(true)}}));
     answering({[](QWidget &window) {
                   auto &dialog = dynamic_cast<CPartsDialog &>(window);
                   QCOMPARE(dialog.chosen(), QList<FilePart>{FilePart::Settings});
+                  QVERIFY(dialog.previewBox() == nullptr);
                   dialog.actionButton()->click();
               }},
               [this] { m_window->importButton()->click(); });
@@ -415,7 +533,8 @@ void TestImportExport::whatIsForAnotherProgramIsNotOffered()
     write("one-part.json", json({{"Programs", QJsonObject{{"Chrono Viewer", other}}}, {"ui-theme", uiTheme(true)}}));
     answering({[](QWidget &window) {
                   auto &dialog = dynamic_cast<CPartsDialog &>(window);
-                  QCOMPARE(dialog.findChildren<QCheckBox *>().size(), 1);
+                  QCOMPARE(dialog.chosen(), QList<FilePart>{FilePart::UiTheme});
+                  QVERIFY(dialog.box(FilePart::Settings) == nullptr && dialog.box(FilePart::Shortcuts) == nullptr);
                   QVERIFY(textOf(dialog).contains("This file was made by Chrono Viewer."));
                   QVERIFY(textOf(dialog).contains("Its settings and keyboard shortcuts can't be used in Program."));
                   press(dialog, "Cancel");

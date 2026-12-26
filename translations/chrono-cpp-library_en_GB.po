@@ -91,183 +91,183 @@ msgctxt "CExistingFileDialog|"
 msgid "Rename"
 msgstr "Rename"
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:245
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:244
 msgctxt "CGeneralSection|"
 msgid "General"
 msgstr "General"
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:397
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:396
 msgctxt "CGeneralSection|"
 msgid "Language"
 msgstr "Language"
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:264
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:398
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:263
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:397
 msgctxt "CGeneralSection|"
 msgid "User-interface theme"
 msgstr "User-interface theme"
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:265
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:264
 #, qt-format
 msgctxt "CGeneralSection|"
 msgid ""
 "The imported colors can't be saved in the file %1. They are still shown."
 msgstr "The imported colours can't be saved in the file %1. They are still shown."
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:399
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:398
 msgctxt "CGeneralSection|"
 msgid "User-interface scaling"
 msgstr "User-interface scaling"
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:400
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:428
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:399
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:427
 msgctxt "CGeneralSection|"
 msgid "Factory reset"
 msgstr "Factory reset"
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:402
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:401
 msgctxt "CGeneralSection|"
 msgid "Check for updates"
 msgstr "Check for updates"
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:403
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:402
 msgctxt "CGeneralSection|"
 msgid "Daily"
 msgstr "Daily"
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:403
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:402
 msgctxt "CGeneralSection|"
 msgid "Weekly"
 msgstr "Weekly"
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:403
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:402
 msgctxt "CGeneralSection|"
 msgid "Monthly"
 msgstr "Monthly"
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:403
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:402
 msgctxt "CGeneralSection|"
 msgid "Quarterly"
 msgstr "Quarterly"
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:403
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:402
 msgctxt "CGeneralSection|"
 msgid "Never"
 msgstr "Never"
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:406
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:405
 msgctxt "CGeneralSection|"
 msgid "Check Now"
 msgstr "Check Now"
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:412
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:411
 msgctxt "CGeneralSection|"
 msgid "Light"
 msgstr "Light"
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:413
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:412
 msgctxt "CGeneralSection|"
 msgid "Dark"
 msgstr "Dark"
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:414
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:413
 msgctxt "CGeneralSection|"
 msgid "Follow the system"
 msgstr "Follow the system"
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:415
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:414
 msgctxt "CGeneralSection|"
 msgid "High-contrast light"
 msgstr "High-contrast light"
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:416
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:415
 msgctxt "CGeneralSection|"
 msgid "High-contrast dark"
 msgstr "High-contrast dark"
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:417
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:416
 msgctxt "CGeneralSection|"
 msgid "Custom"
 msgstr "Custom"
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:418
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:417
 msgctxt "CGeneralSection|"
 msgid "Import Theme..."
 msgstr "Import Theme..."
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:419
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:418
 msgctxt "CGeneralSection|"
 msgid "Delete All Settings"
 msgstr "Delete All Settings"
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:426
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:425
 msgctxt "CGeneralSection|"
 msgid "Reset"
 msgstr "Reset"
 
-#: ../src/chrono/sections_window/pages/c_general_section.cpp:427
+#: ../src/chrono/sections_window/pages/c_general_section.cpp:426
 msgctxt "CGeneralSection|"
 msgid "Export First..."
 msgstr "Export First..."
 
-#: ../src/chrono/import_export/c_import_export.cpp:100
-#: ../src/chrono/import_export/c_import_export.cpp:201
-#: ../src/chrono/import_export/c_import_export.cpp:242
-#: ../src/chrono/import_export/c_import_export.cpp:271
+#: ../src/chrono/import_export/c_import_export.cpp:102
+#: ../src/chrono/import_export/c_import_export.cpp:203
+#: ../src/chrono/import_export/c_import_export.cpp:244
+#: ../src/chrono/import_export/c_import_export.cpp:287
 msgctxt "CImportExport|"
 msgid "Import"
 msgstr "Import"
 
-#: ../src/chrono/import_export/c_import_export.cpp:100
+#: ../src/chrono/import_export/c_import_export.cpp:102
 msgctxt "CImportExport|"
 msgid "Settings, themes and shortcuts (*.json *.jsonc *.xml)"
 msgstr "Settings, themes and shortcuts (*.json *.jsonc *.xml)"
 
-#: ../src/chrono/import_export/c_import_export.cpp:100
-#: ../src/chrono/import_export/c_import_export.cpp:108
+#: ../src/chrono/import_export/c_import_export.cpp:102
+#: ../src/chrono/import_export/c_import_export.cpp:110
 msgctxt "CImportExport|"
 msgid "All files (*)"
 msgstr "All files (*)"
 
-#: ../src/chrono/import_export/c_import_export.cpp:107
-#: ../src/chrono/import_export/c_import_export.cpp:303
-#: ../src/chrono/import_export/c_import_export.cpp:337
-#: ../src/chrono/import_export/c_import_export.cpp:341
+#: ../src/chrono/import_export/c_import_export.cpp:109
+#: ../src/chrono/import_export/c_import_export.cpp:322
+#: ../src/chrono/import_export/c_import_export.cpp:355
+#: ../src/chrono/import_export/c_import_export.cpp:359
 msgctxt "CImportExport|"
 msgid "Export"
 msgstr "Export"
 
-#: ../src/chrono/import_export/c_import_export.cpp:108
+#: ../src/chrono/import_export/c_import_export.cpp:110
 msgctxt "CImportExport|"
 msgid "Export files (*.json)"
 msgstr "Export files (*.json)"
 
-#: ../src/chrono/import_export/c_import_export.cpp:125
+#: ../src/chrono/import_export/c_import_export.cpp:127
 msgctxt "CImportExport|"
 msgid "User-interface theme"
 msgstr "User-interface theme"
 
-#: ../src/chrono/import_export/c_import_export.cpp:127
+#: ../src/chrono/import_export/c_import_export.cpp:129
 msgctxt "CImportExport|"
 msgid "Editor theme"
 msgstr "Editor theme"
 
-#: ../src/chrono/import_export/c_import_export.cpp:127
+#: ../src/chrono/import_export/c_import_export.cpp:129
 msgctxt "CImportExport|"
 msgid "Editor themes"
 msgstr "Editor themes"
 
-#: ../src/chrono/import_export/c_import_export.cpp:129
+#: ../src/chrono/import_export/c_import_export.cpp:131
 msgctxt "CImportExport|"
 msgid "Keyboard shortcuts"
 msgstr "Keyboard shortcuts"
 
-#: ../src/chrono/import_export/c_import_export.cpp:131
+#: ../src/chrono/import_export/c_import_export.cpp:133
 msgctxt "CImportExport|"
 msgid "Settings"
 msgstr "Settings"
 
-#: ../src/chrono/import_export/c_import_export.cpp:203
+#: ../src/chrono/import_export/c_import_export.cpp:205
 #, qt-format
 msgctxt "CImportExport|"
 msgid ""
@@ -276,7 +276,7 @@ msgid ""
 "%1"
 msgstr "The file can't be read.\n\n%1"
 
-#: ../src/chrono/import_export/c_import_export.cpp:208
+#: ../src/chrono/import_export/c_import_export.cpp:210
 #, qt-format
 msgctxt "CImportExport|"
 msgid ""
@@ -285,35 +285,35 @@ msgid ""
 "%2"
 msgstr "This file has nothing that %1 can import, or it is damaged.\n\n%2"
 
-#: ../src/chrono/import_export/c_import_export.cpp:242
+#: ../src/chrono/import_export/c_import_export.cpp:244
 #, qt-format
 msgctxt "CImportExport|"
 msgid "%1 You can import these parts:"
 msgstr "%1 You can import these parts:"
 
-#: ../src/chrono/import_export/c_import_export.cpp:269
+#: ../src/chrono/import_export/c_import_export.cpp:285
 msgctxt "CImportExport|"
 msgid "Not imported:"
 msgstr "Not imported:"
 
-#: ../src/chrono/import_export/c_import_export.cpp:303
+#: ../src/chrono/import_export/c_import_export.cpp:322
 msgctxt "CImportExport|"
 msgid "Choose what you want to export:"
 msgstr "Choose what you want to export:"
 
-#: ../src/chrono/import_export/c_import_export.cpp:303
+#: ../src/chrono/import_export/c_import_export.cpp:322
 msgctxt "CImportExport|"
 msgid "Export..."
 msgstr "Export..."
 
+#: ../src/chrono/import_export/c_import_export.cpp:345
 #. The name of a file: program and date.
-#: ../src/chrono/import_export/c_import_export.cpp:327
 #, qt-format
 msgctxt "CImportExport|"
 msgid "%1 %2"
 msgstr "%1 %2"
 
-#: ../src/chrono/import_export/c_import_export.cpp:337
+#: ../src/chrono/import_export/c_import_export.cpp:355
 #, qt-format
 msgctxt "CImportExport|"
 msgid ""
@@ -497,28 +497,33 @@ msgctxt "CKeyboardShortcutsSection|"
 msgid "no key"
 msgstr "no key"
 
-#: ../src/chrono/sections_window/c_preferences_window.cpp:61
+#: ../src/chrono/import_export/c_parts_dialog.cpp:72
+msgctxt "CPartsDialog|"
+msgid "Preview"
+msgstr "Preview"
+
+#: ../src/chrono/sections_window/c_preferences_window.cpp:62
 #, qt-format
 msgctxt "CPreferencesWindow|"
 msgid "%1 - Preferences"
 msgstr "%1 - Preferences"
 
-#: ../src/chrono/sections_window/c_preferences_window.cpp:66
+#: ../src/chrono/sections_window/c_preferences_window.cpp:67
 msgctxt "CPreferencesWindow|"
 msgid "Save the changes you made in Preferences?"
 msgstr "Save the changes you made in Preferences?"
 
-#: ../src/chrono/sections_window/c_preferences_window.cpp:71
+#: ../src/chrono/sections_window/c_preferences_window.cpp:72
 msgctxt "CPreferencesWindow|"
 msgid "Import all settings from a file"
 msgstr "Import all settings from a file"
 
-#: ../src/chrono/sections_window/c_preferences_window.cpp:72
+#: ../src/chrono/sections_window/c_preferences_window.cpp:73
 msgctxt "CPreferencesWindow|"
 msgid "Export all settings to a file"
 msgstr "Export all settings to a file"
 
-#: ../src/chrono/sections_window/c_preferences_window.cpp:73
+#: ../src/chrono/sections_window/c_preferences_window.cpp:74
 #, qt-format
 msgctxt "CPreferencesWindow|"
 msgid "Skipped settings: %1. This version of %2 doesn't know them, or their value isn't allowed."
@@ -768,7 +773,7 @@ msgctxt "CRegionalFormatsSection|"
 msgid "Kelvin"
 msgstr "Kelvin"
 
-#: ../src/chrono/dialog/c_save_file_dialog.cpp:54
+#: ../src/chrono/dialog/c_save_file_dialog.cpp:55
 msgctxt "CSaveFileDialog|"
 msgid "A file can't have this name."
 msgstr "A file can't have this name."
@@ -804,68 +809,68 @@ msgctxt "CSettingsButtons|"
 msgid "Cancel"
 msgstr "Cancel"
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:195
+#: ../src/chrono/sections_window/c_settings_window.cpp:196
 msgctxt "CSettingsWindow|"
 msgid "Restore defaults"
 msgstr "Restore defaults"
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:195
+#: ../src/chrono/sections_window/c_settings_window.cpp:196
 msgctxt "CSettingsWindow|"
 msgid "Restore the default values on this page?"
 msgstr "Restore the default values on this page?"
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:193
-#: ../src/chrono/sections_window/c_settings_window.cpp:336
+#: ../src/chrono/sections_window/c_settings_window.cpp:194
+#: ../src/chrono/sections_window/c_settings_window.cpp:337
 msgctxt "CSettingsWindow|"
 msgid "Restore Defaults"
 msgstr "Restore Defaults"
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:298
+#: ../src/chrono/sections_window/c_settings_window.cpp:299
 msgctxt "CSettingsWindow|"
 msgid "Unsaved changes"
 msgstr "Unsaved changes"
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:296
+#: ../src/chrono/sections_window/c_settings_window.cpp:297
 msgctxt "CSettingsWindow|"
 msgid "Discard"
 msgstr "Discard"
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:297
+#: ../src/chrono/sections_window/c_settings_window.cpp:298
 msgctxt "CSettingsWindow|"
 msgid "Save"
 msgstr "Save"
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:337
+#: ../src/chrono/sections_window/c_settings_window.cpp:338
 msgctxt "CSettingsWindow|"
 msgid "Import..."
 msgstr "Import..."
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:338
+#: ../src/chrono/sections_window/c_settings_window.cpp:339
 msgctxt "CSettingsWindow|"
 msgid "Export..."
 msgstr "Export..."
 
-#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:95
+#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:96
 msgctxt "CShortcutsWindow|"
 msgid "%1 - Keyboard Shortcuts"
 msgstr "%1 - Keyboard Shortcuts"
 
-#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:100
+#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:101
 msgctxt "CShortcutsWindow|"
 msgid "Save the changes you made in Keyboard Shortcuts?"
 msgstr "Save the changes you made in Keyboard Shortcuts?"
 
-#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:105
+#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:106
 msgctxt "CShortcutsWindow|"
 msgid "Import keyboard shortcuts"
 msgstr "Import keyboard shortcuts"
 
-#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:106
+#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:107
 msgctxt "CShortcutsWindow|"
 msgid "Export all keyboard shortcuts to a file"
 msgstr "Export all keyboard shortcuts to a file"
 
-#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:107
+#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:108
 #, qt-format
 msgctxt "CShortcutsWindow|"
 msgid "Skipped shortcuts: %1. This version of %2 doesn't know them, or their key isn't allowed."

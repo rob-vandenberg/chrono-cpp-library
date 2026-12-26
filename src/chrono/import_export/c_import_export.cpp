@@ -29,6 +29,7 @@
 #include "chrono/vs_code_themes/vs_code_theme.h"
 #include "chrono/vs_code_themes/vs_code_ui_colours.h"
 
+#include <QCheckBox>
 #include <QDate>
 #include <QDir>
 #include <QFile>
@@ -41,9 +42,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_import_export.cpp 7.1.103
+// c_import_export.cpp 7.1.104
 
 // --- Version history ----------------------------------------------------
+// v7.1.104: Preview in the import from the File menu
 // v7.1.103: New: one import and one export for every Chrono program (D-085)
 
 using chrono::ExportFile;
@@ -53,6 +55,7 @@ namespace {
 
 constexpr qint64 largestFile = 100 * 1024 * 1024;  // bytes; a file with many themes is a few percent of this
 const QString folderKey = QStringLiteral("settings-window/last-used-folder");
+const QString previewKey = QStringLiteral("settings-window/import-preview");
 const QString importPlace = QStringLiteral("settings-window/import-place");
 const QString exportPlace = QStringLiteral("settings-window/export-place");
 const QString extension = QStringLiteral("json");
@@ -245,7 +248,21 @@ bool CImportExport::importFile(const QString &path, QWidget *over, std::optional
         hasOwn = hasOwn || (isDone && own && dialog.chosen().contains(*own));
         return isDone;
     });
-    return dialog.exec() == QDialog::Accepted;
+    // From a menu everything counts at once, so what comes in can be looked at first. A window shows its own part before Apply anyway.
+    QList<FilePart> toPreview;
+    for (const CPartsDialog::Part &each : std::as_const(offered)) {
+        if (!own && m_parts->canPreview(each.part))
+            toPreview.append(each.part);
+    }
+    if (toPreview.isEmpty())
+        return dialog.exec() == QDialog::Accepted;
+    const bool wasOn = m_settings != nullptr && m_settings->value(previewKey, false).toBool();
+    dialog.setPreview(toPreview, wasOn, [&](const QList<FilePart> &parts) { m_parts->preview(file, parts); });
+    const bool isDone = dialog.exec() == QDialog::Accepted;
+    m_parts->preview(file, {});
+    if (const bool isOn = dialog.previewBox()->isChecked(); isOn != wasOn && m_settings != nullptr)
+        m_settings->setValue(previewKey, isOn);
+    return isDone;
 }
 
 bool CImportExport::import(CFoundFile file, const CChosenParts &chosen)

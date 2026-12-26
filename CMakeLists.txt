@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 7.1.103 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 7.1.104 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 7.1.103
+# CMakeLists.txt 7.1.104
 
 # --- Version history ----------------------------------------------------
+# v7.1.104: Preview in the import from the File menu
 # v7.1.103: One import and one export for every Chrono program
 # v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 # v7.1.101: Only the version

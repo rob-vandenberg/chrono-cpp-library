@@ -212,3 +212,5 @@ Append-only: one entry per finished task.
 105. 2026-12-25, 7.1.103: one import and one export for every program (D-085), with the reading of VS Code themes and the keeping of Custom, which came from Chrono Text. `ExportFile` keeps the whole JSON of a file it read, so what it doesn't know
     stays in it at a merge, and `write()` replaces the old file only when the new one is whole. `CWindowParts` does an import that counts at once in the window that is open, or in one that is made for a moment, so that the same code reads the values in both. When the
     settings can't be written, it puts the values in use back.
+106. 2026-12-26, 7.1.104: the tick box "Preview" in the import from the File menu (D-086). The preview uses the calls of a real change of theme, with the former theme and colours of Custom in memory, and
+    ends before Import does its work, so that an import is the same with it and without it.

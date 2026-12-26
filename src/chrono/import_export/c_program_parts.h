@@ -29,9 +29,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// c_program_parts.h 7.1.103
+// c_program_parts.h 7.1.104
 
 // --- Version history ----------------------------------------------------
+// v7.1.104: Preview in the import from the File menu
 // v7.1.103: New: one import and one export for every Chrono program (D-085)
 
 class QWidget;
@@ -83,6 +84,11 @@ public:
     virtual std::optional<CFoundFile> findOther(const QString &, const QByteArray &) const { return std::nullopt; }
     // The editor theme in a theme of VS Code, as a file of a Chrono program has it; empty when there is none.
     virtual QJsonObject editorThemeOf(const chrono::VsCodeTheme &) const { return {}; }
+
+    // Whether preview() can show this part.
+    virtual bool canPreview(chrono::FilePart) const { return false; }
+    // Shows these parts in all windows, without keeping anything; a part that was shown and is not among them is as it was again. None ends the preview.
+    virtual void preview(const CFoundFile &, const QList<chrono::FilePart> &) {}
 
     // Asks what has to be asked before anything changes, such as about unsaved changes that an import would replace, and can change what comes in. False
     // when the user wants to go on as it was.

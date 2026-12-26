@@ -34,9 +34,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_window_parts.cpp 7.1.103
+// c_window_parts.cpp 7.1.104
 
 // --- Version history ----------------------------------------------------
+// v7.1.104: Preview in the import from the File menu
 // v7.1.103: New: one import and one export for every Chrono program (D-085)
 
 using chrono::FilePart;
@@ -57,7 +58,20 @@ CGeneralSection *generalOf(const CSettingsWindow &window)
     return nullptr;
 }
 
+std::optional<chrono::ColourTable> coloursOf(const QJsonObject &theme)
+{
+    QString problem;
+    return chrono::uiThemeIn(QJsonDocument(QJsonObject{{QLatin1String(chrono::uiThemeSection), theme}}).toJson(), QString(), &problem);
+}
+
 } // namespace
+
+struct CWindowParts::BeforePreview {
+    CGeneralProgram::Theme theme;
+    CCustomUiTheme::State custom;
+};
+
+CWindowParts::~CWindowParts() = default;
 
 bool CWindowParts::isWritten(const QSettings &settings)
 {
@@ -123,6 +137,31 @@ QStringList CWindowParts::exportTo(chrono::ExportFile &file, FilePart part)
     return notes;
 }
 
+bool CWindowParts::canPreview(FilePart part) const
+{
+    return part == FilePart::UiTheme && has(part);
+}
+
+void CWindowParts::preview(const CFoundFile &file, const QList<FilePart> &parts)
+{
+    const bool isWanted = parts.contains(FilePart::UiTheme);
+    if (isWanted == (m_before != nullptr))
+        return;
+    CCustomUiTheme &custom = m_general->customTheme();
+    if (!isWanted) {
+        const std::unique_ptr<BeforePreview> before = std::move(m_before);
+        custom.setState(before->custom);
+        m_general->setTheme(before->theme);
+        return;
+    }
+    const std::optional<chrono::ColourTable> colours = coloursOf(file.content.uiTheme());
+    if (!colours)
+        return;
+    m_before = std::make_unique<BeforePreview>(m_general->theme(), custom.state());
+    custom.use(*colours);  // new colours: save() of the program doesn't keep Custom meanwhile
+    m_general->setTheme(CGeneralProgram::Theme::Custom);
+}
+
 bool CWindowParts::prepare(CFoundFile &file, const CChosenParts &chosen)
 {
     // What counts at once is saved with everything else in its window.
@@ -178,9 +217,7 @@ QStringList CWindowParts::take(FilePart part, const CFoundFile &file, const CCho
 
 QStringList CWindowParts::takeTheme(const QJsonObject &theme, bool isAtOnce, QStringList &failed)
 {
-    QString problem;
-    const std::optional<chrono::ColourTable> colours =
-        chrono::uiThemeIn(QJsonDocument(QJsonObject{{QLatin1String(chrono::uiThemeSection), theme}}).toJson(), QString(), &problem);
+    const std::optional<chrono::ColourTable> colours = coloursOf(theme);
     if (!colours)
         return {};
     if (!isAtOnce) {

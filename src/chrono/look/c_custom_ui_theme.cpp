@@ -25,9 +25,10 @@
 #include <QFileInfo>
 
 // --- Version ------------------------------------------------------------
-// c_custom_ui_theme.cpp 7.1.103
+// c_custom_ui_theme.cpp 7.1.104
 
 // --- Version history ----------------------------------------------------
+// v7.1.104: Preview in the import from the File menu
 // v7.1.103: New: keeps the colors of the theme Custom for every program (D-085)
 
 CCustomUiTheme::CCustomUiTheme(const QString &file, const QString &programName)
@@ -55,6 +56,12 @@ void CCustomUiTheme::putBack()
 {
     setColours(m_kept);
     m_isNew = false;
+}
+
+void CCustomUiTheme::setState(const State &state)
+{
+    setColours(state.colours);
+    m_isNew = state.isNew;
 }
 
 bool CCustomUiTheme::keep()

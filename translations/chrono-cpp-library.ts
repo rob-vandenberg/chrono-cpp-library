@@ -83,7 +83,7 @@
 <context>
     <name>CGeneralSection</name>
     <message>
-        <location filename="../src/chrono/sections_window/pages/c_general_section.cpp" line="+245"/>
+        <location filename="../src/chrono/sections_window/pages/c_general_section.cpp" line="+244"/>
         <source>General</source>
         <translation type="unfinished"></translation>
     </message>
@@ -203,15 +203,15 @@
 <context>
     <name>CImportExport</name>
     <message>
-        <location filename="../src/chrono/import_export/c_import_export.cpp" line="+100"/>
+        <location filename="../src/chrono/import_export/c_import_export.cpp" line="+102"/>
         <location line="+101"/>
         <location line="+41"/>
-        <location line="+29"/>
+        <location line="+43"/>
         <source>Import</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-171"/>
+        <location line="-185"/>
         <source>Settings, themes and shortcuts (*.json *.jsonc *.xml)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -223,14 +223,14 @@
     </message>
     <message>
         <location line="-1"/>
-        <location line="+196"/>
-        <location line="+34"/>
+        <location line="+213"/>
+        <location line="+33"/>
         <location line="+4"/>
         <source>Export</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-233"/>
+        <location line="-249"/>
         <source>Export files (*.json)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -279,12 +279,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+41"/>
         <source>Not imported:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+37"/>
         <source>Choose what you want to export:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -294,7 +294,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+23"/>
         <source>%1 %2</source>
         <extracomment>The name of a file: program and date.</extracomment>
         <translation type="unfinished"></translation>
@@ -475,9 +475,17 @@
     </message>
 </context>
 <context>
+    <name>CPartsDialog</name>
+    <message>
+        <location filename="../src/chrono/import_export/c_parts_dialog.cpp" line="+72"/>
+        <source>Preview</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>CPreferencesWindow</name>
     <message>
-        <location filename="../src/chrono/sections_window/c_preferences_window.cpp" line="+61"/>
+        <location filename="../src/chrono/sections_window/c_preferences_window.cpp" line="+62"/>
         <source>%1 - Preferences</source>
         <translation type="unfinished"></translation>
     </message>
@@ -754,7 +762,7 @@
 <context>
     <name>CSaveFileDialog</name>
     <message>
-        <location filename="../src/chrono/dialog/c_save_file_dialog.cpp" line="+54"/>
+        <location filename="../src/chrono/dialog/c_save_file_dialog.cpp" line="+55"/>
         <source>A file can&apos;t have this name.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -802,7 +810,7 @@
 <context>
     <name>CSettingsWindow</name>
     <message>
-        <location filename="../src/chrono/sections_window/c_settings_window.cpp" line="+195"/>
+        <location filename="../src/chrono/sections_window/c_settings_window.cpp" line="+196"/>
         <source>Restore defaults</source>
         <translation type="unfinished"></translation>
     </message>
@@ -846,7 +854,7 @@
 <context>
     <name>CShortcutsWindow</name>
     <message>
-        <location filename="../src/chrono/sections_window/pages/c_shortcuts_window.cpp" line="+95"/>
+        <location filename="../src/chrono/sections_window/pages/c_shortcuts_window.cpp" line="+96"/>
         <source>%1 - Keyboard Shortcuts</source>
         <translation type="unfinished"></translation>
     </message>

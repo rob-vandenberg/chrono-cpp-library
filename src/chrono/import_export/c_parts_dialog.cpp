@@ -24,9 +24,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// c_parts_dialog.cpp 7.1.103
+// c_parts_dialog.cpp 7.1.104
 
 // --- Version history ----------------------------------------------------
+// v7.1.104: Preview in the import from the File menu
 // v7.1.103: New: one import and one export for every Chrono program (D-085)
 
 namespace {
@@ -65,6 +66,31 @@ CPartsDialog::CPartsDialog(const Texts &texts, const QList<Part> &parts, QWidget
     m_button->setEnabled(!chosen().isEmpty());
 }
 
+void CPartsDialog::setPreview(const QList<chrono::FilePart> &parts, bool isOn, std::function<void(const QList<chrono::FilePart> &parts)> show)
+{
+    m_toPreview = parts;
+    m_show = std::move(show);
+    m_preview = new QCheckBox(tr("Preview"));
+    m_preview->setChecked(isOn);
+    qobject_cast<QHBoxLayout *>(buttonRow()->layout())->insertWidget(0, m_preview);
+    setTabOrder(m_boxes.last().second, m_preview);
+    setTabOrder(m_preview, m_button);
+    connect(m_preview, &QCheckBox::toggled, this, &CPartsDialog::showPreview);
+    for (const auto &[part, box] : std::as_const(m_boxes))
+        connect(box, &QCheckBox::toggled, this, &CPartsDialog::showPreview);
+    showPreview();
+}
+
+void CPartsDialog::showPreview()
+{
+    if (m_preview == nullptr)
+        return;
+    QList<chrono::FilePart> parts = chosen();
+    parts.removeIf([this](chrono::FilePart part) { return !m_toPreview.contains(part); });
+    m_preview->setEnabled(!parts.isEmpty());
+    m_show(m_preview->isChecked() ? parts : QList<chrono::FilePart>());
+}
+
 QList<chrono::FilePart> CPartsDialog::chosen() const
 {
     QList<chrono::FilePart> parts;
@@ -86,6 +112,11 @@ QCheckBox *CPartsDialog::box(chrono::FilePart part) const
 
 void CPartsDialog::accept()
 {
+    // The action finds everything as it was, so that it does the same with a preview and without one.
+    if (m_preview != nullptr)
+        m_show({});
     if (!m_action || m_action())
         CDialogWindow::accept();
+    else
+        showPreview();
 }

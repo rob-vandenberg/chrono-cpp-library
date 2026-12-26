@@ -11,6 +11,9 @@ the user ticks what comes in; or the user ticks what goes out, and it goes into 
    says what can't be used here. When nothing fits, only that message comes. Of several files, each has its own turn; Cancel ends the import.
 2. **What is ticked at first.** From a menu everything. From a window only the part of that window; it waits there for Apply, and every other part that the user ticks counts at once.
    When a file holds only the part of that window, the dialog is skipped.
+   From a menu the dialog has a tick box "Preview" at the left of its buttons, when the file holds a theme that this program can use. While it is ticked, all windows show the ticked
+   themes; a theme that is unticked goes back to its former colours. It is gray while no theme is ticked. Nothing is kept before Import: Cancel, Esc and closing the dialog bring back what was
+   there. The program remembers the choice (`settings-window/import-preview`), off the first time. In the windows there is no Preview: they show their own part before Apply anyway.
 3. **Export.** "Choose what you want to export:" with the same boxes, for the parts there are, then the window for saving with a name such as "Chrono Text 2026-12-25.json".
    Everything goes into that one file. When it exists, a window says what it holds and what is exported: Overwrite, Merge, Rename or Cancel. Merge replaces the
    same parts and adds the others; editor themes go one by one, by name. Everything else in the file stays, also that of other programs. Merge is there only for a file of a
@@ -42,6 +45,9 @@ m_importExport->exportFile(mainWindow);               // File > Export...
 
 `CWindowParts` has the settings, the UI theme and the shortcuts ready, from the windows of the program: the one that is open, or one that is made for a moment and never shown.
 A program with editor themes derives from it (`CProgramParts` says what each function does), and gives `update` what its older versions wrote.
+
+A program with editor themes shows them in a preview too, with `canPreview()` and `preview()`; it calls those of `CWindowParts` first, which show the UI theme as Custom. The preview ends before
+Import does its work, so that `prepare()` and `take()` find everything as it was. While it shows, `customTheme().isNew()` keeps `save()` from keeping it.
 
 `CGeneralProgram::customTheme()` returns the program's one `CCustomUiTheme` (`src/chrono/look/c_custom_ui_theme.h`), which keeps the colours of Custom in a file that the program names. The
 program makes it before it shows its theme, and `setTheme(Theme::Custom)` shows those colours each time.

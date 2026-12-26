@@ -1,6 +1,7 @@
 # Status of Chrono Cpp Library
 
-Version 7.1.103: one import and one export for every Chrono program: the program looks what a file holds and asks which parts to import, and an export puts the chosen parts in one file, also in one that exists. Every program can import a theme
+Version 7.1.104: the import from the File menu has a tick box "Preview", which shows the themes of a file in all windows before they are imported.
+Before it, 7.1.103: one import and one export for every Chrono program: the program looks what a file holds and asks which parts to import, and an export puts the chosen parts in one file, also in one that exists. Every program can import a theme
 for its windows in Preferences > General.
 Before it, 7.1.102: Preferences > General has High-contrast light and High-contrast dark, and Custom for programs that can import the colours of their interface.
 Before it, 7.1.101: a list or a table on a page of a window with sections keeps Page Up and Page Down.

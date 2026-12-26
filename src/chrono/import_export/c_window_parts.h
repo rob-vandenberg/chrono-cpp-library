@@ -20,11 +20,13 @@
 #include "chrono/import_export/c_program_parts.h"
 
 #include <functional>
+#include <memory>
 
 // --- Version ------------------------------------------------------------
-// c_window_parts.h 7.1.103
+// c_window_parts.h 7.1.104
 
 // --- Version history ----------------------------------------------------
+// v7.1.104: Preview in the import from the File menu
 // v7.1.103: New: one import and one export for every Chrono program (D-085)
 
 class CGeneralProgram;
@@ -43,11 +45,15 @@ public:
     };
 
     // `general` has the UI theme. A program without one of the windows leaves it empty, and doesn't have that part.
+    ~CWindowParts() override;
     CWindowParts(const QString &programName, QSettings *settings, CGeneralProgram *general, Window preferences, Window shortcuts);
 
     QString programName() const override { return m_programName; }
     bool has(chrono::FilePart part) const override;
     QStringList exportTo(chrono::ExportFile &file, chrono::FilePart part) override;
+    // The UI theme, as Custom.
+    bool canPreview(chrono::FilePart part) const override;
+    void preview(const CFoundFile &file, const QList<chrono::FilePart> &parts) override;
     bool prepare(CFoundFile &file, const CChosenParts &chosen) override;
     QStringList take(chrono::FilePart part, const CFoundFile &file, const CChosenParts &chosen, QStringList &failed) override;
 
@@ -63,9 +69,12 @@ private:
     static bool isWritten(const QSettings &settings);
     QStringList takeTheme(const QJsonObject &theme, bool isAtOnce, QStringList &failed);
 
+    struct BeforePreview;
+
     QString m_programName;
     QSettings *m_settings;
     CGeneralProgram *m_general;
     Window m_preferences;
     Window m_shortcuts;
+    std::unique_ptr<BeforePreview> m_before;  // while the UI theme of a file is shown
 };
