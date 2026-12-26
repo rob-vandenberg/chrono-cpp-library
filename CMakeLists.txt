@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 7.1.106 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 7.1.107 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 7.1.106
+# CMakeLists.txt 7.1.107
 
 # --- Version history ----------------------------------------------------
+# v7.1.107: The title bar of the import dialog names the file
 # v7.1.106: Moving stripes in a busy progress bar, and such a bar while an update is installed
 # v7.1.105: Activate theme after import, from the File menu
 # v7.1.104: Preview in the import from the File menu

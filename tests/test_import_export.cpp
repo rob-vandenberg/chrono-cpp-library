@@ -36,11 +36,13 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
+#include <QWindow>
 
 // --- Version ------------------------------------------------------------
-// test_import_export.cpp 7.1.105
+// test_import_export.cpp 7.1.107
 
 // --- Version history ----------------------------------------------------
+// v7.1.107: The title bar of the import dialog names the file
 // v7.1.105: Activate theme after import, from the File menu
 // v7.1.104: Preview in the import from the File menu
 // v7.1.103: Initial release: one import and one export for every Chrono program (D-085)
@@ -104,6 +106,12 @@ QJsonObject uiTheme(bool isDark)
     return {{"program", "Chrono Viewer"}, {"theme", isDark ? "dark" : "light"}};
 }
 
+// As the title bar shows it.
+QString titleOf(const QWidget &window)
+{
+    return window.windowHandle()->title();
+}
+
 QStringList buttonsOf(const QWidget &window)
 {
     QList<QPushButton *> buttons = window.findChildren<QPushButton *>();
@@ -155,6 +163,7 @@ private slots:
     void withoutAThemeThereIsNoPreview();
     void activatingFollowsTheTickBoxes();
     void aThemeThatIsOnlyAdded();
+    void theTitleNamesTheFile();
     void inAWindowItsOwnPartWaits();
     void theDialogIsSkippedForThePartOfTheWindowAlone();
     void whatIsForAnotherProgramIsNotOffered();
@@ -360,7 +369,7 @@ void TestImportExport::fromTheMenuEverythingIsTickedAndCountsAtOnce()
     write("file.json", json({{"Programs", QJsonObject{{"Program", QJsonObject{{"Settings", QJsonObject{{"page/value", 7}}}}}}}, {"ui-theme", uiTheme(true)}}));
     answering({[](QWidget &window) {
                   auto &dialog = dynamic_cast<CPartsDialog &>(window);
-                  QCOMPARE(dialog.windowTitle(), QString("Import"));
+                  QCOMPARE(titleOf(dialog), QString("Import - file.json"));
                   QVERIFY(textOf(dialog).contains("This file was made by Program. You can import these parts:"));
                   QCOMPARE(dialog.chosen(), QList<FilePart>({FilePart::Settings, FilePart::UiTheme}));
                   QVERIFY(dialog.box(FilePart::Shortcuts) == nullptr);
@@ -542,6 +551,33 @@ void TestImportExport::aThemeThatIsOnlyAdded()
     QVERIFY(!custom.colours()->isDark() && !custom.isNew() && !m_window->hasChanges());
 }
 
+// Each file by its name, exactly as it is.
+void TestImportExport::theTitleNamesTheFile()
+{
+    const QByteArray content = json({{"Programs", QJsonObject{{"Program", QJsonObject{{"Settings", QJsonObject{{"page/value", 7}}}}}}}, {"ui-theme", uiTheme(true)}});
+#ifdef Q_OS_WIN
+    const QStringList names{"100%1 & more.v2.json", "second.json"};  // no file has a * there
+#else
+    const QStringList names{"100%1 & more.v2.json", "second.json", "a [*] b.json"};
+#endif
+    QStringList paths;
+    QList<Answer> answers;
+    QStringList titles;
+    for (const QString &name : names) {
+        paths << write(name, content);
+        answers << [&titles](QWidget &window) {
+            titles << titleOf(window);
+            dynamic_cast<CPartsDialog &>(window).actionButton()->click();
+        };
+    }
+    m_window->importExport().setFileDialogs({[paths](QWidget *, const QString &) { return paths; }, {}});
+    answering(answers, [this] { m_window->importExport().importFiles(m_window.get()); });
+    QStringList expected;
+    for (const QString &name : names)
+        expected << "Import - " + name;
+    QCOMPARE(titles, expected);
+}
+
 void TestImportExport::inAWindowItsOwnPartWaits()
 {
     write("file.json", json({{"Programs", QJsonObject{{"Program", QJsonObject{{"Settings", QJsonObject{{"page/value", 7}}}}}}}, {"ui-theme", uiTheme(true)}}));
@@ -619,6 +655,7 @@ void TestImportExport::aThemeForVsCodeGivesItsInterfaceColours()
         "tokenColors": [{"scope": "comment", "settings": {"foreground": "#00ff00"}}]})");
     answering({[](QWidget &window) {
                   auto &dialog = dynamic_cast<CPartsDialog &>(window);
+                  QCOMPARE(titleOf(dialog), QString("Import - theme.jsonc"));
                   QVERIFY(textOf(dialog).contains("This is a theme for VS Code. You can import these parts:"));
                   QVERIFY(textOf(dialog).contains("Its editor theme can't be used in Program."));
                   QCOMPARE(dialog.chosen(), QList<FilePart>{FilePart::UiTheme});

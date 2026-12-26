@@ -5,7 +5,7 @@ the user ticks what comes in; or the user ticks what goes out, and it goes into 
 
 ## What the user sees
 
-1. **Import.** The first line says what the file is ("This file was made by Chrono Text. You can import these parts:"), with a tick box below it for each part:
+1. **Import.** The title bar names the file, "Import - theme.json". The first line says what the file is ("This file was made by Chrono Text. You can import these parts:"), with a tick box below it for each part:
    Settings, User-interface theme, Editor themes, Keyboard shortcuts. A part shows only when the file holds it, this program has it, and it is meant for this
    program: settings and shortcuts are only for the program that made them, a UI theme is for every program, editor themes are for a program with a text area. A line
    says what can't be used here. When nothing fits, only that message comes. Of several files, each has its own turn; Cancel ends the import.

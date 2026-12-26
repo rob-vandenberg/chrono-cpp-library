@@ -42,9 +42,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_import_export.cpp 7.1.105
+// c_import_export.cpp 7.1.107
 
 // --- Version history ----------------------------------------------------
+// v7.1.107: The title bar of the import dialog names the file
 // v7.1.105: Activate theme after import, from the File menu
 // v7.1.104: Preview in the import from the File menu
 // v7.1.103: New: one import and one export for every Chrono program (D-085)
@@ -67,6 +68,12 @@ void keepFilePlace(QFileDialog &dialog, QSettings *settings, const QString &key)
 {
     if (settings != nullptr)
         chrono::keepPlaceOfDialog(&dialog, *settings, key);
+}
+
+// "Import - theme.json". Qt takes "[*]" in a title as the mark of an unsaved document; twice, it is that text itself.
+QString titleWithFile(const QString &title, const QString &path)
+{
+    return title + QStringLiteral(" - ") + QFileInfo(path).fileName().replace(QStringLiteral("[*]"), QStringLiteral("[*][*]"));
 }
 
 void tell(QWidget *over, CDialogBox::Type type, const QString &title, const QString &text)
@@ -252,7 +259,7 @@ bool CImportExport::importFile(const QString &path, QWidget *over, std::optional
         if (!own && m_parts->canPreview(each.part))
             themeParts.append(each.part);
     }
-    CPartsDialog dialog({title, tr("%1 You can import these parts:").arg(made), unusable, tr("Import")}, offered, over, themeParts);
+    CPartsDialog dialog({titleWithFile(title, path), tr("%1 You can import these parts:").arg(made), unusable, tr("Import")}, offered, over, themeParts);
     dialog.setAction([&] {
         CChosenParts chosen{dialog.chosen(), own, &dialog};
         chosen.isNext = hasOwn;
