@@ -28,20 +28,23 @@
 #include "chrono/sections_window/pages/c_general_section.h"
 
 #include <QCheckBox>
+#include <QDir>
 #include <QFile>
 #include <QJsonDocument>
 #include <QLabel>
 #include <QPushButton>
 #include <QSettings>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
 #include <QWindow>
 
 // --- Version ------------------------------------------------------------
-// test_import_export.cpp 7.1.107
+// test_import_export.cpp 7.1.109
 
 // --- Version history ----------------------------------------------------
+// v7.1.109: Shortcut files that come with a program (D-091)
 // v7.1.107: The title bar of the import dialog names the file
 // v7.1.105: Activate theme after import, from the File menu
 // v7.1.104: Preview in the import from the File menu
@@ -143,6 +146,40 @@ void press(const QWidget &window, const QString &text)
 
 } // namespace
 
+// A program with shortcuts and editor themes, without any window.
+class KeysAndThemes : public CProgramParts
+{
+public:
+    explicit KeysAndThemes(int &taken)
+        : m_taken(taken)
+    {
+    }
+    QString programName() const override { return "Program"; }
+    bool has(FilePart part) const override { return part == FilePart::Shortcuts || part == FilePart::EditorThemes; }
+    QStringList exportTo(ExportFile &file, FilePart part) override
+    {
+        if (part == FilePart::Shortcuts)
+            file.setShortcuts("Program", {{"open", "Ctrl+O"}});
+        return {};
+    }
+    std::optional<CFoundFile> findOther(const QString &, const QByteArray &content) const override
+    {
+        if (content != "a theme")
+            return std::nullopt;
+        CFoundFile found{.kind = CFoundFile::Kind::OtherTheme, .program = "Another++ 100%1"};
+        found.content.setEditorThemes({{"Mine", QJsonObject{{"a", 1}}}});
+        return found;
+    }
+    QStringList take(FilePart, const CFoundFile &, const CChosenParts &, QStringList &) override
+    {
+        ++m_taken;
+        return {};
+    }
+
+private:
+    int &m_taken;
+};
+
 class TestImportExport : public QObject
 {
     Q_OBJECT
@@ -166,6 +203,9 @@ private slots:
     void theTitleNamesTheFile();
     void inAWindowItsOwnPartWaits();
     void theDialogIsSkippedForThePartOfTheWindowAlone();
+    void theDialogAlwaysShowsForShortcuts();
+    void theShortcutFilesOfTheProgram();
+    void aThemeForAnotherProgramNamesIt();
     void whatIsForAnotherProgramIsNotOffered();
     void aThemeForVsCodeGivesItsInterfaceColours();
     void aDamagedFileIsNamed();
@@ -615,6 +655,89 @@ void TestImportExport::theDialogIsSkippedForThePartOfTheWindowAlone()
     answering({}, [this] { qobject_cast<CGeneralSection *>(m_window->section(0))->importThemeButton()->click(); });
     QCOMPARE(m_general->theme(), Theme::Custom);
     QVERIFY(m_window->hasChanges());
+}
+
+void TestImportExport::theDialogAlwaysShowsForShortcuts()
+{
+    int taken = 0;
+    CImportExport own(std::make_unique<KeysAndThemes>(taken), m_settings.get());
+    const QString file = write("keys.json", json({{"Programs", QJsonObject{{"Program", QJsonObject{{"Keyboard shortcuts", QJsonObject{{"open", "F9"}}}}}}}}));
+    own.setFileDialogs({[file](QWidget *, const QString &) { return QStringList(file); }, {}});
+    answering({[](QWidget &window) {
+                  auto &dialog = dynamic_cast<CPartsDialog &>(window);
+                  QCOMPARE(titleOf(window), QString("Import - keys.json"));
+                  QCOMPARE(dialog.chosen(), QList<FilePart>{FilePart::Shortcuts});
+                  dialog.reject();
+              }},
+              [&] { own.importFiles(m_window.get(), FilePart::Shortcuts); });
+    QCOMPARE(taken, 0);
+    answering({[](QWidget &window) { dynamic_cast<CPartsDialog &>(window).actionButton()->click(); }}, [&] { own.importFiles(m_window.get(), FilePart::Shortcuts); });
+    QCOMPARE(taken, 1);
+}
+
+// The window Keyboard Shortcuts starts there, and remembers its own folder; an export never goes there by itself.
+void TestImportExport::theShortcutFilesOfTheProgram()
+{
+    QDir folder(m_folder->path());
+    QVERIFY(folder.mkpath("sets") && folder.mkpath("mine") && folder.mkpath("common"));
+    const QString sets = folder.filePath("sets");
+    const QString mine = folder.filePath("mine");
+    const QString common = folder.filePath("common");
+    CImportExport::keepFolder(m_settings.get(), common);
+    int taken = 0;
+    CImportExport own(std::make_unique<KeysAndThemes>(taken), m_settings.get());
+    own.setShortcutFilesFolder(sets);
+    QStringList asked;
+    QString chosen;
+    own.setFileDialogs({[&](QWidget *, const QString &proposed) {
+                            asked << proposed;
+                            return chosen.isEmpty() ? QStringList() : QStringList(chosen + "/none.json");
+                        },
+                        [&](QWidget *, const QString &proposed, const CSaveFileDialog::Question &) {
+                            asked << QFileInfo(proposed).absolutePath();
+                            return QString();
+                        }});
+    const auto close = [](QWidget &window) { window.close(); };
+    const auto asks = [&](std::optional<FilePart> part, const QString &at) {
+        chosen = at;
+        answering(at.isEmpty() ? QList<Answer>() : QList<Answer>{close}, [&] { own.importFiles(m_window.get(), part); });
+        return asked.takeLast();
+    };
+    QCOMPARE(asks(FilePart::Shortcuts, {}), sets);
+    QCOMPARE(asks(FilePart::Shortcuts, sets), sets);
+    QCOMPARE(asks(FilePart::Shortcuts, mine), sets);
+    QCOMPARE(asks(FilePart::Shortcuts, {}), mine);
+    // The others have the folder that they had.
+    QCOMPARE(asks(std::nullopt, {}), common);
+    QCOMPARE(asks(FilePart::EditorThemes, {}), common);
+    QCOMPARE(CImportExport::lastFolder(m_settings.get()), common);
+    // Its own folder is gone.
+    QVERIFY(folder.rmdir("mine"));
+    QCOMPARE(asks(FilePart::Shortcuts, {}), sets);
+    // From the File menu the user can go there too: the export after it doesn't.
+    QCOMPARE(asks(std::nullopt, sets), common);
+    QCOMPARE(asks(std::nullopt, {}), sets);
+    own.exportFile(m_window.get(), FilePart::Shortcuts);
+    QCOMPARE(asked.takeLast(), QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation));
+    CImportExport::keepFolder(m_settings.get(), common);
+    own.exportFile(m_window.get(), FilePart::Shortcuts);
+    QCOMPARE(asked.takeLast(), common);
+}
+
+void TestImportExport::aThemeForAnotherProgramNamesIt()
+{
+    int taken = 0;
+    CImportExport own(std::make_unique<KeysAndThemes>(taken), m_settings.get());
+    const QString file = write("theme.xml", "a theme");
+    own.setFileDialogs({[file](QWidget *, const QString &) { return QStringList(file); }, {}});
+    QStringList texts;
+    answering({[&texts](QWidget &window) {
+                  for (const QLabel *label : window.findChildren<QLabel *>())
+                      texts << label->text();
+                  window.close();
+              }},
+              [&] { own.importFiles(m_window.get()); });
+    QVERIFY2(texts.contains("This is a theme for Another++ 100%1. You can import these parts:"), qPrintable(texts.join('|')));
 }
 
 void TestImportExport::whatIsForAnotherProgramIsNotOffered()

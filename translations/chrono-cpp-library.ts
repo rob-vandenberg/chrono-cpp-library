@@ -203,15 +203,15 @@
 <context>
     <name>CImportExport</name>
     <message>
-        <location filename="../src/chrono/import_export/c_import_export.cpp" line="+103"/>
-        <location line="+101"/>
-        <location line="+50"/>
+        <location filename="../src/chrono/import_export/c_import_export.cpp" line="+112"/>
+        <location line="+126"/>
+        <location line="+51"/>
         <location line="+43"/>
         <source>Import</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-194"/>
+        <location line="-220"/>
         <source>Settings, themes and shortcuts (*.json *.jsonc *.xml)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -223,14 +223,14 @@
     </message>
     <message>
         <location line="-1"/>
-        <location line="+222"/>
+        <location line="+248"/>
         <location line="+33"/>
         <location line="+4"/>
         <source>Export</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-258"/>
+        <location line="-284"/>
         <source>Export files (*.json)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -260,7 +260,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+72"/>
+        <location line="+97"/>
         <source>The file can&apos;t be read.
 
 %1</source>
@@ -274,7 +274,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+44"/>
         <source>%1 You can import these parts:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -307,7 +307,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/chrono/import_export/c_window_parts.cpp" line="+49"/>
+        <location filename="../src/chrono/import_export/c_window_parts.cpp" line="+50"/>
         <source>%1: the file %2 can&apos;t be written</source>
         <translation type="unfinished"></translation>
     </message>
@@ -324,7 +324,7 @@
     </message>
     <message>
         <location line="+2"/>
-        <source>This is a theme for another text editor.</source>
+        <source>This is a theme for %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -477,7 +477,7 @@
 <context>
     <name>CPartsDialog</name>
     <message>
-        <location filename="../src/chrono/import_export/c_parts_dialog.cpp" line="+62"/>
+        <location filename="../src/chrono/import_export/c_parts_dialog.cpp" line="+63"/>
         <source>Activate theme after import</source>
         <translation type="unfinished"></translation>
     </message>
@@ -490,7 +490,7 @@
 <context>
     <name>CPreferencesWindow</name>
     <message>
-        <location filename="../src/chrono/sections_window/c_preferences_window.cpp" line="+62"/>
+        <location filename="../src/chrono/sections_window/c_preferences_window.cpp" line="+63"/>
         <source>%1 - Preferences</source>
         <translation type="unfinished"></translation>
     </message>
@@ -789,7 +789,7 @@
 <context>
     <name>CSectionsWindow</name>
     <message>
-        <location filename="../src/chrono/sections_window/c_sections_window.cpp" line="+823"/>
+        <location filename="../src/chrono/sections_window/c_sections_window.cpp" line="+833"/>
         <source>Nothing found</source>
         <translation type="unfinished"></translation>
     </message>
@@ -815,7 +815,7 @@
 <context>
     <name>CSettingsWindow</name>
     <message>
-        <location filename="../src/chrono/sections_window/c_settings_window.cpp" line="+196"/>
+        <location filename="../src/chrono/sections_window/c_settings_window.cpp" line="+195"/>
         <source>Restore defaults</source>
         <translation type="unfinished"></translation>
     </message>
@@ -859,7 +859,7 @@
 <context>
     <name>CShortcutsWindow</name>
     <message>
-        <location filename="../src/chrono/sections_window/pages/c_shortcuts_window.cpp" line="+96"/>
+        <location filename="../src/chrono/sections_window/pages/c_shortcuts_window.cpp" line="+95"/>
         <source>%1 - Keyboard Shortcuts</source>
         <translation type="unfinished"></translation>
     </message>
@@ -887,7 +887,7 @@
 <context>
     <name>CUpdateSteps</name>
     <message>
-        <location filename="../src/chrono/updates/c_update_steps.cpp" line="+387"/>
+        <location filename="../src/chrono/updates/c_update_steps.cpp" line="+394"/>
         <source>Skip This Update</source>
         <translation type="unfinished"></translation>
     </message>

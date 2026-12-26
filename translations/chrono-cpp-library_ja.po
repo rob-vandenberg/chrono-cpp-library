@@ -341,8 +341,8 @@ msgstr "これは VS Code のテーマです。"
 
 #: ../src/chrono/import_export/import_sentences.cpp:51
 msgctxt "CImportExport|"
-msgid "This is a theme for another text editor."
-msgstr "これは別のテキストエディターのテーマです。"
+msgid "This is a theme for %1."
+msgstr "これは %1 のテーマです。"
 
 #: ../src/chrono/import_export/import_sentences.cpp:53
 msgctxt "CImportExport|"

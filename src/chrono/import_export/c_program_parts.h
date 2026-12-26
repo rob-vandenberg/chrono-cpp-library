@@ -29,9 +29,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// c_program_parts.h 7.1.105
+// c_program_parts.h 7.1.109
 
 // --- Version history ----------------------------------------------------
+// v7.1.109: Shortcut files that come with a program (D-091)
 // v7.1.105: Activate theme after import, from the File menu
 // v7.1.104: Preview in the import from the File menu
 // v7.1.103: New: one import and one export for every Chrono program (D-085)
@@ -51,6 +52,8 @@ struct CFoundFile {
     // what has to be asked first; false when the user cancels.
     std::function<CImportedSettings()> shortcuts{};
     std::function<bool(QWidget *over)> ask{};
+    // The name of the program that an OtherTheme is for, as the user knows it.
+    QString program{};
 };
 
 // What the user chose to import.

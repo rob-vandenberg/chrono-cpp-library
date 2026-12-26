@@ -341,8 +341,8 @@ msgstr "Dette er et tema for VS Code."
 
 #: ../src/chrono/import_export/import_sentences.cpp:51
 msgctxt "CImportExport|"
-msgid "This is a theme for another text editor."
-msgstr "Dette er et tema for et annet tekstredigeringsprogram."
+msgid "This is a theme for %1."
+msgstr "Dette er et tema for %1."
 
 #: ../src/chrono/import_export/import_sentences.cpp:53
 msgctxt "CImportExport|"

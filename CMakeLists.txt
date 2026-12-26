@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 7.1.108 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 7.1.109 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 7.1.108
+# CMakeLists.txt 7.1.109
 
 # --- Version history ----------------------------------------------------
+# v7.1.109: Shortcut files that come with a program (D-091)
 # v7.1.108: The smallest size of Preferences and Keyboard Shortcuts is the one the program asks for
 # v7.1.107: The title bar of the import dialog names the file
 # v7.1.106: Moving stripes in a busy progress bar, and such a bar while an update is installed

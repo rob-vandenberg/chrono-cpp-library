@@ -205,64 +205,64 @@ msgctxt "CGeneralSection|"
 msgid "Export First..."
 msgstr ""
 
-#: ../src/chrono/import_export/c_import_export.cpp:103
-#: ../src/chrono/import_export/c_import_export.cpp:204
-#: ../src/chrono/import_export/c_import_export.cpp:254
-#: ../src/chrono/import_export/c_import_export.cpp:297
+#: ../src/chrono/import_export/c_import_export.cpp:112
+#: ../src/chrono/import_export/c_import_export.cpp:238
+#: ../src/chrono/import_export/c_import_export.cpp:289
+#: ../src/chrono/import_export/c_import_export.cpp:332
 msgctxt "CImportExport|"
 msgid "Import"
 msgstr ""
 
-#: ../src/chrono/import_export/c_import_export.cpp:103
+#: ../src/chrono/import_export/c_import_export.cpp:112
 msgctxt "CImportExport|"
 msgid "Settings, themes and shortcuts (*.json *.jsonc *.xml)"
 msgstr ""
 
-#: ../src/chrono/import_export/c_import_export.cpp:103
-#: ../src/chrono/import_export/c_import_export.cpp:111
+#: ../src/chrono/import_export/c_import_export.cpp:112
+#: ../src/chrono/import_export/c_import_export.cpp:120
 msgctxt "CImportExport|"
 msgid "All files (*)"
 msgstr ""
 
-#: ../src/chrono/import_export/c_import_export.cpp:110
-#: ../src/chrono/import_export/c_import_export.cpp:332
-#: ../src/chrono/import_export/c_import_export.cpp:365
-#: ../src/chrono/import_export/c_import_export.cpp:369
+#: ../src/chrono/import_export/c_import_export.cpp:119
+#: ../src/chrono/import_export/c_import_export.cpp:367
+#: ../src/chrono/import_export/c_import_export.cpp:400
+#: ../src/chrono/import_export/c_import_export.cpp:404
 msgctxt "CImportExport|"
 msgid "Export"
 msgstr ""
 
-#: ../src/chrono/import_export/c_import_export.cpp:111
+#: ../src/chrono/import_export/c_import_export.cpp:120
 msgctxt "CImportExport|"
 msgid "Export files (*.json)"
 msgstr ""
 
-#: ../src/chrono/import_export/c_import_export.cpp:128
+#: ../src/chrono/import_export/c_import_export.cpp:137
 msgctxt "CImportExport|"
 msgid "User-interface theme"
 msgstr ""
 
-#: ../src/chrono/import_export/c_import_export.cpp:130
+#: ../src/chrono/import_export/c_import_export.cpp:139
 msgctxt "CImportExport|"
 msgid "Editor theme"
 msgstr ""
 
-#: ../src/chrono/import_export/c_import_export.cpp:130
+#: ../src/chrono/import_export/c_import_export.cpp:139
 msgctxt "CImportExport|"
 msgid "Editor themes"
 msgstr ""
 
-#: ../src/chrono/import_export/c_import_export.cpp:132
+#: ../src/chrono/import_export/c_import_export.cpp:141
 msgctxt "CImportExport|"
 msgid "Keyboard shortcuts"
 msgstr ""
 
-#: ../src/chrono/import_export/c_import_export.cpp:134
+#: ../src/chrono/import_export/c_import_export.cpp:143
 msgctxt "CImportExport|"
 msgid "Settings"
 msgstr ""
 
-#: ../src/chrono/import_export/c_import_export.cpp:206
+#: ../src/chrono/import_export/c_import_export.cpp:240
 #, qt-format
 msgctxt "CImportExport|"
 msgid ""
@@ -271,7 +271,7 @@ msgid ""
 "%1"
 msgstr ""
 
-#: ../src/chrono/import_export/c_import_export.cpp:211
+#: ../src/chrono/import_export/c_import_export.cpp:245
 #, qt-format
 msgctxt "CImportExport|"
 msgid ""
@@ -280,35 +280,35 @@ msgid ""
 "%2"
 msgstr ""
 
-#: ../src/chrono/import_export/c_import_export.cpp:254
+#: ../src/chrono/import_export/c_import_export.cpp:289
 #, qt-format
 msgctxt "CImportExport|"
 msgid "%1 You can import these parts:"
 msgstr ""
 
-#: ../src/chrono/import_export/c_import_export.cpp:295
+#: ../src/chrono/import_export/c_import_export.cpp:330
 msgctxt "CImportExport|"
 msgid "Not imported:"
 msgstr ""
 
-#: ../src/chrono/import_export/c_import_export.cpp:332
+#: ../src/chrono/import_export/c_import_export.cpp:367
 msgctxt "CImportExport|"
 msgid "Choose what you want to export:"
 msgstr ""
 
-#: ../src/chrono/import_export/c_import_export.cpp:332
+#: ../src/chrono/import_export/c_import_export.cpp:367
 msgctxt "CImportExport|"
 msgid "Export..."
 msgstr ""
 
 #. The name of a file: program and date.
-#: ../src/chrono/import_export/c_import_export.cpp:355
+#: ../src/chrono/import_export/c_import_export.cpp:390
 #, qt-format
 msgctxt "CImportExport|"
 msgid "%1 %2"
 msgstr ""
 
-#: ../src/chrono/import_export/c_import_export.cpp:365
+#: ../src/chrono/import_export/c_import_export.cpp:400
 #, qt-format
 msgctxt "CImportExport|"
 msgid ""
@@ -317,7 +317,7 @@ msgid ""
 "%1: %2"
 msgstr ""
 
-#: ../src/chrono/import_export/c_window_parts.cpp:49
+#: ../src/chrono/import_export/c_window_parts.cpp:50
 #, qt-format
 msgctxt "CImportExport|"
 msgid "%1: the file %2 can't be written"
@@ -335,8 +335,9 @@ msgid "This is a theme for VS Code."
 msgstr ""
 
 #: ../src/chrono/import_export/import_sentences.cpp:51
+#, qt-format
 msgctxt "CImportExport|"
-msgid "This is a theme for another text editor."
+msgid "This is a theme for %1."
 msgstr ""
 
 #: ../src/chrono/import_export/import_sentences.cpp:53
@@ -494,38 +495,38 @@ msgctxt "CKeyboardShortcutsSection|"
 msgid "no key"
 msgstr ""
 
-#: ../src/chrono/import_export/c_parts_dialog.cpp:62
+#: ../src/chrono/import_export/c_parts_dialog.cpp:63
 msgctxt "CPartsDialog|"
 msgid "Activate theme after import"
 msgstr ""
 
-#: ../src/chrono/import_export/c_parts_dialog.cpp:82
+#: ../src/chrono/import_export/c_parts_dialog.cpp:83
 msgctxt "CPartsDialog|"
 msgid "Preview"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_preferences_window.cpp:62
+#: ../src/chrono/sections_window/c_preferences_window.cpp:63
 #, qt-format
 msgctxt "CPreferencesWindow|"
 msgid "%1 - Preferences"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_preferences_window.cpp:67
+#: ../src/chrono/sections_window/c_preferences_window.cpp:68
 msgctxt "CPreferencesWindow|"
 msgid "Save the changes you made in Preferences?"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_preferences_window.cpp:72
+#: ../src/chrono/sections_window/c_preferences_window.cpp:73
 msgctxt "CPreferencesWindow|"
 msgid "Import all settings from a file"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_preferences_window.cpp:73
+#: ../src/chrono/sections_window/c_preferences_window.cpp:74
 msgctxt "CPreferencesWindow|"
 msgid "Export all settings to a file"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_preferences_window.cpp:74
+#: ../src/chrono/sections_window/c_preferences_window.cpp:75
 #, qt-format
 msgctxt "CPreferencesWindow|"
 msgid ""
@@ -793,7 +794,7 @@ msgctxt "CSearchField|"
 msgid "Search..."
 msgstr ""
 
-#: ../src/chrono/sections_window/c_sections_window.cpp:823
+#: ../src/chrono/sections_window/c_sections_window.cpp:833
 msgctxt "CSectionsWindow|"
 msgid "Nothing found"
 msgstr ""
@@ -813,69 +814,69 @@ msgctxt "CSettingsButtons|"
 msgid "Cancel"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:196
+#: ../src/chrono/sections_window/c_settings_window.cpp:195
 msgctxt "CSettingsWindow|"
 msgid "Restore defaults"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:196
+#: ../src/chrono/sections_window/c_settings_window.cpp:195
 msgctxt "CSettingsWindow|"
 msgid "Restore the default values on this page?"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:194
-#: ../src/chrono/sections_window/c_settings_window.cpp:337
+#: ../src/chrono/sections_window/c_settings_window.cpp:193
+#: ../src/chrono/sections_window/c_settings_window.cpp:336
 msgctxt "CSettingsWindow|"
 msgid "Restore Defaults"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:299
+#: ../src/chrono/sections_window/c_settings_window.cpp:298
 msgctxt "CSettingsWindow|"
 msgid "Unsaved changes"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:297
+#: ../src/chrono/sections_window/c_settings_window.cpp:296
 msgctxt "CSettingsWindow|"
 msgid "Discard"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:298
+#: ../src/chrono/sections_window/c_settings_window.cpp:297
 msgctxt "CSettingsWindow|"
 msgid "Save"
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:338
+#: ../src/chrono/sections_window/c_settings_window.cpp:337
 msgctxt "CSettingsWindow|"
 msgid "Import..."
 msgstr ""
 
-#: ../src/chrono/sections_window/c_settings_window.cpp:339
+#: ../src/chrono/sections_window/c_settings_window.cpp:338
 msgctxt "CSettingsWindow|"
 msgid "Export..."
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:96
+#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:95
 #, qt-format
 msgctxt "CShortcutsWindow|"
 msgid "%1 - Keyboard Shortcuts"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:101
+#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:100
 msgctxt "CShortcutsWindow|"
 msgid "Save the changes you made in Keyboard Shortcuts?"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:106
+#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:105
 msgctxt "CShortcutsWindow|"
 msgid "Import keyboard shortcuts"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:107
+#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:106
 msgctxt "CShortcutsWindow|"
 msgid "Export all keyboard shortcuts to a file"
 msgstr ""
 
-#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:108
+#: ../src/chrono/sections_window/pages/c_shortcuts_window.cpp:107
 #, qt-format
 msgctxt "CShortcutsWindow|"
 msgid ""
@@ -883,102 +884,102 @@ msgid ""
 "isn't allowed."
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:387
+#: ../src/chrono/updates/c_update_steps.cpp:394
 msgctxt "CUpdateSteps|"
 msgid "Skip This Update"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:388
+#: ../src/chrono/updates/c_update_steps.cpp:395
 msgctxt "CUpdateSteps|"
 msgid "Update"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:366
+#: ../src/chrono/updates/c_update_steps.cpp:373
 msgctxt "CUpdateSteps|"
 msgid "Stop"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:370
+#: ../src/chrono/updates/c_update_steps.cpp:377
 msgctxt "CUpdateSteps|"
 msgid "Install"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:381
+#: ../src/chrono/updates/c_update_steps.cpp:388
 msgctxt "CUpdateSteps|"
 msgid "Restart"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:375
+#: ../src/chrono/updates/c_update_steps.cpp:382
 msgctxt "CUpdateSteps|"
 msgid "Cancel"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:381
+#: ../src/chrono/updates/c_update_steps.cpp:388
 msgctxt "CUpdateSteps|"
 msgid "Update complete"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:375
+#: ../src/chrono/updates/c_update_steps.cpp:382
 msgctxt "CUpdateSteps|"
 msgid "Installing update"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:370
+#: ../src/chrono/updates/c_update_steps.cpp:377
 msgctxt "CUpdateSteps|"
 msgid "Update downloaded"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:387
+#: ../src/chrono/updates/c_update_steps.cpp:394
 msgctxt "CUpdateSteps|"
 msgid "Update available"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:124
+#: ../src/chrono/updates/c_update_steps.cpp:131
 #, qt-format
 msgctxt "CUpdateSteps|"
 msgid "What is new in version %1 (on GitHub)"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:126
+#: ../src/chrono/updates/c_update_steps.cpp:133
 #, qt-format
 msgctxt "CUpdateSteps|"
 msgid "Saved in %1"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:382
+#: ../src/chrono/updates/c_update_steps.cpp:389
 msgctxt "CUpdateSteps|"
 msgid "Later"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:371
-#: ../src/chrono/updates/c_update_steps.cpp:389
+#: ../src/chrono/updates/c_update_steps.cpp:378
+#: ../src/chrono/updates/c_update_steps.cpp:396
 msgctxt "CUpdateSteps|"
 msgid "Close"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:366
+#: ../src/chrono/updates/c_update_steps.cpp:373
 msgctxt "CUpdateSteps|"
 msgid "Downloading update"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:430
+#: ../src/chrono/updates/c_update_steps.cpp:437
 msgctxt "CUpdateSteps|"
 msgid "Download stopped"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:430
+#: ../src/chrono/updates/c_update_steps.cpp:437
 msgctxt "CUpdateSteps|"
 msgid ""
 "The download has been stopped.\n"
 "The partially downloaded file has been removed."
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:440
+#: ../src/chrono/updates/c_update_steps.cpp:447
 msgctxt "CUpdateSteps|"
 msgid "Installation cancelled"
 msgstr ""
 
-#: ../src/chrono/updates/c_update_steps.cpp:440
+#: ../src/chrono/updates/c_update_steps.cpp:447
 msgctxt "CUpdateSteps|"
 msgid ""
 "The installation has been cancelled.\n"

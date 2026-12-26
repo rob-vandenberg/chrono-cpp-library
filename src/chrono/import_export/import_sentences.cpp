@@ -24,9 +24,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// import_sentences.cpp 7.1.103
+// import_sentences.cpp 7.1.109
 
 // --- Version history ----------------------------------------------------
+// v7.1.109: Shortcut files that come with a program (D-091)
 // v7.1.103: New: one import and one export for every Chrono program (D-085)
 
 namespace {
@@ -48,7 +49,7 @@ QString import_sentences::whatItIs(const CFoundFile &file)
     case CFoundFile::Kind::VsCodeTheme:
         return CImportExport::tr("This is a theme for VS Code.");
     case CFoundFile::Kind::OtherTheme:
-        return CImportExport::tr("This is a theme for another text editor.");
+        return CImportExport::tr("This is a theme for %1.").arg(file.program);
     case CFoundFile::Kind::OtherShortcuts:
         return CImportExport::tr("This file has the keyboard shortcuts of another program.");
     case CFoundFile::Kind::ChronoFile:

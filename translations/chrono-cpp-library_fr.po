@@ -341,8 +341,8 @@ msgstr "Ceci est un thème pour VS Code."
 
 #: ../src/chrono/import_export/import_sentences.cpp:51
 msgctxt "CImportExport|"
-msgid "This is a theme for another text editor."
-msgstr "Ceci est un thème pour un autre éditeur de texte."
+msgid "This is a theme for %1."
+msgstr "Ceci est un thème pour %1."
 
 #: ../src/chrono/import_export/import_sentences.cpp:53
 msgctxt "CImportExport|"

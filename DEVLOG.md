@@ -220,3 +220,4 @@ Append-only: one entry per finished task.
 109. 2026-12-26, 7.1.107: the title bar of the import dialog names the file (D-089).
 110. 2026-12-26, 7.1.108: Preferences and Keyboard Shortcuts have a fixed smallest size (D-090). `CSectionsWindow::fixSmallestSize()` also takes the smallest size away that Qt's own layout gives a window from what stands in it; otherwise the window
     would still grow with a longer text. The measuring of the pages in both windows is gone.
+111. 2026-12-26, 7.1.109: shortcut files that come with a program (D-091). The window Keyboard Shortcuts has a remembered folder of its own only when the program names such a folder; without one everything is as before, except that the import dialog always shows for shortcuts.

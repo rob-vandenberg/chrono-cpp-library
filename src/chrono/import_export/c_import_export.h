@@ -30,9 +30,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_import_export.h 7.1.103
+// c_import_export.h 7.1.109
 
 // --- Version history ----------------------------------------------------
+// v7.1.109: Shortcut files that come with a program (D-091)
 // v7.1.103: New: one import and one export for every Chrono program (D-085)
 
 class QSettings;
@@ -62,6 +63,10 @@ public:
     void importFiles(QWidget *over, std::optional<chrono::FilePart> own = std::nullopt);
     void exportFile(QWidget *over, std::optional<chrono::FilePart> own = std::nullopt);
 
+    // The folder with shortcut files that come with the program. The import from the window Keyboard Shortcuts opens it as long as no other folder was used
+    // there; it remembers that folder apart from the others. An export never proposes this folder.
+    void setShortcutFilesFolder(const QString &folder) { m_shortcutFiles = folder; }
+
     void setFileDialogs(CSettingsFileDialogs dialogs) { m_dialogs = std::move(dialogs); }
 
     // As a tick box says it; `isOne` counts for editor themes.
@@ -71,6 +76,11 @@ public:
     static void keepFolder(QSettings *settings, const QString &folder);
 
 private:
+    // Where an import from the window of this part starts, and what it remembers.
+    QString importFolder(std::optional<chrono::FilePart> own) const;
+    void keepImportFolder(std::optional<chrono::FilePart> own, const QString &folder);
+    // Where an export starts.
+    QString exportFolder() const;
     CFoundFile find(const QString &path) const;
     // False when the user doesn't want to go on, also not with the next file. `hasOwn`: whether a file before this one brought the own part, and then
     // whether this one did.
@@ -84,4 +94,5 @@ private:
     std::unique_ptr<CProgramParts> m_parts;
     QSettings *m_settings;
     CSettingsFileDialogs m_dialogs;
+    QString m_shortcutFiles;
 };

@@ -10,7 +10,7 @@ the user ticks what comes in; or the user ticks what goes out, and it goes into 
    program: settings and shortcuts are only for the program that made them, a UI theme is for every program, editor themes are for a program with a text area. A line
    says what can't be used here. When nothing fits, only that message comes. Of several files, each has its own turn; Cancel ends the import.
 2. **What is ticked at first.** From a menu everything. From a window only the part of that window; it waits there for Apply, and every other part that the user ticks counts at once.
-   When a file holds only the part of that window, the dialog is skipped.
+   When a file holds only the part of that window, the dialog is skipped, except for the shortcuts: they replace keys in use, so their dialog always shows.
    From a menu the dialog has a tick box "Preview" at the left of its buttons, when the file holds a theme that this program can use. While it is ticked, all windows show the ticked
    themes; a theme that is unticked goes back to its former colours. It is gray while no theme is ticked. Nothing is kept before Import: Cancel, Esc and closing the dialog bring back what was
    there. The program remembers the choice (`settings-window/import-preview`), off the first time. Below the parts is "Activate theme after import", ticked each time and gray while no theme is
@@ -55,7 +55,16 @@ Import does its work, so that `prepare()` and `take()` find everything as it was
 `CGeneralProgram::customTheme()` returns the program's one `CCustomUiTheme` (`src/chrono/look/c_custom_ui_theme.h`), which keeps the colours of Custom in a file that the program names. The
 program makes it before it shows its theme, and `setTheme(Theme::Custom)` shows those colours each time.
 
-## Themes for VS Code
+A program can bring files with shortcuts, such as those of another program: export files with only its shortcuts. It names their folder once:
 
+```cpp
+m_importExport->setShortcutFilesFolder(folder);
+```
+
+Import... in Keyboard Shortcuts opens that folder the first time, and later the folder last used there (`shortcuts-window/last-used-folder`). The other imports and the exports share `settings-window/last-used-folder`; an export never proposes the program's folder.
+
+A program that recognizes themes for another program in `findOther()` gives the kind `OtherTheme` and the name of that program (`CFoundFile::program`): the dialog says "This is a theme for ...".
+
+## Themes for VS Code
 `src/chrono/vs_code_themes/` reads them: `vs_code_theme::in(path)`, with the themes they include; `VsCodeColours` gives every colour that VS Code would show, also those that a theme leaves out
 (the table is `vs-code-ui-colours.json` beside it); `vs_code_ui_colours::from(theme)` makes the colour table of the windows.

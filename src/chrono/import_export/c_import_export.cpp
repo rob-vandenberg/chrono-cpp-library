@@ -42,9 +42,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_import_export.cpp 7.1.107
+// c_import_export.cpp 7.1.109
 
 // --- Version history ----------------------------------------------------
+// v7.1.109: Shortcut files that come with a program (D-091)
 // v7.1.107: The title bar of the import dialog names the file
 // v7.1.105: Activate theme after import, from the File menu
 // v7.1.104: Preview in the import from the File menu
@@ -57,6 +58,7 @@ namespace {
 
 constexpr qint64 largestFile = 100 * 1024 * 1024;  // bytes; a file with many themes is a few percent of this
 const QString folderKey = QStringLiteral("settings-window/last-used-folder");
+const QString shortcutsFolderKey = QStringLiteral("shortcuts-window/last-used-folder");
 const QString previewKey = QStringLiteral("settings-window/import-preview");
 const QString importPlace = QStringLiteral("settings-window/import-place");
 const QString exportPlace = QStringLiteral("settings-window/export-place");
@@ -154,12 +156,37 @@ void CImportExport::keepFolder(QSettings *settings, const QString &folder)
         settings->setValue(folderKey, folder);
 }
 
+QString CImportExport::importFolder(std::optional<FilePart> own) const
+{
+    if (own != FilePart::Shortcuts || m_shortcutFiles.isEmpty())
+        return lastFolder(m_settings);
+    const QString kept = m_settings == nullptr ? QString() : m_settings->value(shortcutsFolderKey).toString();
+    if (!kept.isEmpty() && QFileInfo(kept).isDir())
+        return kept;
+    return QFileInfo(m_shortcutFiles).isDir() ? m_shortcutFiles : lastFolder(m_settings);
+}
+
+void CImportExport::keepImportFolder(std::optional<FilePart> own, const QString &folder)
+{
+    if (own != FilePart::Shortcuts || m_shortcutFiles.isEmpty())
+        keepFolder(m_settings, folder);
+    else if (m_settings != nullptr)
+        m_settings->setValue(shortcutsFolderKey, folder);
+}
+
+QString CImportExport::exportFolder() const
+{
+    const QString last = lastFolder(m_settings);
+    const bool isOfProgram = !m_shortcutFiles.isEmpty() && QFileInfo(last) == QFileInfo(m_shortcutFiles);
+    return isOfProgram ? QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) : last;
+}
+
 void CImportExport::importFiles(QWidget *over, std::optional<FilePart> own)
 {
-    const QStringList paths = m_dialogs.chooseImport(over, lastFolder(m_settings));
+    const QStringList paths = m_dialogs.chooseImport(over, importFolder(own));
     if (paths.isEmpty())
         return;
-    keepFolder(m_settings, QFileInfo(paths.first()).absolutePath());
+    keepImportFolder(own, QFileInfo(paths.first()).absolutePath());
     bool hasOwn = false;
     for (const QString &path : paths) {
         if (!importFile(path, over, own, hasOwn))
@@ -245,7 +272,8 @@ bool CImportExport::importFile(const QString &path, QWidget *over, std::optional
         tell(over, CDialogBox::Type::Information, title, QStringList({made, unusable}).join(QLatin1Char(' ')).trimmed());
         return true;
     }
-    if (own && offered.size() == 1 && offered.first().part == *own && unusable.isEmpty()) {
+    // Shortcuts always show the dialog: they replace keys in use.
+    if (own && own != FilePart::Shortcuts && offered.size() == 1 && offered.first().part == *own && unusable.isEmpty()) {
         CChosenParts chosen{{*own}, own, over};
         chosen.isNext = hasOwn;
         const bool isDone = import(file, chosen);
@@ -361,7 +389,7 @@ bool CImportExport::save(const QList<FilePart> &parts, QWidget *over, QStringLis
     };
     //: The name of a file: program and date.
     const QString name = tr("%1 %2").arg(m_parts->programName(), QDate::currentDate().toString(Qt::ISODate));
-    const QString path = m_dialogs.chooseExport(over, lastFolder(m_settings) + QLatin1Char('/') + name + QLatin1Char('.') + extension, question);
+    const QString path = m_dialogs.chooseExport(over, exportFolder() + QLatin1Char('/') + name + QLatin1Char('.') + extension, question);
     if (path.isEmpty())
         return false;
     keepFolder(m_settings, QFileInfo(path).absolutePath());
