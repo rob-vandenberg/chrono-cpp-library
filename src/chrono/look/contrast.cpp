@@ -23,9 +23,10 @@
 #include <map>
 
 // --- Version ------------------------------------------------------------
-// contrast.cpp 7.1.102
+// contrast.cpp 7.1.106
 
 // --- Version history ----------------------------------------------------
+// v7.1.106: Moving stripes in a busy progress bar, and such a bar while an update is installed
 // v7.1.102: Initial release: the contrast of two colours, and which text of a UI theme stands on which background
 
 namespace chrono {
@@ -60,6 +61,11 @@ QColor nearestBehind(const QColor& text, const QColor& background, const QColor&
 }
 
 } // namespace
+
+QColor standingOut(const QColor& from, const QColor& to, double least)
+{
+    return nearestBehind(from, from, to, least);
+}
 
 double luminance(const QColor& colour)
 {

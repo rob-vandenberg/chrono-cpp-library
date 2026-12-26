@@ -55,9 +55,10 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 7.1.102
+// scaled_style.cpp 7.1.106
 
 // --- Version history ----------------------------------------------------
+// v7.1.106: Moving stripes in a busy progress bar, and such a bar while an update is installed
 // v7.1.102: Two kinds of high contrast and Custom (D-084)
 // v7.0.85: The window is called Preferences (D-079)
 // v4.0.70: An editable dropdown is painted from the colour table (D-063)
@@ -1183,7 +1184,7 @@ void ScaledStyle::polish(QWidget* widget)
     // when the current cell moves, not only the two cells.
     if (auto* tree = qobject_cast<QTreeView*>(widget); tree != nullptr && isRowTarget(tree))
         tree->setAllColumnsShowFocus(true);
-    // A busy progress bar's block moves while it is shown.
+    // The stripes of a busy progress bar move while it is shown.
     if (auto* bar = qobject_cast<QProgressBar*>(widget))
         animateWhenBusy(bar);
 }

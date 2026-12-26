@@ -57,9 +57,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// element_roles.cpp 7.0.85
+// element_roles.cpp 7.1.106
 
 // --- Version history ----------------------------------------------------
+// v7.1.106: Moving stripes in a busy progress bar, and such a bar while an update is installed
 // v7.0.85: The window is called Preferences (D-079)
 // v5.1.75: The sample message boxes are a CDialogBox (D-070)
 // v5.0.73: The divider in the sidebar of the sample Settings window (D-069)
@@ -261,9 +262,9 @@ ColourRole progressBarRole(const QProgressBar* bar, const QPoint& place)
     const QRect inside = bar->rect().adjusted(1, 1, -1, -1);
     if (!inside.contains(place))
         return ColourRole::FieldBorder;
-    // A busy bar's block moves: a click inside finds its empty part.
+    // A busy bar is full.
     if (bar->maximum() <= bar->minimum())
-        return ColourRole::FieldBackground;
+        return ColourRole::SelectionBackground;
     const qreal share = std::clamp(qreal(qint64(bar->value()) - bar->minimum()) / (qint64(bar->maximum()) - bar->minimum()),
                                    qreal(0), qreal(1));
     if (bar->orientation() == Qt::Vertical) {

@@ -39,9 +39,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_update_steps.cpp 7.0.86
+// c_update_steps.cpp 7.1.106
 
 // --- Version history ----------------------------------------------------
+// v7.1.106: Moving stripes in a busy progress bar, and such a bar while an update is installed
 // v7.0.86: Cancel has its icon while an update is installed
 // v5.1.79: The steps go by our own modal (D-073)
 // v5.1.76: CUpdateSteps, a dialog box for each step, in place of the one window CUpdateDialog (D-071)
@@ -100,6 +101,12 @@ public:
             const auto showProgress = [this] { m_progress->setValue(int(m_updater.progress() * progressSteps)); };
             connect(&updater, &CUpdater::progressChanged, m_progress, showProgress);
             showProgress();
+            column->addWidget(m_progress);
+        }
+        // How far an installation is isn't known: the bar is busy.
+        if (state == State::Installing) {
+            m_progress = new QProgressBar;
+            m_progress->setRange(0, 0);
             column->addWidget(m_progress);
         }
         m_problem->setObjectName(QStringLiteral("the_update_problem"));

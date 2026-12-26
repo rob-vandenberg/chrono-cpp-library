@@ -15,6 +15,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+#include "chrono/look/busy_progress.h"
+#include "chrono/look/contrast.h"
 #include "chrono/look/library_look.h"
 #include "chrono/look/program_scale.h"
 #include "chrono/look/scaled_sizes.h"
@@ -36,6 +38,7 @@
 #include <QAbstractItemView>
 #include <QComboBox>
 #include <QGroupBox>
+#include <QHash>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMainWindow>
@@ -73,9 +76,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// test_look.cpp 7.1.102
+// test_look.cpp 7.1.106
 
 // --- Version history ----------------------------------------------------
+// v7.1.106: Moving stripes in a busy progress bar, and such a bar while an update is installed
 // v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v7.1.99: A window for a file keeps its size and place with keepPlaceOfDialog()
 // v7.0.83: Files with clear names and places (D-076)
@@ -880,47 +884,63 @@ void TestLook::theNewBackgroundsAndFlatPartsAreDrawnInTheirRoles()
 
 void TestLook::aBusyProgressBarIsDrawnInItsRolesAndMoves()
 {
-    ColourTable colours = ColourTable::dark();
-    const QColor border(0x21, 0x31, 0x41);
-    const QColor empty(0x22, 0x32, 0x42);
-    const QColor block(0x23, 0x33, 0x43);
-    colours.setColour(ColourRole::FieldBorder, border);
-    colours.setColour(ColourRole::FieldBackground, empty);
-    colours.setColour(ColourRole::SelectionBackground, block);
-    useColours(colours);
     const auto restore = qScopeGuard([] { useColours(ColourTable::light()); });
-    QProgressBar bar;
-    bar.setRange(0, 0);
-    bar.setTextVisible(false);
-    bar.resize(200, 24);
-    bar.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&bar));
-    // Every pixel one of the three colours: the frame, the empty part and the block.
-    const auto firstBlockPixel = [&bar, &block] {
+    for (ColourTable colours : {ColourTable::light(), ColourTable::dark(), ColourTable::highContrastLight(), ColourTable::highContrastDark()}) {
+        const QColor border(0x21, 0x31, 0x41);
+        colours.setColour(ColourRole::FieldBorder, border);
+        useColours(colours);
+        const QColor full = colours.colour(ColourRole::SelectionBackground);
+        QProgressBar bar;
+        bar.setRange(0, 0);
+        bar.setTextVisible(false);
+        bar.resize(200, 24);
+        bar.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&bar));
         const QImage image = bar.grab().toImage();
-        for (int x = 0; x < image.width(); ++x) {
-            if (image.pixelColor(x, image.height() / 2) == block)
-                return x;
+        const QRect inside = image.rect().adjusted(1, 1, -1, -1);
+        QCOMPARE(image.pixelColor(0, 12), border);
+        // Full from end to end, with stripes in a second colour that stands out, more in high contrast.
+        QHash<QRgb, int> found;
+        for (int y = inside.top(); y <= inside.bottom(); ++y) {
+            for (int x = inside.left(); x <= inside.right(); ++x)
+                ++found[image.pixel(x, y)];
         }
-        return -1;
-    };
-    QTRY_VERIFY(firstBlockPixel() >= 0);
-    const QImage image = bar.grab().toImage();
-    for (int y = 0; y < image.height(); ++y) {
-        for (int x = 0; x < image.width(); ++x) {
-            const QColor pixel = image.pixelColor(x, y);
-            QVERIFY2(pixel == border || pixel == empty || pixel == block, qPrintable(pixel.name()));
+        QVERIFY(found.value(full.rgb()) > inside.width() * inside.height() / 3);
+        found.remove(full.rgb());
+        const auto most = std::max_element(found.cbegin(), found.cend());
+        QVERIFY(most != found.cend() && *most > inside.width() * inside.height() / 5);
+        const double difference = chrono::contrast(QColor(most.key()), full);
+        QVERIFY2(difference >= (colours.isHighContrast() ? 3 : 1.2), qPrintable(QString::number(difference)));
+        // Each row has several, and the row above has them further to the right.
+        const auto stripes = [&](const QImage& picture, int y) {
+            QList<int> starts;
+            for (int x = inside.left() + 1; x <= inside.right(); ++x) {
+                if (picture.pixelColor(x, y) == QColor(most.key()) && picture.pixelColor(x - 1, y) != QColor(most.key()))
+                    starts.append(x);
+            }
+            return starts;
+        };
+        QVERIFY(stripes(image, 12).size() >= 8);
+        // They move.
+        QTRY_VERIFY(bar.grab().toImage() != image);
+        // Given an end, it shows its done part again, without stripes.
+        bar.setRange(0, 100);
+        bar.setValue(50);
+        const QImage half = bar.grab().toImage();
+        for (int y = inside.top(); y <= inside.bottom(); ++y) {
+            for (int x = inside.left(); x <= inside.right(); ++x)
+                QCOMPARE(half.pixelColor(x, y), x < inside.left() + inside.width() / 2 ? full : colours.colour(ColourRole::FieldBackground));
         }
+        QCOMPARE(stripes(half, 12).size(), 0);
+        // Hidden, nothing moves any more.
+        bar.setRange(0, 0);
+        QTRY_VERIFY(chrono::busyStep(&bar) > 1);
+        bar.hide();
+        QTest::qWait(50);
+        const int last = chrono::busyStep(&bar);
+        QTest::qWait(100);
+        QCOMPARE(chrono::busyStep(&bar), last);
     }
-    QCOMPARE(image.pixelColor(0, 12), border);
-    // The block moves.
-    const int was = firstBlockPixel();
-    QTRY_VERIFY(firstBlockPixel() != was);
-    // Given an end, it shows its done part again.
-    bar.setRange(0, 100);
-    bar.setValue(50);
-    QCOMPARE(pixel(&bar, QPoint(20, 12)), block);
-    QCOMPARE(pixel(&bar, QPoint(180, 12)), empty);
 }
 
 void TestLook::aDisabledButtonOrDropdownHasTheDisabledBorder()

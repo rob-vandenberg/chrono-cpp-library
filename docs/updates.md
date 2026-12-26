@@ -14,7 +14,7 @@ hands in its name, its GitHub repository and its version; nothing in the library
    for the restart. Its three records live in the `QSettings` the program hands in, under `update/`: how often, when
    GitHub last answered, and the skipped version.
 3. `CUpdateSteps` (`c_update_steps.h`) follows it, and opens a [dialog box](dialog-box.md) for each step (D-071): Update available (Skip This
-   Update; Update, Close), Downloading update (Stop), Update downloaded (Install, Close), Installing update (Cancel) and
+   Update; Update, Close), Downloading update (Stop), Update downloaded (Install, Close), Installing update (Cancel, with a busy progress bar) and
    Update complete (Restart, Later). The box of the next step takes the place of the one before it, and has the keyboard only when that one had
    it. Cancel is gray while the system's installer can't be stopped any more, which it says with its property AllowCancel, and after a click it
    refused. Stop and Cancel each say what happened in a box of their own. After Later, any later check, by hand or

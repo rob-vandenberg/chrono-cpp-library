@@ -216,3 +216,4 @@ Append-only: one entry per finished task.
     ends before Import does its work, so that an import is the same with it and without it.
 107. 2026-12-26, 7.1.105: the tick box "Activate theme after import" (D-087). `take()` only takes over; `activate()` puts the themes in use after all parts, so that the settings of the same file can't
     replace them.
+108. 2026-12-26, 7.1.106: moving stripes in a busy progress bar, and such a bar in "Installing update" (D-088). The second shade is reckoned from the two selection colours, so no theme needs a new role.

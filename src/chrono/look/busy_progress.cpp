@@ -24,23 +24,24 @@
 #include <QVariant>
 
 // --- Version ------------------------------------------------------------
-// busy_progress.cpp 3.1.37
+// busy_progress.cpp 7.1.106
 
 // --- Version history ----------------------------------------------------
+// v7.1.106: Moving stripes in a busy progress bar, and such a bar while an update is installed
 // v3.1.37: New: a busy progress bar's block moves
 
 namespace {
 
 constexpr const char* moverName = "chronoBusyMover";
 constexpr const char* stepName = "chronoBusyStep";
-constexpr int stepTime = 40;   // milliseconds between two steps of the block
+constexpr int stepTime = 20;   // milliseconds between two steps of the stripes
 
 bool isBusy(const QProgressBar* bar)
 {
     return bar->maximum() <= bar->minimum();
 }
 
-// Moves the block of its progress bar while the bar is shown and busy; stops when it is hidden or gets an end.
+// Moves the stripes of its progress bar while the bar is shown and busy; stops when it is hidden or gets an end.
 class BusyMover : public QObject
 {
 public:

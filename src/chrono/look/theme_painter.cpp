@@ -18,7 +18,7 @@
 #include "chrono/look/theme_painter.h"
 
 #include "chrono/look/busy_progress.h"
-
+#include "chrono/look/contrast.h"
 #include "chrono/look/program_scale.h"
 #include "chrono/look/scaled_sizes.h"
 #include "chrono/look/colour_table.h"
@@ -47,9 +47,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// theme_painter.cpp 7.1.102
+// theme_painter.cpp 7.1.106
 
 // --- Version history ----------------------------------------------------
+// v7.1.106: Moving stripes in a busy progress bar, and such a bar while an update is installed
 // v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 // v7.0.85: The window is called Preferences (D-079)
 // v5.0.72: A text box of several lines has the border and the focus outline of a field (D-067)
@@ -645,10 +646,46 @@ void paintMenuBarItem(const ColourTable& colours, const QStyleOption& option, QP
     painter.restore();
 }
 
+// Diagonal stripes over the selection colour of a busy progress bar, in a shade between that and the colour of its text; in high contrast they stand
+// out clearly. They move to the right, from right to left to the left, and in a vertical bar up.
+void paintStripes(const ColourTable& colours, QPainter& painter, const QRect& inside, bool isVertical, bool isToTheLeft, int step)
+{
+    constexpr double leastContrast = 1.28;
+    constexpr double leastInHighContrast = 3;
+    if (inside.isEmpty())
+        return;
+    const QColor stripe = standingOut(colours.colour(ColourRole::SelectionBackground), colours.colour(ColourRole::SelectionText),
+                                      colours.isHighContrast() ? leastInHighContrast : leastContrast);
+    // Each stripe takes two fifths of the way to the next one, and leans as far as the bar is thick.
+    const qreal thickness = isVertical ? inside.width() : inside.height();
+    const qreal length = isVertical ? inside.height() : inside.width();
+    const qreal way = std::max(thickness * 5 / 6, qreal(5));
+    const qreal wide = way * 2 / 5;
+    const qreal moved = way * (step % busySteps) / busySteps;
+    painter.save();
+    painter.setClipRect(inside, Qt::IntersectClip);
+    // Along the bar, with its start at 0 and its thickness upwards.
+    painter.translate(isToTheLeft && !isVertical ? QPointF(inside.x() + length, inside.y() + thickness)
+                                                 : QPointF(inside.x(), inside.y() + (isVertical ? length : thickness)));
+    if (isVertical)
+        painter.rotate(-90);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(stripe);
+    const qreal direction = isToTheLeft && !isVertical ? -1 : 1;
+    const qreal across = isVertical ? thickness : -thickness;
+    for (qreal at = moved - thickness - way; at < length + thickness; at += way) {
+        const qreal start = direction * at;
+        const qreal end = direction * (at + wide);
+        painter.drawPolygon(QPolygonF({QPointF(start, 0), QPointF(end, 0), QPointF(end + thickness, across), QPointF(start + thickness, across)}));
+    }
+    painter.restore();
+}
+
 // The progress bar flat: a frame in the field border colour, the empty part in the field background, the done part in
 // the selection colour from the start; its text in the selection text over the done part and in the text colour over
-// the empty part. A busy bar, with no known end, has a block of a quarter of its length in the selection colour that
-// moves across it and starts again (busy_progress.h).
+// the empty part. A busy bar, with no known end, is full of the selection colour with diagonal stripes that move along it
+// (busy_progress.h).
 bool paintProgressBar(const ColourTable& colours, const QStyleOption& option, QPainter& painter, const QWidget* widget)
 {
     const auto* bar = qstyleoption_cast<const QStyleOptionProgressBar*>(&option);
@@ -670,21 +707,11 @@ bool paintProgressBar(const ColourTable& colours, const QStyleOption& option, QP
         painter.drawRect(whole.adjusted(0, 0, -1, -1));
         inside = whole.adjusted(1, 1, -1, -1);
         done = inside;
-        if (busy) {
-            // The block enters at the start, crosses, and leaves at the end; then it enters again.
-            const int length = vertical ? inside.height() : inside.width();
-            const int block = std::max(1, length / 4);
-            const int speed = std::max(1, length / 50);
-            const int at = (busyStep(widget) * speed) % (length + block) - block;
-            if (vertical)
-                done = QRect(inside.left(), inside.bottom() + 1 - at - block, inside.width(), block) & inside;
-            else
-                done = QRect(inside.left() + at, inside.top(), block, inside.height()) & inside;
-        } else if (vertical) {
+        if (!busy && vertical) {
             const int high = qRound(inside.height() * share);
             done.setTop(bar->invertedAppearance ? inside.top() : inside.bottom() + 1 - high);
             done.setHeight(high);
-        } else {
+        } else if (!busy) {
             const int wide = qRound(inside.width() * share);
             const bool fromRight = (option.direction == Qt::RightToLeft) != bar->invertedAppearance;
             done.setLeft(fromRight ? inside.right() + 1 - wide : inside.left());
@@ -692,6 +719,8 @@ bool paintProgressBar(const ColourTable& colours, const QStyleOption& option, QP
         }
         if (!done.isEmpty())
             painter.fillRect(done, colours.colour(ColourRole::SelectionBackground));
+        if (busy)
+            paintStripes(colours, painter, inside, vertical, option.direction == Qt::RightToLeft, busyStep(widget));
         // Back into the painter's own coordinates, for the text.
         const QTransform back = real.mapping().inverted();
         done = back.mapRect(QRectF(done)).toAlignedRect();

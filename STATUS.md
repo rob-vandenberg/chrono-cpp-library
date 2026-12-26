@@ -1,6 +1,7 @@
 # Status of Chrono Cpp Library
 
-Version 7.1.105: the import from the File menu has a tick box "Activate theme after import": the themes of a file are in use at once, or only added.
+Version 7.1.106: a busy progress bar has moving stripes, and the window "Installing update" has such a bar.
+Before it, 7.1.105: the import from the File menu has a tick box "Activate theme after import": the themes of a file are in use at once, or only added.
 Before it, 7.1.104: the import from the File menu has a tick box "Preview", which shows the themes of a file in all windows before they are imported.
 Before it, 7.1.103: one import and one export for every Chrono program: the program looks what a file holds and asks which parts to import, and an export puts the chosen parts in one file, also in one that exists. Every program can import a theme
 for its windows in Preferences > General.

@@ -17,7 +17,9 @@
 
 #include "chrono/dialog/c_window_blocker.h"
 #include "chrono/about_box/c_about_box.h"
+#include "chrono/look/busy_progress.h"
 #include "chrono/look/library_look.h"
+#include "chrono/look/scaled_style.h"
 #include "chrono/updates/c_update_steps.h"
 #include "chrono/updates/c_updater.h"
 
@@ -34,6 +36,7 @@
 #include <QSettings>
 #include <QMainWindow>
 #include <QSignalSpy>
+#include <QStyleFactory>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
@@ -46,9 +49,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_update_steps.cpp 7.1.97
+// test_update_steps.cpp 7.1.106
 
 // --- Version history ----------------------------------------------------
+// v7.1.106: Moving stripes in a busy progress bar, and such a bar while an update is installed
 // v7.1.97: On Windows the program closes for the setup, and Install stays when it doesn't
 // v5.1.79: The library's own modal (D-073); the download folder as Windows writes it
 // v5.1.76: A dialog box for each step (D-071)
@@ -131,7 +135,12 @@ class TestUpdateSteps : public QObject
     Q_OBJECT
 
 private slots:
-    void initTestCase() { chrono::useLibraryLook(); }
+    void initTestCase()
+    {
+        // As every program has it: the style moves a busy progress bar.
+        QApplication::setStyle(new chrono::ScaledStyle(QStyleFactory::create(QStringLiteral("Fusion"))));
+        chrono::useLibraryLook();
+    }
     void init();
     void cleanup();
 
@@ -215,6 +224,7 @@ void TestUpdateSteps::eachStepHasItsBox()
     QVERIFY(progress != nullptr && progress->isVisible());
     QCOMPARE(progress->width(), 420);
     QCOMPARE(progress->value(), 500);
+    const QRect place(progress->mapTo(box(), QPoint()), progress->size());
     QVERIFY(isDefault("Stop"));
     // The box before it is gone.
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
@@ -234,6 +244,12 @@ void TestUpdateSteps::eachStepHasItsBox()
     QCOMPARE(box()->windowTitle(), QStringLiteral("Installing update"));
     QCOMPARE(box()->type(), CDialogBox::Type::Information);
     QCOMPARE(box()->text(), QStringLiteral("Installing version 99.0.0."));
+    // A busy bar, where that of the download was.
+    progress = box()->findChild<QProgressBar *>();
+    QVERIFY(progress != nullptr && progress->isVisible());
+    QCOMPARE(QRect(progress->mapTo(box(), QPoint()), progress->size()), place);
+    QCOMPARE(progress->maximum(), progress->minimum());
+    QTRY_VERIFY(chrono::busyStep(progress) > 1);
     QCOMPARE(buttonsOf(box()), QStringList{QStringLiteral("Cancel")});
     QVERIFY(isDefault("Cancel"));
 
@@ -241,6 +257,7 @@ void TestUpdateSteps::eachStepHasItsBox()
     QVERIFY(isPlaced());
     QCOMPARE(box()->windowTitle(), QStringLiteral("Update complete"));
     QCOMPARE(box()->type(), CDialogBox::Type::Success);
+    QVERIFY(box()->findChild<QProgressBar *>() == nullptr);
     QCOMPARE(buttonsOf(box()), QStringList({QStringLiteral("Restart"), QStringLiteral("Later")}));
     QVERIFY(isDefault("Restart"));
 }

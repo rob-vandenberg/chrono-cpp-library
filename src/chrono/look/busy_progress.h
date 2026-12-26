@@ -22,18 +22,21 @@ class QProgressBar;
 class QWidget;
 
 // --- Version ------------------------------------------------------------
-// busy_progress.h 3.1.37
+// busy_progress.h 7.1.106
 
 // --- Version history ----------------------------------------------------
+// v7.1.106: Moving stripes in a busy progress bar, and such a bar while an update is installed
 // v3.1.37: New: a busy progress bar's block moves
 
 namespace chrono {
 
-// A progress bar with no known end (its maximum not above its minimum) shows a block that moves across it while it
-// is shown. The style calls this for every progress bar; calling it again changes nothing.
+// A progress bar with no known end (its maximum not above its minimum) is full of diagonal stripes that move along it
+// while it is shown. The style calls this for every progress bar; calling it again changes nothing.
 void animateWhenBusy(QProgressBar* bar);
 
-// How far the block of a busy progress bar has moved: the steps taken since it started moving; 0 for any other widget.
+// The way of the stripes from one to the place of the next, in steps.
+inline constexpr int busySteps = 40;
+// How far the stripes of a busy progress bar have moved: the steps taken since they started moving; 0 for any other widget.
 int busyStep(const QWidget* bar);
 
 } // namespace chrono

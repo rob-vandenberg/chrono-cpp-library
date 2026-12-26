@@ -24,9 +24,10 @@
 #include <QList>
 
 // --- Version ------------------------------------------------------------
-// contrast.h 7.1.102
+// contrast.h 7.1.106
 
 // --- Version history ----------------------------------------------------
+// v7.1.106: Moving stripes in a busy progress bar, and such a bar while an update is installed
 // v7.1.102: Initial release: the contrast of two colours, and which text of a UI theme stands on which background
 
 namespace chrono {
@@ -48,6 +49,9 @@ const QList<TextOnBackgrounds>& textsOnBackgrounds();
 // The colour itself when it has this contrast with every background; else the nearest one, lighter or darker, that has it. Where none has
 // it with all of them: black or white, the one that is read best.
 QColor readable(const QColor& text, const QList<QColor>& backgrounds, double least);
+
+// The first shade on the way from this colour to another that has this contrast with it; the other colour when none has.
+QColor standingOut(const QColor& from, const QColor& to, double least);
 
 // Gives each text of the theme that can't be read an own colour that can; those of disabled things stay as they are. Where a text has dark and
 // light backgrounds, so that no colour can be read on all of them, those that differ from its first one come nearer to that.
