@@ -218,3 +218,5 @@ Append-only: one entry per finished task.
     replace them.
 108. 2026-12-26, 7.1.106: moving stripes in a busy progress bar, and such a bar in "Installing update" (D-088). The second shade is reckoned from the two selection colours, so no theme needs a new role.
 109. 2026-12-26, 7.1.107: the title bar of the import dialog names the file (D-089).
+110. 2026-12-26, 7.1.108: Preferences and Keyboard Shortcuts have a fixed smallest size (D-090). `CSectionsWindow::fixSmallestSize()` also takes the smallest size away that Qt's own layout gives a window from what stands in it; otherwise the window
+    would still grow with a longer text. The measuring of the pages in both windows is gone.

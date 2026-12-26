@@ -19,7 +19,6 @@
 #include "chrono/import_export/c_import_export.h"
 #include "chrono/import_export/c_window_parts.h"
 #include "chrono/sections_window/c_settings_file.h"
-#include "chrono/sections_window/c_window_look.h"
 #include "chrono/sections_window/pages/c_keyboard_shortcuts_section.h"
 
 #include <QCloseEvent>
@@ -28,9 +27,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_shortcuts_window.cpp 7.1.103
+// c_shortcuts_window.cpp 7.1.108
 
 // --- Version history ----------------------------------------------------
+// v7.1.108: The smallest size of Preferences and Keyboard Shortcuts is the one the program asks for
 // v7.1.103: One import and one export for every Chrono program
 // v7.0.85: The program's name in the title (D-079)
 // v6.0.82: CSettingsWindow keeps the name of the program (D-075)
@@ -42,7 +42,6 @@
 
 namespace {
 
-constexpr int smallestPage = 400;
 const QString pageKey = QStringLiteral("shortcuts-window/page");
 
 } // namespace
@@ -106,11 +105,6 @@ CSettingsWindow::FileTexts CShortcutsWindow::fileTexts(int skipped) const
     return {.importTip = tr("Import keyboard shortcuts"),
             .exportTip = tr("Export all keyboard shortcuts to a file"),
             .skipped = tr("Skipped shortcuts: %1. This version of %2 doesn't know them, or their key isn't allowed.").arg(skipped).arg(programName())};
-}
-
-int CShortcutsWindow::smallestPageHeight() const
-{
-    return CWindowLook::scaledSize(smallestPage);
 }
 
 void CShortcutsWindow::closeEvent(QCloseEvent *event)

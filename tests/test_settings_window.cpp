@@ -34,6 +34,7 @@
 #include <QListWidget>
 #include <QMainWindow>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QScrollBar>
 #include <QSettings>
 #include <QStyleFactory>
@@ -50,9 +51,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 7.1.103
+// test_settings_window.cpp 7.1.108
 
 // --- Version history ----------------------------------------------------
+// v7.1.108: The smallest size of Preferences and Keyboard Shortcuts is the one the program asks for
 // v7.1.103: One import and one export for every Chrono program
 // v7.1.101: A list or a table on a page keeps PgUp and PgDn
 // v7.0.95: The list of sections is at least 180 wide
@@ -163,6 +165,7 @@ private slots:
     void aNumberFieldKeepsPageUpAndPageDown();
     void aListKeepsPageUpAndPageDown();
     void otherKeysWorkFromAList();
+    void theSmallestSizeIsTheOneAskedFor();
     void theSizeIsRemembered();
     void itsBoxesOpenOnTheMainWindow();
     void theFileWindowsRememberTheirPlaceAndSize();
@@ -512,6 +515,43 @@ void TestSettingsWindow::itsBoxesOpenOnTheMainWindow()
     m_window->restoreDefaults();
     const QPoint off = box.center() - main.geometry().center();
     QVERIFY(std::abs(off.x()) <= 1 && std::abs(off.y()) <= 1);
+}
+
+// Whatever the pages and the buttons need, and also when they change while the window is open; a page that needs more scrolls.
+void TestSettingsWindow::theSmallestSizeIsTheOneAskedFor()
+{
+    const auto back = qScopeGuard([] { chrono::setProgramScale(100); });
+    constexpr QSize smallest(760, 420);
+    CPreferencesWindow window("Program", nullptr, smallest, smallest);
+    bool unused = false;
+    auto *page = new TickSection("A section with quite a long name", unused);
+    page->box()->setMinimumSize(900, 700);
+    window.addSection(page);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    const auto settle = [] {
+        for (int round = 0; round < 5; ++round) {
+            QCoreApplication::sendPostedEvents();
+            QCoreApplication::processEvents();
+        }
+    };
+    settle();
+    QCOMPARE(window.size(), smallest);
+    QCOMPARE(window.minimumSize(), smallest);
+    const auto *scroll = qobject_cast<QScrollArea *>(page->parentWidget()->parentWidget());
+    QVERIFY(scroll != nullptr);
+    QVERIFY(scroll->horizontalScrollBar()->isVisible() && scroll->verticalScrollBar()->isVisible());
+    // Longer words on the page and on a button.
+    page->box()->setMinimumSize(1100, 900);
+    window.findChild<QPushButton *>(QStringLiteral("restoreDefaults"))->setText(QString(80, QLatin1Char('m')));
+    settle();
+    QCOMPARE(window.size(), smallest);
+    QCOMPARE(window.minimumSize(), smallest);
+    // It scales.
+    chrono::setProgramScale(50);
+    settle();
+    QCOMPARE(window.minimumSize(), smallest / 2);
+    QCOMPARE(window.size(), smallest / 2);
 }
 
 void TestSettingsWindow::theSizeIsRemembered()

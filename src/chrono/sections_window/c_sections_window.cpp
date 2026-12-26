@@ -49,9 +49,10 @@
 #include <numeric>
 
 // --- Version ------------------------------------------------------------
-// c_sections_window.cpp 7.1.101
+// c_sections_window.cpp 7.1.108
 
 // --- Version history ----------------------------------------------------
+// v7.1.108: The smallest size of Preferences and Keyboard Shortcuts is the one the program asks for
 // v7.1.101: The keys know the list of sections
 // v7.1.98: The window is as wide as its widest page needs, so no page gets a horizontal scroll bar
 // v7.0.95: The list of sections is at least 180 wide
@@ -525,9 +526,16 @@ bool CSectionsWindow::eventFilter(QObject *watched, QEvent *event)
     return CDialogWindow::eventFilter(watched, event);
 }
 
+void CSectionsWindow::fixSmallestSize()
+{
+    m_isSmallestFixed = true;
+    m_layout->setSizeConstraint(QLayout::SetNoConstraint);  // else Qt makes the window as large as the layout needs
+}
+
 QSize CSectionsWindow::smallestContent() const
 {
-    return (m_smallest * scaleFactor()).expandedTo(QSize(std::max(leastWidth(), widthOfPages()), 0));
+    const QSize given = m_smallest * scaleFactor();
+    return m_isSmallestFixed ? given : given.expandedTo(QSize(std::max(leastWidth(), widthOfPages()), 0));
 }
 
 // So wide that no page needs a horizontal scroll bar, also when it has a vertical one.
@@ -542,6 +550,8 @@ int CSectionsWindow::widthOfPages() const
 
 int CSectionsWindow::leastWidth() const
 {
+    if (m_isSmallestFixed)
+        return 0;
     const int list = std::max(m_list->minimumWidth(), m_listButtons->minimumSize().width());
     return 2 * CWindowLook::scaledSize(edge) + list + CWindowLook::scaledSize(besideList) + m_underPage->minimumSize().width();
 }

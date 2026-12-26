@@ -197,6 +197,10 @@ currency and the long date. Its Language list has the 13 languages of the Chrono
 fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
 library's translation, and the names of days and months) and kept for the next start.
 
+## Moving to library 7.1.108 (a fixed smallest size)
+
+Nothing has to change for the two windows themselves. The smallest size a program gives `CPreferencesWindow` and `CShortcutsWindow` is now the smallest size in every language (D-090). Before, the window became wider where a page or the buttons needed it: look whether the buttons fit at that size in every language of the program. A window of your own on `CSettingsWindow` drops its `smallestPageHeight()` and `smallestContent()`.
+
 ## Moving to library 7.1.107 (the import names its file)
 
 Nothing has to change. The title of the import dialog is "Import - " and the name of the file (D-089): a test that compares the title follows it.

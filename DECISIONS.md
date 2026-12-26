@@ -91,3 +91,4 @@ One short file per decision: `decisions/D-nnn.md`. Each says on its first line w
 87. [D-087](decisions/D-087.md) Activate theme after import
 88. [D-088](decisions/D-088.md) Moving stripes in a busy progress bar
 89. [D-089](decisions/D-089.md) The import dialog names its file
+90. [D-090](decisions/D-090.md) Preferences and Keyboard Shortcuts have a fixed smallest size

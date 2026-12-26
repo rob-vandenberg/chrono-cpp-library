@@ -23,9 +23,10 @@
 #include "chrono/sections_window/c_settings_section.h"
 #include "chrono/sections_window/pages/c_general_section.h"
 // --- Version ------------------------------------------------------------
-// c_preferences_window.cpp 7.1.103
+// c_preferences_window.cpp 7.1.108
 
 // --- Version history ----------------------------------------------------
+// v7.1.108: The smallest size of Preferences and Keyboard Shortcuts is the one the program asks for
 // v7.1.103: One import and one export for every Chrono program
 // v7.0.85: The window is called Preferences (D-079)
 // v6.0.82: Initial release: what only the window Settings has, from CSettingsWindow (D-075)
@@ -72,9 +73,4 @@ CSettingsWindow::FileTexts CPreferencesWindow::fileTexts(int skipped) const
     return {.importTip = tr("Import all settings from a file"),
             .exportTip = tr("Export all settings to a file"),
             .skipped = tr("Skipped settings: %1. This version of %2 doesn't know them, or their value isn't allowed.").arg(skipped).arg(programName())};
-}
-
-int CPreferencesWindow::smallestPageHeight() const
-{
-    return section(0)->sizeHint().height();
 }

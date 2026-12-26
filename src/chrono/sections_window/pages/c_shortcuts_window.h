@@ -25,9 +25,10 @@ class CShortcutProgram;
 struct CImportedSettings;
 
 // --- Version ------------------------------------------------------------
-// c_shortcuts_window.h 7.1.103
+// c_shortcuts_window.h 7.1.108
 
 // --- Version history ----------------------------------------------------
+// v7.1.108: The smallest size of Preferences and Keyboard Shortcuts is the one the program asks for
 // v7.1.103: One import and one export for every Chrono program
 // v7.0.85: The window is called Preferences (D-079)
 // v6.0.82: CSettingsWindow keeps the name of the program (D-075)
@@ -60,7 +61,6 @@ protected:
     chrono::FilePart part() const override { return chrono::FilePart::Shortcuts; }
     std::unique_ptr<CImportExport> ownImportExport() override;
     FileTexts fileTexts(int skipped = 0) const override;
-    int smallestPageHeight() const override;
     void closeEvent(QCloseEvent *event) override;
 
 private:

@@ -31,9 +31,10 @@ struct CImportedSettings;
 class QPushButton;
 
 // --- Version ------------------------------------------------------------
-// c_settings_window.h 7.1.103
+// c_settings_window.h 7.1.108
 
 // --- Version history ----------------------------------------------------
+// v7.1.108: The smallest size of Preferences and Keyboard Shortcuts is the one the program asks for
 // v7.1.103: One import and one export for every Chrono program
 // v7.0.85: The window is called Preferences (D-079)
 // v6.0.82: What Settings and Keyboard Shortcuts share; what only Settings has is in CPreferencesWindow (D-075)
@@ -107,7 +108,7 @@ public:
 protected:
     // `programName` goes into the texts and the files; `settings` keeps the window's size and place under `placeKey`.
     // Its keys (CSectionsWindow::setKeys) are those of CSectionKeys::Keys until the program hands in others.
-    // `smallestSize` is the smallest content at 100%; its width is never under 760. With Files::None, Import and Export stay away.
+    // `smallestSize` is the smallest content at 100%, in every language; its width is never under 760. With Files::None, Import and Export stay away.
     // The kind of window calls showTexts() once it is made.
     enum class Files { ImportAndExport, None };
     CSettingsWindow(const QString &programName, QSettings *settings, const QString &placeKey, QSize firstSize, QSize smallestSize, Files files,
@@ -124,8 +125,6 @@ protected:
         QString skipped;  // the sentence about what the program doesn't know
     };
     virtual FileTexts fileTexts(int skipped = 0) const = 0;
-    // That every page keeps in the smallest window, in pixels on the screen.
-    virtual int smallestPageHeight() const = 0;
     void showTexts();
     QSettings *settings() const { return m_settings; }
     QString programName() const { return m_programName; }
@@ -135,8 +134,6 @@ protected:
     void closeEvent(QCloseEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
     void changeEvent(QEvent *event) override;
-    // The smallest size, never lower than smallestPageHeight() asks for.
-    QSize smallestContent() const override;
 
 private:
     void showApply();

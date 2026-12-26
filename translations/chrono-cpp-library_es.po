@@ -817,7 +817,7 @@ msgstr "Cancelar"
 #: ../src/chrono/sections_window/c_settings_window.cpp:196
 msgctxt "CSettingsWindow|"
 msgid "Restore defaults"
-msgstr "Restaurar valores predeterminados"
+msgstr "Restaurar predeterminados"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:196
 msgctxt "CSettingsWindow|"
@@ -828,7 +828,7 @@ msgstr "¿Restaurar los valores predeterminados de esta página?"
 #: ../src/chrono/sections_window/c_settings_window.cpp:337
 msgctxt "CSettingsWindow|"
 msgid "Restore Defaults"
-msgstr "Restaurar valores predeterminados"
+msgstr "Restaurar predeterminados"
 
 #: ../src/chrono/sections_window/c_settings_window.cpp:299
 msgctxt "CSettingsWindow|"

@@ -40,9 +40,10 @@ class QSettings;
 class QStackedWidget;
 
 // --- Version ------------------------------------------------------------
-// c_sections_window.h 7.1.98
+// c_sections_window.h 7.1.108
 
 // --- Version history ----------------------------------------------------
+// v7.1.108: The smallest size of Preferences and Keyboard Shortcuts is the one the program asks for
 // v7.1.98: The window is as wide as its widest page needs, so no page gets a horizontal scroll bar
 // v7.0.85: The window is called Preferences (D-079)
 // v5.1.79: It stands on CDialogWindow: no minimize button (D-073)
@@ -143,8 +144,9 @@ signals:
     void currentSectionChanged(int section);
 
 protected:
-    // The smallest content on the screen at the scaling in use, as wide as the buttons need; never higher than the screen has room for.
-    virtual QSize smallestContent() const;
+    // From now on the smallest size is the one handed in, whatever the pages, the list and the buttons need: a page that needs more
+    // room scrolls. For the constructor of a window built on it.
+    void fixSmallestSize();
     // Searches again when what can be found has changed; the open section stays when it still has the words.
     void queueSearch();
     // The words searched for; empty without a search.
@@ -189,7 +191,10 @@ private:
     void fitSmallest();
     // The smallest size is the content, but never narrower than `least`.
     void fitTo(QSize content, int least);
-    // What the rows of buttons need, with the room between them; narrower than this they would touch, whatever the screen.
+    // The smallest content on the screen at the scaling in use: as wide as the buttons and the widest page need, unless it is fixed.
+    QSize smallestContent() const;
+    // What the rows of buttons need, with the room between them; narrower than this they would touch, whatever the screen. 0 when the
+    // smallest size is fixed.
     int leastWidth() const;
     int widthOfPages() const;
     // Whether the list shows the section: always without a search.
@@ -242,6 +247,7 @@ private:
     QString m_messageHint;
     QLabel *m_messageLine = nullptr;
     QSize m_smallest;
+    bool m_isSmallestFixed = false;
     QSizeF m_sizeAtFull;  // the window's size at 100%, as the user left it
     QSize m_shownSize;    // the size the last change of scale gave
     double m_factor = 1.0;

@@ -15,6 +15,8 @@ CKeyboardShortcutsSection::addTo(window, shortcuts);      // CShortcutProgram: t
 window.show();
 ```
 
+The second size is the smallest one, the same in every language; a page that needs more room gets a scroll bar (D-090).
+
 A page of a program's own derives from `CSettingsSection`: it adds its groups with `addGroup` (a heading over a rounded
 frame), and implements `title`, `hasChanges`, `save`, `revert`, `restoreDefaults`, and for Export and Import `write`
 and `load`. `CGeneralSection` takes a program's own General settings with `insertGroup`. Its themes stand in two columns: Light, Dark and Follow the system, and High-contrast light, High-contrast dark and Custom, with

@@ -23,7 +23,10 @@ window.addSection(tr("Keyboard"), keyboardPage);
 A divider is no section: section numbers don't count it, and the mouse and the keys pass over it. It shows only while the
 list has a section above it and one below it, so a search can hide it.
 
-Every size is given at 100%; the window scales it. The search finds a page by its name and by the words on it
+Every size is given at 100%; the window scales it. The window is never narrower than its widest page and its buttons need. A window that calls `fixSmallestSize()` in its constructor, as
+Preferences and Keyboard Shortcuts do, keeps exactly the smallest size it was given; a page that needs more room gets a scroll bar (D-090).
+
+The search finds a page by its name and by the words on it
 (`CPageSearch`). `setKeys()` (`CSectionKeys`) gives the keyboard keys that go to the search field and move between sections (F3 and
 Ctrl+F, Page Up, Page Down). They work from everywhere in the window, but a dropdown, a number field, and a list or table on a
 page keep Page Up and Page Down for themselves; at the end of a list nothing happens. Other keys for these commands work from there

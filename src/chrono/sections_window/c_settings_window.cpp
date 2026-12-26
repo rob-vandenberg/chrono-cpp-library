@@ -19,7 +19,6 @@
 
 #include "chrono/sections_window/c_settings_buttons.h"
 #include "chrono/sections_window/c_settings_file.h"
-#include "chrono/sections_window/c_window_look.h"
 
 #include "chrono/dialog/c_dialog_box.h"
 #include "chrono/import_export/c_import_export.h"
@@ -34,9 +33,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_settings_window.cpp 7.1.103
+// c_settings_window.cpp 7.1.108
 
 // --- Version history ----------------------------------------------------
+// v7.1.108: The smallest size of Preferences and Keyboard Shortcuts is the one the program asks for
 // v7.1.103: One import and one export for every Chrono program
 // v7.1.99: A window for a file keeps its size and place with keepPlaceOfDialog()
 // v7.0.85: The window is called Preferences (D-079)
@@ -67,8 +67,6 @@
 namespace {
 
 constexpr int smallestContentWidth = 760;
-constexpr int edge = 12;
-constexpr int aboveButtons = 24;
 
 } // namespace
 
@@ -82,6 +80,7 @@ CSettingsWindow::CSettingsWindow(const QString &programName, QSettings *settings
     , m_restoreDefaults(new QPushButton)
     , m_buttons(new CSettingsButtons)
 {
+    fixSmallestSize();
     // Enter never presses a button here; Restore Defaults is never the default.
     m_restoreDefaults->setAutoDefault(false);
     m_restoreDefaults->setDefault(false);
@@ -354,15 +353,4 @@ void CSettingsWindow::showRestoreDefaults()
 {
     const CSettingsSection *current = restorer();
     m_restoreDefaults->setEnabled(current != nullptr && current->canRestoreDefaults());
-}
-
-QSize CSettingsWindow::smallestContent() const
-{
-    QSize smallest = CSectionsWindow::smallestContent();
-    if (!m_sections.empty()) {
-        const int height = 2 * CWindowLook::scaledSize(edge) + smallestPageHeight()
-                           + CWindowLook::scaledSize(aboveButtons) + m_buttons->sizeHint().height();
-        smallest.setHeight(std::max(smallest.height(), height));
-    }
-    return smallest;
 }
