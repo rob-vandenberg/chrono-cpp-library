@@ -203,7 +203,7 @@
 <context>
     <name>CImportExport</name>
     <message>
-        <location filename="../src/chrono/import_export/c_import_export.cpp" line="+112"/>
+        <location filename="../src/chrono/import_export/c_import_export.cpp" line="+113"/>
         <location line="+126"/>
         <location line="+51"/>
         <location line="+43"/>
@@ -312,7 +312,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/chrono/import_export/import_sentences.cpp" line="+40"/>
+        <location filename="../src/chrono/import_export/import_sentences.cpp" line="+41"/>
         <source>%1 and %2</source>
         <comment>names of programs</comment>
         <translation type="unfinished"></translation>
@@ -329,7 +329,7 @@
     </message>
     <message>
         <location line="+2"/>
-        <source>This file has the keyboard shortcuts of another program.</source>
+        <source>This file has the keyboard shortcuts of %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

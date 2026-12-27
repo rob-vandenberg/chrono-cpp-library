@@ -24,9 +24,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// import_sentences.cpp 7.1.109
+// import_sentences.cpp 7.1.110
 
 // --- Version history ----------------------------------------------------
+// v7.1.110: The import dialog names the program that shortcuts are of (D-092)
 // v7.1.109: Shortcut files that come with a program (D-091)
 // v7.1.103: New: one import and one export for every Chrono program (D-085)
 
@@ -51,7 +52,7 @@ QString import_sentences::whatItIs(const CFoundFile &file)
     case CFoundFile::Kind::OtherTheme:
         return CImportExport::tr("This is a theme for %1.").arg(file.program);
     case CFoundFile::Kind::OtherShortcuts:
-        return CImportExport::tr("This file has the keyboard shortcuts of another program.");
+        return CImportExport::tr("This file has the keyboard shortcuts of %1.").arg(file.program);
     case CFoundFile::Kind::ChronoFile:
     case CFoundFile::Kind::Nothing:
     case CFoundFile::Kind::Unreadable:

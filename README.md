@@ -197,6 +197,10 @@ currency and the long date. Its Language list has the 13 languages of the Chrono
 fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
 library's translation, and the names of days and months) and kept for the next start.
 
+## Moving to library 7.1.110 (the program that shortcuts are of)
+
+1. A program that gives a `CFoundFile` of the kind `OtherShortcuts` also sets its `program`, as with `OtherTheme`: the dialog says "This file has the keyboard shortcuts of ..." (D-092).
+
 ## Moving to library 7.1.109 (shortcut files that come with a program)
 
 1. The import from the window Keyboard Shortcuts always shows its dialog (D-091): a test that imports shortcuts there answers it.

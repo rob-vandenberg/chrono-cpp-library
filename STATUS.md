@@ -1,6 +1,6 @@
 # Status of Chrono Cpp Library
 
-Version 7.1.109: a program can bring files with shortcuts, which Import... in Keyboard Shortcuts offers.
+Version 7.1.110: a program can bring files with shortcuts, which Import... in Keyboard Shortcuts offers. The import dialog names the program that a theme is for, or that shortcuts are of.
 Before it, 7.1.108: Preferences and Keyboard Shortcuts have a fixed smallest size, the same in every language.
 Before it, 7.1.106: a busy progress bar has moving stripes, and the window "Installing update" has such a bar.
 Before it, 7.1.105: the import from the File menu has a tick box "Activate theme after import": the themes of a file are in use at once, or only added.

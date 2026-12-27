@@ -65,6 +65,7 @@
 4.BC. Done: the title bar of the import dialog names the file (7.1.107).
 4.BD. Done: Preferences and Keyboard Shortcuts have a fixed smallest size (7.1.108).
 4.BE. Done: shortcut files that come with a program (7.1.109).
+4.BF. Done: the import dialog names the program that shortcuts are of (7.1.110).
 5. Waiting for the owner: column resizing in the sample lists, which the owner reports not working.
 6. Later: the Windows twin of the library, set up together with Chrono Text's. The library builds on Windows, and all its tests run
    there since 7.0.94 (README.md, "Windows").

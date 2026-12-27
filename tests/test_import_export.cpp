@@ -41,9 +41,10 @@
 #include <QWindow>
 
 // --- Version ------------------------------------------------------------
-// test_import_export.cpp 7.1.109
+// test_import_export.cpp 7.1.110
 
 // --- Version history ----------------------------------------------------
+// v7.1.110: The import dialog names the program that shortcuts are of (D-092)
 // v7.1.109: Shortcut files that come with a program (D-091)
 // v7.1.107: The title bar of the import dialog names the file
 // v7.1.105: Activate theme after import, from the File menu
@@ -164,6 +165,8 @@ public:
     }
     std::optional<CFoundFile> findOther(const QString &, const QByteArray &content) const override
     {
+        if (content == "shortcuts")
+            return CFoundFile{.kind = CFoundFile::Kind::OtherShortcuts, .shortcuts = [] { return CImportedSettings(); }, .program = "Another++ 100%1"};
         if (content != "a theme")
             return std::nullopt;
         CFoundFile found{.kind = CFoundFile::Kind::OtherTheme, .program = "Another++ 100%1"};
@@ -205,7 +208,8 @@ private slots:
     void theDialogIsSkippedForThePartOfTheWindowAlone();
     void theDialogAlwaysShowsForShortcuts();
     void theShortcutFilesOfTheProgram();
-    void aThemeForAnotherProgramNamesIt();
+    void whatIsOfAnotherProgramNamesIt_data();
+    void whatIsOfAnotherProgramNamesIt();
     void whatIsForAnotherProgramIsNotOffered();
     void aThemeForVsCodeGivesItsInterfaceColours();
     void aDamagedFileIsNamed();
@@ -724,11 +728,21 @@ void TestImportExport::theShortcutFilesOfTheProgram()
     QCOMPARE(asked.takeLast(), common);
 }
 
-void TestImportExport::aThemeForAnotherProgramNamesIt()
+void TestImportExport::whatIsOfAnotherProgramNamesIt_data()
 {
+    QTest::addColumn<QByteArray>("content");
+    QTest::addColumn<QString>("sentence");
+    QTest::newRow("theme") << QByteArray("a theme") << "This is a theme for Another++ 100%1. You can import these parts:";
+    QTest::newRow("shortcuts") << QByteArray("shortcuts") << "This file has the keyboard shortcuts of Another++ 100%1. You can import these parts:";
+}
+
+void TestImportExport::whatIsOfAnotherProgramNamesIt()
+{
+    QFETCH(const QByteArray, content);
+    QFETCH(const QString, sentence);
     int taken = 0;
     CImportExport own(std::make_unique<KeysAndThemes>(taken), m_settings.get());
-    const QString file = write("theme.xml", "a theme");
+    const QString file = write("theme.xml", content);
     own.setFileDialogs({[file](QWidget *, const QString &) { return QStringList(file); }, {}});
     QStringList texts;
     answering({[&texts](QWidget &window) {
@@ -737,7 +751,7 @@ void TestImportExport::aThemeForAnotherProgramNamesIt()
                   window.close();
               }},
               [&] { own.importFiles(m_window.get()); });
-    QVERIFY2(texts.contains("This is a theme for Another++ 100%1. You can import these parts:"), qPrintable(texts.join('|')));
+    QVERIFY2(texts.contains(sentence), qPrintable(texts.join('|')));
 }
 
 void TestImportExport::whatIsForAnotherProgramIsNotOffered()

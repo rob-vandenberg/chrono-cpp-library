@@ -64,6 +64,7 @@ m_importExport->setShortcutFilesFolder(folder);
 Import... in Keyboard Shortcuts opens that folder the first time, and later the folder last used there (`shortcuts-window/last-used-folder`). The other imports and the exports share `settings-window/last-used-folder`; an export never proposes the program's folder.
 
 A program that recognizes themes for another program in `findOther()` gives the kind `OtherTheme` and the name of that program (`CFoundFile::program`): the dialog says "This is a theme for ...".
+With the kind `OtherShortcuts`, for the shortcuts of another program, it gives that name too: "This file has the keyboard shortcuts of ...".
 
 ## Themes for VS Code
 `src/chrono/vs_code_themes/` reads them: `vs_code_theme::in(path)`, with the themes they include; `VsCodeColours` gives every colour that VS Code would show, also those that a theme leaves out
