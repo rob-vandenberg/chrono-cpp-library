@@ -20,9 +20,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// import_sentences.h 7.1.103
+// import_sentences.h 7.1.112
 
 // --- Version history ----------------------------------------------------
+// v7.1.112: The languages that the user defines are a part of the import and the export
 // v7.1.103: New: one import and one export for every Chrono program (D-085)
 
 struct CFoundFile;
@@ -32,6 +33,6 @@ namespace import_sentences {
 
 QString whatItIs(const CFoundFile &file);
 // Which parts of the file this program can't use, because they are for another one; empty when there are none.
-QString unusable(const CFoundFile &file, const QString &program, bool hasEditorThemes);
+QString unusable(const CFoundFile &file, const QString &program, bool hasEditorThemes, bool hasUserLanguages);
 
 } // namespace import_sentences

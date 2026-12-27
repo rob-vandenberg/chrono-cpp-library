@@ -41,9 +41,10 @@
 #include <QWindow>
 
 // --- Version ------------------------------------------------------------
-// test_import_export.cpp 7.1.111
+// test_import_export.cpp 7.1.112
 
 // --- Version history ----------------------------------------------------
+// v7.1.112: The languages that the user defines are a part of the import and the export
 // v7.1.111: The windows for files are called "Import from..." and "Export to..."
 // v7.1.110: The import dialog names the program that shortcuts are of (D-092)
 // v7.1.109: Shortcut files that come with a program (D-091)
@@ -148,26 +149,34 @@ void press(const QWidget &window, const QString &text)
 
 } // namespace
 
-// A program with shortcuts and editor themes, without any window.
+// A program with shortcuts, editor themes and languages of the user, without any window.
 class KeysAndThemes : public CProgramParts
 {
 public:
-    explicit KeysAndThemes(int &taken)
+    explicit KeysAndThemes(int &taken, bool hasLanguages = false)
         : m_taken(taken)
+        , m_hasLanguages(hasLanguages)
     {
     }
     QString programName() const override { return "Program"; }
-    bool has(FilePart part) const override { return part == FilePart::Shortcuts || part == FilePart::EditorThemes; }
+    bool has(FilePart part) const override { return part == FilePart::Shortcuts || part == FilePart::EditorThemes || part == FilePart::UserLanguages; }
     QStringList exportTo(ExportFile &file, FilePart part) override
     {
         if (part == FilePart::Shortcuts)
             file.setShortcuts("Program", {{"open", "Ctrl+O"}});
+        if (part == FilePart::UserLanguages && m_hasLanguages)
+            file.setUserLanguages("Program", {{"Mine", "<a/>"}});
         return {};
     }
     std::optional<CFoundFile> findOther(const QString &, const QByteArray &content) const override
     {
         if (content == "shortcuts")
             return CFoundFile{.kind = CFoundFile::Kind::OtherShortcuts, .shortcuts = [] { return CImportedSettings(); }, .program = "Another++ 100%1"};
+        if (content == "languages") {
+            CFoundFile languages{.kind = CFoundFile::Kind::OtherLanguages, .program = "Another++ 100%1"};
+            languages.content.setUserLanguages("Program", {{"Mine", "<a/>"}});
+            return languages;
+        }
         if (content != "a theme")
             return std::nullopt;
         CFoundFile found{.kind = CFoundFile::Kind::OtherTheme, .program = "Another++ 100%1"};
@@ -182,6 +191,7 @@ public:
 
 private:
     int &m_taken;
+    bool m_hasLanguages;
 };
 
 class TestImportExport : public QObject
@@ -213,6 +223,7 @@ private slots:
     void whatIsOfAnotherProgramNamesIt_data();
     void whatIsOfAnotherProgramNamesIt();
     void whatIsForAnotherProgramIsNotOffered();
+    void theLanguagesOfTheUserAreAPart();
     void aThemeForVsCodeGivesItsInterfaceColours();
     void aDamagedFileIsNamed();
     void theExportOffersWhatThereIs();
@@ -348,6 +359,8 @@ void TestImportExport::aMergeReplacesOnlyWhatIsGiven()
     ExportFile added;
     added.setSettings("Program", {{"a", 2}});
     added.setEditorThemes({{"Two", QJsonObject{{"n", 2}}}, {"Three", QJsonObject{{"n", 2}}}});
+    present.setUserLanguages("Program", {{"Mine", "old"}, {"Kept", "old"}});
+    added.setUserLanguages("Program", {{"Mine", "new"}});
     present.merge(added);
     const QString path = m_folder->filePath("merged.json");
     QCOMPARE(present.write(path, "Program"), QString());
@@ -356,6 +369,7 @@ void TestImportExport::aMergeReplacesOnlyWhatIsGiven()
     QCOMPARE(merged.shortcuts("Program"), QJsonObject({{"k", 1}}));
     QCOMPARE(merged.settings("Other"), QJsonObject({{"o", 1}}));
     QCOMPARE(merged.editorThemes(), QJsonObject({{"One", QJsonObject{{"n", 1}}}, {"Two", QJsonObject{{"n", 2}}}, {"Three", QJsonObject{{"n", 2}}}}));
+    QCOMPARE(merged.userLanguages("Program"), QJsonObject({{"Mine", "new"}, {"Kept", "old"}}));
     QCOMPARE(merged.uiTheme(), uiTheme(false));
     QFile file(path);
     QVERIFY(file.open(QIODevice::ReadOnly));
@@ -761,6 +775,7 @@ void TestImportExport::whatIsOfAnotherProgramNamesIt_data()
     QTest::addColumn<QString>("sentence");
     QTest::newRow("theme") << QByteArray("a theme") << "This is a theme for Another++ 100%1. You can import these parts:";
     QTest::newRow("shortcuts") << QByteArray("shortcuts") << "This file has the keyboard shortcuts of Another++ 100%1. You can import these parts:";
+    QTest::newRow("languages") << QByteArray("languages") << "This file has user defined languages of Another++ 100%1. You can import these parts:";
 }
 
 void TestImportExport::whatIsOfAnotherProgramNamesIt()
@@ -810,6 +825,33 @@ void TestImportExport::whatIsForAnotherProgramIsNotOffered()
               }},
               [this] { m_window->importButton()->click(); });
     QCOMPARE(m_page->value, 1);
+    // Languages of the user, in a program that has none and from another program.
+    write("languages.json", json({{"Programs", QJsonObject{{"Chrono Text", QJsonObject{{"User defined languages", QJsonObject{{"Mine", "<a/>"}}}}}}}}));
+    answering({[](QWidget &window) {
+                  QCOMPARE(dynamic_cast<CDialogBox &>(window).text(), QString("This file was made by Chrono Text. Its User Defined Languages can't be used in Program."));
+                  window.close();
+              }},
+              [this] { m_window->importExport().importFiles(m_window.get()); });
+}
+
+void TestImportExport::theLanguagesOfTheUserAreAPart()
+{
+    int taken = 0;
+    CImportExport own(std::make_unique<KeysAndThemes>(taken, true), m_settings.get());
+    own.setFileDialogs({[this](QWidget *, const QString &) { return QStringList(m_file); }, [this](QWidget *, const QString &, const CSaveFileDialog::Question &) { return m_file; }});
+    answering({[](QWidget &window) {
+                  auto &dialog = dynamic_cast<CPartsDialog &>(window);
+                  QCOMPARE(dialog.box(FilePart::UserLanguages)->text(), QString("User Defined Languages"));
+                  QCOMPARE(dialog.chosen(), QList<FilePart>({FilePart::Shortcuts, FilePart::UserLanguages}));
+                  dialog.box(FilePart::Shortcuts)->setChecked(false);
+                  dialog.actionButton()->click();
+              }},
+              [&] { own.exportFile(m_window.get()); });
+    QCOMPARE(read(m_file).userLanguages("Program"), QJsonObject({{"Mine", "<a/>"}}));
+    QVERIFY(read(m_file).shortcuts("Program").isEmpty());
+    // From the window of the languages, a file with nothing else needs no window that asks.
+    answering({}, [&] { own.importFiles(m_window.get(), FilePart::UserLanguages); });
+    QCOMPARE(taken, 1);
 }
 
 void TestImportExport::aThemeForVsCodeGivesItsInterfaceColours()

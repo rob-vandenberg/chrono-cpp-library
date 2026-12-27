@@ -197,6 +197,11 @@ currency and the long date. Its Language list has the 13 languages of the Chrono
 fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
 library's translation, and the names of days and months) and kept for the next start.
 
+## Moving to library 7.1.112 (languages of the user in the import and the export)
+
+1. Nothing has to change for a program without them. A program where the user defines languages gives and takes `FilePart::UserLanguages` in its `CProgramParts`, with `ExportFile::setUserLanguages()` and `userLanguages()` (D-094).
+2. A program that recognizes such a file of another program gives a `CFoundFile` of the kind `OtherLanguages` with its `program`.
+
 ## Moving to library 7.1.111 (the titles of the windows for files)
 
 1. The windows where files are chosen are called "Import from..." and "Export to..." (D-093): only a test that looks for the former titles changes.

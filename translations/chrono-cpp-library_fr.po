@@ -38,55 +38,55 @@ msgctxt "CExistingFileDialog|"
 msgid "Keyboard shortcuts of %1"
 msgstr "Raccourcis clavier de %1"
 
-#: ../src/chrono/import_export/c_existing_file_dialog.cpp:59
+#: ../src/chrono/import_export/c_existing_file_dialog.cpp:61
 msgctxt "CExistingFileDialog|"
 msgid "Export"
 msgstr "Exporter"
 
-#: ../src/chrono/import_export/c_existing_file_dialog.cpp:64
+#: ../src/chrono/import_export/c_existing_file_dialog.cpp:66
 #, qt-format
 msgctxt "CExistingFileDialog|"
 msgid "There is already a file \"%1\"."
 msgstr "Il existe déjà un fichier « %1 »."
 
-#: ../src/chrono/import_export/c_existing_file_dialog.cpp:66
+#: ../src/chrono/import_export/c_existing_file_dialog.cpp:68
 msgctxt "CExistingFileDialog|"
 msgid "The file has:"
 msgstr "Le fichier contient :"
 
-#: ../src/chrono/import_export/c_existing_file_dialog.cpp:68
+#: ../src/chrono/import_export/c_existing_file_dialog.cpp:70
 msgctxt "CExistingFileDialog|"
 msgid ""
 "It isn't a file of a Chrono program, or it can't be read, so nothing can be "
 "added to it."
 msgstr "Ce n'est pas un fichier d'un programme Chrono, ou il est impossible de le lire. Rien ne peut donc y être ajouté."
 
-#: ../src/chrono/import_export/c_existing_file_dialog.cpp:69
+#: ../src/chrono/import_export/c_existing_file_dialog.cpp:71
 msgctxt "CExistingFileDialog|"
 msgid "You export:"
 msgstr "Vous exportez :"
 
-#: ../src/chrono/import_export/c_existing_file_dialog.cpp:71
+#: ../src/chrono/import_export/c_existing_file_dialog.cpp:73
 msgctxt "CExistingFileDialog|"
 msgid ""
 "Merge adds what you export to the file, in the place of the same parts. "
 "Everything else in the file stays."
 msgstr "Fusionner ajoute au fichier ce que vous exportez, à la place des mêmes éléments. Tout le reste du fichier est conservé."
 
-#: ../src/chrono/import_export/c_existing_file_dialog.cpp:77
-#: ../src/chrono/import_export/c_existing_file_dialog.cpp:93
+#: ../src/chrono/import_export/c_existing_file_dialog.cpp:79
+#: ../src/chrono/import_export/c_existing_file_dialog.cpp:95
 msgctxt "CExistingFileDialog|"
 msgid "Overwrite"
 msgstr "Remplacer"
 
-#: ../src/chrono/import_export/c_existing_file_dialog.cpp:78
-#: ../src/chrono/import_export/c_existing_file_dialog.cpp:93
+#: ../src/chrono/import_export/c_existing_file_dialog.cpp:80
+#: ../src/chrono/import_export/c_existing_file_dialog.cpp:95
 msgctxt "CExistingFileDialog|"
 msgid "Merge"
 msgstr "Fusionner"
 
-#: ../src/chrono/import_export/c_existing_file_dialog.cpp:79
-#: ../src/chrono/import_export/c_existing_file_dialog.cpp:93
+#: ../src/chrono/import_export/c_existing_file_dialog.cpp:81
+#: ../src/chrono/import_export/c_existing_file_dialog.cpp:95
 msgctxt "CExistingFileDialog|"
 msgid "Rename"
 msgstr "Renommer"
@@ -210,72 +210,77 @@ msgctxt "CGeneralSection|"
 msgid "Export First..."
 msgstr "Exporter d'abord..."
 
-#: ../src/chrono/import_export/c_import_export.cpp:240
-#: ../src/chrono/import_export/c_import_export.cpp:291
-#: ../src/chrono/import_export/c_import_export.cpp:334
+#: ../src/chrono/import_export/c_import_export.cpp:241
+#: ../src/chrono/import_export/c_import_export.cpp:294
+#: ../src/chrono/import_export/c_import_export.cpp:340
 msgctxt "CImportExport|"
 msgid "Import"
 msgstr "Importer"
 
-#: ../src/chrono/import_export/c_import_export.cpp:114
+#: ../src/chrono/import_export/c_import_export.cpp:113
 msgctxt "CImportExport|"
 msgid "Settings, themes and shortcuts (*.json *.jsonc *.xml)"
 msgstr "Paramètres, thèmes et raccourcis (*.json *.jsonc *.xml)"
 
-#: ../src/chrono/import_export/c_import_export.cpp:114
-#: ../src/chrono/import_export/c_import_export.cpp:122
+#: ../src/chrono/import_export/c_import_export.cpp:113
+#: ../src/chrono/import_export/c_import_export.cpp:121
 msgctxt "CImportExport|"
 msgid "All files (*)"
 msgstr "Tous les fichiers (*)"
 
-#: ../src/chrono/import_export/c_import_export.cpp:369
-#: ../src/chrono/import_export/c_import_export.cpp:402
-#: ../src/chrono/import_export/c_import_export.cpp:406
+#: ../src/chrono/import_export/c_import_export.cpp:376
+#: ../src/chrono/import_export/c_import_export.cpp:409
+#: ../src/chrono/import_export/c_import_export.cpp:413
 msgctxt "CImportExport|"
 msgid "Export"
 msgstr "Exporter"
 
-#: ../src/chrono/import_export/c_import_export.cpp:122
+#: ../src/chrono/import_export/c_import_export.cpp:121
 msgctxt "CImportExport|"
 msgid "Export files (*.json)"
 msgstr "Fichiers d'exportation (*.json)"
 
-#: ../src/chrono/import_export/c_import_export.cpp:114
+#: ../src/chrono/import_export/c_import_export.cpp:113
 msgctxt "CImportExport|"
 msgid "Import from..."
 msgstr "Importer depuis..."
 
-#: ../src/chrono/import_export/c_import_export.cpp:121
+#: ../src/chrono/import_export/c_import_export.cpp:120
 msgctxt "CImportExport|"
 msgid "Export to..."
 msgstr "Exporter vers..."
 
-#: ../src/chrono/import_export/c_import_export.cpp:139
+#: ../src/chrono/import_export/c_import_export.cpp:138
 msgctxt "CImportExport|"
 msgid "User-interface theme"
 msgstr "Thème de l'interface"
 
-#: ../src/chrono/import_export/c_import_export.cpp:141
+#: ../src/chrono/import_export/c_import_export.cpp:140
 msgctxt "CImportExport|"
 msgid "Editor theme"
 msgstr "Thème du texte"
 
-#: ../src/chrono/import_export/c_import_export.cpp:141
+#: ../src/chrono/import_export/c_import_export.cpp:140
 msgctxt "CImportExport|"
 msgid "Editor themes"
 msgstr "Thèmes du texte"
 
-#: ../src/chrono/import_export/c_import_export.cpp:143
+#: ../src/chrono/import_export/c_import_export.cpp:142
 msgctxt "CImportExport|"
 msgid "Keyboard shortcuts"
 msgstr "Raccourcis clavier"
 
-#: ../src/chrono/import_export/c_import_export.cpp:145
+#: ../src/chrono/import_export/c_import_export.cpp:144
+msgctxt "CImportExport|"
+msgid "User Defined Languages"
+msgstr "Langages définis par l'utilisateur"
+
+#: ../src/chrono/import_export/c_import_export.cpp:146
 msgctxt "CImportExport|"
 msgid "Settings"
 msgstr "Paramètres"
 
-#: ../src/chrono/import_export/c_import_export.cpp:242
+#: ../src/chrono/import_export/c_import_export.cpp:243
 #, qt-format
 msgctxt "CImportExport|"
 msgid ""
@@ -284,7 +289,7 @@ msgid ""
 "%1"
 msgstr "Impossible de lire le fichier.\n\n%1"
 
-#: ../src/chrono/import_export/c_import_export.cpp:247
+#: ../src/chrono/import_export/c_import_export.cpp:248
 #, qt-format
 msgctxt "CImportExport|"
 msgid ""
@@ -293,35 +298,35 @@ msgid ""
 "%2"
 msgstr "Ce fichier ne contient rien que %1 puisse importer ou est endommagé.\n\n%2"
 
-#: ../src/chrono/import_export/c_import_export.cpp:291
+#: ../src/chrono/import_export/c_import_export.cpp:294
 #, qt-format
 msgctxt "CImportExport|"
 msgid "%1 You can import these parts:"
 msgstr "%1 Vous pouvez importer ces éléments :"
 
-#: ../src/chrono/import_export/c_import_export.cpp:332
+#: ../src/chrono/import_export/c_import_export.cpp:338
 msgctxt "CImportExport|"
 msgid "Not imported:"
 msgstr "Non importé :"
 
-#: ../src/chrono/import_export/c_import_export.cpp:369
+#: ../src/chrono/import_export/c_import_export.cpp:376
 msgctxt "CImportExport|"
 msgid "Choose what you want to export:"
 msgstr "Choisissez ce que vous voulez exporter :"
 
-#: ../src/chrono/import_export/c_import_export.cpp:369
+#: ../src/chrono/import_export/c_import_export.cpp:376
 msgctxt "CImportExport|"
 msgid "Export..."
 msgstr "Exporter..."
 
-#: ../src/chrono/import_export/c_import_export.cpp:392
+#: ../src/chrono/import_export/c_import_export.cpp:399
 #. The name of a file: program and date.
 #, qt-format
 msgctxt "CImportExport|"
 msgid "%1 %2"
 msgstr "%1 %2"
 
-#: ../src/chrono/import_export/c_import_export.cpp:402
+#: ../src/chrono/import_export/c_import_export.cpp:409
 #, qt-format
 msgctxt "CImportExport|"
 msgid ""
@@ -342,87 +347,99 @@ msgctxt "CImportExport|names of programs"
 msgid "%1 and %2"
 msgstr "%1 et %2"
 
-#: ../src/chrono/import_export/import_sentences.cpp:51
+#: ../src/chrono/import_export/import_sentences.cpp:84
 msgctxt "CImportExport|"
 msgid "This is a theme for VS Code."
 msgstr "Ceci est un thème pour VS Code."
 
-#: ../src/chrono/import_export/import_sentences.cpp:53
+#: ../src/chrono/import_export/import_sentences.cpp:86
 msgctxt "CImportExport|"
 msgid "This is a theme for %1."
 msgstr "Ceci est un thème pour %1."
 
-#: ../src/chrono/import_export/import_sentences.cpp:55
+#: ../src/chrono/import_export/import_sentences.cpp:88
 #, qt-format
 msgctxt "CImportExport|"
 msgid "This file has the keyboard shortcuts of %1."
 msgstr "Ce fichier contient les raccourcis clavier de %1."
 
-#: ../src/chrono/import_export/import_sentences.cpp:62
+#: ../src/chrono/import_export/import_sentences.cpp:90
+#, qt-format
+msgctxt "CImportExport|"
+msgid "This file has user defined languages of %1."
+msgstr "Ce fichier contient des langages définis par l'utilisateur de %1."
+
+#: ../src/chrono/import_export/import_sentences.cpp:97
 msgctxt "CImportExport|"
 msgid "This file was made by a Chrono program."
 msgstr "Ce fichier a été créé par un programme Chrono."
 
-#: ../src/chrono/import_export/import_sentences.cpp:62
+#: ../src/chrono/import_export/import_sentences.cpp:97
 #, qt-format
 msgctxt "CImportExport|"
 msgid "This file was made by %1."
 msgstr "Ce fichier a été créé par %1."
 
-#: ../src/chrono/import_export/import_sentences.cpp:76
+#: ../src/chrono/import_export/import_sentences.cpp:58
 #, qt-format
 msgctxt "CImportExport|"
 msgid "The settings and keyboard shortcuts of %1 in it can't be used in %2."
 msgstr "Les paramètres et raccourcis clavier de %1 dans ce fichier ne peuvent pas être utilisés dans %2."
 
-#: ../src/chrono/import_export/import_sentences.cpp:77
-#: ../src/chrono/import_export/import_sentences.cpp:93
+#: ../src/chrono/import_export/import_sentences.cpp:59
+#: ../src/chrono/import_export/import_sentences.cpp:75
 #, qt-format
 msgctxt "CImportExport|"
 msgid "Its editor themes can't be used in %1."
 msgstr "Ses thèmes du texte ne peuvent pas être utilisés dans %1."
 
-#: ../src/chrono/import_export/import_sentences.cpp:80
+#: ../src/chrono/import_export/import_sentences.cpp:62
 #, qt-format
 msgctxt "CImportExport|"
 msgid "Its settings, keyboard shortcuts and editor themes can't be used in %1."
 msgstr "Ses paramètres, raccourcis clavier et thèmes du texte ne peuvent pas être utilisés dans %1."
 
-#: ../src/chrono/import_export/import_sentences.cpp:82
+#: ../src/chrono/import_export/import_sentences.cpp:64
 #, qt-format
 msgctxt "CImportExport|"
 msgid "Its settings and keyboard shortcuts can't be used in %1."
 msgstr "Ses paramètres et raccourcis clavier ne peuvent pas être utilisés dans %1."
 
-#: ../src/chrono/import_export/import_sentences.cpp:84
+#: ../src/chrono/import_export/import_sentences.cpp:66
 #, qt-format
 msgctxt "CImportExport|"
 msgid "Its settings and editor themes can't be used in %1."
 msgstr "Ses paramètres et thèmes du texte ne peuvent pas être utilisés dans %1."
 
-#: ../src/chrono/import_export/import_sentences.cpp:86
+#: ../src/chrono/import_export/import_sentences.cpp:68
 #, qt-format
 msgctxt "CImportExport|"
 msgid "Its keyboard shortcuts and editor themes can't be used in %1."
 msgstr "Ses raccourcis clavier et thèmes du texte ne peuvent pas être utilisés dans %1."
 
-#: ../src/chrono/import_export/import_sentences.cpp:88
+#: ../src/chrono/import_export/import_sentences.cpp:70
 #, qt-format
 msgctxt "CImportExport|"
 msgid "Its settings can't be used in %1."
 msgstr "Ses paramètres ne peuvent pas être utilisés dans %1."
 
-#: ../src/chrono/import_export/import_sentences.cpp:90
+#: ../src/chrono/import_export/import_sentences.cpp:72
 #, qt-format
 msgctxt "CImportExport|"
 msgid "Its keyboard shortcuts can't be used in %1."
 msgstr "Ses raccourcis clavier ne peuvent pas être utilisés dans %1."
 
-#: ../src/chrono/import_export/import_sentences.cpp:92
+#: ../src/chrono/import_export/import_sentences.cpp:74
 #, qt-format
 msgctxt "CImportExport|"
 msgid "Its editor theme can't be used in %1."
 msgstr "Son thème du texte ne peut pas être utilisé dans %1."
+
+#: ../src/chrono/import_export/import_sentences.cpp:109
+#, qt-format
+msgctxt "CImportExport|"
+msgid "Its User Defined Languages can't be used in %1."
+msgstr "Ses langages définis par l'utilisateur ne peuvent pas être utilisés dans %1."
 
 #: ../src/chrono/sections_window/pages/c_key_question.cpp:66
 msgctxt "CKeyCatcher|"

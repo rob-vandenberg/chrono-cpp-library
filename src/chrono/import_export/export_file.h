@@ -25,15 +25,16 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// export_file.h 7.1.103
+// export_file.h 7.1.112
 
 // --- Version history ----------------------------------------------------
+// v7.1.112: The languages that the user defines are a part of the import and the export
 // v7.1.103: New: one import and one export for every Chrono program (D-085)
 
 namespace chrono {
 
 // What a program can export and import, in the order in which it is shown.
-enum class FilePart { Settings, UiTheme, EditorThemes, Shortcuts };
+enum class FilePart { Settings, UiTheme, EditorThemes, Shortcuts, UserLanguages };
 
 // The file of Export and Import of every Chrono program, as JSON text. It holds values only; nothing in it can make a program do something:
 //
@@ -42,7 +43,8 @@ enum class FilePart { Settings, UiTheme, EditorThemes, Shortcuts };
 //       "Backup": { "Created": "2026-12-25T13:00:00+01:00" },
 //       "Programs": { "Chrono Text": { "Version": "1.3.187",                for each program
 //                                      "Settings": { ... },
-//                                      "Keyboard shortcuts": { ... } } },   the parts that the program writes in it
+//                                      "Keyboard shortcuts": { ... },      the parts that the program writes in it
+//                                      "User defined languages": { "Mine": "..." } } },  by their names; each the text of its file
 //       "Editor themes": { "Mine": { ... } },                               by their names; each as in a file with one theme
 //       "ui-theme": { ... }                                                 as in a UI theme file (ui_theme_file.h)
 //   }
@@ -57,20 +59,23 @@ public:
 
     // The programs that wrote it, by the names that they show; empty when it doesn't say it.
     QStringList makers() const;
-    // Those with settings or shortcuts in it.
+    // Those with settings, shortcuts or languages in it.
     QStringList programs() const;
 
     // A part that isn't there is empty; an empty one takes it away.
     QJsonObject settings(const QString &program) const;
     QJsonObject shortcuts(const QString &program) const;
+    // Those that the user defined, for coloring texts.
+    QJsonObject userLanguages(const QString &program) const;
     QJsonObject uiTheme() const;
     QJsonObject editorThemes() const;
     void setSettings(const QString &program, const QJsonObject &settings);
     void setShortcuts(const QString &program, const QJsonObject &shortcuts);
+    void setUserLanguages(const QString &program, const QJsonObject &languages);
     void setUiTheme(const QJsonObject &theme);
     void setEditorThemes(const QJsonObject &themes);
 
-    // Takes every part of the other file, each in the place of its own; of the editor themes each one by its name. Everything else stays.
+    // Takes every part of the other file, each in the place of its own; of the editor themes and the languages of the user each one by its name. Everything else stays.
     void merge(const ExportFile &other);
 
     // Written by this program, now. The new file replaces an old one when it is whole. Returns why it can't be written, and then the old one

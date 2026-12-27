@@ -32,7 +32,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+15"/>
         <source>Export</source>
         <translation type="unfinished"></translation>
     </message>
@@ -203,14 +203,14 @@
 <context>
     <name>CImportExport</name>
     <message>
-        <location filename="../src/chrono/import_export/c_import_export.cpp" line="+240"/>
-        <location line="+51"/>
-        <location line="+43"/>
+        <location filename="../src/chrono/import_export/c_import_export.cpp" line="+241"/>
+        <location line="+53"/>
+        <location line="+46"/>
         <source>Import</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-220"/>
+        <location line="-227"/>
         <source>Settings, themes and shortcuts (*.json *.jsonc *.xml)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -221,14 +221,14 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+247"/>
+        <location line="+255"/>
         <location line="+33"/>
         <location line="+4"/>
         <source>Export</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-284"/>
+        <location line="-292"/>
         <source>Export files (*.json)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -264,6 +264,11 @@
     </message>
     <message>
         <location line="+2"/>
+        <source>User Defined Languages</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Settings</source>
         <translation type="unfinished"></translation>
     </message>
@@ -282,17 +287,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+44"/>
+        <location line="+46"/>
         <source>%1 You can import these parts:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+44"/>
         <source>Not imported:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+38"/>
         <source>Choose what you want to export:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -326,7 +331,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+42"/>
         <source>This is a theme for VS Code.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -341,6 +346,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location line="+2"/>
+        <source>This file has user defined languages of %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+7"/>
         <source>This file was made by a Chrono program.</source>
         <translation type="unfinished"></translation>
@@ -351,7 +361,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="-39"/>
         <source>The settings and keyboard shortcuts of %1 in it can&apos;t be used in %2.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -394,6 +404,11 @@
     <message>
         <location line="+2"/>
         <source>Its editor theme can&apos;t be used in %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+35"/>
+        <source>Its User Defined Languages can&apos;t be used in %1.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

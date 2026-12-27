@@ -26,9 +26,10 @@
 #include <QSaveFile>
 
 // --- Version ------------------------------------------------------------
-// export_file.cpp 7.1.103
+// export_file.cpp 7.1.112
 
 // --- Version history ----------------------------------------------------
+// v7.1.112: The languages that the user defines are a part of the import and the export
 // v7.1.103: New: one import and one export for every Chrono program (D-085)
 
 namespace chrono {
@@ -43,6 +44,7 @@ const QString createdField = QStringLiteral("Created");
 const QString programsField = QStringLiteral("Programs");
 const QString settingsField = QStringLiteral("Settings");
 const QString shortcutsField = QStringLiteral("Keyboard shortcuts");
+const QString userLanguagesField = QStringLiteral("User defined languages");
 const QString editorThemesField = QStringLiteral("Editor themes");
 const QString uiThemeField = QLatin1String(uiThemeSection);
 // Of a file with one editor theme.
@@ -130,7 +132,7 @@ QStringList ExportFile::programs() const
 {
     QStringList names;
     for (const QString &name : m_all.value(programsField).toObject().keys()) {
-        if (isName(name) && (!settings(name).isEmpty() || !shortcuts(name).isEmpty()))
+        if (isName(name) && (!settings(name).isEmpty() || !shortcuts(name).isEmpty() || !userLanguages(name).isEmpty()))
             names.append(name);
     }
     return names;
@@ -144,6 +146,11 @@ QJsonObject ExportFile::settings(const QString &program) const
 QJsonObject ExportFile::shortcuts(const QString &program) const
 {
     return m_all.value(programsField).toObject().value(program).toObject().value(shortcutsField).toObject();
+}
+
+QJsonObject ExportFile::userLanguages(const QString &program) const
+{
+    return m_all.value(programsField).toObject().value(program).toObject().value(userLanguagesField).toObject();
 }
 
 QJsonObject ExportFile::uiTheme() const
@@ -175,6 +182,11 @@ void ExportFile::setShortcuts(const QString &program, const QJsonObject &shortcu
     setOfProgram(program, shortcutsField, shortcuts);
 }
 
+void ExportFile::setUserLanguages(const QString &program, const QJsonObject &languages)
+{
+    setOfProgram(program, userLanguagesField, languages);
+}
+
 void ExportFile::setUiTheme(const QJsonObject &theme)
 {
     put(m_all, uiThemeField, theme);
@@ -187,19 +199,21 @@ void ExportFile::setEditorThemes(const QJsonObject &themes)
 
 void ExportFile::merge(const ExportFile &other)
 {
+    const auto withAdded = [](QJsonObject all, const QJsonObject &added) {
+        for (auto each = added.begin(); each != added.end(); ++each)
+            all.insert(each.key(), each.value());
+        return all;
+    };
     for (const QString &program : other.programs()) {
         if (const QJsonObject own = other.settings(program); !own.isEmpty())
             setSettings(program, own);
         if (const QJsonObject own = other.shortcuts(program); !own.isEmpty())
             setShortcuts(program, own);
+        setUserLanguages(program, withAdded(userLanguages(program), other.userLanguages(program)));
     }
     if (const QJsonObject theme = other.uiTheme(); !theme.isEmpty())
         setUiTheme(theme);
-    QJsonObject themes = editorThemes();
-    const QJsonObject added = other.editorThemes();
-    for (auto each = added.begin(); each != added.end(); ++each)
-        themes.insert(each.key(), each.value());
-    setEditorThemes(themes);
+    setEditorThemes(withAdded(editorThemes(), other.editorThemes()));
 }
 
 QString ExportFile::write(const QString &path, const QString &program) const

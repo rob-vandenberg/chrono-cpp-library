@@ -8,8 +8,8 @@ the user ticks what comes in; or the user ticks what goes out, and it goes into 
 The window where the files to import are chosen is called "Import from...", the one for saving an export "Export to..." (D-093).
 
 1. **Import.** The title bar names the file, "Import - theme.json". The first line says what the file is ("This file was made by Chrono Text. You can import these parts:"), with a tick box below it for each part:
-   Settings, User-interface theme, Editor themes, Keyboard shortcuts. A part shows only when the file holds it, this program has it, and it is meant for this
-   program: settings and shortcuts are only for the program that made them, a UI theme is for every program, editor themes are for a program with a text area. A line
+   Settings, User-interface theme, Editor themes, Keyboard shortcuts, User Defined Languages. A part shows only when the file holds it, this program has it, and it is meant for this
+   program: settings, shortcuts and languages of the user are only for the program that made them, a UI theme is for every program, editor themes are for a program with a text area. A line
    says what can't be used here. When nothing fits, only that message comes. Of several files, each has its own turn; Cancel ends the import.
 2. **What is ticked at first.** From a menu everything. From a window only the part of that window; it waits there for Apply, and every other part that the user ticks counts at once.
    When a file holds only the part of that window, the dialog is skipped, except for the shortcuts: they replace keys in use, so their dialog always shows.
@@ -20,13 +20,13 @@ The window where the files to import are chosen is called "Import from...", the 
    when Custom is in use already. In the windows there is no Preview and no Activate: they show their own part before Apply anyway.
 3. **Export.** "Choose what you want to export:" with the same boxes, for the parts there are, then the window for saving with a name such as "Chrono Text 2026-12-25.json".
    Everything goes into that one file. When it exists, a window says what it holds and what is exported: Overwrite, Merge, Rename or Cancel. Merge replaces the
-   same parts and adds the others; editor themes go one by one, by name. Everything else in the file stays, also that of other programs. Merge is there only for a file of a
+   same parts and adds the others; editor themes and the languages of the user go one by one, by name. Everything else in the file stays, also that of other programs. Merge is there only for a file of a
    Chrono program that can be read, and is then what Enter does. Rename goes back to the window for saving. The old file stays whole when the new one can't be written.
 4. **Import Theme...** on the page General takes a UI theme file or a theme for VS Code, shows its colours at once and chooses Custom; Apply keeps them, Cancel brings the former theme back.
 
 ## The file
 
-`export_file.h` shows the format. The settings and shortcuts stand under the name of their program, so one file can hold several programs; the UI theme is shared; the
+`export_file.h` shows the format. The settings, the shortcuts and the languages of the user stand under the name of their program, so one file can hold several programs; the UI theme is shared; the
 editor themes stand by their names. Files of every older version are read too. What a later version adds stays in the file when something is merged into it.
 
 ## What a program gives
@@ -35,7 +35,7 @@ A program with a window Preferences and nothing more does nothing: its window ma
 for its File menu:
 
 ```cpp
-class MyParts : public CWindowParts { ... };  // only for editor themes, or for files of other programs
+class MyParts : public CWindowParts { ... };  // only for editor themes, languages of the user, or files of other programs
 
 m_importExport = std::make_unique<CImportExport>(
     std::make_unique<CWindowParts>("My Program", &settings, &general,
@@ -67,6 +67,8 @@ Import... in Keyboard Shortcuts opens that folder the first time, and later the 
 
 A program that recognizes themes for another program in `findOther()` gives the kind `OtherTheme` and the name of that program (`CFoundFile::program`): the dialog says "This is a theme for ...".
 With the kind `OtherShortcuts`, for the shortcuts of another program, it gives that name too: "This file has the keyboard shortcuts of ...".
+With `OtherLanguages`, for the languages that the user defined in another program: "This file has user defined languages of ...". The languages are taken last, after `activate()`: they
+can bring colours for the theme that is in use then.
 
 ## Themes for VS Code
 `src/chrono/vs_code_themes/` reads them: `vs_code_theme::in(path)`, with the themes they include; `VsCodeColours` gives every colour that VS Code would show, also those that a theme leaves out

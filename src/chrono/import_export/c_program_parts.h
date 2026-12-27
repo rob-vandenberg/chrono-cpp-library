@@ -29,9 +29,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// c_program_parts.h 7.1.110
+// c_program_parts.h 7.1.112
 
 // --- Version history ----------------------------------------------------
+// v7.1.112: The languages that the user defines are a part of the import and the export
 // v7.1.110: The import dialog names the program that shortcuts are of (D-092)
 // v7.1.109: Shortcut files that come with a program (D-091)
 // v7.1.105: Activate theme after import, from the File menu
@@ -46,14 +47,14 @@ struct VsCodeTheme;
 
 // What a file from anywhere holds, recognized by its content and never by its name.
 struct CFoundFile {
-    enum class Kind { Nothing, Unreadable, ChronoFile, VsCodeTheme, OtherTheme, OtherShortcuts };
+    enum class Kind { Nothing, Unreadable, ChronoFile, VsCodeTheme, OtherTheme, OtherShortcuts, OtherLanguages };
     Kind kind = Kind::Nothing;
     chrono::ExportFile content{};
     // The shortcuts of another program, for this one: what to load, made when it is used, because it depends on the shortcuts in use then. And
     // what has to be asked first; false when the user cancels.
     std::function<CImportedSettings()> shortcuts{};
     std::function<bool(QWidget *over)> ask{};
-    // The name of the program that an OtherTheme is for, or that OtherShortcuts are of, as the user knows it.
+    // The name of the program that an OtherTheme is for, or that OtherShortcuts or OtherLanguages are of, as the user knows it.
     QString program{};
 };
 
@@ -76,7 +77,7 @@ struct CChosenParts {
 };
 
 // What a program tells of itself to the one import and the one export of every Chrono program (CImportExport): which parts it has. The settings, the
-// keyboard shortcuts and the UI theme are ready in CWindowParts; a program derives from that to add its editor themes and the files it knows besides.
+// keyboard shortcuts and the UI theme are ready in CWindowParts; a program derives from that to add its editor themes, the languages that the user defines and the files it knows besides.
 class CProgramParts
 {
 public:

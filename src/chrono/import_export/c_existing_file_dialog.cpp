@@ -24,9 +24,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// c_existing_file_dialog.cpp 7.1.103
+// c_existing_file_dialog.cpp 7.1.112
 
 // --- Version history ----------------------------------------------------
+// v7.1.112: The languages that the user defines are a part of the import and the export
 // v7.1.103: New: one import and one export for every Chrono program (D-085)
 
 namespace {
@@ -44,6 +45,8 @@ QStringList CExistingFileDialog::partsOf(const chrono::ExportFile &file)
             parts.append(tr("Settings of %1").arg(program));
         if (!file.shortcuts(program).isEmpty())
             parts.append(tr("Keyboard shortcuts of %1").arg(program));
+        if (const QStringList languages = file.userLanguages(program).keys(); !languages.isEmpty())
+            parts.append(QStringLiteral("%1: %2").arg(CImportExport::nameOf(chrono::FilePart::UserLanguages), languages.join(QStringLiteral(", "))));
     }
     if (!file.uiTheme().isEmpty())
         parts.append(CImportExport::nameOf(chrono::FilePart::UiTheme));

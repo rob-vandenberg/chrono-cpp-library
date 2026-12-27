@@ -34,9 +34,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_window_parts.cpp 7.1.105
+// c_window_parts.cpp 7.1.112
 
 // --- Version history ----------------------------------------------------
+// v7.1.112: The languages that the user defines are a part of the import and the export
 // v7.1.105: Activate theme after import, from the File menu
 // v7.1.104: Preview in the import from the File menu
 // v7.1.103: New: one import and one export for every Chrono program (D-085)
@@ -109,6 +110,7 @@ bool CWindowParts::has(FilePart part) const
     case FilePart::Shortcuts:
         return m_shortcuts.open != nullptr;
     case FilePart::EditorThemes:
+    case FilePart::UserLanguages:
         break;
     }
     return false;

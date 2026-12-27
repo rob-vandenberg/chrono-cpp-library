@@ -42,9 +42,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_import_export.cpp 7.1.111
+// c_import_export.cpp 7.1.112
 
 // --- Version history ----------------------------------------------------
+// v7.1.112: The languages that the user defines are a part of the import and the export
 // v7.1.111: The windows for files are called "Import from..." and "Export to..."
 // v7.1.109: Shortcut files that come with a program (D-091)
 // v7.1.107: The title bar of the import dialog names the file
@@ -64,8 +65,7 @@ const QString previewKey = QStringLiteral("settings-window/import-preview");
 const QString importPlace = QStringLiteral("settings-window/import-place");
 const QString exportPlace = QStringLiteral("settings-window/export-place");
 const QString extension = QStringLiteral("json");
-const QList<FilePart> allParts{FilePart::Settings, FilePart::UiTheme, FilePart::EditorThemes, FilePart::Shortcuts};
-
+const QList<FilePart> allParts{FilePart::Settings, FilePart::UiTheme, FilePart::EditorThemes, FilePart::Shortcuts, FilePart::UserLanguages};
 // After everything else of the window is set up: Qt gives a file window its size while it is made.
 void keepFilePlace(QFileDialog &dialog, QSettings *settings, const QString &key)
 {
@@ -141,6 +141,8 @@ QString CImportExport::nameOf(FilePart part, bool isOne)
         return isOne ? tr("Editor theme") : tr("Editor themes");
     case FilePart::Shortcuts:
         return tr("Keyboard shortcuts");
+    case FilePart::UserLanguages:
+        return tr("User Defined Languages");
     }
     return tr("Settings");
 }
@@ -259,6 +261,8 @@ bool CImportExport::importFile(const QString &path, QWidget *over, std::optional
             return !themes.isEmpty();
         case FilePart::Shortcuts:
             return file.shortcuts || !file.content.shortcuts(m_parts->programName()).isEmpty();
+        case FilePart::UserLanguages:
+            return !file.content.userLanguages(m_parts->programName()).isEmpty();
         }
         return false;
     };
@@ -268,7 +272,7 @@ bool CImportExport::importFile(const QString &path, QWidget *over, std::optional
             offered.append({part, nameOf(part, themes.size() == 1), !own || own == part});
     }
     const QString made = import_sentences::whatItIs(file);
-    const QString unusable = import_sentences::unusable(file, m_parts->programName(), m_parts->has(FilePart::EditorThemes));
+    const QString unusable = import_sentences::unusable(file, m_parts->programName(), m_parts->has(FilePart::EditorThemes), m_parts->has(FilePart::UserLanguages));
     if (offered.isEmpty()) {
         tell(over, CDialogBox::Type::Information, title, QStringList({made, unusable}).join(QLatin1Char(' ')).trimmed());
         return true;
@@ -328,6 +332,9 @@ bool CImportExport::import(CFoundFile file, const CChosenParts &chosen)
         notes += m_parts->take(part, file, chosen, failed);
     if (chosen.themes == CChosenParts::Themes::Activated)
         m_parts->activate(failed);
+    // Last: they can bring colors for the theme that is in use then.
+    if (chosen.parts.contains(FilePart::UserLanguages))
+        notes += m_parts->take(FilePart::UserLanguages, file, chosen, failed);
     if (!failed.isEmpty())
         notes.prepend(tr("Not imported:") + QLatin1Char('\n') + failed.join(QLatin1Char('\n')));
     if (!notes.isEmpty())
@@ -362,6 +369,7 @@ void CImportExport::exportFile(QWidget *over, std::optional<FilePart> own)
     offer(FilePart::UiTheme, all.uiTheme());
     offer(FilePart::EditorThemes, all.editorThemes());
     offer(FilePart::Shortcuts, all.shortcuts(program));
+    offer(FilePart::UserLanguages, all.userLanguages(program));
     if (own && offered.size() == 1 && offered.first().part == *own) {
         save({*own}, over);
         return;
