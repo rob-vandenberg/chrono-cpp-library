@@ -41,9 +41,10 @@
 #include <QWindow>
 
 // --- Version ------------------------------------------------------------
-// test_import_export.cpp 7.1.110
+// test_import_export.cpp 7.1.111
 
 // --- Version history ----------------------------------------------------
+// v7.1.111: The windows for files are called "Import from..." and "Export to..."
 // v7.1.110: The import dialog names the program that shortcuts are of (D-092)
 // v7.1.109: Shortcut files that come with a program (D-091)
 // v7.1.107: The title bar of the import dialog names the file
@@ -204,6 +205,7 @@ private slots:
     void activatingFollowsTheTickBoxes();
     void aThemeThatIsOnlyAdded();
     void theTitleNamesTheFile();
+    void theTitlesOfTheFileWindows();
     void inAWindowItsOwnPartWaits();
     void theDialogIsSkippedForThePartOfTheWindowAlone();
     void theDialogAlwaysShowsForShortcuts();
@@ -620,6 +622,31 @@ void TestImportExport::theTitleNamesTheFile()
     for (const QString &name : names)
         expected << "Import - " + name;
     QCOMPARE(titles, expected);
+}
+
+void TestImportExport::theTitlesOfTheFileWindows()
+{
+    int taken = 0;
+    CImportExport own(std::make_unique<KeysAndThemes>(taken), m_settings.get());
+    const auto cancel = [](QWidget &window) { window.close(); };
+    answering({[&](QWidget &window) {
+                  QCOMPARE(titleOf(window), QString("Import from..."));
+                  cancel(window);
+              }},
+              [&] { own.importFiles(m_window.get()); });
+    // The window with the tick boxes keeps its title.
+    QStringList titles;
+    answering({[&](QWidget &window) {
+                   titles << titleOf(window);
+                   QTimer::singleShot(0, dynamic_cast<CPartsDialog &>(window).actionButton(), &QPushButton::click);
+               },
+               [&](QWidget &window) {
+                   titles << titleOf(window);
+                   cancel(window);
+               },
+               cancel},
+              [&] { own.exportFile(m_window.get()); });
+    QCOMPARE(titles, QStringList({"Export", "Export to..."}));
 }
 
 void TestImportExport::inAWindowItsOwnPartWaits()

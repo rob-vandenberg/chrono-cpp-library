@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 7.1.110 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 7.1.111 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 7.1.110
+# CMakeLists.txt 7.1.111
 
 # --- Version history ----------------------------------------------------
+# v7.1.111: The windows for files are called "Import from..." and "Export to..." (D-093)
 # v7.1.110: The import dialog names the program that shortcuts are of (D-092)
 # v7.1.109: Shortcut files that come with a program (D-091)
 # v7.1.108: The smallest size of Preferences and Keyboard Shortcuts is the one the program asks for

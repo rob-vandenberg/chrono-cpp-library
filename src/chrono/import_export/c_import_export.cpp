@@ -42,9 +42,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_import_export.cpp 7.1.109
+// c_import_export.cpp 7.1.111
 
 // --- Version history ----------------------------------------------------
+// v7.1.111: The windows for files are called "Import from..." and "Export to..."
 // v7.1.109: Shortcut files that come with a program (D-091)
 // v7.1.107: The title bar of the import dialog names the file
 // v7.1.105: Activate theme after import, from the File menu
@@ -110,14 +111,14 @@ CImportExport::CImportExport(std::unique_ptr<CProgramParts> parts, QSettings *se
     , m_settings(settings)
 {
     m_dialogs.chooseImport = [this](QWidget *over, const QString &folder) {
-        QFileDialog dialog(over, tr("Import"), folder, tr("Settings, themes and shortcuts (*.json *.jsonc *.xml)") + QStringLiteral(";;") + tr("All files (*)"));
+        QFileDialog dialog(over, tr("Import from..."), folder, tr("Settings, themes and shortcuts (*.json *.jsonc *.xml)") + QStringLiteral(";;") + tr("All files (*)"));
         dialog.setOption(QFileDialog::DontUseNativeDialog);
         dialog.setFileMode(QFileDialog::ExistingFiles);
         keepFilePlace(dialog, m_settings, importPlace);
         return CWindowBlocker::ask(&dialog) == QDialog::Accepted ? dialog.selectedFiles() : QStringList();
     };
     m_dialogs.chooseExport = [this](QWidget *over, const QString &proposed, const CSaveFileDialog::Question &question) {
-        CSaveFileDialog dialog(over, tr("Export"));
+        CSaveFileDialog dialog(over, tr("Export to..."));
         dialog.setNameFilter(tr("Export files (*.json)") + QStringLiteral(";;") + tr("All files (*)"));
         dialog.setDefaultSuffix(extension);
         dialog.selectFile(proposed);

@@ -5,6 +5,8 @@ the user ticks what comes in; or the user ticks what goes out, and it goes into 
 
 ## What the user sees
 
+The window where the files to import are chosen is called "Import from...", the one for saving an export "Export to..." (D-093).
+
 1. **Import.** The title bar names the file, "Import - theme.json". The first line says what the file is ("This file was made by Chrono Text. You can import these parts:"), with a tick box below it for each part:
    Settings, User-interface theme, Editor themes, Keyboard shortcuts. A part shows only when the file holds it, this program has it, and it is meant for this
    program: settings and shortcuts are only for the program that made them, a UI theme is for every program, editor themes are for a program with a text area. A line

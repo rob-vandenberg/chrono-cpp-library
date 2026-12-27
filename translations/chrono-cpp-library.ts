@@ -203,8 +203,7 @@
 <context>
     <name>CImportExport</name>
     <message>
-        <location filename="../src/chrono/import_export/c_import_export.cpp" line="+113"/>
-        <location line="+126"/>
+        <location filename="../src/chrono/import_export/c_import_export.cpp" line="+240"/>
         <location line="+51"/>
         <location line="+43"/>
         <source>Import</source>
@@ -222,8 +221,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1"/>
-        <location line="+248"/>
+        <location line="+247"/>
         <location line="+33"/>
         <location line="+4"/>
         <source>Export</source>
@@ -235,7 +233,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="-8"/>
+        <source>Import from...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Export to...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
         <source>User-interface theme</source>
         <translation type="unfinished"></translation>
     </message>
@@ -312,7 +320,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/chrono/import_export/import_sentences.cpp" line="+41"/>
+        <location filename="../src/chrono/import_export/import_sentences.cpp" line="+42"/>
         <source>%1 and %2</source>
         <comment>names of programs</comment>
         <translation type="unfinished"></translation>

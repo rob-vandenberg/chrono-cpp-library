@@ -222,3 +222,4 @@ Append-only: one entry per finished task.
     would still grow with a longer text. The measuring of the pages in both windows is gone.
 111. 2026-12-26, 7.1.109: shortcut files that come with a program (D-091). The window Keyboard Shortcuts has a remembered folder of its own only when the program names such a folder; without one everything is as before, except that the import dialog always shows for shortcuts.
 112. 2026-12-27, 7.1.110: the import dialog names the program that shortcuts are of (D-092), with the name that the program gives, as for a theme.
+113. 2026-12-27, 7.1.111: the windows where files are chosen are called "Import from..." and "Export to..." (D-093); the windows with the tick boxes keep their titles.

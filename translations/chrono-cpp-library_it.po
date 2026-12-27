@@ -210,64 +210,72 @@ msgctxt "CGeneralSection|"
 msgid "Export First..."
 msgstr "Esporta prima..."
 
-#: ../src/chrono/import_export/c_import_export.cpp:113
-#: ../src/chrono/import_export/c_import_export.cpp:239
-#: ../src/chrono/import_export/c_import_export.cpp:290
-#: ../src/chrono/import_export/c_import_export.cpp:333
+#: ../src/chrono/import_export/c_import_export.cpp:240
+#: ../src/chrono/import_export/c_import_export.cpp:291
+#: ../src/chrono/import_export/c_import_export.cpp:334
 msgctxt "CImportExport|"
 msgid "Import"
 msgstr "Importa"
 
-#: ../src/chrono/import_export/c_import_export.cpp:113
+#: ../src/chrono/import_export/c_import_export.cpp:114
 msgctxt "CImportExport|"
 msgid "Settings, themes and shortcuts (*.json *.jsonc *.xml)"
 msgstr "Impostazioni, temi e scorciatoie (*.json *.jsonc *.xml)"
 
-#: ../src/chrono/import_export/c_import_export.cpp:113
-#: ../src/chrono/import_export/c_import_export.cpp:121
+#: ../src/chrono/import_export/c_import_export.cpp:114
+#: ../src/chrono/import_export/c_import_export.cpp:122
 msgctxt "CImportExport|"
 msgid "All files (*)"
 msgstr "Tutti i file (*)"
 
-#: ../src/chrono/import_export/c_import_export.cpp:120
-#: ../src/chrono/import_export/c_import_export.cpp:368
-#: ../src/chrono/import_export/c_import_export.cpp:401
-#: ../src/chrono/import_export/c_import_export.cpp:405
+#: ../src/chrono/import_export/c_import_export.cpp:369
+#: ../src/chrono/import_export/c_import_export.cpp:402
+#: ../src/chrono/import_export/c_import_export.cpp:406
 msgctxt "CImportExport|"
 msgid "Export"
 msgstr "Esporta"
 
-#: ../src/chrono/import_export/c_import_export.cpp:121
+#: ../src/chrono/import_export/c_import_export.cpp:122
 msgctxt "CImportExport|"
 msgid "Export files (*.json)"
 msgstr "File di esportazione (*.json)"
 
-#: ../src/chrono/import_export/c_import_export.cpp:138
+#: ../src/chrono/import_export/c_import_export.cpp:114
+msgctxt "CImportExport|"
+msgid "Import from..."
+msgstr "Importa da..."
+
+#: ../src/chrono/import_export/c_import_export.cpp:121
+msgctxt "CImportExport|"
+msgid "Export to..."
+msgstr "Esporta in..."
+
+#: ../src/chrono/import_export/c_import_export.cpp:139
 msgctxt "CImportExport|"
 msgid "User-interface theme"
 msgstr "Tema dell'interfaccia"
 
-#: ../src/chrono/import_export/c_import_export.cpp:140
+#: ../src/chrono/import_export/c_import_export.cpp:141
 msgctxt "CImportExport|"
 msgid "Editor theme"
 msgstr "Tema del testo"
 
-#: ../src/chrono/import_export/c_import_export.cpp:140
+#: ../src/chrono/import_export/c_import_export.cpp:141
 msgctxt "CImportExport|"
 msgid "Editor themes"
 msgstr "Temi del testo"
 
-#: ../src/chrono/import_export/c_import_export.cpp:142
+#: ../src/chrono/import_export/c_import_export.cpp:143
 msgctxt "CImportExport|"
 msgid "Keyboard shortcuts"
 msgstr "Scorciatoie da tastiera"
 
-#: ../src/chrono/import_export/c_import_export.cpp:144
+#: ../src/chrono/import_export/c_import_export.cpp:145
 msgctxt "CImportExport|"
 msgid "Settings"
 msgstr "Impostazioni"
 
-#: ../src/chrono/import_export/c_import_export.cpp:241
+#: ../src/chrono/import_export/c_import_export.cpp:242
 #, qt-format
 msgctxt "CImportExport|"
 msgid ""
@@ -276,7 +284,7 @@ msgid ""
 "%1"
 msgstr "Impossibile leggere il file.\n\n%1"
 
-#: ../src/chrono/import_export/c_import_export.cpp:246
+#: ../src/chrono/import_export/c_import_export.cpp:247
 #, qt-format
 msgctxt "CImportExport|"
 msgid ""
@@ -285,35 +293,35 @@ msgid ""
 "%2"
 msgstr "Questo file non contiene nulla che %1 possa importare o è danneggiato.\n\n%2"
 
-#: ../src/chrono/import_export/c_import_export.cpp:290
+#: ../src/chrono/import_export/c_import_export.cpp:291
 #, qt-format
 msgctxt "CImportExport|"
 msgid "%1 You can import these parts:"
 msgstr "%1 Puoi importare queste parti:"
 
-#: ../src/chrono/import_export/c_import_export.cpp:331
+#: ../src/chrono/import_export/c_import_export.cpp:332
 msgctxt "CImportExport|"
 msgid "Not imported:"
 msgstr "Non importati:"
 
-#: ../src/chrono/import_export/c_import_export.cpp:368
+#: ../src/chrono/import_export/c_import_export.cpp:369
 msgctxt "CImportExport|"
 msgid "Choose what you want to export:"
 msgstr "Scegli cosa vuoi esportare:"
 
-#: ../src/chrono/import_export/c_import_export.cpp:368
+#: ../src/chrono/import_export/c_import_export.cpp:369
 msgctxt "CImportExport|"
 msgid "Export..."
 msgstr "Esporta..."
 
-#: ../src/chrono/import_export/c_import_export.cpp:391
+#: ../src/chrono/import_export/c_import_export.cpp:392
 #. The name of a file: program and date.
 #, qt-format
 msgctxt "CImportExport|"
 msgid "%1 %2"
 msgstr "%1 %2"
 
-#: ../src/chrono/import_export/c_import_export.cpp:401
+#: ../src/chrono/import_export/c_import_export.cpp:402
 #, qt-format
 msgctxt "CImportExport|"
 msgid ""
@@ -328,89 +336,89 @@ msgctxt "CImportExport|"
 msgid "%1: the file %2 can't be written"
 msgstr "%1: impossibile scrivere il file %2"
 
-#: ../src/chrono/import_export/import_sentences.cpp:41
+#: ../src/chrono/import_export/import_sentences.cpp:42
 #, qt-format
 msgctxt "CImportExport|names of programs"
 msgid "%1 and %2"
 msgstr "%1 e %2"
 
-#: ../src/chrono/import_export/import_sentences.cpp:50
+#: ../src/chrono/import_export/import_sentences.cpp:51
 msgctxt "CImportExport|"
 msgid "This is a theme for VS Code."
 msgstr "Questo è un tema per VS Code."
 
-#: ../src/chrono/import_export/import_sentences.cpp:52
+#: ../src/chrono/import_export/import_sentences.cpp:53
 msgctxt "CImportExport|"
 msgid "This is a theme for %1."
 msgstr "Questo è un tema per %1."
 
-#: ../src/chrono/import_export/import_sentences.cpp:54
+#: ../src/chrono/import_export/import_sentences.cpp:55
 #, qt-format
 msgctxt "CImportExport|"
 msgid "This file has the keyboard shortcuts of %1."
 msgstr "Questo file contiene le scorciatoie da tastiera di %1."
 
-#: ../src/chrono/import_export/import_sentences.cpp:61
+#: ../src/chrono/import_export/import_sentences.cpp:62
 msgctxt "CImportExport|"
 msgid "This file was made by a Chrono program."
 msgstr "Questo file è stato creato da un programma Chrono."
 
-#: ../src/chrono/import_export/import_sentences.cpp:61
+#: ../src/chrono/import_export/import_sentences.cpp:62
 #, qt-format
 msgctxt "CImportExport|"
 msgid "This file was made by %1."
 msgstr "Questo file è stato creato da %1."
 
-#: ../src/chrono/import_export/import_sentences.cpp:75
+#: ../src/chrono/import_export/import_sentences.cpp:76
 #, qt-format
 msgctxt "CImportExport|"
 msgid "The settings and keyboard shortcuts of %1 in it can't be used in %2."
 msgstr "Le impostazioni e le scorciatoie da tastiera di %1 in questo file non possono essere usate in %2."
 
-#: ../src/chrono/import_export/import_sentences.cpp:76
-#: ../src/chrono/import_export/import_sentences.cpp:92
+#: ../src/chrono/import_export/import_sentences.cpp:77
+#: ../src/chrono/import_export/import_sentences.cpp:93
 #, qt-format
 msgctxt "CImportExport|"
 msgid "Its editor themes can't be used in %1."
 msgstr "I suoi temi del testo non possono essere usati in %1."
 
-#: ../src/chrono/import_export/import_sentences.cpp:79
+#: ../src/chrono/import_export/import_sentences.cpp:80
 #, qt-format
 msgctxt "CImportExport|"
 msgid "Its settings, keyboard shortcuts and editor themes can't be used in %1."
 msgstr "Le sue impostazioni, scorciatoie da tastiera e i suoi temi del testo non possono essere usati in %1."
 
-#: ../src/chrono/import_export/import_sentences.cpp:81
+#: ../src/chrono/import_export/import_sentences.cpp:82
 #, qt-format
 msgctxt "CImportExport|"
 msgid "Its settings and keyboard shortcuts can't be used in %1."
 msgstr "Le sue impostazioni e scorciatoie da tastiera non possono essere usate in %1."
 
-#: ../src/chrono/import_export/import_sentences.cpp:83
+#: ../src/chrono/import_export/import_sentences.cpp:84
 #, qt-format
 msgctxt "CImportExport|"
 msgid "Its settings and editor themes can't be used in %1."
 msgstr "Le sue impostazioni e i suoi temi del testo non possono essere usati in %1."
 
-#: ../src/chrono/import_export/import_sentences.cpp:85
+#: ../src/chrono/import_export/import_sentences.cpp:86
 #, qt-format
 msgctxt "CImportExport|"
 msgid "Its keyboard shortcuts and editor themes can't be used in %1."
 msgstr "Le sue scorciatoie da tastiera e i suoi temi del testo non possono essere usati in %1."
 
-#: ../src/chrono/import_export/import_sentences.cpp:87
+#: ../src/chrono/import_export/import_sentences.cpp:88
 #, qt-format
 msgctxt "CImportExport|"
 msgid "Its settings can't be used in %1."
 msgstr "Le sue impostazioni non possono essere usate in %1."
 
-#: ../src/chrono/import_export/import_sentences.cpp:89
+#: ../src/chrono/import_export/import_sentences.cpp:90
 #, qt-format
 msgctxt "CImportExport|"
 msgid "Its keyboard shortcuts can't be used in %1."
 msgstr "Le sue scorciatoie da tastiera non possono essere usate in %1."
 
-#: ../src/chrono/import_export/import_sentences.cpp:91
+#: ../src/chrono/import_export/import_sentences.cpp:92
 #, qt-format
 msgctxt "CImportExport|"
 msgid "Its editor theme can't be used in %1."
