@@ -19,7 +19,7 @@ A key pressed with Shift and a sign goes by the key without Shift, on the keyboa
 by its sign, but runs only the first form. `CKeyboardLayout` (`c_keyboard_layout.h`) knows which key is under a sign, from Qt's own key mapper on Linux and
 from Windows itself there. `CKeyPairs::pressed()` names a press, `waysToWrite()` gives every form in which a shortcut can stand for it, `isSamePress()` compares
 two shortcuts, and `corrected()` repairs a kept one. Letters, function keys and the number pad stay as they are. A sign that no key of the keyboard gives keeps the form that Qt
-runs: Ctrl+*, without Shift. `isSameKey()` uses `isSamePress()` by itself. On Wayland the keyboard is known only when a window gets it: `CKeyboardLayout::whenKnown()` calls back then.
+runs: Ctrl+*, without Shift. On a French keyboard a digit needs Shift: there that press is Ctrl+1, as Qt has it, and Ctrl+Shift+1 only when no command has Ctrl+1. `isSameKey()` uses `isSamePress()` by itself. On Wayland the keyboard is known only when a window gets it: `CKeyboardLayout::whenKnown()` calls back then.
 
 Key pairs: a key may be two keys in a row (Ctrl+K, Ctrl+C). `CKeyPairs` (`c_key_pairs.h`) runs them in one window:
 after the first key it waits, and the next key goes to nothing else; Esc, a click or another window ends it. Before a

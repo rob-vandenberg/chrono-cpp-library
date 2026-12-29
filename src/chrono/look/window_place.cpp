@@ -31,9 +31,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// window_place.cpp 7.1.99
+// window_place.cpp 7.1.114
 
 // --- Version history ----------------------------------------------------
+// v7.1.114: The frame is asked of the window itself: the widget's answer can be from before the title bar
 // v7.1.99: A window for a file keeps its size and place with keepPlaceOfDialog()
 // v7.0.85: The window is called Preferences (D-079)
 // v7.0.83: Files with clear names and places (D-076)
@@ -87,6 +88,16 @@ std::optional<QPoint> wholeOnScreens(const QPoint& where, const QRect& content, 
                   std::max(nearest.top(), std::min(where.y(), nearest.bottom() + 1 - frame.height())));
 }
 
+// The window with its title bar and frame. Asked of the window itself: the widget keeps the answer of its last move, and on a busy computer the window
+// manager tells the title bar's size later. While it makes the frame, Qt can work out one smaller than the content: not known yet.
+QRect frameOf(const QWidget* window)
+{
+    const QWindow* handle = window->windowHandle();
+    const QMargins frame = handle != nullptr ? handle->frameMargins() : QMargins();
+    const bool isKnown = frame.left() >= 0 && frame.top() >= 0 && frame.right() >= 0 && frame.bottom() >= 0;
+    return isKnown ? window->geometry() + frame : window->geometry();
+}
+
 QSize scaled(const QSize& atFullSize)
 {
     return {scaledSize(atFullSize.width()), scaledSize(atFullSize.height())};
@@ -115,7 +126,7 @@ void takeOverGeometry(QWidget* window, QSettings& settings, const QString& oldKe
 
 QSize frameAround(const QWidget* window)
 {
-    return window->frameGeometry().size() - window->geometry().size();
+    return frameOf(window).size() - window->geometry().size();
 }
 
 WindowPlace::WindowPlace(QWidget* window, QSettings& settings, const QString& key, QSize first, QSize smallest)
@@ -185,7 +196,7 @@ void WindowPlace::keep()
         // follows its page: the window can open on another page, and gets that room again when the page shows.
         m_settings.setValue(m_key + QStringLiteral("-size"), QSizeF(normal.size() - leftOut(m_window)) / scale);
         // move() places the frame's corner: the content's corner less the frame's width and title bar.
-        const QPoint frameOffset = m_window->geometry().topLeft() - m_window->pos();
+        const QPoint frameOffset = m_window->geometry().topLeft() - frameOf(m_window).topLeft();
         m_settings.setValue(m_key + QStringLiteral("-position"), normal.topLeft() - frameOffset);
     }
 }
@@ -229,7 +240,7 @@ void WindowPlace::place()
     const QPoint kept = m_settings.value(m_key + QStringLiteral("-position")).toPoint();
     const bool isKept = m_settings.contains(m_key + QStringLiteral("-position"));
     const std::optional<QPoint> where = !isKept ? std::nullopt
-                                        : m_isWhole ? wholeOnScreens(kept, m_window->geometry(), m_window->frameGeometry())
+                                        : m_isWhole ? wholeOnScreens(kept, m_window->geometry(), frameOf(m_window))
                                         : QGuiApplication::screenAt(kept + QPoint(1, 1)) != nullptr ? std::optional(kept)
                                                                                                     : std::nullopt;
     if (where.has_value()) {
@@ -247,8 +258,9 @@ void WindowPlace::place()
 // Once the size of the title bar is known.
 void WindowPlace::bringWhole()
 {
-    const QPoint now = m_window->pos();
-    if (const std::optional<QPoint> where = wholeOnScreens(now, m_window->geometry(), m_window->frameGeometry()); where.has_value() && *where != now)
+    const QRect frame = frameOf(m_window);
+    const QPoint now = frame.topLeft();
+    if (const std::optional<QPoint> where = wholeOnScreens(now, m_window->geometry(), frame); where.has_value() && *where != now)
         moveFrameTo(*where);
 }
 

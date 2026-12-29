@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# tests/CMakeLists.txt 7.1.113
+# tests/CMakeLists.txt 7.1.114
 
 # --- Version history ----------------------------------------------------
+# v7.1.114: test_window_place
 # v7.1.113: test_shift_and_signs
 # v7.1.103: One import and one export for every Chrono program
 # v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
@@ -98,6 +99,11 @@ if(TARGET Qt6::DBus AND UNIX AND NOT APPLE)
         add_test(NAME test_title_bar_${kind} COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/under_kwin.sh ${kind} $<TARGET_FILE:test_title_bar>)
         set_tests_properties(test_title_bar_${kind} PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
     endforeach()
+    add_executable(test_window_place test_window_place.cpp)
+    target_compile_options(test_window_place PRIVATE -Wall -Wextra -Wpedantic)
+    target_link_libraries(test_window_place PRIVATE chrono_cpp Qt6::Test)
+    add_test(NAME test_window_place_x11 COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/under_kwin.sh x11 $<TARGET_FILE:test_window_place>)
+    set_tests_properties(test_window_place_x11 PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
 endif()
 
 # On Windows the folders of the user follow from USERPROFILE and TMP: each test gets its own, so none writes in those of whoever runs it.

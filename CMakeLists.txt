@@ -1,9 +1,10 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 7.1.113 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 7.1.114 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 7.1.113
+# CMakeLists.txt 7.1.114
 # --- Version history ----------------------------------------------------
+# v7.1.114: The place of a window on a busy computer, and French digits
 # v7.1.113: c_keyboard_layout.cpp, with the private headers of Qt's Gui module
 # v7.1.112: The languages that the user defines are a part of the import and the export (D-094)
 # v7.1.111: The windows for files are called "Import from..." and "Export to..." (D-093)

@@ -28,9 +28,10 @@ class QKeyEvent;
 class QWidget;
 
 // --- Version ------------------------------------------------------------
-// c_key_pairs.h 7.1.113
+// c_key_pairs.h 7.1.114
 
 // --- Version history ----------------------------------------------------
+// v7.1.114: A digit that needs Shift: Ctrl+1 before Ctrl+Shift+1 (a French keyboard)
 // v7.1.113: A key with Shift and a sign goes by its key: Ctrl+Shift+8 (D-095)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.120: A key of the number pad is a key of its own, also as a single key, which Qt cannot run itself
@@ -84,7 +85,7 @@ public:
     // and the like, and for a key without a name.
     static QKeyCombination pressed(const QKeyEvent &press);
     static bool isKey(const QKeyEvent &press);
-    // All ways in which a shortcut can name the key, pressed() first: Ctrl+Shift+8, Ctrl+Shift+* and Ctrl+*.
+    // All ways in which a shortcut can name the key, the best first: Ctrl+Shift+8, Ctrl+* and Ctrl+Shift+*.
     static QList<QKeyCombination> waysToWrite(const QKeyEvent &press);
     // Whether both are the same press on this keyboard: Ctrl++ and Ctrl+Shift+= on a US one.
     static bool isSamePress(const QKeySequence &a, const QKeySequence &b);

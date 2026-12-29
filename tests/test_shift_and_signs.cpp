@@ -28,9 +28,10 @@
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_shift_and_signs.cpp 7.1.113
+// test_shift_and_signs.cpp 7.1.114
 
 // --- Version history ----------------------------------------------------
+// v7.1.114: A digit that needs Shift: Ctrl+1 before Ctrl+Shift+1 (a French keyboard)
 // v7.1.113: Initial release
 
 namespace {
@@ -196,6 +197,23 @@ void TestShiftAndSigns::aDigitWithAndWithoutShiftStaysTwoKeys()
     test_keyboards::use(test_keyboards::french());
     QVERIFY(!CKeyPairs::isSamePress(key("Ctrl+1"), key("Ctrl+Shift+1")));
     QVERIFY(CKeyPairs::isSamePress(key("Ctrl+1"), key("Ctrl+Shift+&")));
+    // The press runs the one of the two that Qt runs too, in a pair and in a window with sections.
+    QWidget window;
+    window.show();
+    QStringList ran;
+    CKeyPairs pairs(&window, CKeyPairs::First::Window);
+    pairs.setPairs({{key("Ctrl+K, Ctrl+Shift+1"), [&ran] { ran.append(QStringLiteral("with Shift")); }}, {key("Ctrl+K, Ctrl+1"), [&ran] { ran.append(QStringLiteral("without")); }}});
+    QTest::keyClick(&window, Qt::Key_K, Qt::ControlModifier);
+    QTest::keyClick(&window, Qt::Key_1, both);
+    QCOMPARE(ran, QStringList{QStringLiteral("without")});
+    QWidget sections;
+    QWidget sidebar(&sections);
+    CSectionKeys keys(&sections, &sidebar);
+    keys.setKeys({{key("Ctrl+1")}, {key("Ctrl+Shift+1")}, {}});
+    const QSignalSpy asked(&keys, &CSectionKeys::searchAsked);
+    sections.show();
+    QTest::keyClick(&sections, Qt::Key_1, both);
+    QCOMPARE(asked.count(), 1);
 }
 
 void TestShiftAndSigns::whoWaitsForTheKeyboardIsToldOnce()

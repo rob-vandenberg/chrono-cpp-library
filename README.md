@@ -197,6 +197,11 @@ currency and the long date. Its Language list has the 13 languages of the Chrono
 fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
 library's translation, and the names of days and months) and kept for the next start.
 
+## Moving to library 7.1.114 (the kept place, and French digits)
+
+1. Nothing has to change. A window opens where it was left, also when the computer was busy when it opened. `chrono::frameAround()` asks the window itself.
+2. `CKeyPairs::waysToWrite()` gives Ctrl+1 before Ctrl+Shift+1 for a digit that needs Shift. A program that corrects kept keys leaves such a digit as it is when its press belongs to another command.
+
 ## Moving to library 7.1.113 (shortcuts with Shift and a sign)
 
 1. A key pressed with Shift and a sign is given to the program as its key: `Ctrl+Shift+8`, no longer `Ctrl+Shift+*`, which Qt never ran (D-095). A test that presses signs hands in a keyboard with `CKeyboardLayout::useForTests()`, because without a screen there is none.

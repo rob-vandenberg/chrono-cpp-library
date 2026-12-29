@@ -28,9 +28,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_key_pairs.cpp 7.1.113
+// c_key_pairs.cpp 7.1.114
 
 // --- Version history ----------------------------------------------------
+// v7.1.114: A digit that needs Shift: Ctrl+1 before Ctrl+Shift+1 (a French keyboard)
 // v7.1.113: A key with Shift and a sign goes by its key: Ctrl+Shift+8 (D-095)
 // v5.1.79: The library's own modal (D-073)
 // v1.0.0: Moved into the Chrono C++ library
@@ -92,6 +93,7 @@ bool isOtherOnlyByShift(const QKeySequence &a, const QKeySequence &b)
     }
     return false;
 }
+
 } // namespace
 
 CKeyPairEvent::CKeyPairEvent(const QKeySequence &pair)
@@ -175,8 +177,12 @@ QList<QKeyCombination> CKeyPairs::waysToWrite(const QKeyEvent &press)
 {
     QList<QKeyCombination> ways = ::waysToWrite(given(press));
     const QKeyCombination key = pressed(press);
-    ways.removeAll(key);
-    ways.prepend(key);
+    if (key != given(press)) {
+        // The sign with Shift comes last, because Qt never runs it: on a French keyboard this press is Ctrl+1, not Ctrl+Shift+1.
+        ways.removeAll(key);
+        ways.append(ways.takeFirst());
+        ways.prepend(key);
+    }
     return ways;
 }
 
