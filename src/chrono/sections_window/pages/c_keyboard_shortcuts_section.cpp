@@ -33,9 +33,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_keyboard_shortcuts_section.cpp 7.0.85
+// c_keyboard_shortcuts_section.cpp 7.1.113
 
 // --- Version history ----------------------------------------------------
+// v7.1.113: A key with Shift and a sign goes by its key: Ctrl+Shift+8 (D-095)
 // v7.0.85: The window is called Preferences (D-079)
 // v4.0.63: Its icons follow the background they stand on (D-055)
 // v1.0.0: Moved into the Chrono C++ library
@@ -277,6 +278,11 @@ private:
     QPushButton *m_add;
     std::vector<KeyLine> m_keys;
 };
+
+bool CShortcutProgram::isSameKey(const QKeySequence &a, const QKeySequence &b) const
+{
+    return CKeyPairs::isSamePress(a, b);
+}
 
 bool CShortcutProgram::isInTheWay(const QKeySequence &a, const QKeySequence &b) const
 {

@@ -1,7 +1,8 @@
 # --- Version ------------------------------------------------------------
-# tests/CMakeLists.txt 7.1.103
+# tests/CMakeLists.txt 7.1.113
 
 # --- Version history ----------------------------------------------------
+# v7.1.113: test_shift_and_signs
 # v7.1.103: One import and one export for every Chrono program
 # v7.1.102: High contrast and Custom beside Light, Dark and Follow the system
 # v7.0.94: All tests run on Windows too
@@ -71,6 +72,7 @@ chrono_cpp_test(test_colours_in_code)
 target_compile_definitions(test_colours_in_code PRIVATE SOURCE_FOLDER="${PROJECT_SOURCE_DIR}")
 chrono_cpp_test(test_sections_window)
 chrono_cpp_test(test_keyboard_shortcuts)
+chrono_cpp_test(test_shift_and_signs)
 # An offscreen screen of 1920 x 1080, so large scales are not clamped (cpp-application-requirements.md, 10.8 trap 19)
 chrono_cpp_test(test_row_heights)
 set_tests_properties(test_row_heights PROPERTIES ENVIRONMENT

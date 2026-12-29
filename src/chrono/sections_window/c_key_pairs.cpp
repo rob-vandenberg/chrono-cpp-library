@@ -17,7 +17,7 @@
 
 #include "chrono/dialog/c_window_blocker.h"
 #include "chrono/sections_window/c_key_pairs.h"
-
+#include "chrono/sections_window/c_keyboard_layout.h"
 #include <QApplication>
 #include <QInputMethodEvent>
 #include <QKeyEvent>
@@ -28,9 +28,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_key_pairs.cpp 5.1.79
+// c_key_pairs.cpp 7.1.113
 
 // --- Version history ----------------------------------------------------
+// v7.1.113: A key with Shift and a sign goes by its key: Ctrl+Shift+8 (D-095)
 // v5.1.79: The library's own modal (D-073)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.120: A key of the number pad is a key of its own, also as a single key, which Qt cannot run itself
@@ -48,12 +49,49 @@ QList<QKeyCombination> waysToWrite(QKeyCombination key)
     QList<QKeyCombination> ways{key};
     if (key.keyboardModifiers().testFlag(Qt::KeypadModifier) && !CKeyPairs::isNumberPadKey(key))
         ways.append(QKeyCombination(key.keyboardModifiers() & ~Qt::KeypadModifier, key.key()));
-    const bool isSign = key.key() > Qt::Key_Space && key.key() < Qt::Key_Escape && !QChar::isLetter(static_cast<char32_t>(key.key()));
-    if (isSign && key.keyboardModifiers().testFlag(Qt::ShiftModifier))
+    if (CKeyboardLayout::isSign(key.key()) && key.keyboardModifiers().testFlag(Qt::ShiftModifier))
         ways.append(QKeyCombination(key.keyboardModifiers() & ~Qt::ShiftModifier, key.key()));
     return ways;
 }
 
+// The key as Qt gives it: for a sign typed with Shift that sign.
+QKeyCombination given(const QKeyEvent &press)
+{
+    // Shift+Tab has a name of its own in Qt.
+    const int key = press.key() == Qt::Key_Backtab ? int(Qt::Key_Tab) : press.key();
+    return QKeyCombination(press.modifiers() & modifiersOfAKey, static_cast<Qt::Key>(key));
+}
+
+QKeySequence named(const QKeySequence &keys, const CKeyboardLayout &layout, bool isOnlyWithShift)
+{
+    int each[4] = {};
+    for (int place = 0; place < keys.count(); ++place) {
+        const QKeyCombination key = keys[static_cast<uint>(place)];
+        each[place] = (isOnlyWithShift && !key.keyboardModifiers().testFlag(Qt::ShiftModifier) ? key : layout.keyOf(key)).toCombined();
+    }
+    return QKeySequence(each[0], each[1], each[2], each[3]);
+}
+
+bool hasSign(const QKeySequence &keys)
+{
+    for (int place = 0; place < keys.count(); ++place) {
+        if (CKeyboardLayout::isSign(keys[static_cast<uint>(place)].key()))
+            return true;
+    }
+    return false;
+}
+
+// Ctrl+1 and Ctrl+Shift+1: always two shortcuts, also on a French keyboard, where a digit needs Shift and only the first can be pressed.
+bool isOtherOnlyByShift(const QKeySequence &a, const QKeySequence &b)
+{
+    for (int place = 0; place < a.count(); ++place) {
+        const QKeyCombination first = a[static_cast<uint>(place)];
+        const QKeyCombination second = b[static_cast<uint>(place)];
+        if (first.key() == second.key() && first.keyboardModifiers() != second.keyboardModifiers())
+            return true;
+    }
+    return false;
+}
 } // namespace
 
 CKeyPairEvent::CKeyPairEvent(const QKeySequence &pair)
@@ -130,13 +168,39 @@ bool CKeyPairs::isNumberPadKey(QKeyCombination key)
 
 QKeyCombination CKeyPairs::pressed(const QKeyEvent &press)
 {
-    // Shift+Tab has a name of its own in Qt.
-    const int key = press.key() == Qt::Key_Backtab ? int(Qt::Key_Tab) : press.key();
-    return QKeyCombination(press.modifiers() & modifiersOfAKey, static_cast<Qt::Key>(key));
+    return CKeyboardLayout::keyOf(press, given(press));
+}
+
+QList<QKeyCombination> CKeyPairs::waysToWrite(const QKeyEvent &press)
+{
+    QList<QKeyCombination> ways = ::waysToWrite(given(press));
+    const QKeyCombination key = pressed(press);
+    ways.removeAll(key);
+    ways.prepend(key);
+    return ways;
+}
+
+bool CKeyPairs::isSamePress(const QKeySequence &a, const QKeySequence &b)
+{
+    if (a == b)
+        return true;
+    // One of the two can be a letter, such as the "ß" under the German "?".
+    if (a.count() != b.count() || (!hasSign(a) && !hasSign(b)) || isOtherOnlyByShift(a, b))
+        return false;
+    const CKeyboardLayout layout = CKeyboardLayout::inUse();
+    return named(a, layout, false) == named(b, layout, false);
+}
+
+QKeySequence CKeyPairs::corrected(const QKeySequence &keys)
+{
+    return hasSign(keys) ? named(keys, CKeyboardLayout::inUse(), true) : keys;
 }
 
 bool CKeyPairs::isKey(const QKeyEvent &press)
 {
+    // A key that waits for a letter has no name: kept, it would come back as nothing.
+    if (press.key() >= Qt::Key_Dead_Grave && press.key() <= Qt::Key_Dead_Longsolidusoverlay)
+        return false;
     switch (press.key()) {
     case 0:
     case Qt::Key_unknown:
@@ -257,9 +321,10 @@ bool CKeyPairs::takeWhileWaiting(QEvent *event)
     if (event->type() == QEvent::InputMethod) {
         // Text of an input method is a key too, never text. What it is still composing isn't one yet.
         const QString text = static_cast<QInputMethodEvent *>(event)->commitString();
-        if (text.size() == 1)
-            takeSecond(waysToWrite(QKeyCombination(text[0].isUpper() ? Qt::ShiftModifier : Qt::NoModifier, static_cast<Qt::Key>(text[0].toUpper().unicode()))));
-        else if (!text.isEmpty())
+        if (text.size() == 1) {
+            const QKeyCombination key(text[0].isUpper() ? Qt::ShiftModifier : Qt::NoModifier, static_cast<Qt::Key>(text[0].toUpper().unicode()));
+            takeSecond(::waysToWrite(key) + QList<QKeyCombination>{CKeyboardLayout::inUse().keyOf(key)});
+        } else if (!text.isEmpty())
             end();
         return true;
     }
@@ -270,7 +335,7 @@ bool CKeyPairs::takeWhileWaiting(QEvent *event)
     if (press.key() == Qt::Key_Escape)
         end();
     else
-        takeSecond(waysToWrite(pressed(press)));
+        takeSecond(waysToWrite(press));
     return true;
 }
 
@@ -302,7 +367,7 @@ QKeySequence CKeyPairs::startOf(const QKeyEvent &press) const
 {
     if (!isKey(press))
         return {};
-    for (const QKeyCombination each : waysToWrite(pressed(press))) {
+    for (const QKeyCombination each : waysToWrite(press)) {
         const QKeySequence first(each);
         if (std::any_of(m_pairs.cbegin(), m_pairs.cend(),
                         [&first](const Pair &pair) { return isPair(pair.keys) && firstOf(pair.keys) == first && (!pair.isHere || pair.isHere()); }))

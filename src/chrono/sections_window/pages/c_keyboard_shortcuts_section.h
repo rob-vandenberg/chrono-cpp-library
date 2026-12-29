@@ -33,9 +33,10 @@ class CSettingsWindow;
 class QPushButton;
 
 // --- Version ------------------------------------------------------------
-// c_keyboard_shortcuts_section.h 7.0.85
+// c_keyboard_shortcuts_section.h 7.1.113
 
 // --- Version history ----------------------------------------------------
+// v7.1.113: A key with Shift and a sign goes by its key: Ctrl+Shift+8 (D-095)
 // v7.0.85: The window is called Preferences (D-079)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.111: One question for a key that is in use; the name of an action in it
@@ -76,8 +77,8 @@ public:
     virtual void saveKeys() = 0;
     // Whether the action cannot have the key, because something else needs it. Of two keys in a row the first is looked at.
     virtual bool isReserved(const QString &, const QKeySequence &) const { return false; }
-    // Whether two keys are one and the same on the keyboard, although written differently.
-    virtual bool isSameKey(const QKeySequence &a, const QKeySequence &b) const { return a == b; }
+    // Whether two keys are one and the same on the keyboard, although written differently, such as Ctrl++ and Ctrl+Shift+= on a US one.
+    virtual bool isSameKey(const QKeySequence &a, const QKeySequence &b) const;
     // Whether only one of the two can be in use: they are the same, or the one is the first key of the other.
     bool isInTheWay(const QKeySequence &a, const QKeySequence &b) const;
     // Whether the context always makes clear which of the two actions a shared key runs.

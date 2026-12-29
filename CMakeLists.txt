@@ -1,9 +1,10 @@
 cmake_minimum_required(VERSION 3.16)
-project(chrono-cpp-library VERSION 7.1.112 LANGUAGES CXX)
+project(chrono-cpp-library VERSION 7.1.113 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 7.1.112
+# CMakeLists.txt 7.1.113
 # --- Version history ----------------------------------------------------
+# v7.1.113: c_keyboard_layout.cpp, with the private headers of Qt's Gui module
 # v7.1.112: The languages that the user defines are a part of the import and the export (D-094)
 # v7.1.111: The windows for files are called "Import from..." and "Export to..." (D-093)
 # v7.1.110: The import dialog names the program that shortcuts are of (D-092)
@@ -129,7 +130,8 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Svg Network Concurrent)
+set(QT_NO_PRIVATE_MODULE_WARNING ON)  # said for the headers of Qt's own key mapper, which are used on purpose
+find_package(Qt6 REQUIRED COMPONENTS Core Gui GuiPrivate Widgets Svg Network Concurrent)
 if(NOT WIN32)
     find_package(Qt6 REQUIRED COMPONENTS DBus)
 endif()
@@ -173,6 +175,7 @@ add_library(chrono_cpp STATIC
     src/chrono/popup_placement/c_popup_placement.cpp
     src/chrono/program_restart/c_program_restart.cpp
     src/chrono/sections_window/c_key_pairs.cpp
+    src/chrono/sections_window/c_keyboard_layout.cpp
     src/chrono/sections_window/c_page_search.cpp
     src/chrono/sections_window/c_row_ends.cpp
     src/chrono/sections_window/c_section_divider.cpp
@@ -211,6 +214,9 @@ add_library(chrono_cpp STATIC
 )
 target_include_directories(chrono_cpp PUBLIC src)
 target_link_libraries(chrono_cpp PUBLIC Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Svg Qt6::Network Qt6::Concurrent)
+# Qt's own key mapper, for the key under a sign. Only its headers: a program doesn't have to look for them.
+target_include_directories(chrono_cpp SYSTEM PRIVATE
+    $<TARGET_PROPERTY:Qt6::GuiPrivate,INTERFACE_INCLUDE_DIRECTORIES> $<TARGET_PROPERTY:Qt6::CorePrivate,INTERFACE_INCLUDE_DIRECTORIES>)
 if(NOT WIN32)
     target_link_libraries(chrono_cpp PUBLIC Qt6::DBus)
 endif()

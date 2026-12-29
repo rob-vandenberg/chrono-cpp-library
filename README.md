@@ -197,6 +197,13 @@ currency and the long date. Its Language list has the 13 languages of the Chrono
 fr, it, nl, nb, pt_PT, fi, sv, ja), each named in its own language; a choice is shown at once in every window (the
 library's translation, and the names of days and months) and kept for the next start.
 
+## Moving to library 7.1.113 (shortcuts with Shift and a sign)
+
+1. A key pressed with Shift and a sign is given to the program as its key: `Ctrl+Shift+8`, no longer `Ctrl+Shift+*`, which Qt never ran (D-095). A test that presses signs hands in a keyboard with `CKeyboardLayout::useForTests()`, because without a screen there is none.
+2. A program corrects keys that it kept in the old form with `CKeyPairs::corrected()` when it reads them. On Wayland the keyboard is known only when the first window gets it: read them again in `CKeyboardLayout::whenKnown()`.
+3. `CShortcutProgram::isSameKey()` now knows two ways to write one press. A program with a table of its own for that removes it.
+4. Building the library needs the private headers of Qt's Gui module (on Ubuntu the package `qt6-base-private-dev`), for the key under a sign.
+
 ## Moving to library 7.1.112 (languages of the user in the import and the export)
 
 1. Nothing has to change for a program without them. A program where the user defines languages gives and takes `FilePart::UserLanguages` in its `CProgramParts`, with `ExportFile::setUserLanguages()` and `userLanguages()` (D-094).

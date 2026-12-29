@@ -96,3 +96,4 @@ One short file per decision: `decisions/D-nnn.md`. Each says on its first line w
 92. [D-092](decisions/D-092.md) The import dialog names the program that shortcuts are of
 93. [D-093](decisions/D-093.md) The windows for files are called "Import from..." and "Export to..."
 94. [D-094](decisions/D-094.md) The languages that the user defines are a part of the import and the export
+95. [D-095](decisions/D-095.md) A shortcut with Shift and a sign is kept by its key

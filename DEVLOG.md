@@ -224,3 +224,4 @@ Append-only: one entry per finished task.
 112. 2026-12-27, 7.1.110: the import dialog names the program that shortcuts are of (D-092), with the name that the program gives, as for a theme.
 113. 2026-12-27, 7.1.111: the windows where files are chosen are called "Import from..." and "Export to..." (D-093); the windows with the tick boxes keep their titles.
 114. 2026-12-27, 7.1.112: the languages that the user defines are a part of the import and the export (D-094). They are taken last, after `activate()`, because they can bring colours for the theme that is in use then.
+115. 2026-12-29, 7.1.113: a shortcut with Shift and a sign goes by its key, Ctrl+Shift+8, on the keyboard in use (D-095): `CKeyboardLayout`, with `pressed()`, `waysToWrite()`, `isSamePress()` and `corrected()` of `CKeyPairs`. Digits with and without Shift stay two keys on a French keyboard, where a digit needs Shift.

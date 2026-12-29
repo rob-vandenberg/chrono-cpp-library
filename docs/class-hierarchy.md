@@ -81,6 +81,7 @@ Functions only (no class)
                                        useLibraryLook()
 
 Plain data (struct)
+├── CKeyboardLayout                    which key gives a sign with Shift, on the keyboard in use
 ├── CImportedSettings                  what an Import read
 ├── CSettingsFileDialogs               the windows that ask for the files of Export and Import
 ├── CFoundFile, CChosenParts           what a file holds, and what the user chose of it

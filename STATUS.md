@@ -1,6 +1,7 @@
 # Status of Chrono Cpp Library
 
-Version 7.1.112: the import and the export have a part for the languages that a user defines, for programs that have them.
+Version 7.1.113: a shortcut with Shift and a sign is kept as Ctrl+Shift+8, by the key on the keyboard in use, and runs.
+Before it, 7.1.112: the import and the export have a part for the languages that a user defines, for programs that have them.
 Before it, 7.1.111: the windows for files are called "Import from..." and "Export to...".
 Before it, 7.1.110: a program can bring files with shortcuts, which Import... in Keyboard Shortcuts offers. The import dialog names the program that a theme is for, or that shortcuts are of.
 Before it, 7.1.108: Preferences and Keyboard Shortcuts have a fixed smallest size, the same in every language.

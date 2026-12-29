@@ -17,6 +17,8 @@
 
 #include "chrono/sections_window/c_section_keys.h"
 
+#include "chrono/sections_window/c_keyboard_layout.h"
+
 #include <QAbstractItemView>
 #include <QAbstractSpinBox>
 #include <QApplication>
@@ -26,9 +28,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// c_section_keys.cpp 7.1.101
+// c_section_keys.cpp 7.1.113
 
 // --- Version history ----------------------------------------------------
+// v7.1.113: A key with Shift and a sign goes by its key: Ctrl+Shift+8 (D-095)
 // v7.1.101: A list or a table on a page keeps PgUp and PgDn
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.103: Shortcuts of two keys in a row
@@ -120,7 +123,10 @@ bool CSectionKeys::isReserved(const QKeySequence &keys)
         QKeySequence::DeleteCompleteLine, QKeySequence::MoveToStartOfLine, QKeySequence::MoveToEndOfLine,
         QKeySequence::SelectStartOfLine, QKeySequence::SelectEndOfLine};
     return std::any_of(std::begin(editing), std::end(editing),
-                       [&key](QKeySequence::StandardKey each) { return QKeySequence::keyBindings(each).contains(key); });
+                       [&key](QKeySequence::StandardKey each) {
+                           const QList<QKeySequence> bindings = QKeySequence::keyBindings(each);
+                           return std::any_of(bindings.cbegin(), bindings.cend(), [&key](const QKeySequence &other) { return CKeyPairs::isSamePress(other, key); });
+                       });
 }
 
 bool CSectionKeys::eventFilter(QObject *watched, QEvent *event)
@@ -142,7 +148,10 @@ bool CSectionKeys::eventFilter(QObject *watched, QEvent *event)
             return true;
     }
     const auto key = static_cast<Qt::Key>(press->key());
-    if (use(QKeySequence(QKeyCombination(modifiers, key))))
+    // A sign typed with Shift is also its key: Ctrl+Shift+8.
+    const bool isSignWithShift = CKeyboardLayout::isSign(key) && modifiers.testFlag(Qt::ShiftModifier);
+    const QList<QKeyCombination> ways = isSignWithShift ? CKeyPairs::waysToWrite(*press) : QList<QKeyCombination>{QKeyCombination(modifiers, key)};
+    if (std::any_of(ways.cbegin(), ways.cend(), [this](QKeyCombination each) { return use(QKeySequence(each)); }))
         return true;
     // PgUp and PgDn of the number pad are the same keys.
     return isPage && modifiers.testFlag(Qt::KeypadModifier) && use(QKeySequence(QKeyCombination(modifiers & ~Qt::KeypadModifier, key)));

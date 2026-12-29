@@ -28,9 +28,10 @@ class QKeyEvent;
 class QWidget;
 
 // --- Version ------------------------------------------------------------
-// c_key_pairs.h 1.0.0
+// c_key_pairs.h 7.1.113
 
 // --- Version history ----------------------------------------------------
+// v7.1.113: A key with Shift and a sign goes by its key: Ctrl+Shift+8 (D-095)
 // v1.0.0: Moved into the Chrono C++ library
 // v0.2.120: A key of the number pad is a key of its own, also as a single key, which Qt cannot run itself
 // v0.2.103: Initial release
@@ -79,10 +80,16 @@ public:
     // A digit or sign of the number pad: a key of its own, never the same as that of the main row.
     static bool isNumberPadKey(QKeyCombination key);
     static QKeySequence firstOf(const QKeySequence &keys);
-    // The key as a shortcut names it; `isKey` is false for Shift, Ctrl and the like, and for a key without a name.
+    // The key as a shortcut names it, a sign typed with Shift by its key: Ctrl+Shift+8, not Ctrl+Shift+*. `isKey` is false for Shift, Ctrl
+    // and the like, and for a key without a name.
     static QKeyCombination pressed(const QKeyEvent &press);
     static bool isKey(const QKeyEvent &press);
-
+    // All ways in which a shortcut can name the key, pressed() first: Ctrl+Shift+8, Ctrl+Shift+* and Ctrl+*.
+    static QList<QKeyCombination> waysToWrite(const QKeyEvent &press);
+    // Whether both are the same press on this keyboard: Ctrl++ and Ctrl+Shift+= on a US one.
+    static bool isSamePress(const QKeySequence &a, const QKeySequence &b);
+    // Kept keys with Shift and a sign, which Qt never runs, by their key; any other stays.
+    static QKeySequence corrected(const QKeySequence &keys);
 signals:
     void waiting(const QKeySequence &first);
     void ended();
